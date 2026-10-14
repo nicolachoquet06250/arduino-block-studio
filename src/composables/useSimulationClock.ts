@@ -70,6 +70,21 @@ export function useSimulationClock() {
     }
     schedule(100)
   }
+  // Preserve the original immediate Setup semantics while evaluating conditional branches.
+  function executeSetup(blocks: Block[]) {
+    const frame: Frame = { blocks, position: 0 }
+    while (frame.position < blocks.length) {
+      const block = blocks[frame.position++]!
+      if (block.key === 'if') {
+        const branch = selectBranch(block, frame)
+        if (branch) executeSetup(branch.children)
+      } else if (block.key === 'setup' || block.key === 'loop') {
+        executeSetup(block.children)
+      } else if (block.key !== 'else_if' && block.key !== 'else' && block.key !== 'delay') {
+        simulator.execute(block)
+      }
+    }
+  }
   function start() {
     stop()
     phase = 'setup'
@@ -77,7 +92,8 @@ export function useSimulationClock() {
     loopBlocks = [...workspace.blocks.filter(b => b.key === 'loop').flatMap(b => b.children),
       ...workspace.blocks.filter(b => b.key !== 'setup' && b.key !== 'loop')]
     stack = []
-    push(setup)
+    executeSetup(setup)
+    phase = 'loop'
     running.value = true
     simulator.appendSerial('[Démarrage de la simulation...]')
     schedule(0)
