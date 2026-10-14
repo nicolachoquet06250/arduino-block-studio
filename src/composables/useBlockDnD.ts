@@ -184,13 +184,40 @@ export function useBlockDnD() {
     // Some browsers report (0,0) for source drag events; ignore those coordinates.
     if (event.clientX !== 0 || event.clientY !== 0) trash.move(event.clientX, event.clientY)
   }
-  function endMouseDrag() { trash.end(); window.removeEventListener('dragover', onMouseDragMove, true); window.removeEventListener('drag', onMouseDragMove, true); window.removeEventListener('dragend', endMouseDrag); window.removeEventListener('drop', endMouseDrag) }
+  // Capture a parameter's native drop before nested cards handle their own drop.
+  // This preserves reference-copy semantics instead of moving the parameter declaration.
+  function onParamValueDrop(event: DragEvent) {
+    if (!event.dataTransfer || !(event.target instanceof Element)) return
+    const slot = event.target.closest<HTMLElement>('[data-expression-field][data-expression-owner]')
+    if (!slot) return
+    const payload = readPayload(event)
+    if (!payload || payload.action !== 'move' || workspace.findBlock(payload.id)?.key !== 'param') return
+    const owner = slot.dataset.expressionOwner
+    const name = slot.dataset.expressionField
+    const pieces = slot.dataset.expressionPath?.split('.').filter(Boolean) ?? []
+    const path = pieces.filter((part): part is ExpressionSide => part === 'left' || part === 'right')
+    if (!owner || !name || path.length !== pieces.length) return
+    if (applyReferenceDrop(workspace, payload, owner, name, path)) {
+      event.preventDefault()
+      event.stopPropagation()
+      endMouseDrag()
+    }
+  }
+  function endMouseDrag() {
+    trash.end()
+    window.removeEventListener('dragover', onMouseDragMove, true)
+    window.removeEventListener('drag', onMouseDragMove, true)
+    window.removeEventListener('dragend', endMouseDrag)
+    window.removeEventListener('drop', endMouseDrag)
+    window.removeEventListener('drop', onParamValueDrop, true)
+  }
   function startBlockDrag(event: DragEvent, id: string) {
     if (!event.dataTransfer) return
     event.stopPropagation()
     event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'move', id } satisfies DragPayload))
     event.dataTransfer.effectAllowed = 'move'
     trash.start(id)
+    if (workspace.findBlock(id)?.key === 'param') window.addEventListener('drop', onParamValueDrop, true)
     window.addEventListener('dragover', onMouseDragMove, true)
     window.addEventListener('drag', onMouseDragMove, true)
     window.addEventListener('dragend', endMouseDrag, { once: true })
