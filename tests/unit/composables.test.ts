@@ -147,6 +147,7 @@ describe('useBlockDnD composable', () => {
     const started=vi.fn()
     const down=pointer('pointerdown',10,10)
     Object.defineProperty(down,'currentTarget',{value:source})
+    Object.defineProperty(down,'target',{value:source})
     dnd.startTouchPaletteDrag(down, 'delay',started)
     const event=pointer('pointermove',30,50)
     window.dispatchEvent(event)
@@ -162,6 +163,7 @@ describe('useBlockDnD composable', () => {
     const started=vi.fn()
     const down=pointer('pointerdown',10,10)
     Object.defineProperty(down,'currentTarget',{value:source})
+    Object.defineProperty(down,'target',{value:source})
     dnd.startTouchPaletteDrag(down,'delay',started)
     vi.advanceTimersByTime(999)
     expect(started).not.toHaveBeenCalled()
@@ -180,6 +182,7 @@ describe('useBlockDnD composable', () => {
     const dnd=scope.run(()=>useBlockDnD())!
     const down=pointer('pointerdown',10,10)
     Object.defineProperty(down,'currentTarget',{value:source})
+    Object.defineProperty(down,'target',{value:source})
     dnd.startTouchPaletteDrag(down,'delay')
     vi.advanceTimersByTime(1000)
     window.dispatchEvent(pointer('pointermove',80,100))
