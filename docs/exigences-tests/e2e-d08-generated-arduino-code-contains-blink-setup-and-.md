@@ -30,6 +30,15 @@ Le test **E2E-D08** doit réussir dans son contexte d’exécution **desktop Chr
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+await expect(page.locator('#code-output')).toContainText('void setup()')
+await expect(page.locator('#code-output')).toContainText('digitalWrite(13, HIGH)')
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

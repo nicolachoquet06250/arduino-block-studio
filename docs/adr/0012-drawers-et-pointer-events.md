@@ -1,5 +1,5 @@
 ---
-id: "0012-DRA"
+id: "ADR-0012"
 titre: "ADR-0012 — Tiroirs responsive et Pointer Events"
 type: "adr"
 statut: "adopté"

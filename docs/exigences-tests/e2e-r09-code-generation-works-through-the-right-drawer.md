@@ -30,6 +30,14 @@ Le test **E2E-R09** doit réussir dans son contexte d’exécution **mobile et t
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+await expect(page.locator('#code-output')).toContainText('pinMode(13, OUTPUT)')
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

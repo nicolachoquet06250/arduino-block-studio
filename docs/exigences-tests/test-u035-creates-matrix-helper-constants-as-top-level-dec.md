@@ -30,6 +30,21 @@ Le test **TEST-U035** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(code).toContain('#include <LedControl.h>')
+expect(code).toContain('LedControl lc = LedControl(12, 11, 10, 1);')
+expect(code).toContain('const byte matrix_Coeur_2[8]')
+expect(code).toContain('lc.setRow(0, row, matrix_Coeur_2[row]);')
+expect(code).toContain('lc.shutdown(0, false);')
+expect(code).toContain('const byte matrix_etoile_1_1[8]')
+expect(code).toContain('const byte matrix_etoile_1_2[8]')
+expect(code).toContain('String(analogRead(A0))')
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

@@ -30,6 +30,17 @@ Le test **TEST-U037** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(code).toContain('String(analogRead(A0))')
+expect(generateArduinoCode([block])).toContain('Serial.println("A \\"quoted\\" value\\n");')
+expect(sanitizeIdentifier('1 étoile')).toBe('image_1_etoile')
+expect(sanitizeIdentifier('')).toBe('MonMotif')
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

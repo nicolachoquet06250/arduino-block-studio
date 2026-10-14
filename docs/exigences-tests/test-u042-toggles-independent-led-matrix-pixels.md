@@ -30,6 +30,21 @@ Le test **TEST-U042** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(emissions?.[0]?.[0]).toHaveProperty('0', 1)
+expect(grid[0]).toBe(0)
+expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+expect(wrapper.find(`[data-palette-key="${key}"]`).attributes('data-color')).toBe(color)
+expect(wrapper.find(`[data-block-id="${id}"]`).attributes('data-color')).toBe(color)
+expect(wrapper.findAll('aside')).toHaveLength(2)
+expect(wrapper.find('#workspace').exists()).toBe(true)
+expect(wrapper.find('#workspace-blocks').exists()).toBe(true)
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

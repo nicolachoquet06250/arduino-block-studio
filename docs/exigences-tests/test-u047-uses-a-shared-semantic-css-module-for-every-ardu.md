@@ -30,6 +30,21 @@ Le test **TEST-U047** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(colors).toContain(`.${name} { background-color: ${background}`)
+expect(read(`src/components/${file}`)).toContain('blockColors[')
+expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
+expect(declarations).toContain(`gap: ${gap}px;`)
+expect(start, `.${selector}`).toBeGreaterThan(-1)
+expect(declarations, `.${selector}`).toContain('gap: 8px;')
+expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
+expect(start, `.${selector}`).toBeGreaterThan(-1)
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

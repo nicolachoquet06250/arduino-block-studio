@@ -30,6 +30,21 @@ Le test **TEST-U032** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(code).toContain('#include <Arduino.h>')
+expect(code).toContain('void setup() {')
+expect(code).toContain('void loop() {')
+expect(code).toContain('pinMode(13, OUTPUT);')
+expect(code).toContain('digitalWrite(13, HIGH);')
+expect(code).toContain('digitalWrite(13, LOW);')
+expect(code.indexOf('digitalWrite(13, HIGH)')).toBeLessThan(code.indexOf('digitalWrite(13, LOW)'))
+expect(code).toContain('delay(1000);')
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

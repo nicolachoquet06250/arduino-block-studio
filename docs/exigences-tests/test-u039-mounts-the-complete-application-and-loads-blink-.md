@@ -30,6 +30,21 @@ Le test **TEST-U039** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(wrapper.text()).toContain('ArduinoBlock')
+expect(wrapper.text()).toContain('Simulateur Arduino')
+expect(useWorkspaceStore(pinia).blockCount).toBe(7)
+expect(wrapper.findAll('[data-block-id]')).toHaveLength(7)
+expect(workspace.blockCount).toBe(8)
+expect(wrapper.find('#code-output').text()).toContain('delay(1000);')
+expect(wrapper.find('[data-palette-key="matrix_custom"]').exists()).toBe(true)
+expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(false)
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

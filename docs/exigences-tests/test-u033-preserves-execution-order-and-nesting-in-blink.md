@@ -30,6 +30,21 @@ Le test **TEST-U033** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(code).toContain('pinMode(13, OUTPUT);')
+expect(code).toContain('digitalWrite(13, HIGH);')
+expect(code).toContain('digitalWrite(13, LOW);')
+expect(code.indexOf('digitalWrite(13, HIGH)')).toBeLessThan(code.indexOf('digitalWrite(13, LOW)'))
+expect(code).toContain('delay(1000);')
+expect(code).toContain('#include <Servo.h>')
+expect(code).toContain('Servo servoPin6;')
+expect(code).toContain('servoPin6.attach(6);')
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

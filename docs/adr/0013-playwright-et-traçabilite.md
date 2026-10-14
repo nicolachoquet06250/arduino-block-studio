@@ -1,5 +1,5 @@
 ---
-id: "0013-PLA"
+id: "ADR-0013"
 titre: "ADR-0013 — Tests Playwright et exigences traçables"
 type: "adr"
 statut: "adopté"

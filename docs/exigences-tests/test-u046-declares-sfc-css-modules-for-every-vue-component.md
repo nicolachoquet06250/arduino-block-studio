@@ -30,6 +30,21 @@ Le test **TEST-U046** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(components).toHaveLength(12)
+expect(source, filename).toContain('<style module>')
+expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
+expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
+expect(colors).toContain(`.${name} { background-color: ${background}`)
+expect(read(`src/components/${file}`)).toContain('blockColors[')
+expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
+expect(declarations).toContain(`gap: ${gap}px;`)
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

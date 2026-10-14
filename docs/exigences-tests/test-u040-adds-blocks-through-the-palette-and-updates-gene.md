@@ -30,6 +30,21 @@ Le test **TEST-U040** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(workspace.blockCount).toBe(8)
+expect(wrapper.find('#code-output').text()).toContain('delay(1000);')
+expect(wrapper.find('[data-palette-key="matrix_custom"]').exists()).toBe(true)
+expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(false)
+expect(emissions?.[0]?.[0]).toHaveProperty('0', 1)
+expect(grid[0]).toBe(0)
+expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+expect(wrapper.find(`[data-palette-key="${key}"]`).attributes('data-color')).toBe(color)
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

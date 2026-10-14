@@ -30,6 +30,21 @@ Le test **TEST-U061** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(store.moveBlock(id1, null, 3)).toBe(true)
+expect(store.blocks.map(b => b.id)).toEqual([id2, id3, id1])
+expect(store.moveBlock(id1, null, 0)).toBe(true)
+expect(store.blocks.map(b => b.id)).toEqual([id1, id2, id3])
+expect(store.moveBlock(id, id)).toBe(false)
+expect(store.moveBlock(id, other)).toBe(false)
+expect(store.addBlock('setup', {}, other)).toBeNull()
+expect(store.addBlock('pin_mode', {}, 'invalid')).toBeNull()
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

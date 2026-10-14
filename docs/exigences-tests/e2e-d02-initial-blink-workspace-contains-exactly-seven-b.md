@@ -30,6 +30,15 @@ Le test **E2E-D02** doit réussir dans son contexte d’exécution **desktop Chr
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+await expect(cards(page)).toHaveCount(7)
+await expect(page.locator('#block-count')).toHaveText('7 blocs')
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

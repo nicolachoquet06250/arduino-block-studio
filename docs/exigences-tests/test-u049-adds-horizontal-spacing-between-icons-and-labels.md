@@ -30,6 +30,21 @@ Le test **TEST-U049** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(start, `.${selector}`).toBeGreaterThan(-1)
+expect(declarations, `.${selector}`).toContain('gap: 8px;')
+expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
+expect(start, `.${selector}`).toBeGreaterThan(-1)
+expect(declarations, `.${selector}`).toContain(`gap: ${gap}px;`)
+expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
+expect(header).toContain('gap: 12px;') // The navigation buttons keep their existing separation.
+expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

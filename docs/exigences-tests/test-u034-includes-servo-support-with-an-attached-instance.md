@@ -30,6 +30,21 @@ Le test **TEST-U034** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(code).toContain('#include <Servo.h>')
+expect(code).toContain('Servo servoPin6;')
+expect(code).toContain('servoPin6.attach(6);')
+expect(code).toContain('servoPin6.write(45);')
+expect(code).toContain('#include <LedControl.h>')
+expect(code).toContain('LedControl lc = LedControl(12, 11, 10, 1);')
+expect(code).toContain('const byte matrix_Coeur_2[8]')
+expect(code).toContain('lc.setRow(0, row, matrix_Coeur_2[row]);')
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.

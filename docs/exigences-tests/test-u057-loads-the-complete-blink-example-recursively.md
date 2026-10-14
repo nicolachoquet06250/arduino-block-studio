@@ -30,6 +30,21 @@ Le test **TEST-U057** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+### Assertions mesurables
+
+Les vérifications observables du test associé comprennent :
+
+```typescript
+expect(store.blocks).toHaveLength(2)
+expect(store.blockCount).toBe(7)
+expect(store.findBlock('d2')?.fields.state).toBe('LOW')
+expect(store.togglePixel(first, 2)).toBe(true)
+expect(store.findBlock(first)?.fields.grid).toHaveProperty('2', 1)
+expect(store.findBlock(second)?.fields.grid).toHaveProperty('2', 0)
+expect(store.blockCount).toBe(2)
+expect(store.updateField(id, 'state', 'HIGH')).toBe(true)
+```
+
 ### Traçabilité
 
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.
