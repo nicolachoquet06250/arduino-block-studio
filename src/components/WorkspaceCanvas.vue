@@ -161,4 +161,13 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 
 outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 }
+@media (max-width: 1024px) {
+  .workspaceViewport { min-width:0; min-height:100%; padding:62px 8px 20px; }
+  .blockList { padding:8px; min-height:calc(100dvh - 160px); }
+  .workspaceToolbar { top:50px; left:12px; right:12px; width:max-content; max-width:calc(100% - 24px); }
+  .span1 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+}
+@media (max-width: 480px) {
+  .workspaceToolbar .span1 { max-width:120px; }
+}
 </style>

@@ -7,9 +7,10 @@ import { useUiStore } from '@/stores/ui'
 import { useBlockDnD } from '@/composables/useBlockDnD'
 import type { BlockKey } from '@/types/blocks'
 
+const emit = defineEmits<{ 'block-added': []; 'touch-drag-start': [] }>()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
-const { startPaletteDrag } = useBlockDnD()
+const { startPaletteDrag, startTouchPaletteDrag, consumeTouchClick } = useBlockDnD()
 const visibleBlocks = computed(() => (Object.entries(blockDefinitions) as [BlockKey, typeof blockDefinitions[BlockKey]][])
   .filter(([, def]) => ui.category === 'all' || def.category === ui.category))
 </script>
@@ -31,7 +32,9 @@ const visibleBlocks = computed(() => (Object.entries(blockDefinitions) as [Block
         <button v-for="[key, def] in visibleBlocks" :key="key" type="button" draggable="true"
           :data-palette-key="key" :data-color="def.color"
           
-          :class="[$style.paletteBlock, blockColors[def.color]]" @dragstart="startPaletteDrag($event, key)" @click="workspace.addBlock(key)">
+          :class="[$style.paletteBlock, blockColors[def.color]]" @dragstart="startPaletteDrag($event, key)"
+          @pointerdown="startTouchPaletteDrag($event, key, () => emit('touch-drag-start'))"
+          @click="if (!consumeTouchClick()) { workspace.addBlock(key); emit('block-added') }">
           <span  :class="$style.blockLabel"><i class="fa-solid fa-puzzle-piece"  :class="$style.i2" /><span  :class="$style.blockTitle">{{ def.title }}</span></span>
           <i class="fa-solid fa-plus"  :class="$style.i1" />
         </button>
@@ -225,4 +228,5 @@ color: var(--color-slate-400);
 .iconMatrix { color:#f472b6; }
 .iconControl { color:#fb923c; }
 .iconSerial { color:#60a5fa; }
+@media (pointer: coarse) { .paletteBlock { touch-action:none; } }
 </style>

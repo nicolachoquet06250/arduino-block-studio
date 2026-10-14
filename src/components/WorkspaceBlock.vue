@@ -12,7 +12,7 @@ import MatrixEditor from './MatrixEditor.vue'
 const props = defineProps<{ block: Block }>()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
-const { hover, startBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
+const { hover, startBlockDrag, startTouchBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
 const definition = computed(() => blockDefinitions[props.block.key])
 function overCard(event: DragEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -26,7 +26,7 @@ function overCard(event: DragEvent) {
     draggable="true"
     @dragstart="startBlockDrag($event, block.id)" @dragend="hover = null"
     @dragover="overCard" @dragleave.stop="hover = null" @drop="dropBeside($event, block)">
-    <div  :class="$style.blockHeader">
+    <div  :class="$style.blockHeader" @pointerdown="startTouchBlockDrag($event, block.id)">
       <div  :class="$style.blockHeadline">
         <i class="fa-solid fa-grip-vertical"  :class="$style.i1" />
         <span  :class="$style.span1">{{ definition.title }}</span>
@@ -233,4 +233,5 @@ border-bottom-width:3px;
 }
 
 @media (hover:hover) { .blockCard:hover .deleteButton { opacity:1; } }
+@media (pointer: coarse) { .blockHeader { touch-action:none; } .blockHeadline input, .blockHeadline select { touch-action:auto; } }
 </style>

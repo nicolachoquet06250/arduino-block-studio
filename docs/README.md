@@ -80,6 +80,18 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 
 ### Références visuelles
 
+### Exigences et parcours E2E
+
+- [Registre : une exigence par cas de test](exigences-tests/README.md)
+- [SPEC-22 — Panneau Blocs mobile et tablette](specifications/22-sidebar-gauche-responsive.md)
+- [SPEC-23 — Panneau Simulateur / Code mobile et tablette](specifications/23-sidebar-droite-responsive.md)
+- [SPEC-24 — Drag-and-drop tactile](specifications/24-drag-drop-tactile.md)
+- [SPEC-25 — Espace de travail adaptatif](specifications/25-espace-montage-adaptatif.md)
+- [SPEC-26 — E2E Playwright](specifications/26-validation-e2e-playwright.md)
+- [ADR-0012 — Tiroirs et Pointer Events](adr/0012-drawers-et-pointer-events.md)
+- [ADR-0013 — Playwright et traçabilité](adr/0013-playwright-et-traçabilite.md)
+
+
 - [HTML original (capture historique)](reference-visuelle-html-original.png)
 - [Rendu Vue avec couleurs de blocs](rendu-vue-couleurs-corrigees.png)
 - [Rendu Vue après CSS Modules](rendu-cssmodules.png)

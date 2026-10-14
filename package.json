@@ -12,7 +12,10 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:coverage:watch": "vitest --coverage",
-    "agents:check": "node scripts/validate-agent-files.mjs"
+    "agents:check": "node scripts/validate-agent-files.mjs",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:requirements:check": "node scripts/validate-test-requirements.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",
@@ -28,6 +31,7 @@
     "typescript": "~5.8.3",
     "vite": "^6.3.5",
     "vitest": "3.2.4",
-    "vue-tsc": "^2.2.8"
+    "vue-tsc": "^2.2.8",
+    "@playwright/test": "^1.56.1"
   }
 }

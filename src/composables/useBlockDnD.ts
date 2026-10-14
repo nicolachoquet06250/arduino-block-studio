@@ -20,8 +20,119 @@ function readPayload(event: DragEvent): DragPayload | null {
   return null
 }
 
+// Pointer events are required on touchscreens; the existing HTML5 mouse DnD stays intact.
+// Gesture state is shared because palette and recursive workspace cards use separate composable instances.
+interface TouchGesture {
+  pointerId: number
+  pointerType: string
+  x: number
+  y: number
+  active: boolean
+  source: HTMLElement
+  key?: BlockKey
+  blockId?: string
+  onStart?: () => void
+  preview?: HTMLElement
+  target?: HTMLElement
+}
+let gesture: TouchGesture | null = null
+let suppressTouchClick = false
+let suppressClickTimer: ReturnType<typeof setTimeout> | undefined
+
+function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnType<typeof useWorkspaceStore>) {
+  const g = gesture
+  if (!g || event.pointerId !== g.pointerId) return
+  gesture = null
+  window.removeEventListener('pointermove', moveTouch)
+  window.removeEventListener('pointerup', endTouch)
+  window.removeEventListener('pointercancel', cancelTouch)
+  g.preview?.remove()
+  g.target?.removeAttribute('data-touch-target')
+  if (!g.active || !commit) return
+  suppressTouchClick = true
+  if (suppressClickTimer) clearTimeout(suppressClickTimer)
+  suppressClickTimer = setTimeout(() => { suppressTouchClick = false }, 400)
+  const destination = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null
+  if (!destination) return
+  const childZone = destination.closest<HTMLElement>('[data-drop-inside]')
+  const card = destination.closest<HTMLElement>('[data-block-id]')
+  const canvas = destination.closest<HTMLElement>('#workspace')
+  let parentId: string | null = null
+  let index = -1
+  if (childZone) {
+    parentId = childZone.dataset.dropInside ?? null
+  } else if (card) {
+    const targetId = card.dataset.blockId
+    if (!targetId) return
+    const target = workspace.findBlock(targetId)
+    if (!target) return
+    parentId = target.parentId
+    const siblings = parentId ? workspace.findBlock(parentId)?.children : workspace.blocks
+    if (!siblings) return
+    const rect = card.getBoundingClientRect()
+    index = siblings.findIndex(b => b.id === targetId) + (event.clientY > rect.top + rect.height / 2 ? 1 : 0)
+  } else if (!canvas) {
+    return // Outside valid targets: drop is cancelled without altering the tree.
+  }
+  if (g.key) workspace.addBlock(g.key, {}, parentId, index)
+  else if (g.blockId) workspace.moveBlock(g.blockId, parentId, index)
+}
+
+function moveTouch(event: PointerEvent) {
+  const g = gesture
+  if (!g || g.pointerId !== event.pointerId) return
+  if (!g.active && Math.hypot(event.clientX - g.x, event.clientY - g.y) < 9) return
+  if (!g.active) {
+    g.active = true
+    g.onStart?.()
+    // A lightweight copy preserves the original palette and card appearance.
+    const preview = g.source.cloneNode(true) as HTMLElement
+    preview.removeAttribute('id')
+    preview.removeAttribute('draggable')
+    preview.style.cssText = 'position:fixed;z-index:1000;pointer-events:none;opacity:.82;max-width:260px;min-width:130px;transform:translate(-50%,-50%);box-shadow:0 12px 24px #0007;'
+    document.body.appendChild(preview)
+    g.preview = preview
+  }
+  if (event.cancelable) event.preventDefault()
+  if (g.preview) { g.preview.style.left = `${event.clientX}px`; g.preview.style.top = `${event.clientY}px` }
+  const element = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null
+  const next = element?.closest<HTMLElement>('[data-drop-inside], [data-block-id], #workspace-blocks') ?? undefined
+  if (next !== g.target) {
+    g.target?.removeAttribute('data-touch-target')
+    next?.setAttribute('data-touch-target', '')
+    g.target = next
+  }
+  const viewport = element?.closest<HTMLElement>('main')
+  if (viewport) {
+    const r = viewport.getBoundingClientRect()
+    if (event.clientY < r.top + 46) viewport.scrollTop -= 12
+    if (event.clientY > r.bottom - 46) viewport.scrollTop += 12
+    if (event.clientX < r.left + 34) viewport.scrollLeft -= 12
+    if (event.clientX > r.right - 34) viewport.scrollLeft += 12
+  }
+}
+function endTouch(event: PointerEvent) {
+  if (!gesture) return
+  // Deferred access is safe because this handler belongs to a single active gesture.
+  finishGesture(event, true, activeWorkspace!)
+}
+function cancelTouch(event: PointerEvent) {
+  if (activeWorkspace) finishGesture(event, false, activeWorkspace)
+}
+let activeWorkspace: ReturnType<typeof useWorkspaceStore> | undefined
+function beginTouch(event: PointerEvent, source: HTMLElement, data: { key?: BlockKey; blockId?: string }, onStart?: () => void) {
+  if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
+  if (!event.isPrimary || gesture || event.button !== 0) return
+  if ((event.target as HTMLElement).closest('input, select, textarea, button:not([data-palette-key]), [contenteditable]')) return
+  gesture = { pointerId:event.pointerId, pointerType:event.pointerType, x:event.clientX, y:event.clientY, active:false, source, ...data, onStart }
+  window.addEventListener('pointermove', moveTouch, { passive:false })
+  window.addEventListener('pointerup', endTouch)
+  window.addEventListener('pointercancel', cancelTouch)
+}
+
 export function useBlockDnD() {
   const workspace = useWorkspaceStore()
+  activeWorkspace = workspace
   const { showToast } = useToast()
   const hover = ref<'above' | 'below' | 'inside' | null>(null)
 
@@ -60,5 +171,16 @@ export function useBlockDnD() {
     const position = event.clientY - rect.top < rect.height / 2 ? 'above' : 'below'
     drop(event, block.parentId, index + (position === 'below' ? 1 : 0))
   }
-  return { hover, startPaletteDrag, startBlockDrag, acceptDrag, drop, dropBeside }
+  function startTouchPaletteDrag(event: PointerEvent, key: BlockKey, onStart?: () => void) {
+    beginTouch(event, event.currentTarget as HTMLElement, { key }, onStart)
+  }
+  function startTouchBlockDrag(event: PointerEvent, id: string) {
+    beginTouch(event, (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-block-id]')!, { blockId:id })
+  }
+  function consumeTouchClick() {
+    if (!suppressTouchClick) return false
+    suppressTouchClick = false
+    return true
+  }
+  return { hover, startPaletteDrag, startBlockDrag, startTouchPaletteDrag, startTouchBlockDrag, consumeTouchClick, acceptDrag, drop, dropBeside }
 }

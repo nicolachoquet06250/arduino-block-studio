@@ -35,7 +35,7 @@ function clear() {
     </div>
     <div  :class="$style.headerActions">
       <div  @mouseleave="examplesOpen = false" :class="$style.examplesDropdown">
-        <button  aria-haspopup="menu" :aria-expanded="examplesOpen" @click="examplesOpen = !examplesOpen" :class="$style.examplesTrigger">
+        <button  aria-haspopup="menu" aria-label="Exemples" :aria-expanded="examplesOpen" @click="examplesOpen = !examplesOpen" :class="$style.examplesTrigger">
           <i class="fa-solid fa-folder-open"  :class="$style.i5" /><span>Exemples</span><i class="fa-solid fa-chevron-down"  :class="$style.i4" />
         </button>
         <div role="menu"  :class="[$style.examplesMenu, examplesOpen ? $style.state3 : $style.state4]">
@@ -44,11 +44,11 @@ function clear() {
           </button>
         </div>
       </div>
-      <button id="btn-run" 
+      <button id="btn-run" :aria-label="simulator.running ? 'Arrêter' : 'Simuler'"
         :class="[$style.simulateButton, simulator.running ? $style.state1 : $style.state2]" @click="toggle">
         <i class="fa-solid" :class="[$style.i2, simulator.running ? 'fa-stop' : 'fa-play']" /><span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
       </button>
-      <button  @click="clear" :class="$style.clearButton">
+      <button aria-label="Effacer" @click="clear" :class="$style.clearButton">
         <i class="fa-solid fa-trash-can"  :class="$style.i1" /><span  :class="$style.span1">Effacer</span>
       </button>
     </div>
@@ -338,4 +338,15 @@ display: none;
 .iconMatrix { color:#f472b6; }
 .iconServo { color:#c084fc; }
 .iconSerial { color:#4ade80; }
+@media (max-width: 640px) {
+  .siteHeader { padding-inline:8px; gap:6px; flex-shrink:0; }
+  .brandSection { gap:4px; min-width:0; }
+  .brandLogo { padding:6px; gap:4px; }
+  .span3 { font-size:12px; letter-spacing:0; }
+  .span2 { display:none; }
+  .headerActions { gap:5px; }
+  .examplesTrigger, .simulateButton, .clearButton { padding-inline:8px; min-height:32px; gap:5px; }
+  .examplesTrigger > span, .simulateButton > span, .clearButton > span { display:none; }
+  .examplesMenu { width:min(256px, calc(100vw - 12px)); }
+}
 </style>

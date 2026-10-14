@@ -23,6 +23,8 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Vérifier les instructions des agents
         run: npm run agents:check
+      - name: Vérifier la traçabilité des exigences de tests
+        run: npm run test:requirements:check
       - name: Vérifier les types
         run: npm run typecheck
       - name: Tests et couverture V8
@@ -45,9 +47,43 @@ jobs:
           path: coverage/
           if-no-files-found: ignore
 
+  e2e:
+    name: Playwright E2E (desktop, tablette et mobile)
+    needs: coverage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Installer Chromium Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Récupérer le build validé
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: dist/
+      - name: Exécuter tous les scénarios E2E
+        run: npm run test:e2e
+      - name: Publier le rapport E2E
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+
   publish-build:
     name: Publier dist sur gh-pages
-    needs: coverage
+    needs: [coverage, e2e]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

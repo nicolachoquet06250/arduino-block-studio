@@ -50,6 +50,13 @@ npm run build
 Le job `coverage` exécute le typecheck, les tests avec V8 et le build Vite. Si tout réussit sur un push `main`, il archive `dist/` dans l'artefact `site-dist`. Le job `publish-build`, qui dépend explicitement du précédent (`needs: coverage`), ne peut publier sur `gh-pages` qu'après ce succès. Les pull requests n'ont pas de permission de publication.
 
 ## Contraintes et limites
+### E2E Playwright et exigences
+
+`playwright.config.ts` configure trois profils Chromium : desktop (1440 × 900), tablette iPad simulée et smartphone Pixel simulé. Les scénarios de `e2e/` exercent l’interface et les gestes tactiles natifs, y compris les tiroirs. Commandes : `npm run test:e2e` et `npm run test:requirements:check`. Le [registre des exigences](../exigences-tests/README.md) décrit chaque test individuellement avec son fichier source associé.
+
+Le job CI `e2e` télécharge le build du job `coverage` et lance Playwright sur Chromium. Le job `publish-build` dépend de **coverage et e2e** ; tout échec bloque le push sur `gh-pages`. Les échecs Playwright conservent captures et traces dans un artefact.
+
+
 
 Aucun rapport CI présent dans le dépôt ne démontre ici un build ou un test réussi. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. Aucune valeur de couverture ni seuil minimal n’est affirmé avant une exécution réelle. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
 

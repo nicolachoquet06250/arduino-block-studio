@@ -1,0 +1,48 @@
+---
+id: "E2E-D03"
+titre: "Exigence de test — category filter shows only matrix blocks"
+type: "specification"
+statut: "implémenté"
+mise_a_jour: "2026-10-14"
+---
+
+# Exigence de test — category filter shows only matrix blocks
+
+## Contexte
+
+Exigence associée au test E2E Playwright intitulé « category filter shows only matrix blocks ».
+
+## Objectifs
+
+Vérifier automatiquement le comportement : category filter shows only matrix blocks.
+
+## Description
+
+### Exigence vérifiable
+
+Le test **E2E-D03** doit réussir dans son contexte d’exécution **desktop Chromium**, sans avertissement de divergence fonctionnelle. Tout comportement modifié doit entraîner une mise à jour simultanée de ce document et du test.
+
+### Implémentation du test
+
+- Fichier de test : [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- Nom / identification : `category filter shows only matrix blocks`
+- Classification : E2E Playwright
+- Préconditions : application fraîchement chargée ou environnement de test isolé
+- Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
+
+### Traçabilité
+
+Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.
+
+
+## Contraintes et limites
+
+Le test ne prouve que les règles exprimées par ses assertions ; aucune validation d’appareils physiques ou navigateurs non configurés n’est présumée.
+
+## Validation
+
+Exécuter `npm run test:e2e -- --grep "E2E-D03"`.
+
+## Références
+
+[`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts) · [Index des exigences](README.md)

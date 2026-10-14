@@ -57,6 +57,21 @@ Palette et catégories, hiérarchie Setup/Loop, déplacement et édition des blo
 
 ### Développement piloté par agents IA
 
+### Édition mobile / tablette et tests E2E
+
+Sur les écrans jusqu'à 1024 px, les panneaux Blocs et Simulateur/Code deviennent des tiroirs repliables ; les gestes tactiles (Pointer Events) permettent de créer, déplacer et imbriquer les blocs sans changer les styles desktop. Les interactions souris HTML5 restent disponibles.
+
+```bash
+npm install
+npx playwright install chromium
+npm run build
+npm run test:e2e
+npm run test:requirements:check
+```
+
+Le pipeline GitHub Actions exécute Playwright sur **desktop, tablette et mobile** et ne publie `dist/` sur `gh-pages` que si la vérification Vitest/coverage, le build et les E2E passent. Le [registre des exigences de tests](docs/exigences-tests/README.md) lie individuellement chaque cas aux tests Vitest ou Playwright ; consulter les [spécifications responsive](docs/specifications/22-sidebar-gauche-responsive.md).
+
+
 Les assistants compatibles lisent [`AGENTS.md`](AGENTS.md), qui centralise les invariants applicatifs, le workflow et les responsabilités. Les adaptateurs natifs (Claude Code, Gemini CLI, Copilot, Cursor, Windsurf, Cline, Roo, Continue, Kiro, Junie, Aider) et agents spécialisés sont détaillés dans le [guide d’agentification](docs/agents/README.md) et le [routage](docs/agents/ROUTING.md).
 
 ```bash

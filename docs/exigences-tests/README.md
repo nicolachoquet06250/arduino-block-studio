@@ -1,0 +1,102 @@
+---
+id: "GUIDE-EXIGENCES-TESTS"
+titre: "Registre des exigences de tests"
+type: "specification"
+statut: "implémenté"
+mise_a_jour: "2026-10-14"
+---
+
+# Registre des exigences de tests
+
+## Contexte
+
+Traçabilité de tous les tests unitaires, intégration et E2E écrits pour ArduinoBlock Studio.
+
+## Objectifs
+
+Fournir un fichier Markdown autonome par cas de test, relié à son exigence et à son fichier source.
+
+## Description
+
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. **68 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+
+- [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D03 — category filter shows only matrix blocks](e2e-d03-category-filter-shows-only-matrix-blocks.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D04 — clicking a palette card creates a block](e2e-d04-clicking-a-palette-card-creates-a-block.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D05 — clearing removes blocks and updates the counter](e2e-d05-clearing-removes-blocks-and-updates-the-counter.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D06 — examples menu replaces the workspace with servo program](e2e-d06-examples-menu-replaces-the-workspace-with-servo-.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D07 — simulation can be started and stopped](e2e-d07-simulation-can-be-started-and-stopped.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D08 — generated Arduino code contains Blink setup and loop](e2e-d08-generated-arduino-code-contains-blink-setup-and-.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D09 — sketch can be downloaded as an ino file](e2e-d09-sketch-can-be-downloaded-as-an-ino-file.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D10 — add-child modal inserts a nested statement](e2e-d10-add-child-modal-inserts-a-nested-statement.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D11 — removing a block updates count](e2e-d11-removing-a-block-updates-count.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D12 — HTML5 drag from palette inserts block in empty workspace](e2e-d12-html5-drag-from-palette-inserts-block-in-empty-w.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D13 — HTML5 drag can nest a statement inside setup](e2e-d13-html5-drag-can-nest-a-statement-inside-setup.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D14 — custom LED matrix pixels can be toggled and reset](e2e-d14-custom-led-matrix-pixels-can-be-toggled-and-rese.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-D15 — palette maintains semantic colors of each block family](e2e-d15-palette-maintains-semantic-colors-of-each-block-.md) — [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- [E2E-R01 — viewport has no horizontal overflow and shows the original header](e2e-r01-viewport-has-no-horizontal-overflow-and-shows-th.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R02 — both original sidebars start collapsed](e2e-r02-both-original-sidebars-start-collapsed.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R03 — left drawer opens and closes without changing its category UI](e2e-r03-left-drawer-opens-and-closes-without-changing-it.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R04 — right drawer exposes the simulator and code tabs](e2e-r04-right-drawer-exposes-the-simulator-and-code-tabs.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R05 — opening right drawer closes left drawer](e2e-r05-opening-right-drawer-closes-left-drawer.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R06 — Escape collapses any open drawer](e2e-r06-escape-collapses-any-open-drawer.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R07 — tapping palette block adds one block and closes drawer](e2e-r07-tapping-palette-block-adds-one-block-and-closes-.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R08 — sidebars open and close without clearing the workspace](e2e-r08-sidebars-open-and-close-without-clearing-the-wor.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R09 — code generation works through the right drawer](e2e-r09-code-generation-works-through-the-right-drawer.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R10 — simulation can run with sidebars folded](e2e-r10-simulation-can-run-with-sidebars-folded.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-R11 — workspace remains readable after adding blocks on mobile](e2e-r11-workspace-remains-readable-after-adding-blocks-o.md) — [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- [E2E-T01 — native touch-drag from palette creates block in empty canvas](e2e-t01-native-touch-drag-from-palette-creates-block-in-.md) — [`e2e/touch.spec.ts`](../../e2e/touch.spec.ts)
+- [E2E-T02 — native touch-drag adds instruction inside setup](e2e-t02-native-touch-drag-adds-instruction-inside-setup.md) — [`e2e/touch.spec.ts`](../../e2e/touch.spec.ts)
+- [E2E-T03 — native touch-drag moves existing block inside loop](e2e-t03-native-touch-drag-moves-existing-block-inside-lo.md) — [`e2e/touch.spec.ts`](../../e2e/touch.spec.ts)
+- [E2E-T04 — cancelling touch-drag outside canvas preserves program](e2e-t04-cancelling-touch-drag-outside-canvas-preserves-p.md) — [`e2e/touch.spec.ts`](../../e2e/touch.spec.ts)
+- [E2E-T05 — a simple tap does not duplicate a block](e2e-t05-a-simple-tap-does-not-duplicate-a-block.md) — [`e2e/touch.spec.ts`](../../e2e/touch.spec.ts)
+- [TEST-U032 — emits a minimal complete sketch](test-u032-emits-a-minimal-complete-sketch.md) — [`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts)
+- [TEST-U033 — preserves execution order and nesting in Blink](test-u033-preserves-execution-order-and-nesting-in-blink.md) — [`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts)
+- [TEST-U034 — includes Servo support with an attached instance for the correct pin](test-u034-includes-servo-support-with-an-attached-instance.md) — [`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts)
+- [TEST-U035 — creates matrix helper constants as top-level declarations](test-u035-creates-matrix-helper-constants-as-top-level-dec.md) — [`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts)
+- [TEST-U036 — uses unique identifiers for similarly named custom matrix blocks](test-u036-uses-unique-identifiers-for-similarly-named-cust.md) — [`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts)
+- [TEST-U037 — translates dynamic {A0} labels to analogRead calls and escapes text](test-u037-translates-dynamic-a0-labels-to-analogread-calls.md) — [`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts)
+- [TEST-U038 — sanitizes C++ identifiers, including names starting with numbers](test-u038-sanitizes-c-identifiers-including-names-starting.md) — [`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts)
+- [TEST-U039 — mounts the complete application and loads Blink on mount](test-u039-mounts-the-complete-application-and-loads-blink-.md) — [`tests/components.test.ts`](../../tests/components.test.ts)
+- [TEST-U040 — adds blocks through the palette and updates generated code](test-u040-adds-blocks-through-the-palette-and-updates-gene.md) — [`tests/components.test.ts`](../../tests/components.test.ts)
+- [TEST-U041 — filters the palette by category](test-u041-filters-the-palette-by-category.md) — [`tests/components.test.ts`](../../tests/components.test.ts)
+- [TEST-U042 — toggles independent LED matrix pixels](test-u042-toggles-independent-led-matrix-pixels.md) — [`tests/components.test.ts`](../../tests/components.test.ts)
+- [TEST-U043 — opens the add-child dialog](test-u043-opens-the-add-child-dialog.md) — [`tests/components.test.ts`](../../tests/components.test.ts)
+- [TEST-U044 — preserves the semantic colors of all 11 block types](test-u044-preserves-the-semantic-colors-of-all-11-block-ty.md) — [`tests/components.test.ts`](../../tests/components.test.ts)
+- [TEST-U045 — keeps the original workspace structure with CSS Modules](test-u045-keeps-the-original-workspace-structure-with-css-.md) — [`tests/components.test.ts`](../../tests/components.test.ts)
+- [TEST-U046 — declares SFC CSS Modules for every Vue component](test-u046-declares-sfc-css-modules-for-every-vue-component.md) — [`tests/cssModules.test.ts`](../../tests/cssModules.test.ts)
+- [TEST-U047 — uses a shared semantic CSS Module for every Arduino block family](test-u047-uses-a-shared-semantic-css-module-for-every-ardu.md) — [`tests/cssModules.test.ts`](../../tests/cssModules.test.ts)
+- [TEST-U048 — spaces cards and navigation buttons through local CSS Modules](test-u048-spaces-cards-and-navigation-buttons-through-loca.md) — [`tests/cssModules.test.ts`](../../tests/cssModules.test.ts)
+- [TEST-U049 — adds horizontal spacing between icons and labels in both right sidebar tabs](test-u049-adds-horizontal-spacing-between-icons-and-labels.md) — [`tests/cssModules.test.ts`](../../tests/cssModules.test.ts)
+- [TEST-U050 — spaces icons and labels within header buttons, and the two brand blocks](test-u050-spaces-icons-and-labels-within-header-buttons-an.md) — [`tests/cssModules.test.ts`](../../tests/cssModules.test.ts)
+- [TEST-U051 — spaces elements inside palette cards, workspace blocks and simulator cards](test-u051-spaces-elements-inside-palette-cards-workspace-b.md) — [`tests/cssModules.test.ts`](../../tests/cssModules.test.ts)
+- [TEST-U052 — does not require Tailwind, PostCSS or Autoprefixer in the app package](test-u052-does-not-require-tailwind-postcss-or-autoprefixe.md) — [`tests/cssModules.test.ts`](../../tests/cssModules.test.ts)
+- [TEST-U053 — sets onboard and external LEDs](test-u053-sets-onboard-and-external-leds.md) — [`tests/simulator.test.ts`](../../tests/simulator.test.ts)
+- [TEST-U054 — renders a preset pattern and a custom grid](test-u054-renders-a-preset-pattern-and-a-custom-grid.md) — [`tests/simulator.test.ts`](../../tests/simulator.test.ts)
+- [TEST-U055 — replaces sensor placeholders in serial output](test-u055-replaces-sensor-placeholders-in-serial-output.md) — [`tests/simulator.test.ts`](../../tests/simulator.test.ts)
+- [TEST-U056 — resets transient state but preserves potentiometer input](test-u056-resets-transient-state-but-preserves-potentiomet.md) — [`tests/simulator.test.ts`](../../tests/simulator.test.ts)
+- [TEST-U057 — loads the complete blink example recursively](test-u057-loads-the-complete-blink-example-recursively.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U058 — creates a block with independent default field arrays](test-u058-creates-a-block-with-independent-default-field-a.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U059 — changes fields and counts children](test-u059-changes-fields-and-counts-children.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U060 — moves a block between the root and a nested container](test-u060-moves-a-block-between-the-root-and-a-nested-cont.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U061 — reorders siblings precisely](test-u061-reorders-siblings-precisely.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U062 — blocks circular parenting and invalid destinations](test-u062-blocks-circular-parenting-and-invalid-destinatio.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U063 — removes all nested blocks and clears the workspace](test-u063-removes-all-nested-blocks-and-clears-the-workspa.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U064 — loads example blink](test-u064-loads-example-blink.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U065 — loads example potentiometer](test-u065-loads-example-potentiometer.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U066 — loads example matrix](test-u066-loads-example-matrix.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U067 — loads example buzzer](test-u067-loads-example-buzzer.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- [TEST-U068 — loads example serial](test-u068-loads-example-serial.md) — [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+
+## Contraintes et limites
+
+Le registre est lié au code source ; exécuter les tests pour établir les résultats réels.
+
+## Validation
+
+Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer Vitest et Playwright.
+
+## Références
+
+[Tests unitaires](../../tests/) · [E2E](../../e2e/) · [Template](../TEMPLATE.md)
