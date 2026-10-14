@@ -127,6 +127,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (!target || !blockDefinitions[key] || (parentId !== null && (key === 'setup' || key === 'loop' || key === 'function_def'))) return null
     if (key === 'param' && (!parentId || findBlock(parentId)?.key !== 'function_def')) return null
     if (key === 'function_call' && !functions.value.length) return null
+    if (key === 'function_return' && (!parentId || !containingFunction(parentId))) return null
     const position = index < 0 || index > target.length ? target.length : index
     if (!canInsert(target, position, key)) return null
     const id = `b_${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`
@@ -238,7 +239,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   ): boolean {
     if (path.length > 8 || !validExpression(next)) return false
     const block = findBlock(id)
-    const field = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === fieldName)
+    const field = block?.key === 'function_call' && fieldName.startsWith('arg_') &&
+      functionParameters(String(block.fields.functionId)).some(p => `arg_${p.id}` === fieldName)
+      ? {name: fieldName, type: 'number'} as const
+      : blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === fieldName)
     if (!block || !field || field.type === 'matrix_grid' ||
       ['name', 'mode', 'dataType', 'operator'].includes(fieldName)) return false
     const root = block.fields[fieldName]
@@ -265,7 +269,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function updateField(id: string, name: string, value: FieldValue): boolean {
     const block = findBlock(id)
-    if (!block || !blockDefinitions[block.key].fields?.some(field => field.name === name)) return false
+    if (!block || !(blockDefinitions[block.key].fields?.some(field => field.name === name) ||
+      (block.key === 'function_call' && functionParameters(String(block.fields.functionId)).some(p => `arg_${p.id}` === name)))) return false
     if (block.key === 'param' && (name === 'name' || name === 'dataType')) {
       const owner = containingFunction(id)
       if (!owner) return false
@@ -317,7 +322,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   /** Expression slots hold a copy of the identifier, never a movable statement block. */
   function setFieldReference(id: string, name: string, symbol: 'variable' | 'constant', identifier: string, path: readonly ExpressionSide[] = []): boolean {
     const block = findBlock(id)
-    const field = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === name)
+    const field = block?.key === 'function_call' && name.startsWith('arg_') &&
+      functionParameters(String(block.fields.functionId)).some(p => `arg_${p.id}` === name)
+      ? {name, type: 'number'} as const
+      : blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === name)
     if (!block || !field || field.type === 'matrix_grid' ||
       ['name', 'mode', 'dataType', 'operator'].includes(name)) return false
     const names = declaredSymbols(symbol)
