@@ -47,6 +47,10 @@ interface Block {
 
 Les valeurs de champs sont bornées côté input (`BlockFields.vue`) pour les nombres ; le générateur réapplique ses propres bornes et normalisations.
 
+### Fonctions utilisateur
+
+Les conteneurs `function_def` sont des racines du workspace. L'onglet actif est identifié par `activeFunctionId` (null représente Setup). Les paramètres sont des enfants directs `param` de la fonction et sont référencés par ID immuable. Les champs dynamiques `arg_<parameterId>` des blocs `function_call` sont synchronisés via `syncCallArguments`. Les blocs `function_return` sont limités à une fonction ; les `FieldParameterReference` ne sont valides qu'au sein de leur fonction d'origine.
+
 ## Contraintes et limites
 
 Aucune sérialisation/import/export de projet n’est fournie. Le store ne vérifie pas intégralement la forme des données TypeScript injectées manuellement ; le typage ne remplace pas une validation runtime générique.

@@ -1,0 +1,43 @@
+---
+id: ADR-0017
+titre: "ADR-0017 — Fonctions par onglets et références stables"
+type: adr
+statut: adopté
+mise_a_jour: 2026-10-14
+---
+
+# ADR-0017 — Fonctions par onglets et références stables
+
+## Contexte
+
+Les fonctions user doivent permettre des paramètres, un Return et des appels synchronisés, tout en préservant la structure Setup/Loop déjà présente.
+
+## Objectifs
+
+Isoler chaque corps de fonction dans l'arbre de blocs et garantir que ses renommages et les évolutions de sa signature ne rompent pas les appels existants.
+
+## Description
+
+### Décision constatée
+
+Chaque fonction utilisateur est un conteneur racine `function_def` identifié par un ID stable, affiché via son propre onglet. Setup est un onglet permanent distinct. Le bloc `param`, placé directement dans une définition, expose un ID stable utilisé comme clé d'argument `arg_<ID>` dans chaque bloc `function_call`. Un bloc `function_return` termine le corps. Une référence de paramètre est une expression typée locale à sa fonction.
+
+### Conséquences
+
+La signature de chaque appel est synchronisée avec la définition lors d'ajouts, renommages et suppressions de paramètres ; les paramètres supprimés n'exposent plus d'arguments. La génération Arduino produit prototypes, fonctions et appels C++ ; le simulateur empile des portées de paramètres et termine la fonction sur Return. L'imbrication est limitée à 16 appels pour éviter les boucles récursives incontrôlées dans le simulateur.
+
+### Autres options
+
+Ne pas utiliser les noms de fonctions ni de paramètres comme identifiants relationnels, car ils peuvent être modifiés par l'utilisateur. Ne pas recopier le corps des fonctions à chaque appel.
+
+## Contraintes et limites
+
+Une fonction générée retourne un `float`; les arguments utilisent les types `int`, `float` et `bool`. Setup reste compatible avec les exemples existants, mais l'onglet n'est pas un élément supprimable.
+
+## Validation
+
+Unit tests, composants Vue, Playwright E2E, vérification de traçabilité et couverture V8.
+
+## Références
+
+[Modèle](../../src/types/blocks.ts) · [Store](../../src/stores/workspace.ts) · [UI](../../src/components/WorkspaceCanvas.vue) · [Générateur](../../src/services/arduinoCode.ts) · [Simulateur](../../src/stores/simulator.ts)

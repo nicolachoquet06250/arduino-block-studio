@@ -1,0 +1,43 @@
+---
+id: "SPEC-43"
+titre: "SPEC-43 — Bloc Param : déclaration des paramètres"
+type: specification
+statut: implémenté
+mise_a_jour: 2026-10-14
+---
+
+# SPEC-43 — Bloc Param : déclaration des paramètres
+
+## Contexte
+
+ArduinoBlock Studio ajoute des fonctions utilisateur à son éditeur visuel, sans sacrifier la structure du workspace ni les exemples Setup/Loop préexistants.
+
+## Objectifs
+
+Permettre bloc param : déclaration des paramètres de manière sûre et cohérente entre le store Pinia, les composants Vue, le générateur et le simulateur.
+
+## Description
+
+### Comportement
+
+Le bloc Param se place directement à l'intérieur du conteneur de la fonction. Il permet de définir un nom et un type (`int`, `float`, `bool`) de paramètre. Chaque ajout, suppression ou renommage se répercute immédiatement sur les blocs Fonction ciblant cette définition.
+
+### Données et règles métier
+
+Les paramètres possèdent un identifiant stable, et sont ordonnés par leur position. Leurs noms sont uniques dans la même fonction. Les champs d'argument correspondants gardent leur valeur lors d'un renommage du paramètre.
+
+### Erreurs et cas limites
+
+Les noms non valides, fonctions disparues, paramètres hors portée ou destinations de drop incompatibles sont refusés. Les appels récursifs dans le simulateur sont limités à une profondeur de 16 appels.
+
+## Contraintes et limites
+
+La compilation sur une carte Arduino réelle n'est pas réalisée. Le moteur de simulation reste pédagogique ; les délais dans des fonctions exécutées depuis Setup ne suspendent pas son initialisation immédiate.
+
+## Validation
+
+Tests Vitest (unités, composants), Playwright E2E, couverture V8 et build dans GitHub Actions. Les exigences individuelles sont tracées dans `docs/exigences-tests/`.
+
+## Références
+
+[Store](../../src/stores/workspace.ts) · [Onglets](../../src/components/WorkspaceCanvas.vue) · [Éditeur](../../src/components/BlockFields.vue) · [C++](../../src/services/arduinoCode.ts) · [Simulation](../../src/composables/useSimulationClock.ts)
