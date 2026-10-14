@@ -1,20 +1,20 @@
 ---
 id: "UNIT-CONDITIONAL-02"
-titre: "Exigence de test — rejects orphan branches and consecutive else-if blocks"
+titre: "Exigence de test — rejects orphan branches but accepts consecutive else-if blocks"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-10-14
 ---
 
-# Exigence de test — rejects orphan branches and consecutive else-if blocks
+# Exigence de test — rejects orphan branches but accepts consecutive else-if blocks
 
 ## Contexte
 
-Exigence associée au test unitaire Vitest « rejects orphan branches and consecutive else-if blocks ».
+Exigence associée au test unitaire Vitest « rejects orphan branches but accepts consecutive else-if blocks ».
 
 ## Objectifs
 
-Vérifier automatiquement : rejects orphan branches and consecutive else-if blocks.
+Vérifier automatiquement : rejects orphan branches but accepts consecutive else-if blocks.
 
 ## Description
 
@@ -25,7 +25,7 @@ Le test UNIT-CONDITIONAL-02 doit valider le cas fonctionnel relatif aux blocs co
 ### Implémentation du test
 
 - Fichier de test : [`tests/unit/conditionalBlocks.test.ts`](../../tests/unit/conditionalBlocks.test.ts)
-- Nom / identification : `rejects orphan branches and consecutive else-if blocks`
+- Nom / identification : `rejects orphan branches but accepts consecutive else-if blocks`
 - Classification : Vitest / unité
 - Préconditions : Pinia réinitialisé dans beforeEach
 - Résultat attendu : les assertions du scénario associé sont satisfaites.
@@ -40,7 +40,7 @@ Les tests unitaires ne constituent pas une simulation d’une carte Arduino rée
 
 ## Validation
 
-Exécuter npm run test:unit et contrôler le scénario « rejects orphan branches and consecutive else-if blocks ».
+Exécuter npm run test:unit et contrôler le scénario « rejects orphan branches but accepts consecutive else-if blocks ».
 
 ## Références
 

@@ -19,6 +19,67 @@ function mountApp() {
 }
 
 describe('Vue component interactions and handlers', () => {
+  it('component: usage-mode variable selector lists only declared variable names', async () => {
+    const workspace = useWorkspaceStore()
+    workspace.addBlock('variable', { mode:'init', name:'position' })
+    workspace.addBlock('variable', { mode:'init', name:'vitesse' })
+    workspace.addBlock('variable', { mode:'assign', name:'ignore' })
+    workspace.addBlock('constant', { mode:'init', name:'max' })
+    const id = workspace.addBlock('variable', { mode:'assign', name:'arbitrary' })!
+    const wrapper=mount(BlockFields, {props:{block:workspace.findBlock(id)!}})
+    await wrapper.find('select[aria-label="mode"]').setValue('use')
+    const select=wrapper.find('select[aria-label="name"]')
+    expect(select.exists()).toBe(true)
+    expect(wrapper.find('input[aria-label="name"]').exists()).toBe(false)
+    expect(select.findAll('option').map(o=>o.attributes('value'))).toEqual(['','position','vitesse'])
+    expect(workspace.findBlock(id)?.fields.name).toBe('position')
+    await select.setValue('vitesse')
+    expect(workspace.findBlock(id)?.fields.name).toBe('vitesse')
+    wrapper.unmount()
+  })
+  it('component: usage-mode constant selector lists only declared constants', async () => {
+    const workspace = useWorkspaceStore()
+    workspace.addBlock('variable', { mode:'init', name:'vitesse' })
+    workspace.addBlock('constant', { mode:'init', name:'seuil' })
+    workspace.addBlock('constant', { mode:'init', name:'limite' })
+    const id=workspace.addBlock('constant', { mode:'use', name:'seuil' })!
+    const wrapper=mount(BlockFields, {props:{block:workspace.findBlock(id)!}})
+    const select=wrapper.find('select[aria-label="name"]')
+    expect(select.findAll('option').map(o=>o.attributes('value'))).toEqual(['','seuil','limite'])
+    expect(wrapper.find('input[aria-label="name"]').exists()).toBe(false)
+    await select.setValue('limite')
+    expect(workspace.findBlock(id)?.fields.name).toBe('limite')
+    wrapper.unmount()
+  })
+  it('component: reference chips choose declared symbols through a select only', async () => {
+    const workspace = useWorkspaceStore()
+    workspace.addBlock('variable', {mode:'init',name:'temperature'})
+    workspace.addBlock('variable', {mode:'init',name:'pression'})
+    workspace.addBlock('constant', {mode:'init',name:'seuil'})
+    const delay=workspace.addBlock('delay')!
+    workspace.setFieldReference(delay,'ms','variable','temperature')
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(delay)!}})
+    const select=wrapper.find('select[aria-label="Référence ms"]')
+    expect(select.exists()).toBe(true)
+    expect(wrapper.find('input[aria-label="Référence ms"]').exists()).toBe(false)
+    expect(select.findAll('option').map(o=>o.attributes('value'))).toEqual(['','temperature','pression'])
+    await select.setValue('pression')
+    expect(workspace.findBlock(delay)?.fields.ms).toEqual({kind:'reference',symbol:'variable',mode:'use',name:'pression'})
+    expect(wrapper.find('[data-usage-locked="true"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+  it('component: no declared symbols disables usage and reference selectors', async () => {
+    const workspace = useWorkspaceStore()
+    const id=workspace.addBlock('variable', {mode:'assign',name:'any'})!
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(id)!}})
+    await wrapper.find('select[aria-label="mode"]').setValue('use')
+    const select=wrapper.find('select[aria-label="name"]')
+    expect(select.attributes('disabled')).toBeDefined()
+    expect(select.text()).toContain('Aucune déclaration')
+    expect(wrapper.find('input[aria-label="name"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('component: drawers open, switch and close through overlay and Escape', async () => {
     const {wrapper}=mountApp()
     await nextTick()

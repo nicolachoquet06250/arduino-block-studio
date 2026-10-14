@@ -17,7 +17,7 @@ function contains(block: Block, descendantId: string): boolean {
 function validSequence(list: Block[]): boolean {
   return list.every((block, i) => {
     const prev = list[i - 1]?.key
-    if (block.key === 'else_if' && prev !== 'if') return false
+    if (block.key === 'else_if' && prev !== 'if' && prev !== 'else_if') return false
     if (block.key === 'else' && prev !== 'if' && prev !== 'else_if') return false
     return validSequence(block.children)
   })
@@ -25,8 +25,8 @@ function validSequence(list: Block[]): boolean {
 function canInsert(list: Block[], index: number, key: BlockKey): boolean {
   const left = list[index - 1]?.key
   const right = list[index]?.key
-  if (left === 'if' && right === 'else' && key !== 'else_if') return false
-  if ((left === 'if' && right === 'else_if') || (left === 'else_if' && right === 'else')) return false
+  // Keep a chain contiguous, while allowing an arbitrary number of adjacent else-if branches.
+  if ((left === 'if' || left === 'else_if') && (right === 'else_if' || right === 'else') && key !== 'else_if') return false
   const candidate = [...list]
   candidate.splice(index, 0, { id: '__probe', key, parentId: null, fields: {}, children: [] })
   return validSequence(candidate)
@@ -74,7 +74,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       if (i >= 0) {
         let total = 1
         if (list[i]?.key === 'if') {
-          if (list[i + total]?.key === 'else_if') total++
+          while (list[i + total]?.key === 'else_if') total++
           if (list[i + total]?.key === 'else') total++
         }
         list.splice(i, total)
@@ -98,9 +98,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (source === destination && (indexBefore === sourceIndex || indexBefore === sourceIndex + 1)) return true
     const left = destination[indexBefore - 1]?.key
     const right = destination[indexBefore]?.key
-    if (left === 'if' && right === 'else' && block.key !== 'else_if') return false
-    if (left === 'if' && right === 'else_if') return false
-    if (left === 'else_if' && right === 'else') return false
+    if ((left === 'if' || left === 'else_if') && (right === 'else_if' || right === 'else') && block.key !== 'else_if') return false
     const without = source.filter(b => b.id !== id)
     if (!validSequence(without)) return false
     const adjusted = source === destination && indexBefore > sourceIndex ? indexBefore - 1 : indexBefore
@@ -112,9 +110,42 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return true
   }
 
+  /** Named declarations are inferred from initialization blocks anywhere in the program tree. */
+  function declaredSymbols(symbol: 'variable' | 'constant'): string[] {
+    const names = new Set<string>()
+    function collect(list: Block[]) {
+      for (const block of list) {
+        if (block.key === symbol && block.fields.mode === 'init') {
+          const name = String(block.fields.name ?? '').trim()
+          if (name) names.add(name)
+        }
+        collect(block.children)
+      }
+    }
+    collect(blocks.value)
+    return [...names]
+  }
+
   function updateField(id: string, name: string, value: FieldValue): boolean {
     const block = findBlock(id)
     if (!block || !blockDefinitions[block.key].fields?.some(field => field.name === name)) return false
+    if (block.key === 'variable' || block.key === 'constant') {
+      if (name === 'mode' && value === 'use') {
+        // The current initialization cannot count as an available declaration when switched to use.
+        block.fields.mode = 'use'
+        const available = declaredSymbols(block.key)
+        const current = String(block.fields.name ?? '')
+        block.fields.name = available.includes(current) ? current : (available[0] ?? '')
+        return true
+      }
+      if (name === 'name' && block.fields.mode === 'use' &&
+        !declaredSymbols(block.key).includes(String(value))) return false
+    }
+    if (typeof value === 'object' && !Array.isArray(value) && value !== null && 'kind' in value) {
+      const ref = value as FieldReference
+      if (ref.kind !== 'reference' || ref.mode !== 'use' ||
+        !declaredSymbols(ref.symbol).includes(ref.name)) return false
+    }
     block.fields[name] = cloneValue(value)
     return true
   }
@@ -122,8 +153,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function setFieldReference(id: string, name: string, symbol: 'variable' | 'constant', identifier: string): boolean {
     const block = findBlock(id)
     const field = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === name)
-    if (!block || !field || field.type === 'matrix_grid' || name === 'name' || name === 'mode' || name === 'dataType') return false
-    const ref: FieldReference = { kind: 'reference', symbol, mode: 'use', name: identifier }
+    if (!block || !field || field.type === 'matrix_grid' ||
+      ['name', 'mode', 'dataType', 'operator'].includes(name)) return false
+    const names = declaredSymbols(symbol)
+    if (!names.length) return false
+    const ref: FieldReference = { kind: 'reference', symbol, mode: 'use',
+      name: names.includes(identifier) ? identifier : names[0]! }
     block.fields[name] = ref
     return true
   }
@@ -138,5 +173,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
   function clearWorkspace(): void { blocks.value = [] }
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key) }
-  return { blocks, blockCount, findBlock, addBlock, removeBlock, moveBlock, updateField, setFieldReference, togglePixel, clearGrid, clearWorkspace, loadExample }
+  return { blocks, blockCount, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, togglePixel, clearGrid, clearWorkspace, loadExample }
 })

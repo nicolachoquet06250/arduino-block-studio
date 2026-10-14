@@ -20,11 +20,11 @@ Préserver les chaînes conditionnelles et permettre les références vers des v
 
 ### Décision constatée
 
-Les branches Si, Sinon Si et Sinon occupent des positions immédiatement voisines. Un seul Sinon Si peut suivre le Si, lui-même éventuellement suivi de Sinon. Les champs scalaires acceptent des références typées et verrouillées en mode Utilisation.
+Les branches Si, Sinon Si et Sinon occupent des positions immédiatement voisines. Une suite de zéro à plusieurs `Sinon Si` peut suivre le `Si`, elle-même éventuellement suivie d'un seul `Sinon` final. La grammaire est `if → elseif* → else?` ; toutes les branches doivent rester immédiatement adjacentes. Les champs scalaires acceptent des références typées et verrouillées en mode Utilisation.
 
 ### Conséquences
 
-Les insertions, déplacements et suppressions sont validés dans Pinia, indépendamment du drag-and-drop. Une référence de champ conserve le bloc source et émet son identifiant C++ sûr.
+Les insertions, déplacements et suppressions sont validés dans Pinia, indépendamment du drag-and-drop. Plusieurs `elseif` peuvent être insérés ou réordonnés sans briser la chaîne ; supprimer un `if` élimine tous les `elseif` et le `else` liés. Les blocs Variable/Constante et leurs références de champ en mode Utilisation proposent exclusivement des déclarations existantes via un `select` typé ; une saisie de nom arbitraire est refusée. Une référence de champ conserve le bloc source et émet son identifiant C++ sûr.
 
 ### Autres options
 
