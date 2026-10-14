@@ -3,8 +3,8 @@ import { defineStore } from 'pinia'
 import { blockDefinitions } from '@/data/blocks'
 import { createExample } from '@/data/examples'
 import { cloneExpression, expressionAt, replaceExpression, isOperationKey, newOperation } from '@/services/operations'
-import { isFieldOperation, isFieldReference } from '@/types/blocks'
-import type { ExpressionSide } from '@/types/blocks'
+import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import type { ExpressionSide, FunctionParameter } from '@/types/blocks'
 import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference } from '@/types/blocks'
 
 function findInTree(tree: Block[], id: string): Block | undefined {
@@ -52,6 +52,8 @@ function defaultFields(key: BlockKey, initial: BlockFields): BlockFields {
 export const useWorkspaceStore = defineStore('workspace', () => {
   const blocks = ref<Block[]>([])
   const blockCount = computed(() => countTree(blocks.value))
+  const activeFunctionId = ref<string | null>(null)
+  const functions = computed(() => blocks.value.filter(b => b.key === 'function_def'))
   const findBlock = (id: string) => findInTree(blocks.value, id)
 
   function getTarget(parentId: string | null): Block[] | null {
@@ -60,14 +62,91 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return parent && blockDefinitions[parent.key].type === 'container' ? parent.children : null
   }
 
+  function functionParameters(functionId: string): FunctionParameter[] {
+    const fn = findBlock(functionId)
+    if (fn?.key !== 'function_def') return []
+    return fn.children.filter(child => child.key === 'param').map(p => ({
+      id: p.id,
+      name: String(p.fields.name ?? 'parametre'),
+      dataType: (['int', 'float', 'bool'].includes(String(p.fields.dataType)) ? p.fields.dataType : 'int') as FunctionParameter['dataType'],
+    }))
+  }
+  function containingFunction(blockId: string): string | null {
+    let current = findBlock(blockId)
+    while (current) {
+      if (current.key === 'function_def') return current.id
+      current = current.parentId ? findBlock(current.parentId) : undefined
+    }
+    return null
+  }
+  function uniqueFunctionName(text: string, exclude?: string): string {
+    const base = (text.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9_]/g, '_') || 'maFonction').replace(/^[^A-Za-z_]/, 'fn_')
+    const used = new Set(functions.value.filter(fn => fn.id !== exclude).map(fn => String(fn.fields.name).toLowerCase()))
+    let name = base, n = 2
+    while (used.has(name.toLowerCase()) || ['setup','loop'].includes(name.toLowerCase())) name = `${base}_${n++}`
+    return name
+  }
+  function createFunction(): string {
+    const id = addBlock('function_def', {name: uniqueFunctionName('fonction')}) ?? ''
+    if (id) activeFunctionId.value = id
+    return id
+  }
+  function renameFunction(id: string, name: string): boolean {
+    const fn = findBlock(id)
+    if (fn?.key !== 'function_def' || !name.trim()) return false
+    fn.fields.name = uniqueFunctionName(name, id)
+    return true
+  }
+  function selectFunction(id: string | null): boolean {
+    if (id !== null && findBlock(id)?.key !== 'function_def') return false
+    activeFunctionId.value = id
+    return true
+  }
+  function deleteFunction(id: string): boolean {
+    if (findBlock(id)?.key !== 'function_def') return false
+    return removeBlock(id)
+  }
+  function syncCallArguments(functionId: string): void {
+    const parameters = functionParameters(functionId)
+    function scan(list: Block[]) {
+      for (const block of list) {
+        if (block.key === 'function_call' && block.fields.functionId === functionId) {
+          const next: BlockFields = { functionId }
+          for (const param of parameters) next[`arg_${param.id}`] = cloneValue(block.fields[`arg_${param.id}`] ?? 0)
+          block.fields = next
+        }
+        scan(block.children)
+      }
+    }
+    scan(blocks.value)
+  }
+
   function addBlock(key: BlockKey, initialValues: BlockFields = {}, parentId: string | null = null, index = -1): string | null {
     const target = getTarget(parentId)
-    if (!target || !blockDefinitions[key] || (parentId !== null && (key === 'setup' || key === 'loop'))) return null
+    if (!target || !blockDefinitions[key] || (parentId !== null && (key === 'setup' || key === 'loop' || key === 'function_def'))) return null
+    if (key === 'param' && (!parentId || findBlock(parentId)?.key !== 'function_def')) return null
+    if (key === 'function_call' && !functions.value.length) return null
     const position = index < 0 || index > target.length ? target.length : index
     if (!canInsert(target, position, key)) return null
     const id = `b_${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`
-    const block: Block = { id, key, parentId, fields: defaultFields(key, initialValues), children: [] }
+    const fields = defaultFields(key, initialValues)
+    if (key === 'function_call') {
+      const functionId = String(initialValues.functionId ?? functions.value[0]?.id ?? '')
+      if (!functions.value.some(fn => fn.id === functionId)) return null
+      fields.functionId = functionId
+      for (const p of functionParameters(functionId)) fields[`arg_${p.id}`] = cloneValue(initialValues[`arg_${p.id}`] ?? 0)
+    }
+    if (key === 'param') {
+      const existing = new Set(functionParameters(parentId!).map(p => p.name))
+      const original = String(initialValues.name ?? 'parametre').trim() || 'parametre'
+      let name = original, n = 2
+      while (existing.has(name)) name = `${original}_${n++}`
+      fields.name = name
+    }
+    const block: Block = { id, key, parentId, fields, children: [] }
     target.splice(position, 0, block)
+    if (key === 'param' && parentId) syncCallArguments(parentId)
     return id
   }
 
@@ -75,12 +154,24 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     function remove(list: Block[]): boolean {
       const i = list.findIndex(b => b.id === id)
       if (i >= 0) {
+        const removed = list[i]!
         let total = 1
         if (list[i]?.key === 'if') {
           while (list[i + total]?.key === 'else_if') total++
           if (list[i + total]?.key === 'else') total++
         }
         list.splice(i, total)
+        if (removed.key === 'param' && removed.parentId) syncCallArguments(removed.parentId)
+        if (removed.key === 'function_def') {
+          if (activeFunctionId.value === removed.id) activeFunctionId.value = null
+          function eraseCalls(items: Block[]) {
+            for (let j = items.length - 1; j >= 0; j--) {
+              if (items[j]?.key === 'function_call' && items[j]?.fields.functionId === removed.id) items.splice(j, 1)
+              else eraseCalls(items[j]!.children)
+            }
+          }
+          eraseCalls(blocks.value)
+        }
         return true
       }
       return list.some(b => remove(b.children))
@@ -90,7 +181,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function moveBlock(id: string, parentId: string | null = null, index = -1): boolean {
     const block = findBlock(id)
-    if (!block || id === parentId ||
+    if (!block || block.key === 'function_def' || block.key === 'param' || id === parentId ||
       (parentId !== null && (block.key === 'setup' || block.key === 'loop' || contains(block, parentId)))) return false
     const destination = getTarget(parentId)
     const source = getTarget(block.parentId)
@@ -131,6 +222,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function validExpression(value: FieldValue | undefined, depth = 0): boolean {
     if (depth > 8 || value === undefined) return false
+    if (isFieldParameterReference(value)) return findBlock(value.parameterId)?.key === 'param' &&
+      containingFunction(value.parameterId) === value.functionId
     if (isFieldReference(value)) return value.mode === 'use' &&
       (value.symbol === 'variable' || value.symbol === 'constant') &&
       declaredSymbols(value.symbol).includes(value.name)
@@ -152,6 +245,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (root === undefined || (path.length && expressionAt(root, path) === undefined)) return false
     const replacement = replaceExpression(root, path, next)
     if (!validExpression(replacement)) return false
+    function validScope(value: FieldValue): boolean {
+      if (isFieldParameterReference(value)) return containingFunction(id) === value.functionId
+      if (isFieldOperation(value)) return validScope(value.left) && validScope(value.right)
+      return true
+    }
+    if (!validScope(replacement)) return false
     block.fields[fieldName] = replacement
     return true
   }
@@ -167,6 +266,26 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function updateField(id: string, name: string, value: FieldValue): boolean {
     const block = findBlock(id)
     if (!block || !blockDefinitions[block.key].fields?.some(field => field.name === name)) return false
+    if (block.key === 'param' && (name === 'name' || name === 'dataType')) {
+      const owner = containingFunction(id)
+      if (!owner) return false
+      if (name === 'name') {
+        const proposed = String(value).trim()
+        if (!proposed || functionParameters(owner).some(p => p.id !== id && p.name === proposed)) return false
+      }
+      block.fields[name] = cloneValue(value)
+      syncCallArguments(owner)
+      return true
+    }
+    if (block.key === 'function_def' && name === 'name') return renameFunction(id, String(value))
+    if (block.key === 'function_call' && name === 'functionId') {
+      if (!functions.value.some(fn => fn.id === value)) return false
+      const params = functionParameters(String(value))
+      const next: BlockFields = { functionId: value }
+      for (const p of params) next[`arg_${p.id}`] = cloneValue(block.fields[`arg_${p.id}`] ?? 0)
+      block.fields = next
+      return true
+    }
     if (block.key === 'variable' || block.key === 'constant') {
       // Assignment, like usage, must reference an existing declaration of a variable.
       const selectingDeclaredSymbol = value === 'use' ||
@@ -183,11 +302,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         (block.fields.mode === 'use' || (block.key === 'variable' && block.fields.mode === 'assign')) &&
         !declaredSymbols(block.key).includes(String(value))) return false
     }
-    if (isFieldReference(value) || isFieldOperation(value)) {
+    if (isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value)) {
       if (!validExpression(value)) return false
     }
     block.fields[name] = cloneValue(value)
     return true
+  }
+  function setParameterReference(id: string, name: string, path: readonly ExpressionSide[], parameterId: string): boolean {
+    const param = findBlock(parameterId)
+    const functionId = containingFunction(parameterId)
+    if (!param || param.key !== 'param' || !functionId || containingFunction(id) !== functionId) return false
+    return setExpressionValue(id, name, path, {kind: 'parameter', functionId, parameterId})
   }
   /** Expression slots hold a copy of the identifier, never a movable statement block. */
   function setFieldReference(id: string, name: string, symbol: 'variable' | 'constant', identifier: string, path: readonly ExpressionSide[] = []): boolean {
@@ -210,7 +335,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return true
   }
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
-  function clearWorkspace(): void { blocks.value = [] }
-  function loadExample(key: ExampleKey): void { blocks.value = createExample(key) }
-  return { blocks, blockCount, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setExpressionValue, setOperationField, togglePixel, clearGrid, clearWorkspace, loadExample }
+  function clearWorkspace(): void { blocks.value = []; activeFunctionId.value = null }
+  function loadExample(key: ExampleKey): void { blocks.value = createExample(key); activeFunctionId.value = null }
+  return { blocks, blockCount, activeFunctionId, functions, functionParameters, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setExpressionValue, setOperationField, togglePixel, clearGrid, clearWorkspace, loadExample }
 })
