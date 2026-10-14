@@ -79,7 +79,8 @@ background-size:20px 20px; background-image:radial-gradient(circle,rgba(255,255,
 
 .workspaceToolbar {
 position: absolute;
-top: calc(var(--spacing) * 3);
+/* Toolbar follows the function tabs instead of intercepting their clicks. */
+top: 54px;
 left: calc(var(--spacing) * 3);
 z-index: 10;
 display: flex;
