@@ -20,7 +20,7 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 
 ### Configuration
 
-`vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/setup.ts']`, `clearMocks: true` et `coverage: { provider: 'v8', include: ['src/{stores,services,composables}/**/*.ts'] }`.
+`vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/setup.ts']`, `clearMocks: true` et `coverage` activée à la demande (`--coverage`), avec `provider: 'v8'`, `all: true`, `include: ['src/**/*.{ts,vue}']`, exclusions ciblées et rapports au format terminal, HTML, LCOV et JSON résumé.
 
 ### Suites disponibles
 
@@ -39,18 +39,19 @@ npm install
 npm run typecheck
 npm test
 npm run test:coverage
+npm run test:coverage:watch # optionnel, durant le développement
 npm run build
 ```
 
-`npm run build` exécute `vue-tsc --noEmit && vite build`. `test:coverage` utilise `@vitest/coverage-v8`.
+`npm run build` exécute `vue-tsc --noEmit && vite build`. `test:coverage` invoque `vitest run --coverage` et le fournisseur `@vitest/coverage-v8`. `test:coverage:watch` relance les tests et la mesure de couverture en continu. Les rapports sont générés sous `coverage/` : `index.html` (HTML), `lcov.info` (LCOV), `coverage-summary.json` (JSON) ; `text` s'affiche dans le terminal. Le dossier est ignoré par Git.
 
 ## Contraintes et limites
 
-Aucun rapport CI présent dans le dépôt ne démontre ici un build ou un test réussi. `coverage.include` exclut notamment les SFC du rapport V8. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
+Aucun rapport CI présent dans le dépôt ne démontre ici un build ou un test réussi. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. Aucune valeur de couverture ni seuil minimal n’est affirmé avant une exécution réelle. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
 
 ## Validation
 
-Sur une machine équipée des dépendances, conserver les journaux de ces commandes et vérifier les résultats avant de déclarer le logiciel validé.
+Sur une machine capable d’accéder à npm, lancer `npm install` puis `npm run test:coverage` ; vérifier que `coverage/index.html`, `coverage/lcov.info` et `coverage/coverage-summary.json` existent. Inspecter les pourcentages de lignes, instructions, fonctions et branches, puis définir des seuils adaptés à une baseline mesurée. Ne pas annoncer de pourcentage sans résultat réel.
 
 ## Références
 

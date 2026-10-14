@@ -11,6 +11,15 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     clearMocks: true,
     css: false,
-    coverage: { provider: 'v8', include: ['src/{stores,services,composables}/**/*.ts'] },
+    coverage: {
+      provider: 'v8',
+      enabled: false,
+      all: true,
+      include: ['src/**/*.{ts,vue}'],
+      exclude: ['src/main.ts', 'src/vite-env.d.ts', 'src/types/**'],
+      clean: true,
+      reportsDirectory: './coverage',
+      reporter: ['text', 'html', 'lcov', 'json-summary'],
+    },
   },
 })

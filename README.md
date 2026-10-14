@@ -34,10 +34,14 @@ npm run dev
 ```bash
 npm run typecheck
 npm test
-npm run test:coverage
+npm run test:coverage  # rapport V8 : terminal, HTML, LCOV, JSON
 npm run build
 npm run preview
 ```
+
+### Couverture des tests
+
+`npm run test:coverage` génère des rapports V8 sous `coverage/` (notamment `index.html`, `lcov.info`, `coverage-summary.json`). Le répertoire est ignoré dans Git. `npm run test:coverage:watch` permet de recalculer la couverture en développement. Le périmètre inclut les fichiers TypeScript et Vue SFC de `src/`, y compris ceux sans tests ; aucun seuil chiffré n'est fixé avant une première mesure vérifiée. Voir la [stratégie de validation](docs/technique/tests-et-validation.md).
 
 ### Fonctions principales
 
