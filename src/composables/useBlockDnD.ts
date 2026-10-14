@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useToast } from '@/composables/useToast'
+import { useDragTrash } from '@/composables/useDragTrash'
 import type { Block, BlockKey, DragPayload } from '@/types/blocks'
 
 function readPayload(event: DragEvent): DragPayload | null {
@@ -28,6 +29,8 @@ interface TouchGesture {
   x: number
   y: number
   active: boolean
+  ready: boolean
+  timer: ReturnType<typeof setTimeout>
   source: HTMLElement
   key?: BlockKey
   blockId?: string
@@ -35,7 +38,10 @@ interface TouchGesture {
   preview?: HTMLElement
   target?: HTMLElement
 }
+const LONG_PRESS_MS = 1000
+const MOVEMENT_TOLERANCE = 9
 let gesture: TouchGesture | null = null
+const trash = useDragTrash()
 let suppressTouchClick = false
 let suppressClickTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -46,12 +52,16 @@ function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnTy
   window.removeEventListener('pointermove', moveTouch)
   window.removeEventListener('pointerup', endTouch)
   window.removeEventListener('pointercancel', cancelTouch)
+  window.removeEventListener('touchmove', preventTouchScroll)
+  clearTimeout(g.timer)
   g.preview?.remove()
   g.target?.removeAttribute('data-touch-target')
-  if (!g.active || !commit) return
+  if (!g.active || !commit) { if (g.blockId) trash.end(); return }
   suppressTouchClick = true
   if (suppressClickTimer) clearTimeout(suppressClickTimer)
   suppressClickTimer = setTimeout(() => { suppressTouchClick = false }, 400)
+  if (g.blockId && trash.drop(event.clientX, event.clientY)) return
+  if (g.blockId) trash.end()
   const destination = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null
   if (!destination) return
   const childZone = destination.closest<HTMLElement>('[data-drop-inside]')
@@ -78,14 +88,25 @@ function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnTy
   else if (g.blockId) workspace.moveBlock(g.blockId, parentId, index)
 }
 
+function preventTouchScroll(event: TouchEvent) {
+  // Never interfere with native scrolling until the complete long-press has elapsed.
+  if (gesture?.ready && event.cancelable) event.preventDefault()
+}
+
 function moveTouch(event: PointerEvent) {
   const g = gesture
   if (!g || g.pointerId !== event.pointerId) return
-  if (!g.active && Math.hypot(event.clientX - g.x, event.clientY - g.y) < 9) return
+  const distance = Math.hypot(event.clientX - g.x, event.clientY - g.y)
+  if (!g.ready) {
+    // A swipe before the timeout is scrolling, not a drag. Let the browser handle it.
+    if (distance > MOVEMENT_TOLERANCE) finishGesture(event, false, activeWorkspace!)
+    return
+  }
+  if (!g.active && distance < MOVEMENT_TOLERANCE) return
   if (!g.active) {
     g.active = true
     g.onStart?.()
-    // A lightweight copy preserves the original palette and card appearance.
+    if (g.blockId) trash.start(g.blockId)
     const preview = g.source.cloneNode(true) as HTMLElement
     preview.removeAttribute('id')
     preview.removeAttribute('draggable')
@@ -95,6 +116,7 @@ function moveTouch(event: PointerEvent) {
   }
   if (event.cancelable) event.preventDefault()
   if (g.preview) { g.preview.style.left = `${event.clientX}px`; g.preview.style.top = `${event.clientY}px` }
+  if (g.blockId) trash.move(event.clientX, event.clientY)
   const element = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null
   const next = element?.closest<HTMLElement>('[data-drop-inside], [data-block-id], #workspace-blocks') ?? undefined
   if (next !== g.target) {
@@ -124,10 +146,11 @@ function beginTouch(event: PointerEvent, source: HTMLElement, data: { key?: Bloc
   if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
   if (!event.isPrimary || gesture || event.button !== 0) return
   if ((event.target as HTMLElement).closest('input, select, textarea, button:not([data-palette-key]), [contenteditable]')) return
-  gesture = { pointerId:event.pointerId, pointerType:event.pointerType, x:event.clientX, y:event.clientY, active:false, source, ...data, onStart }
+  gesture = { pointerId:event.pointerId, pointerType:event.pointerType, x:event.clientX, y:event.clientY, active:false, ready:false, source, ...data, onStart, timer: setTimeout(() => { if (gesture?.pointerId === event.pointerId) gesture.ready = true }, LONG_PRESS_MS) }
   window.addEventListener('pointermove', moveTouch, { passive:false })
   window.addEventListener('pointerup', endTouch)
   window.addEventListener('pointercancel', cancelTouch)
+  window.addEventListener('touchmove', preventTouchScroll, { passive: false })
 }
 
 export function useBlockDnD() {
@@ -141,11 +164,17 @@ export function useBlockDnD() {
     event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'add', key } satisfies DragPayload))
     event.dataTransfer.effectAllowed = 'copy'
   }
+  function onMouseDragMove(event: DragEvent) { trash.move(event.clientX, event.clientY) }
+  function endMouseDrag() { trash.end(); window.removeEventListener('dragover', onMouseDragMove); window.removeEventListener('dragend', endMouseDrag); window.removeEventListener('drop', endMouseDrag) }
   function startBlockDrag(event: DragEvent, id: string) {
     if (!event.dataTransfer) return
     event.stopPropagation()
     event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'move', id } satisfies DragPayload))
     event.dataTransfer.effectAllowed = 'move'
+    trash.start(id)
+    window.addEventListener('dragover', onMouseDragMove)
+    window.addEventListener('dragend', endMouseDrag, { once: true })
+    window.addEventListener('drop', endMouseDrag, { once: true })
   }
   function acceptDrag(event: DragEvent, position: 'above' | 'below' | 'inside' = 'inside') {
     event.preventDefault()
@@ -161,6 +190,7 @@ export function useBlockDnD() {
     const ok = payload.action === 'add'
       ? workspace.addBlock(payload.key, {}, parentId, index) !== null
       : workspace.moveBlock(payload.id, parentId, index)
+    if (payload.action === 'move') endMouseDrag()
     if (!ok) showToast('Déplacement impossible : destination invalide ou imbrication circulaire.', 'error')
   }
   function dropBeside(event: DragEvent, block: Block) {

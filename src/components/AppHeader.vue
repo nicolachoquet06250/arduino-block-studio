@@ -5,12 +5,19 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { useSimulatorStore } from '@/stores/simulator'
 import { useSimulationClock } from '@/composables/useSimulationClock'
 import { useToast } from '@/composables/useToast'
+import { useDragTrash } from '@/composables/useDragTrash'
 import type { ExampleKey } from '@/types/blocks'
 
 const workspace = useWorkspaceStore()
 const simulator = useSimulatorStore()
 const { toggle, stop } = useSimulationClock()
 const { showToast } = useToast()
+const { visible: trashVisible, over: trashOver, drop: dropOnTrash } = useDragTrash()
+function trashDrop(event: DragEvent) {
+  event.preventDefault()
+  event.stopPropagation()
+  if (dropOnTrash(event.clientX, event.clientY)) showToast('Bloc supprimé.', 'success')
+}
 const examplesOpen = ref(false)
 function loadExample(key: ExampleKey) {
   stop()
@@ -48,9 +55,15 @@ function clear() {
         :class="[$style.simulateButton, simulator.running ? $style.state1 : $style.state2]" @click="toggle">
         <i class="fa-solid" :class="[$style.i2, simulator.running ? 'fa-stop' : 'fa-play']" /><span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
       </button>
-      <button aria-label="Effacer" @click="clear" :class="$style.clearButton">
+      <button data-trash-trigger aria-label="Effacer" @click="clear" :class="$style.clearButton">
         <i class="fa-solid fa-trash-can"  :class="$style.i1" /><span  :class="$style.span1">Effacer</span>
       </button>
+      <div v-if="trashVisible" id="trash-drop-zone" data-trash-drop-zone
+        aria-label="Déposer pour supprimer le bloc" :class="[$style.trashDropZone, trashOver ? $style.trashActive : '']"
+        @dragover.prevent.stop @drop="trashDrop">
+        <i class="fa-solid fa-trash-can" aria-hidden="true" />
+        <span>Déposer pour supprimer</span>
+      </div>
     </div>
   </header>
 </template>
@@ -338,6 +351,25 @@ display: none;
 .iconMatrix { color:#f472b6; }
 .iconServo { color:#c084fc; }
 .iconSerial { color:#4ade80; }
+.trashDropZone {
+  position: fixed;
+  right: 8px;
+  top: 62px;
+  z-index: 50;
+  width: min(230px, calc(100vw - 16px));
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border: 2px dashed var(--color-red-400);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-slate-900);
+  color: var(--color-red-400);
+  font-size: var(--text-sm);
+  box-shadow: 0 12px 24px rgb(0 0 0 / 0.3);
+}
+.trashActive { background-color: var(--color-red-900); color: var(--color-white); }
 @media (max-width: 640px) {
   .siteHeader { padding-inline:8px; gap:6px; flex-shrink:0; }
   .brandSection { gap:4px; min-width:0; }

@@ -233,5 +233,5 @@ border-bottom-width:3px;
 }
 
 @media (hover:hover) { .blockCard:hover .deleteButton { opacity:1; } }
-@media (pointer: coarse) { .blockHeader { touch-action:none; } .blockHeadline input, .blockHeadline select { touch-action:auto; } }
+@media (pointer: coarse) { .blockHeader { touch-action:auto; } .blockHeadline input, .blockHeadline select { touch-action:auto; } }
 </style>

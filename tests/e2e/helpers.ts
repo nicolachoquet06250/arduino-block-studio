@@ -18,7 +18,7 @@ export async function addBlock(page: Page, key: string) {
   await paletteBlock(page, key).click()
 }
 export async function clearWorkspace(page: Page) {
-  await page.getByRole('button', { name: 'Effacer', exact: true }).click()
+  await page.getByRole('button', { name: 'Effacer' }).click()
   await expect(cards(page)).toHaveCount(0)
 }
 export async function openCodeTab(page: Page) {
@@ -39,9 +39,10 @@ export async function touchDrag(page: Page, source: Locator, target: Locator, op
   const client = await page.context().newCDPSession(page)
   try {
     await client.send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[{ x:startX, y:startY }] })
-    // Trigger the drag threshold first; allow the palette to become a closed drawer.
+    // The finger must remain stationary for >1 second before any drag movement.
+    await page.waitForTimeout(1100)
     await client.send('Input.dispatchTouchEvent', { type:'touchMove', touchPoints:[{ x:startX + 12, y:startY + 12 }] })
-    await page.waitForTimeout(225)
+    await page.waitForTimeout(130)
     for (let i=1; i<=10; i++) {
       const t=i/10
       await client.send('Input.dispatchTouchEvent', { type:'touchMove', touchPoints:[{

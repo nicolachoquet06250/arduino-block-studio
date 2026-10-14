@@ -228,5 +228,5 @@ color: var(--color-slate-400);
 .iconMatrix { color:#f472b6; }
 .iconControl { color:#fb923c; }
 .iconSerial { color:#60a5fa; }
-@media (pointer: coarse) { .paletteBlock { touch-action:none; } }
+@media (pointer: coarse) { .paletteBlock { touch-action:auto; } }
 </style>

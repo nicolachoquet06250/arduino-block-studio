@@ -1,10 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { addBlock, cards, clearWorkspace, openPalette, paletteBlock, touchDrag } from './helpers'
 
-test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'desktop-chromium', 'Native touch-screen drag-and-drop checks')
-  await page.goto('/')
-})
+test.skip(({}, testInfo) => testInfo.project.name === 'desktop-chromium', 'Native touch-screen drag-and-drop checks')
+test.beforeEach(async ({ page }) => { await page.goto('/') })
 
 test('E2E-T01: native touch-drag from palette creates block in empty canvas', async ({ page }) => {
   await clearWorkspace(page)
@@ -45,4 +43,62 @@ test('E2E-T05: a simple tap does not duplicate a block', async ({ page }) => {
   await openPalette(page)
   await paletteBlock(page,'delay').tap()
   await expect(cards(page)).toHaveCount(1)
+})
+
+
+test('E2E-T06: swiping block palette immediately scrolls instead of starting drag', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-chromium', 'Small mobile viewport required to test scrolling')
+  await page.setViewportSize({width:390,height:590})
+  await openPalette(page)
+  const panel=page.locator('#palette-container')
+  await expect(panel).toBeVisible()
+  const source=paletteBlock(page,'delay')
+  await source.scrollIntoViewIfNeeded()
+  const initial=await panel.evaluate(el=>el.scrollTop)
+  const bounds=await source.boundingBox()
+  if (!bounds) throw Error('Palette card not visible')
+  const client=await page.context().newCDPSession(page)
+  try {
+    const x=bounds.x+bounds.width/2, y=bounds.y+bounds.height/2
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+    for(let i=1;i<=8;i++) {
+      await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*22}]})
+      await page.waitForTimeout(14)
+    }
+    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  } finally { await client.detach() }
+  await expect.poll(()=>panel.evaluate(el=>el.scrollTop)).toBeGreaterThan(initial)
+  await expect(cards(page)).toHaveCount(7)
+  await expect(page.locator('#mobile-palette')).toBeVisible()
+})
+
+test('E2E-T07: native long-press drag of existing block deletes only on trash release', async ({ page }) => {
+  await clearWorkspace(page)
+  await addBlock(page,'loop')
+  await addBlock(page,'delay')
+  const moving=cards(page).last().locator('div').first()
+  await moving.scrollIntoViewIfNeeded()
+  const s=await moving.boundingBox()
+  const trigger=await page.locator('[data-trash-trigger]').boundingBox()
+  if (!s || !trigger) throw Error('Missing dragged block or trash trigger')
+  const startX=s.x+Math.min(s.width/2,24), startY=s.y+Math.min(s.height/2,20)
+  const buttonX=trigger.x+trigger.width/2, buttonY=trigger.y+trigger.height/2
+  const client=await page.context().newCDPSession(page)
+  async function move(x:number,y:number) {
+    await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y}]})
+    await page.waitForTimeout(30)
+  }
+  try {
+    await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:startX,y:startY}]})
+    await page.waitForTimeout(1100)
+    await move(startX+12,startY+12)
+    for(let i=1;i<=8;i++) await move(startX+(buttonX-startX)*i/8,startY+(buttonY-startY)*i/8)
+    await expect(page.locator('#trash-drop-zone')).toBeVisible()
+    const zone=await page.locator('#trash-drop-zone').boundingBox()
+    if (!zone) throw Error('Trash zone missing after long press')
+    await move(zone.x+zone.width/2,zone.y+zone.height/2)
+    await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  } finally { await client.detach() }
+  await expect(cards(page)).toHaveCount(1)
+  await expect(page.locator('#trash-drop-zone')).toBeHidden()
 })

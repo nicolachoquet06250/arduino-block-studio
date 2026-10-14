@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **68 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **90 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -88,6 +88,29 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [TEST-U066 — loads example matrix](test-u066-loads-example-matrix.md) — [`tests/unit/workspace.test.ts`](../../tests/unit/workspace.test.ts)
 - [TEST-U067 — loads example buzzer](test-u067-loads-example-buzzer.md) — [`tests/unit/workspace.test.ts`](../../tests/unit/workspace.test.ts)
 - [TEST-U068 — loads example serial](test-u068-loads-example-serial.md) — [`tests/unit/workspace.test.ts`](../../tests/unit/workspace.test.ts)
+
+- [TEST-U069 — composable: only exposes trash near clear button while moving an existing block](test-u069-composable-only-exposes-trash-near-clear-button.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U070 — composable: drops only inside trash and removes only the dragged block](test-u070-composable-drops-only-inside-trash-and-removes-o.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U071 — composable: missing button and invalid identifiers never remove another block](test-u071-composable-missing-button-and-invalid-identifier.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U072 — composable: palette HTML5 drag writes payload, and drop inserts a block](test-u072-composable-palette-html5-drag-writes-payload-and.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U073 — composable: rejects invalid HTML5 payload and reports failed circular drops](test-u073-composable-rejects-invalid-html5-payload-and-rep.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U074 — composable: moving before one second cancels activation without modifying workspace or scroll](test-u074-composable-moving-before-one-second-cancels-acti.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U075 — composable: long press activates after one second then touch drop inserts one block](test-u075-composable-long-press-activates-after-one-second.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U076 — composable: touch cancellation after long press leaves the block tree unchanged](test-u076-composable-touch-cancellation-after-long-press-l.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U077 — composable: drag rejection of a nested container keeps parent unchanged](test-u077-composable-drag-rejection-of-a-nested-container.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U078 — composable: notifications automatically disappear after three seconds](test-u078-composable-notifications-automatically-disappear.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U079 — composable: disposal cancels scheduled dismissal](test-u079-composable-disposal-cancels-scheduled-dismissal.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U080 — composable: copying C++ code announces success](test-u080-composable-copying-c-code-announces-success.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U081 — composable: clipboard rejection surfaces an error instead of throwing](test-u081-composable-clipboard-rejection-surfaces-an-error.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U082 — composable: downloading ino revokes the Blob URL](test-u082-composable-downloading-ino-revokes-the-blob-url.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U083 — composable: executes setup immediately and loop on scheduled ticks](test-u083-composable-executes-setup-immediately-and-loop-o.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U084 — composable: delay uses its millisecond duration and pauses next instruction](test-u084-composable-delay-uses-its-millisecond-duration-a.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U085 — composable: empty program polls without hardware execution](test-u085-composable-empty-program-polls-without-hardware.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [TEST-U086 — composable: changes to workspace restart running simulation](test-u086-composable-changes-to-workspace-restart-running.md) — [`tests/unit/composables.test.ts`](../../tests/unit/composables.test.ts)
+- [E2E-D16 — an existing block exposes temporary trash zone and drops to delete](e2e-d16-an-existing-block-exposes-temporary-trash-zone-a.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+- [E2E-D17 — dragging a new block from palette never offers trash deletion](e2e-d17-dragging-a-new-block-from-palette-never-offers-t.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+- [E2E-T06 — swiping block palette immediately scrolls instead of starting drag](e2e-t06-swiping-block-palette-immediately-scrolls-instea.md) — [`tests/e2e/touch.spec.ts`](../../tests/e2e/touch.spec.ts)
+- [E2E-T07 — native long-press drag of existing block deletes only on trash release](e2e-t07-native-long-press-drag-of-existing-block-deletes.md) — [`tests/e2e/touch.spec.ts`](../../tests/e2e/touch.spec.ts)
 
 ## Contraintes et limites
 

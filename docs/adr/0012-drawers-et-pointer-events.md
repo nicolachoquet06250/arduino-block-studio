@@ -20,7 +20,7 @@ Formaliser les décisions structurelles et leurs effets sur la CI.
 
 ### Décision constatée
 
-Conserver les panneaux originaux en flux desktop ; les disposer en tiroirs superposés par CSS uniquement sous 1024 px. Conserver HTML5 DnD pour la souris et ajouter Pointer Events pour tactile/stylet, avec état de geste partagé et cible résolue via elementFromPoint.
+Conserver les panneaux originaux en flux desktop ; les disposer en tiroirs superposés par CSS uniquement sous 1024 px. Conserver HTML5 DnD pour la souris et ajouter Pointer Events pour tactile/stylet, avec état de geste partagé et cible résolue via elementFromPoint. Une temporisation de 1 seconde sans mouvement est requise avant activation, afin de conserver le scroll tactile natif ; la gestion non passive des événements touchmove ne bloque le défilement qu’après armement.
 
 ### Conséquences
 
