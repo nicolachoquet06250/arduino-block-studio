@@ -13,13 +13,11 @@ Ce répertoire rassemble les références visuelles du projet et les conventions
 
 ## Références visuelles
 
-La dernière archive livrée dans la conversation contient trois captures dans `docs/` :
+Les trois captures PNG originales de l'archive sont conservées dans ce répertoire :
 
-- `reference-visuelle-html-original.png` — rendu du HTML source ;
-- `rendu-vue-couleurs-corrigees.png` — rendu des composants Vue avec les couleurs d'origine ;
-- `rendu-cssmodules.png` — rendu après migration vers CSS Modules.
-
-**À noter :** ces trois fichiers PNG doivent encore être transférés ici. Ils ont été exclus par erreur du commit initial. Le présent fichier rétablit le répertoire `docs/` mais ne remplace pas les captures elles-mêmes.
+- [Référence visuelle du HTML original](./reference-visuelle-html-original.png)
+- [Rendu Vue avec les couleurs corrigées](./rendu-vue-couleurs-corrigees.png)
+- [Rendu après migration vers CSS Modules](./rendu-cssmodules.png)
 
 ## Vérifications locales
 
