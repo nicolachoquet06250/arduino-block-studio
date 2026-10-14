@@ -91,7 +91,6 @@ function numberValue(field: FieldDefinition, event: Event) {
       :min="field.min" :max="field.max" @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
   </span>
 </template>
-</template>
 
 <style module>
 .fieldName3 {
