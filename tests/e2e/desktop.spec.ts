@@ -220,7 +220,7 @@ test('E2E-D23: return and parameter value references are shown inside function t
   await addBlock(page,'param')
   await addBlock(page,'function_return')
   const fnCards=cards(page)
-  const source=fnCards.filter({has:page.getByText('Param',{exact:true})}).first()
+  const source=fnCards.filter({has:page.locator('span').getByText('Param',{exact:true})}).last()
   const target=page.locator('[data-expression-field="value"]').last()
   await source.dragTo(target)
   await expect(page.locator('[data-parameter-reference="true"]')).toHaveCount(1)
