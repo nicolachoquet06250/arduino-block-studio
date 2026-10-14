@@ -9,7 +9,22 @@ import type { Block, FieldDefinition, FieldValue } from '@/types/blocks'
 
 const props = defineProps<{ block: Block }>()
 const workspace = useWorkspaceStore()
-const definitions = computed(() => blockDefinitions[props.block.key].fields ?? [])
+const definitions = computed(() => {
+  const fields = [...(blockDefinitions[props.block.key].fields ?? [])]
+  if (props.block.key === 'function_call') {
+    const fnId = String(props.block.fields.functionId ?? '')
+    for (const param of workspace.functionParameters(fnId)) fields.push({
+      name: `arg_${param.id}`, type: 'number' as const, default: 0,
+    })
+  }
+  return fields
+})
+function argumentLabel(field: FieldDefinition): string {
+  if (!field.name.startsWith('arg_')) return field.name
+  const param = workspace.functionParameters(String(props.block.fields.functionId ?? ''))
+    .find(p => `arg_${p.id}` === field.name)
+  return param?.name ?? field.name
+}
 function update(field: FieldDefinition, value: FieldValue) {
   workspace.updateField(props.block.id, field.name, value)
 }
@@ -29,7 +44,10 @@ function shown(field: FieldDefinition): boolean {
   }
   return true
 }
-function bindable(field: FieldDefinition): boolean { return isBindableField(props.block.key, field.name) }
+function bindable(field: FieldDefinition): boolean {
+  return field.name.startsWith('arg_') && props.block.key === 'function_call'
+    ? true : isBindableField(props.block.key, field.name)
+}
 function onDragOver(event: DragEvent, field: FieldDefinition) {
   if (!bindable(field)) return
   event.preventDefault()
@@ -64,6 +82,18 @@ function numberValue(field: FieldDefinition, event: Event) {
     <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name])">
       <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
     </template>
+    <select v-else-if="block.key === 'function_call' && field.name === 'functionId'"
+      aria-label="Fonction à appeler" :value="block.fields.functionId"
+      @change="update(field, ($event.target as HTMLSelectElement).value)"
+      @click.stop @mousedown.stop :class="$style.fieldName3">
+      <option v-for="fn in workspace.functions" :key="fn.id" :value="fn.id">{{ fn.fields.name }}</option>
+    </select>
+    <span v-else-if="field.name.startsWith('arg_') && block.key === 'function_call'" :class="$style.argument">
+      <span>{{ argumentLabel(field) }}</span>
+      <input v-if="!isFieldReference(block.fields[field.name]) && !isFieldOperation(block.fields[field.name])"
+        type="number" :aria-label="`Argument ${argumentLabel(field)}`" :value="block.fields[field.name]"
+        @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+    </span>
     <select v-else-if="field.type === 'select'" :aria-label="field.name" :value="block.fields[field.name]"
       @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">
       <option v-for="option in field.options" :key="option" :value="option">
@@ -160,4 +190,5 @@ color: var(--color-emerald-400);
 .referenceChip { display:inline-flex; align-items:center; gap:5px; border:1px solid #14b8a6; border-radius:6px; background:#0f3b3a; padding:3px 5px; color:#99f6e4; font-size:10px; cursor:default; }
 .referenceName { width:76px; min-width:0; background:#0f172a; padding:3px; border:1px solid #115e59; border-radius:3px; color:#fff; font:inherit; }
 .removeRef { color:#fda4af; font-weight:bold; padding:0 3px; }
+ .argument { display:inline-flex; align-items:center; gap:4px; color:var(--color-slate-300); font-size:10px; }
 </style>
