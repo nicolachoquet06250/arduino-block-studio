@@ -22,11 +22,16 @@ describe('Vue component interactions and handlers', () => {
   it('component: drawers open, switch and close through overlay and Escape', async () => {
     const {wrapper}=mountApp()
     await nextTick()
+    const uiTabState = () => useUiStore().rightTab
     const left=wrapper.find('[aria-label="Afficher la palette de blocs"]')
     const right=wrapper.find('[aria-label="Afficher le simulateur et le code"]')
     await left.trigger('click')
     expect(left.attributes('aria-expanded')).toBe('true')
     await right.trigger('click')
+    await wrapper.find('#tab-btn-code').trigger('click')
+    expect(uiTabState()).toBe('code')
+    await wrapper.find('#tab-btn-sim').trigger('click')
+    expect(uiTabState()).toBe('sim')
     expect(left.attributes('aria-expanded')).toBe('false')
     expect(right.attributes('aria-expanded')).toBe('true')
     await wrapper.find('[aria-label="Fermer les panneaux"]').trigger('click')
@@ -49,6 +54,10 @@ describe('Vue component interactions and handlers', () => {
     expect(workspace.blocks.some(b=>b.children.some(c=>c.key==='servo_write'))).toBe(true)
     expect(wrapper.find('[aria-label="Exemples"]').attributes('aria-expanded')).toBe('false')
     expect(ui.notices.at(-1)?.type).toBe('success')
+    const toast=wrapper.find('[aria-label="Fermer : Exemple chargé."]')
+    expect(toast.exists()).toBe(true)
+    await toast.trigger('click')
+    expect(ui.notices.some(n=>n.message==='Exemple chargé.')).toBe(false)
     wrapper.unmount()
   })
   it('component: header simulation and clear buttons change state', async () => {
@@ -61,6 +70,10 @@ describe('Vue component interactions and handlers', () => {
     await wrapper.find('[data-trash-trigger]').trigger('click')
     expect(workspace.blockCount).toBe(0)
     expect(ui.notices.length).toBeGreaterThan(0)
+    useSimulatorStore().appendSerial('test')
+    await nextTick()
+    await wrapper.find('#tab-sim button').trigger('click')
+    expect(useSimulatorStore().serialLines).toHaveLength(0)
     wrapper.unmount()
   })
   it('component: add child modal inserts statement and closes', async () => {
@@ -74,6 +87,15 @@ describe('Vue component interactions and handlers', () => {
     await add!.trigger('click')
     expect(ui.childModalParent).toBeNull()
     expect(workspace.findBlock(id)?.children.some(b=>b.key==='delay')).toBe(true)
+    ui.childModalParent=id
+    await nextTick()
+    await wrapper.find('[role="dialog"] [aria-label="Fermer"]').trigger('click')
+    expect(ui.childModalParent).toBeNull()
+    ui.childModalParent=id
+    await nextTick()
+    const overlay=wrapper.find('#add-child-modal')
+    await overlay.trigger('click')
+    expect(ui.childModalParent).toBeNull()
     wrapper.unmount()
   })
   it('component: number fields clamp inputs and serial text updates the model', async () => {
@@ -117,6 +139,11 @@ describe('Vue component interactions and handlers', () => {
       dataTransfer:{getData:()=>JSON.stringify({action:'add',key:'delay'})},
     })
     expect(workspace.blockCount).toBe(8)
+    const card=wrapper.find('[data-block-id]')
+    const transfer={getData:()=>JSON.stringify({action:'move',id:card.attributes('data-block-id')!}),setData:vi.fn(),effectAllowed:'none'}
+    await card.trigger('dragstart',{dataTransfer:transfer})
+    expect(transfer.setData).toHaveBeenCalled()
+    await card.trigger('dragend')
     wrapper.unmount()
   })
   it('component: block dragover sets a visible hover marker', async () => {
@@ -126,6 +153,9 @@ describe('Vue component interactions and handlers', () => {
     const event=vi.spyOn(card.element,'getBoundingClientRect').mockReturnValue({top:100,height:100} as DOMRect)
     await card.trigger('dragover',{clientY:120})
     expect(card.attributes('draggable')).toBe('true')
+    await card.trigger('dragleave',{clientY:120})
+    const transfer={getData:()=>JSON.stringify({action:'move',id:card.attributes('data-block-id')!})}
+    await card.trigger('drop',{dataTransfer:transfer,clientY:160})
     event.mockRestore()
     wrapper.unmount()
   })
