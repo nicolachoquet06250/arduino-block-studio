@@ -94,6 +94,15 @@ describe('references, modes and Arduino code', () => {
     expect(parseReferencePayload('invalid')).toBeNull()
     expect(isBindableField('variable','name')).toBe(false)
     expect(isBindableField('if','left')).toBe(true)
+    const matrix = workspace.addBlock('matrix_draw')!
+    expect(workspace.setFieldReference(matrix, 'pattern', 'constant', 'patternIndex')).toBe(true)
+    const dynamicCode = generateArduinoCode(workspace.blocks)
+    expect(dynamicCode).toContain('matrix_Selection_1[7][8]')
+    expect(dynamicCode).toContain('constrain(ab_const_patternIndex, 0, 6)')
+    const sim = useSimulatorStore()
+    sim.execute({ id:'v', key:'constant', parentId:null, children:[], fields:{ mode:'init', name:'patternIndex', value: 1 } })
+    sim.execute(workspace.findBlock(matrix)!)
+    expect(sim.matrixName).toBe('Sourire')
   })
   it('generates structured C++ with declarations, assignments and chained branches', () => {
     const workspace = useWorkspaceStore()

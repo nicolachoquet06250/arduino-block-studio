@@ -77,10 +77,13 @@ export const useSimulatorStore = defineStore('simulator', () => {
         servoMoved.value = true
         servoAngle.value = Math.max(0, Math.min(180, readNumber(f.angle)))
         break
-      case 'matrix_draw':
-        matrixName.value = String(f.pattern ?? 'Vide')
+      case 'matrix_draw': {
+        const patterns = Object.keys(matrixPatterns)
+        const index = Math.max(0, Math.min(patterns.length - 1, Math.trunc(readNumber(f.pattern))))
+        matrixName.value = isFieldReference(f.pattern) ? (patterns[index] ?? 'Vide') : String(f.pattern ?? 'Vide')
         matrix.value = [...(matrixPatterns[matrixName.value] ?? matrixPatterns.Vide!)]
         break
+      }
       case 'matrix_custom':
         matrixName.value = String(f.name ?? 'MonMotif')
         matrix.value = normalizeGrid(f.grid)

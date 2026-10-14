@@ -57,11 +57,19 @@ export function generateArduinoCode(blocks: Block[]): string {
 
   for (const block of all) {
     if (block.key !== 'matrix_draw' && block.key !== 'matrix_custom') continue
-    const name = block.key === 'matrix_draw' ? String(block.fields.pattern ?? 'Vide') : String(block.fields.name ?? 'MonMotif')
+    const dynamicPattern = block.key === 'matrix_draw' && isFieldReference(block.fields.pattern)
+    const name = dynamicPattern ? 'Selection' : block.key === 'matrix_draw' ? String(block.fields.pattern ?? 'Vide') : String(block.fields.name ?? 'MonMotif')
     const grid = block.key === 'matrix_draw' ? (matrixPatterns[name] ?? matrixPatterns.Vide!) : normalizeGrid(block.fields.grid)
     const identifier = `matrix_${sanitizeIdentifier(name)}_${++helperIndex}`
     helperNames.set(block.id, identifier)
-    matrixHelpers.push(`const byte ${identifier}[8] = {\n${asRows(grid).join(',\n')}\n};`)
+    if (dynamicPattern) {
+      // Reference is a numeric pattern index in the order of matrixPatterns (0..6).
+      const patterns = Object.values(matrixPatterns)
+      const rows = patterns.map(pattern => `  {\n${asRows(pattern).map(row => `  ${row}`).join(',\n')}\n  }`)
+      matrixHelpers.push(`const byte ${identifier}[${patterns.length}][8] = {\n${rows.join(',\n')}\n};`)
+    } else {
+      matrixHelpers.push(`const byte ${identifier}[8] = {\n${asRows(grid).join(',\n')}\n};`)
+    }
   }
 
   const variables = new Map<string, { type: string; init: boolean }>()
@@ -139,7 +147,8 @@ export function generateArduinoCode(blocks: Block[]): string {
         const identifier = helperNames.get(block.id)
         if (!identifier) return []
         const brightness = block.key === 'matrix_draw' ? numericExpression(f.brightness, 1, 15) : '8'
-        return [`${pad}lc.setIntensity(0, ${brightness});`, `${pad}for (int row = 0; row < 8; ++row) {`, `${pad}  lc.setRow(0, row, ${identifier}[row]);`, `${pad}}`]
+        const row = block.key === 'matrix_draw' && isFieldReference(f.pattern) ? `${identifier}[constrain(${valueExpression(f.pattern)}, 0, 6)][row]` : `${identifier}[row]`
+        return [`${pad}lc.setIntensity(0, ${brightness});`, `${pad}for (int row = 0; row < 8; ++row) {`, `${pad}  lc.setRow(0, row, ${row});`, `${pad}}`]
       }
       case 'setup':
       case 'loop': return statementList(block.children, depth)
