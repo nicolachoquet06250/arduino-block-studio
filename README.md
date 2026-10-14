@@ -73,7 +73,7 @@ Palette et catégories, hiérarchie Setup/Loop, déplacement et édition des blo
 
 ### Édition mobile / tablette et tests E2E
 
-Sur les écrans jusqu'à 1024 px, les panneaux Blocs et Simulateur/Code deviennent des tiroirs repliables ; les gestes tactiles (Pointer Events) permettent de créer, déplacer et imbriquer les blocs sans changer les styles desktop. Les interactions souris HTML5 restent disponibles.
+Sur les écrans jusqu'à 1024 px, les panneaux Blocs et Simulateur/Code deviennent des tiroirs repliables ; les gestes tactiles (Pointer Events) permettent de créer, déplacer et imbriquer les blocs sans changer les styles desktop. Les interactions souris HTML5 restent disponibles. Sur mobile et tablette, le glisser-déposer ne s'active qu'après **1 seconde d'appui sans mouvement** ; le défilement immédiat reste naturel. Lors du déplacement d'un bloc existant, une **zone de suppression temporaire** apparaît près de la corbeille : seul un relâchement dedans supprime le bloc.
 
 ```bash
 npm install
