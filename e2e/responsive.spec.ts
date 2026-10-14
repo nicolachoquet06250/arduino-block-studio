@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { addBlock, cards, clearWorkspace, inspectorToggle, openCodeTab, openInspector, openPalette, paletteToggle, paletteBlock } from './helpers'
 
-test.skip(({}, testInfo) => testInfo.project.name === 'desktop-chromium', 'Touch-oriented responsive layout')
-test.beforeEach(async ({ page }) => { await page.goto('/') })
+test.beforeEach(async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'desktop-chromium', 'Touch-oriented responsive layout')
+  await page.goto('/')
+})
 
 test('E2E-R01: viewport has no horizontal overflow and shows the original header', async ({ page }) => {
   await expect(page.getByText('ArduinoBlock', { exact:true })).toBeVisible()
