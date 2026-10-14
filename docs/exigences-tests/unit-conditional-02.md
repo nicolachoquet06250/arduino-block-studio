@@ -1,6 +1,6 @@
 ---
 id: "UNIT-CONDITIONAL-02"
-titre: "Exigence de test — rejects orphan branches and consecutive else-if blocks"
+titre: "Exigence de test — rejects orphan branches but accepts consecutive else-if blocks"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-10-14

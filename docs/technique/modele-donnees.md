@@ -21,7 +21,7 @@ Décrire la forme des données et les validations réellement appliquées.
 ### Structures TypeScript
 
 ```ts
-type FieldValue = string | number | number[]
+type FieldValue = string | number | number[] | FieldReference
 interface Block {
   id: string
   key: BlockKey
@@ -31,7 +31,7 @@ interface Block {
 }
 ```
 
-`BlockKey` énumère 11 types. Les catégories sont `all`, `structure`, `io`, `display`, `control`, `serial`. `BlockDefinition` fournit catégorie, titre, couleur, champs et option `type: 'container'`.
+`BlockKey` inclut Setup/Loop, Si/Sinon Si/Sinon, Variable/Constante et les instructions Arduino. Les catégories sont `all`, `structure`, `io`, `display`, `control`, `serial`. `BlockDefinition` fournit catégorie, titre, couleur, champs et option `type: 'container'`.
 
 ### Invariants en magasin
 
@@ -42,6 +42,8 @@ interface Block {
 - Les champs tableaux sont clonés lors de leur initialisation et mise à jour.
 - `togglePixel()` n’agit que sur `matrix_custom` et les indices 0 à 63.
 - `loadExample()` remplace entièrement l’arbre par une nouvelle instance.
+- Les chaînes conditionnelles valides sont `if → elseif* → else?`, sans bloc intermédiaire : insertion et déplacement refusent toute rupture, et la suppression d'un `if` retire toutes ses branches associées.
+- `declaredSymbols('variable' | 'constant')` recense récursivement, sans doublons, les symboles initialisés par un bloc du type concerné ; le mode `use` et les références de champs sont limités à cette liste.
 
 Les valeurs de champs sont bornées côté input (`BlockFields.vue`) pour les nombres ; le générateur réapplique ses propres bornes et normalisations.
 

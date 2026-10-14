@@ -16,6 +16,16 @@ function referenceSymbol(field: FieldDefinition): 'variable' | 'constant' | null
   const value = props.block.fields[field.name]
   return isFieldReference(value) ? value.symbol : null
 }
+function declaredOptions(symbol: 'variable' | 'constant' | null): string[] {
+  return symbol ? workspace.declaredSymbols(symbol) : []
+}
+function usageBlock(): boolean {
+  return (props.block.key === 'variable' || props.block.key === 'constant') && props.block.fields.mode === 'use'
+}
+function nameOptions(): string[] {
+  return props.block.key === 'variable' || props.block.key === 'constant'
+    ? workspace.declaredSymbols(props.block.key) : []
+}
 function referenceName(field: FieldDefinition): string {
   const value = props.block.fields[field.name]
   return isFieldReference(value) ? value.name : ''
@@ -72,9 +82,13 @@ function numberValue(field: FieldDefinition, event: Event) {
       <span :class="$style.referenceChip" :data-usage-locked="true" @click.stop @mousedown.stop>
         <i class="fa-solid fa-lock" aria-hidden="true" />
         <span>{{ referenceSymbol(field) === 'variable' ? 'Variable' : 'Constante' }} · utilisation</span>
-        <input type="text" :aria-label="`Référence ${field.name}`" :value="referenceName(field)"
-          @input="updateReference(field, ($event.target as HTMLInputElement).value)"
-          @pointerdown.stop @mousedown.stop @click.stop :class="$style.referenceName" />
+        <select :aria-label="`Référence ${field.name}`" :value="declaredOptions(referenceSymbol(field)).includes(referenceName(field)) ? referenceName(field) : ''"
+          :disabled="declaredOptions(referenceSymbol(field)).length === 0"
+          @change="updateReference(field, ($event.target as HTMLSelectElement).value)"
+          @pointerdown.stop @mousedown.stop @click.stop :class="$style.referenceName">
+          <option value="" disabled>{{ declaredOptions(referenceSymbol(field)).length ? 'Choisir une déclaration' : 'Aucune déclaration' }}</option>
+          <option v-for="name in declaredOptions(referenceSymbol(field))" :key="name" :value="name">{{ name }}</option>
+        </select>
         <button type="button" :aria-label="`Retirer la référence ${field.name}`" :class="$style.removeRef"
           @click.stop="reset(field)">×</button>
       </span>
@@ -84,6 +98,14 @@ function numberValue(field: FieldDefinition, event: Event) {
       <option v-for="option in field.options" :key="option" :value="option">
         {{ field.name === 'mode' ? ({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] : option }}
       </option>
+    </select>
+    <select v-else-if="field.name === 'name' && usageBlock()" :aria-label="field.name"
+      :value="nameOptions().includes(String(block.fields.name ?? '')) ? block.fields.name : ''"
+      :disabled="nameOptions().length === 0"
+      @change="update(field, ($event.target as HTMLSelectElement).value)"
+      @click.stop @mousedown.stop :class="$style.fieldName3">
+      <option value="" disabled>{{ nameOptions().length ? 'Choisir une déclaration' : 'Aucune déclaration' }}</option>
+      <option v-for="name in nameOptions()" :key="name" :value="name">{{ name }}</option>
     </select>
     <input v-else-if="field.type === 'text'" type="text" :aria-label="field.name" :value="block.fields[field.name]" placeholder="Nom..."
       @input="update(field, ($event.target as HTMLInputElement).value)" @click.stop @mousedown.stop :class="$style.fieldName2" />

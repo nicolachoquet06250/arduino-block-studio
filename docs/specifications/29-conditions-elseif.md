@@ -24,11 +24,11 @@ Branche conditionnelle dotée de ses propres instructions et de sa propre compar
 
 ### Données et règles métier
 
-Uniquement immédiatement après un Si ; peut être inséré entre un Si et son Sinon ; plusieurs Sinon Si successifs sont interdits.
+Un `Sinon Si` peut suivre directement un `Si` **ou un autre `Sinon Si`**, sans limite de nombre : `if → elseif* → else?`. La suite doit rester contiguë ; aucun autre bloc ne peut s'intercaler, mais un nouveau `elseif` peut être inséré entre deux branches ou avant le `else` final.
 
 ### Erreurs et cas limites
 
-Les insertions et déplacements invalides sont refusés avant de modifier le programme.
+Les insertions et déplacements invalides sont refusés avant toute mutation. Un `elseif` intermédiaire peut être supprimé ou déplacé sans briser les autres branches ; supprimer le `if` supprime tous ses `elseif` et son éventuel `else`.
 
 ## Contraintes et limites
 

@@ -20,11 +20,11 @@ Définir le comportement de Bloc Constante à deux modes.
 
 ### Comportement
 
-Modes Initialisation et Utilisation, nom, type et valeur initiale.
+Modes Initialisation et Utilisation, nom, type et valeur initiale. En **Utilisation**, le nom est un `select` proposant exclusivement les noms de constantes déclarées avec le mode Initialisation.
 
 ### Données et règles métier
 
-Pas de mode assignation ; la déclaration générée est constante en Arduino C++.
+Pas de mode assignation ; la déclaration générée est constante en Arduino C++. La liste de noms est unique, récursive et propre aux constantes ; elle ne contient pas les variables. Un nom absent n'est jamais accepté. Sans déclaration, le sélecteur affiche « Aucune déclaration » et est désactivé.
 
 ### Erreurs et cas limites
 

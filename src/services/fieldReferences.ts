@@ -19,7 +19,10 @@ export function applyReferenceDrop(workspace: Workspace, payload: DragPayload | 
     key = source.key
     name = String(source.fields.name ?? (key === 'variable' ? 'compteur' : 'limite'))
   }
-  return workspace.setFieldReference(targetId, fieldName, key, name)
+  // A usage expression must refer to an existing declaration of the same symbol type.
+  const choices = workspace.declaredSymbols(key)
+  if (!choices.length) return false
+  return workspace.setFieldReference(targetId, fieldName, key, choices.includes(name) ? name : choices[0]!)
 }
 
 /** Decode the normal native DnD payload without trusting arbitrary JSON keys. */

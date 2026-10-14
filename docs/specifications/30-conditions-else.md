@@ -24,7 +24,7 @@ Branche conditionnelle exécutée quand les précédentes échouent.
 
 ### Données et règles métier
 
-Uniquement immédiatement après un Si ou un Sinon Si ; tout bloc intermédiaire est interdit.
+Un `else` peut suivre directement le `if` ou le dernier d'une suite de plusieurs `elseif` consécutifs. Il clôt la chaîne : aucune instruction, variable, déclaration ou nouveau `if` ne peut être intercalé entre les branches.
 
 ### Erreurs et cas limites
 

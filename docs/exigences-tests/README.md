@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **111 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **120 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -124,6 +124,16 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [TEST-U096 — component: trash drop removes selected block and preserves siblings](test-u096-component-trash-drop-removes-selected-block-a.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 
 - [E2E-D18 — moving away from trash hides it without removing a block](e2e-d18-moving-away-from-trash-hides-it-without-removing-a-block.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+- [UNIT-CONDITIONAL-11 — reorders consecutive else-if branches without splitting their chain](unit-conditional-11.md) — [`tests/unit/conditionalBlocks.test.ts`](../../tests/unit/conditionalBlocks.test.ts)
+- [UNIT-CONDITIONAL-12 — moves an else-if to another conditional chain only at a valid sibling position](unit-conditional-12.md) — [`tests/unit/conditionalBlocks.test.ts`](../../tests/unit/conditionalBlocks.test.ts)
+- [UNIT-CONDITIONAL-13 — collects unique declarations recursively and excludes usage or assignment blocks](unit-conditional-13.md) — [`tests/unit/conditionalBlocks.test.ts`](../../tests/unit/conditionalBlocks.test.ts)
+- [UNIT-CONDITIONAL-14 — switches a usage block to a declared symbol and rejects arbitrary names](unit-conditional-14.md) — [`tests/unit/conditionalBlocks.test.ts`](../../tests/unit/conditionalBlocks.test.ts)
+- [UNIT-CONDITIONAL-15 — rejects undeclared expression drops and prevents free reference edits](unit-conditional-15.md) — [`tests/unit/conditionalBlocks.test.ts`](../../tests/unit/conditionalBlocks.test.ts)
+- [COMP-SYMBOL-01 — component: usage-mode variable selector lists only declared variable names](comp-symbol-01.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-SYMBOL-02 — component: usage-mode constant selector lists only declared constants](comp-symbol-02.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-SYMBOL-03 — component: reference chips choose declared symbols through a select only](comp-symbol-03.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-SYMBOL-04 — component: no declared symbols disables usage and reference selectors](comp-symbol-04.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 
 ## Contraintes et limites
 

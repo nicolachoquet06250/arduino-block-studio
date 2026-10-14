@@ -20,16 +20,16 @@ describe('conditional branch adjacency', () => {
     expect(workspace.findBlock(action)?.parentId).toBe(ifId)
     expect(workspace.findBlock(loop)?.children.map(x => x.key)).toEqual(['if','else_if','else'])
   })
-  it('rejects orphan branches and consecutive else-if blocks', () => {
+  it('rejects orphan branches but accepts consecutive else-if blocks', () => {
     const workspace = useWorkspaceStore()
     expect(workspace.addBlock('else')).toBeNull()
     expect(workspace.addBlock('else_if')).toBeNull()
-    const initial = workspace.addBlock('if')!
-    expect(initial).toBeTruthy()
-    expect(workspace.addBlock('else_if')).toBeTruthy()
+    expect(workspace.addBlock('if')).not.toBeNull()
+    for (let i = 0; i < 4; i++) expect(workspace.addBlock('else_if')).not.toBeNull()
+    expect(workspace.addBlock('else')).not.toBeNull()
     expect(workspace.addBlock('else_if')).toBeNull()
-    expect(workspace.addBlock('else')).toBeTruthy()
     expect(workspace.addBlock('else')).toBeNull()
+    expect(workspace.blocks.map(block => block.key)).toEqual(['if', 'else_if', 'else_if', 'else_if', 'else_if', 'else'])
   })
   it('allows else-if to be placed between existing if and else but nothing else', () => {
     const workspace = useWorkspaceStore()
@@ -38,9 +38,14 @@ describe('conditional branch adjacency', () => {
     expect(workspace.addBlock('delay', {}, null, 1)).toBeNull()
     expect(workspace.addBlock('if', {}, null, 1)).toBeNull()
     expect(workspace.addBlock('else_if', {}, null, 1)).not.toBeNull()
-    expect(workspace.addBlock('delay', {}, null, 1)).toBeNull()
-    expect(workspace.addBlock('delay', {}, null, 2)).toBeNull()
-    expect(workspace.blocks.map(x=>x.key)).toEqual(['if', 'else_if', 'else'])
+    expect(workspace.addBlock('else_if', {}, null, 2)).not.toBeNull()
+    expect(workspace.addBlock('else_if', {}, null, 1)).not.toBeNull()
+    for (let index = 1; index <= 3; index++) {
+      expect(workspace.addBlock('delay', {}, null, index)).toBeNull()
+      expect(workspace.addBlock('if', {}, null, index)).toBeNull()
+    }
+    expect(workspace.addBlock('delay', {}, null, 4)).toBeNull()
+    expect(workspace.blocks.map(x=>x.key)).toEqual(['if', 'else_if', 'else_if', 'else_if', 'else'])
   })
   it('does not allow moving a branch away from its if or into a sealed gap', () => {
     const workspace = useWorkspaceStore()
@@ -56,6 +61,8 @@ describe('conditional branch adjacency', () => {
     const workspace = useWorkspaceStore()
     const id = workspace.addBlock('if')!
     workspace.addBlock('else_if')
+    workspace.addBlock('else_if')
+    workspace.addBlock('else_if')
     workspace.addBlock('else')
     workspace.addBlock('delay')
     expect(workspace.removeBlock(id)).toBe(true)
@@ -64,14 +71,90 @@ describe('conditional branch adjacency', () => {
   it('removes else-if without orphaning a connected else', () => {
     const workspace = useWorkspaceStore()
     workspace.addBlock('if')
+    workspace.addBlock('else_if')
     const elseif = workspace.addBlock('else_if')!
+    workspace.addBlock('else_if')
     workspace.addBlock('else')
     expect(workspace.removeBlock(elseif)).toBe(true)
-    expect(workspace.blocks.map(x=>x.key)).toEqual(['if','else'])
+    expect(workspace.blocks.map(x=>x.key)).toEqual(['if','else_if','else_if','else'])
+  })
+  it('reorders consecutive else-if branches without splitting their chain', () => {
+    const workspace = useWorkspaceStore()
+    workspace.addBlock('if')
+    const first = workspace.addBlock('else_if', { left: 1 })!
+    const second = workspace.addBlock('else_if', { left: 2 })!
+    const third = workspace.addBlock('else_if', { left: 3 })!
+    workspace.addBlock('else')
+    expect(workspace.moveBlock(first, null, 4)).toBe(true)
+    expect(workspace.blocks.slice(1, 4).map(b => b.id)).toEqual([second, third, first])
+    expect(workspace.moveBlock(third, null, 1)).toBe(true)
+    expect(workspace.blocks.map(b => b.key)).toEqual(['if', 'else_if', 'else_if', 'else_if', 'else'])
+    const delay = workspace.addBlock('delay')!
+    expect(workspace.moveBlock(delay, null, 3)).toBe(false)
+  })
+  it('moves an else-if to another conditional chain only at a valid sibling position', () => {
+    const workspace = useWorkspaceStore()
+    const setup = workspace.addBlock('setup')!
+    const loop = workspace.addBlock('loop')!
+    const firstIf = workspace.addBlock('if', {}, setup)!
+    const one = workspace.addBlock('else_if', {}, setup)!
+    workspace.addBlock('else_if', {}, setup)
+    workspace.addBlock('else', {}, setup)
+    const secondIf = workspace.addBlock('if', {}, loop)!
+    workspace.addBlock('else', {}, loop)
+    expect(workspace.moveBlock(one, loop, 1)).toBe(true)
+    expect(workspace.findBlock(one)?.parentId).toBe(loop)
+    expect(workspace.findBlock(setup)?.children.map(b => b.key)).toEqual(['if', 'else_if', 'else'])
+    expect(workspace.findBlock(loop)?.children.map(b => b.key)).toEqual(['if', 'else_if', 'else'])
+    expect(workspace.moveBlock(secondIf, setup, 2)).toBe(false)
+    expect(workspace.findBlock(firstIf)).toBeDefined()
   })
 })
 
 describe('references, modes and Arduino code', () => {
+  it('collects unique declarations recursively and excludes usage or assignment blocks', () => {
+    const workspace = useWorkspaceStore()
+    const setup = workspace.addBlock('setup')!
+    workspace.addBlock('variable', { mode:'init', name:'v1' }, setup)
+    workspace.addBlock('variable', { mode:'init', name:'v2' })
+    workspace.addBlock('variable', { mode:'init', name:'v1' })
+    workspace.addBlock('variable', { mode:'assign', name:'notDeclared' })
+    workspace.addBlock('constant', { mode:'init', name:'C1' })
+    workspace.addBlock('constant', { mode:'use', name:'phantom' })
+    expect(workspace.declaredSymbols('variable')).toEqual(['v1','v2'])
+    expect(workspace.declaredSymbols('constant')).toEqual(['C1'])
+  })
+  it('switches a usage block to a declared symbol and rejects arbitrary names', () => {
+    const workspace = useWorkspaceStore()
+    const declaration = workspace.addBlock('variable', {mode:'init',name:'temperature'})!
+    const other = workspace.addBlock('variable', {mode:'init',name:'speed'})!
+    const usage = workspace.addBlock('variable', {mode:'assign',name:'invalid'})!
+    expect(workspace.updateField(usage,'mode','use')).toBe(true)
+    expect(workspace.findBlock(usage)?.fields.name).toBe('temperature')
+    expect(workspace.updateField(usage,'name','phantom')).toBe(false)
+    expect(workspace.updateField(usage,'name','speed')).toBe(true)
+    expect(workspace.findBlock(usage)?.fields.name).toBe('speed')
+    expect(workspace.updateField(declaration,'mode','use')).toBe(true)
+    expect(workspace.declaredSymbols('variable')).toEqual(['speed'])
+    expect(workspace.findBlock(declaration)?.fields.name).toBe('speed')
+    expect(workspace.findBlock(other)?.fields.mode).toBe('init')
+  })
+  it('rejects undeclared expression drops and prevents free reference edits', () => {
+    const workspace=useWorkspaceStore()
+    const target=workspace.addBlock('delay')!
+    expect(applyReferenceDrop(workspace,{action:'add',key:'variable'},target,'ms')).toBe(false)
+    const declared=workspace.addBlock('variable',{mode:'init',name:'count'})!
+    const constant=workspace.addBlock('constant',{mode:'init',name:'max'})!
+    expect(applyReferenceDrop(workspace,{action:'add',key:'variable'},target,'ms')).toBe(true)
+    expect(workspace.findBlock(target)?.fields.ms).toEqual({kind:'reference',symbol:'variable',mode:'use',name:'count'})
+    expect(workspace.updateField(target,'ms',{kind:'reference',symbol:'variable',mode:'use',name:'unknown'})).toBe(false)
+    expect(workspace.updateField(target,'ms',{kind:'reference',symbol:'variable',mode:'use',name:'count'})).toBe(true)
+    expect(workspace.setFieldReference(target,'ms','constant','max')).toBe(true)
+    expect(workspace.findBlock(target)?.fields.ms).toEqual({kind:'reference',symbol:'constant',mode:'use',name:'max'})
+    expect(workspace.findBlock(declared)?.fields.mode).toBe('init')
+    expect(workspace.findBlock(constant)?.fields.mode).toBe('init')
+  })
+
   it('drops a variable as a locked usage in a numeric slot without moving its source', () => {
     const workspace = useWorkspaceStore()
     const variable = workspace.addBlock('variable', {mode:'init', name:'compteur', value:5})!
@@ -85,6 +168,8 @@ describe('references, modes and Arduino code', () => {
   it('accepts palette references, rejects non-expression drops and keeps references independent', () => {
     const workspace = useWorkspaceStore()
     const output = workspace.addBlock('serial_print')!
+    expect(applyReferenceDrop(workspace, {action:'add',key:'constant'}, output, 'msg')).toBe(false)
+    workspace.addBlock('constant', {mode:'init', name:'limite', value:10})
     expect(applyReferenceDrop(workspace, {action:'add',key:'constant'}, output, 'msg')).toBe(true)
     expect(workspace.findBlock(output)?.fields.msg).toEqual({kind:'reference',symbol:'constant',mode:'use',name:'limite'})
     expect(applyReferenceDrop(workspace, {action:'add',key:'delay'}, output, 'msg')).toBe(false)
@@ -95,6 +180,7 @@ describe('references, modes and Arduino code', () => {
     expect(isBindableField('variable','name')).toBe(false)
     expect(isBindableField('if','left')).toBe(true)
     const matrix = workspace.addBlock('matrix_draw')!
+    workspace.addBlock('constant', { mode:'init', name:'patternIndex', value:1 })
     expect(workspace.setFieldReference(matrix, 'pattern', 'constant', 'patternIndex')).toBe(true)
     const dynamicCode = generateArduinoCode(workspace.blocks)
     expect(dynamicCode).toContain('matrix_Selection_1[7][8]')
@@ -113,6 +199,8 @@ describe('references, modes and Arduino code', () => {
     workspace.setFieldReference(conditional, 'left','variable','score')
     workspace.addBlock('serial_print',{msg:'ok'},conditional)
     workspace.addBlock('else_if',{left:1,operator:'==',right:2})
+    workspace.addBlock('else_if',{left:2,operator:'==',right:3})
+    workspace.addBlock('else_if',{left:3,operator:'==',right:4})
     workspace.addBlock('else')
     workspace.addBlock('variable',{name:'score',mode:'assign',value:10})
     const generated = generateArduinoCode(workspace.blocks)
@@ -121,6 +209,9 @@ describe('references, modes and Arduino code', () => {
     expect(generated).toContain('ab_var_score = 3;')
     expect(generated).toContain('if (ab_var_score >= 5) {')
     expect(generated).toContain('else if (1 == 2) {')
+    expect(generated).toContain('else if (2 == 3) {')
+    expect(generated).toContain('else if (3 == 4) {')
+    expect((generated.match(/else if \(/g) ?? []).length).toBe(3)
     expect(generated).toContain('else {')
     expect(generated).toContain('ab_var_score = 10;')
   })
