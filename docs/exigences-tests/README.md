@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **120 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **125 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -134,6 +134,12 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [COMP-SYMBOL-02 — component: usage-mode constant selector lists only declared constants](comp-symbol-02.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [COMP-SYMBOL-03 — component: reference chips choose declared symbols through a select only](comp-symbol-03.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [COMP-SYMBOL-04 — component: no declared symbols disables usage and reference selectors](comp-symbol-04.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+
+- [UNIT-CONDITIONAL-16 — selects only initialized variable names when switching to assignment](unit-conditional-16.md) — [`tests/unit/conditionalBlocks.test.ts`](../../tests/unit/conditionalBlocks.test.ts)
+- [UNIT-CONDITIONAL-17 — disables assignment target when no variables are declared and restores initialization editing](unit-conditional-17.md) — [`tests/unit/conditionalBlocks.test.ts`](../../tests/unit/conditionalBlocks.test.ts)
+- [COMP-SYMBOL-05 — component: assignment mode presents declared variables in a select and restores free initializations](comp-symbol-05.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-SYMBOL-06 — component: assignment select is disabled when no other variable is declared](comp-symbol-06.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [E2E-D19 — assignment variable offers only declared variables from the interface](e2e-d19.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 
 ## Contraintes et limites
 

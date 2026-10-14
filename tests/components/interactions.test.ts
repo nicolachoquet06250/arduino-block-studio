@@ -19,6 +19,43 @@ function mountApp() {
 }
 
 describe('Vue component interactions and handlers', () => {
+  it('component: assignment mode presents declared variables in a select and restores free initializations', async () => {
+    const workspace = useWorkspaceStore()
+    workspace.addBlock('variable', { mode: 'init', name: 'counter' })
+    workspace.addBlock('variable', { mode: 'init', name: 'distance' })
+    workspace.addBlock('constant', { mode: 'init', name: 'MAX' })
+    const id = workspace.addBlock('variable', { mode: 'init', name: 'temporary' })!
+    const wrapper = mount(BlockFields, { props: { block: workspace.findBlock(id)! } })
+    await wrapper.find('select[aria-label="mode"]').setValue('assign')
+    const select = wrapper.find('select[aria-label="name"]')
+    expect(select.exists()).toBe(true)
+    expect(wrapper.find('input[aria-label="name"]').exists()).toBe(false)
+    expect(select.findAll('option').map(o => o.attributes('value'))).toEqual(['', 'counter', 'distance'])
+    expect((select.element as HTMLSelectElement).value).toBe('counter')
+    await select.setValue('distance')
+    expect(workspace.findBlock(id)?.fields.name).toBe('distance')
+    await wrapper.find('select[aria-label="mode"]').setValue('init')
+    expect(wrapper.find('select[aria-label="name"]').exists()).toBe(false)
+    const nameInput = wrapper.find('input[aria-label="name"]')
+    expect(nameInput.exists()).toBe(true)
+    await nameInput.setValue('newName')
+    expect(workspace.findBlock(id)?.fields.name).toBe('newName')
+    wrapper.unmount()
+  })
+  it('component: assignment select is disabled when no other variable is declared', async () => {
+    const workspace = useWorkspaceStore()
+    const id = workspace.addBlock('variable', { mode: 'init', name: 'lonely' })!
+    const wrapper = mount(BlockFields, { props: { block: workspace.findBlock(id)! } })
+    await wrapper.find('select[aria-label="mode"]').setValue('assign')
+    const select = wrapper.find('select[aria-label="name"]')
+    expect(select.exists()).toBe(true)
+    expect(select.attributes('disabled')).toBeDefined()
+    expect(select.text()).toContain('Aucune déclaration')
+    expect(workspace.findBlock(id)?.fields.name).toBe('')
+    expect(wrapper.find('input[aria-label="name"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('component: usage-mode variable selector lists only declared variable names', async () => {
     const workspace = useWorkspaceStore()
     workspace.addBlock('variable', { mode:'init', name:'position' })

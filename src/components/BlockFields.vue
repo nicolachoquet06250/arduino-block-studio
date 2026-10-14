@@ -19,8 +19,9 @@ function referenceSymbol(field: FieldDefinition): 'variable' | 'constant' | null
 function declaredOptions(symbol: 'variable' | 'constant' | null): string[] {
   return symbol ? workspace.declaredSymbols(symbol) : []
 }
-function usageBlock(): boolean {
-  return (props.block.key === 'variable' || props.block.key === 'constant') && props.block.fields.mode === 'use'
+function selectsDeclaredName(): boolean {
+  return (props.block.key === 'variable' && (props.block.fields.mode === 'use' || props.block.fields.mode === 'assign')) ||
+    (props.block.key === 'constant' && props.block.fields.mode === 'use')
 }
 function nameOptions(): string[] {
   return props.block.key === 'variable' || props.block.key === 'constant'
@@ -99,7 +100,7 @@ function numberValue(field: FieldDefinition, event: Event) {
         {{ field.name === 'mode' ? ({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] : option }}
       </option>
     </select>
-    <select v-else-if="field.name === 'name' && usageBlock()" :aria-label="field.name"
+    <select v-else-if="field.name === 'name' && selectsDeclaredName()" :aria-label="field.name"
       :value="nameOptions().includes(String(block.fields.name ?? '')) ? block.fields.name : ''"
       :disabled="nameOptions().length === 0"
       @change="update(field, ($event.target as HTMLSelectElement).value)"

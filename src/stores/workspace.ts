@@ -130,15 +130,19 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const block = findBlock(id)
     if (!block || !blockDefinitions[block.key].fields?.some(field => field.name === name)) return false
     if (block.key === 'variable' || block.key === 'constant') {
-      if (name === 'mode' && value === 'use') {
-        // The current initialization cannot count as an available declaration when switched to use.
-        block.fields.mode = 'use'
+      // Assignment, like usage, must reference an existing declaration of a variable.
+      const selectingDeclaredSymbol = value === 'use' ||
+        (block.key === 'variable' && value === 'assign')
+      if (name === 'mode' && selectingDeclaredSymbol) {
+        // Switch modes before collecting declarations to exclude the current initialization.
+        block.fields.mode = value
         const available = declaredSymbols(block.key)
         const current = String(block.fields.name ?? '')
         block.fields.name = available.includes(current) ? current : (available[0] ?? '')
         return true
       }
-      if (name === 'name' && block.fields.mode === 'use' &&
+      if (name === 'name' &&
+        (block.fields.mode === 'use' || (block.key === 'variable' && block.fields.mode === 'assign')) &&
         !declaredSymbols(block.key).includes(String(value))) return false
     }
     if (typeof value === 'object' && !Array.isArray(value) && value !== null && 'kind' in value) {
