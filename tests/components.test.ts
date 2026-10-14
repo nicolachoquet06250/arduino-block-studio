@@ -11,6 +11,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
   it('mounts the complete application and loads Blink on mount', async () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
     expect(wrapper.text()).toContain('ArduinoBlock')
     expect(wrapper.text()).toContain('Simulateur Arduino')
     expect(useWorkspaceStore(pinia).blockCount).toBe(7)
@@ -19,6 +20,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
   it('adds blocks through the palette and updates generated code', async () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
     const workspace = useWorkspaceStore(pinia)
     await wrapper.find('[data-palette-key="delay"]').trigger('click')
     expect(workspace.blockCount).toBe(8)
@@ -28,6 +30,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
   it('filters the palette by category', async () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
     useUiStore(pinia).category = 'display'
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[data-palette-key="matrix_custom"]').exists()).toBe(true)
@@ -44,6 +47,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
   it('opens the add-child dialog', async () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
     const button = wrapper.findAll('button').find(b => b.text().includes('Ajouter une instruction à l\'intérieur'))
     await button?.trigger('click')
     expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
@@ -51,6 +55,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
   it('preserves the semantic colors of all 11 block types', async () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
     const workspace = useWorkspaceStore(pinia)
     const cases = [
       ['setup', 'setup'], ['loop', 'loop'],
@@ -69,6 +74,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
   it('keeps the original workspace structure with CSS Modules', async () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
     expect(wrapper.findAll('aside')).toHaveLength(2)
     expect(wrapper.find('#workspace').exists()).toBe(true)
     expect(wrapper.find('#workspace-blocks').exists()).toBe(true)
