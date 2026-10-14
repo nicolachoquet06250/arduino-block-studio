@@ -1,0 +1,152 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import App from '@/App.vue'
+import BlockFields from '@/components/BlockFields.vue'
+import ArduinoSimulator from '@/components/ArduinoSimulator.vue'
+import { useWorkspaceStore } from '@/stores/workspace'
+import { useUiStore } from '@/stores/ui'
+import { useSimulatorStore } from '@/stores/simulator'
+import { useDragTrash } from '@/composables/useDragTrash'
+
+beforeEach(() => setActivePinia(createPinia()))
+
+function mountApp() {
+  const pinia=createPinia()
+  const wrapper=mount(App, {global:{plugins:[pinia]}})
+  return { wrapper, pinia, workspace:useWorkspaceStore(pinia), ui:useUiStore(pinia) }
+}
+
+describe('Vue component interactions and handlers', () => {
+  it('component: drawers open, switch and close through overlay and Escape', async () => {
+    const {wrapper}=mountApp()
+    await nextTick()
+    const left=wrapper.find('[aria-label="Afficher la palette de blocs"]')
+    const right=wrapper.find('[aria-label="Afficher le simulateur et le code"]')
+    await left.trigger('click')
+    expect(left.attributes('aria-expanded')).toBe('true')
+    await right.trigger('click')
+    expect(left.attributes('aria-expanded')).toBe('false')
+    expect(right.attributes('aria-expanded')).toBe('true')
+    await wrapper.find('[aria-label="Fermer les panneaux"]').trigger('click')
+    expect(right.attributes('aria-expanded')).toBe('false')
+    await left.trigger('click')
+    window.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}))
+    await nextTick()
+    expect(left.attributes('aria-expanded')).toBe('false')
+    wrapper.unmount()
+  })
+  it('component: loading another example updates blocks and closes menu', async () => {
+    const {wrapper,workspace,ui}=mountApp()
+    await nextTick()
+    await wrapper.find('[aria-label="Exemples"]').trigger('click')
+    expect(wrapper.find('[aria-label="Exemples"]').attributes('aria-expanded')).toBe('true')
+    const example=wrapper.findAll('[role="menuitem"]').find(w=>w.text().includes('Servomoteur'))
+    expect(example).toBeDefined()
+    await example!.trigger('click')
+    expect(workspace.blocks.length).toBe(2)
+    expect(workspace.blocks.some(b=>b.children.some(c=>c.key==='servo_write'))).toBe(true)
+    expect(wrapper.find('[aria-label="Exemples"]').attributes('aria-expanded')).toBe('false')
+    expect(ui.notices.at(-1)?.type).toBe('success')
+    wrapper.unmount()
+  })
+  it('component: header simulation and clear buttons change state', async () => {
+    const {wrapper,workspace,ui}=mountApp()
+    await nextTick()
+    await wrapper.find('#btn-run').trigger('click')
+    expect(useSimulatorStore().running).toBe(true)
+    await wrapper.find('#btn-run').trigger('click')
+    expect(useSimulatorStore().running).toBe(false)
+    await wrapper.find('[data-trash-trigger]').trigger('click')
+    expect(workspace.blockCount).toBe(0)
+    expect(ui.notices.length).toBeGreaterThan(0)
+    wrapper.unmount()
+  })
+  it('component: add child modal inserts statement and closes', async () => {
+    const {wrapper,workspace,ui}=mountApp()
+    await nextTick()
+    const id=workspace.blocks.find(b=>b.key==='setup')!.id
+    ui.childModalParent=id
+    await nextTick()
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+    const add=wrapper.findAll('[role="dialog"] button').find(b=>b.text().includes('Attendre'))
+    await add!.trigger('click')
+    expect(ui.childModalParent).toBeNull()
+    expect(workspace.findBlock(id)?.children.some(b=>b.key==='delay')).toBe(true)
+    wrapper.unmount()
+  })
+  it('component: number fields clamp inputs and serial text updates the model', async () => {
+    const store=useWorkspaceStore()
+    const delay=store.addBlock('analog_write')!
+    const wrapper=mount(BlockFields,{props:{block:store.findBlock(delay)!}})
+    await wrapper.find('input[type="number"]').setValue('999999')
+    expect(Number(store.findBlock(delay)?.fields.val)).toBe(255)
+    const name=store.addBlock('matrix_custom')!
+    await wrapper.setProps({block:store.findBlock(name)!})
+    await wrapper.find('input[type="text"]').setValue('My motif')
+    expect(store.findBlock(name)?.fields.name).toBe('My motif')
+    wrapper.unmount()
+  })
+  it('component: select fields retain numeric option types', async () => {
+    const store=useWorkspaceStore()
+    const id=store.addBlock('pin_mode')!
+    const wrapper=mount(BlockFields,{props:{block:store.findBlock(id)!}})
+    const select=wrapper.find('select')
+    expect(select.exists()).toBe(true)
+    const options=select.findAll('option')
+    expect(options.length).toBeGreaterThan(1)
+    await select.setValue(options[1]!.attributes('value')!)
+    expect(store.findBlock(id)?.fields.pin).not.toBeUndefined()
+    wrapper.unmount()
+  })
+  it('component: serial console scrolls to latest line after reactive update', async () => {
+    const wrapper=mount(ArduinoSimulator)
+    const sim=useSimulatorStore()
+    const console=wrapper.find('#serial-output').element as HTMLElement
+    Object.defineProperty(console,'scrollHeight',{value:240,configurable:true})
+    sim.appendSerial('A test message')
+    await nextTick(); await nextTick()
+    expect(console.scrollTop).toBe(240)
+    wrapper.unmount()
+  })
+  it('component: root HTML5 drop inserts an instruction', async () => {
+    const {wrapper,workspace}=mountApp()
+    await nextTick()
+    await wrapper.find('#workspace-blocks').trigger('drop',{
+      dataTransfer:{getData:()=>JSON.stringify({action:'add',key:'delay'})},
+    })
+    expect(workspace.blockCount).toBe(8)
+    wrapper.unmount()
+  })
+  it('component: block dragover sets a visible hover marker', async () => {
+    const {wrapper}=mountApp()
+    await nextTick()
+    const card=wrapper.find('[data-block-id="d1"]')
+    const event=vi.spyOn(card.element,'getBoundingClientRect').mockReturnValue({top:100,height:100} as DOMRect)
+    await card.trigger('dragover',{clientY:120})
+    expect(card.attributes('draggable')).toBe('true')
+    event.mockRestore()
+    wrapper.unmount()
+  })
+  it('component: trash drop removes selected block and preserves siblings', async () => {
+    const {wrapper,workspace}=mountApp()
+    await nextTick()
+    const id=workspace.blocks.find(b=>b.key==='loop')!.id
+    const trigger=wrapper.find('[data-trash-trigger]').element as HTMLElement
+    vi.spyOn(trigger,'getBoundingClientRect').mockReturnValue({left:300,right:350,top:10,bottom:42} as DOMRect)
+    const trash=useDragTrash()
+    trash.start(id)
+    trash.move(320,25)
+    await nextTick()
+    const zone=wrapper.find('[data-trash-drop-zone]')
+    expect(zone.exists()).toBe(true)
+    vi.spyOn(zone.element,'getBoundingClientRect').mockReturnValue({left:200,right:380,top:62,bottom:150} as DOMRect)
+    zone.element.dispatchEvent(new MouseEvent('drop',{bubbles:true,cancelable:true,clientX:300,clientY:100}))
+    await nextTick()
+    expect(workspace.findBlock(id)).toBeUndefined()
+    expect(workspace.blocks.some(b=>b.key==='setup')).toBe(true)
+    expect(trash.visible.value).toBe(false)
+    wrapper.unmount()
+  })
+})

@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **90 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **101 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -111,6 +111,19 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [E2E-D17 — dragging a new block from palette never offers trash deletion](e2e-d17-dragging-a-new-block-from-palette-never-offers-t.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-T06 — swiping block palette immediately scrolls instead of starting drag](e2e-t06-swiping-block-palette-immediately-scrolls-instea.md) — [`tests/e2e/touch.spec.ts`](../../tests/e2e/touch.spec.ts)
 - [E2E-T07 — native long-press drag of existing block deletes only on trash release](e2e-t07-native-long-press-drag-of-existing-block-deletes.md) — [`tests/e2e/touch.spec.ts`](../../tests/e2e/touch.spec.ts)
+
+- [TEST-U087 — component: drawers open, switch and close through overlay and Escape](test-u087-component-drawers-open-switch-and-close-throu.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U088 — component: loading another example updates blocks and closes menu](test-u088-component-loading-another-example-updates-blo.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U089 — component: header simulation and clear buttons change state](test-u089-component-header-simulation-and-clear-buttons.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U090 — component: add child modal inserts statement and closes](test-u090-component-add-child-modal-inserts-statement-a.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U091 — component: number fields clamp inputs and serial text updates the model](test-u091-component-number-fields-clamp-inputs-and-seri.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U092 — component: select fields retain numeric option types](test-u092-component-select-fields-retain-numeric-option.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U093 — component: serial console scrolls to latest line after reactive update](test-u093-component-serial-console-scrolls-to-latest-li.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U094 — component: root HTML5 drop inserts an instruction](test-u094-component-root-html5-drop-inserts-an-instruct.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U095 — component: block dragover sets a visible hover marker](test-u095-component-block-dragover-sets-a-visible-hover.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [TEST-U096 — component: trash drop removes selected block and preserves siblings](test-u096-component-trash-drop-removes-selected-block-a.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+
+- [E2E-D18 — moving away from trash hides it without removing a block](e2e-d18-moving-away-from-trash-hides-it-without-removing-a-block.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 
 ## Contraintes et limites
 

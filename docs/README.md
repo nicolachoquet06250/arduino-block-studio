@@ -90,6 +90,8 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [SPEC-26 — E2E Playwright](specifications/26-validation-e2e-playwright.md)
 - [ADR-0012 — Tiroirs et Pointer Events](adr/0012-drawers-et-pointer-events.md)
 - [ADR-0013 — Playwright et traçabilité](adr/0013-playwright-et-traçabilite.md)
+- [ADR-0014 — Appui long tactile et corbeille partagée](adr/0014-maintien-tactile-corbeille.md)
+- [SPEC-27 — Corbeille contextuelle par glisser-déposer](specifications/27-corbeille-glisser-deposer.md)
 
 
 - [HTML original (capture historique)](reference-visuelle-html-original.png)

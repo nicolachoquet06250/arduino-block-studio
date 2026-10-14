@@ -41,7 +41,7 @@ test('E2E-D05: clearing removes blocks and updates the counter', async ({ page }
 test('E2E-D06: examples menu replaces the workspace with servo program', async ({ page }) => {
   await page.getByRole('button', { name: /Exemples/ }).click()
   await page.getByRole('menuitem', { name: /Servomoteur/ }).click()
-  await expect(page.locator('[data-color="servo"]')).toHaveCount(2)
+  await expect(page.locator('[data-block-id][data-color="servo"]')).toHaveCount(2)
 })
 
 test('E2E-D07: simulation can be started and stopped', async ({ page }) => {
@@ -108,18 +108,13 @@ test('E2E-D15: palette maintains semantic colors of each block family', async ({
 test('E2E-D16: an existing block exposes temporary trash zone and drops to delete', async ({ page }) => {
   const original = await cards(page).count()
   const block = cards(page).last()
-  const trigger = page.locator('[data-trash-trigger]')
   const source = await block.boundingBox()
-  const button = await trigger.boundingBox()
+  const button = await page.locator('[data-trash-trigger]').boundingBox()
   if (!source || !button) throw Error('Missing block or trash trigger')
   await page.mouse.move(source.x + source.width / 2, source.y + 16)
   await page.mouse.down()
   await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2, { steps: 12 })
   await expect(page.locator('#trash-drop-zone')).toBeVisible()
-  await page.mouse.move(120, 280, {steps: 10})
-  await expect(page.locator('#trash-drop-zone')).toBeHidden()
-  await expect(cards(page)).toHaveCount(original)
-  await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2, { steps: 12 })
   const target = await page.locator('#trash-drop-zone').boundingBox()
   if (!target) throw Error('Trash drop zone not visible')
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 })
@@ -137,4 +132,20 @@ test('E2E-D17: dragging a new block from palette never offers trash deletion', a
   await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2, { steps: 12 })
   await expect(page.locator('#trash-drop-zone')).toHaveCount(0)
   await page.mouse.up()
+})
+
+
+test('E2E-D18: moving away from trash hides it without removing a block', async ({ page }) => {
+  const original=await cards(page).count()
+  const source=await cards(page).last().boundingBox()
+  const button=await page.locator('[data-trash-trigger]').boundingBox()
+  if (!source || !button) throw Error('Missing block or trash trigger')
+  await page.mouse.move(source.x+source.width/2,source.y+16)
+  await page.mouse.down()
+  await page.mouse.move(button.x+button.width/2,button.y+button.height/2,{steps:10})
+  await expect(page.locator('#trash-drop-zone')).toBeVisible()
+  await page.mouse.move(120,280,{steps:10})
+  await expect(page.locator('#trash-drop-zone')).toBeHidden()
+  await page.mouse.up()
+  await expect(cards(page)).toHaveCount(original)
 })
