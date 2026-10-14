@@ -1,0 +1,58 @@
+---
+id: TECH-MODELE_DONNEES
+titre: "Modèle métier et invariants"
+type: technique
+statut: implémenté
+mise_a_jour: 2026-10-14
+---
+
+# Modèle métier et invariants
+
+## Contexte
+
+Le programme est une liste de blocs racines pouvant contenir des enfants.
+
+## Objectifs
+
+Décrire la forme des données et les validations réellement appliquées.
+
+## Description
+
+### Structures TypeScript
+
+```ts
+type FieldValue = string | number | number[]
+interface Block {
+  id: string
+  key: BlockKey
+  parentId: string | null
+  fields: Record<string, FieldValue>
+  children: Block[]
+}
+```
+
+`BlockKey` énumère 11 types. Les catégories sont `all`, `structure`, `io`, `display`, `control`, `serial`. `BlockDefinition` fournit catégorie, titre, couleur, champs et option `type: 'container'`.
+
+### Invariants en magasin
+
+- `getTarget(null)` désigne les racines ; une cible enfant doit avoir `type: 'container'`.
+- Les conteneurs `setup` et `loop` ne peuvent pas être insérés dans un autre conteneur par `addBlock()` ni y être déplacés par `moveBlock()`.
+- `moveBlock()` empêche une auto-parenté et un cycle ; les indices de déplacement dans la même liste sont compensés.
+- `blockCount` compte récursivement tous les blocs.
+- Les champs tableaux sont clonés lors de leur initialisation et mise à jour.
+- `togglePixel()` n’agit que sur `matrix_custom` et les indices 0 à 63.
+- `loadExample()` remplace entièrement l’arbre par une nouvelle instance.
+
+Les valeurs de champs sont bornées côté input (`BlockFields.vue`) pour les nombres ; le générateur réapplique ses propres bornes et normalisations.
+
+## Contraintes et limites
+
+Aucune sérialisation/import/export de projet n’est fournie. Le store ne vérifie pas intégralement la forme des données TypeScript injectées manuellement ; le typage ne remplace pas une validation runtime générique.
+
+## Validation
+
+[workspace.test.ts](../../tests/workspace.test.ts) couvre le comptage, la copie de grilles, les déplacements, les indices, la prévention des cycles et les suppressions.
+
+## Références
+
+[Types](../../src/types/blocks.ts) · [Définitions](../../src/data/blocks.ts) · [Store workspace](../../src/stores/workspace.ts)

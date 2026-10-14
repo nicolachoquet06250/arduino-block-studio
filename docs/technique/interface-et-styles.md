@@ -1,0 +1,46 @@
+---
+id: TECH-INTERFACE_ET_STYLES
+titre: "Composants, interactions et CSS Modules"
+type: technique
+statut: implémenté
+mise_a_jour: 2026-10-14
+---
+
+# Composants, interactions et CSS Modules
+
+## Contexte
+
+Une interface à trois colonnes reprend les éléments visuels de la maquette historique.
+
+## Objectifs
+
+Documenter le rendu, les styles et la composition des contrôles.
+
+## Description
+
+### Composition de l’écran
+
+`AppHeader.vue` (brand, exemples, simulation, effacement) au-dessus de `BlockPalette.vue` (catégories + palette), `WorkspaceCanvas.vue` (montage récursif) et `RightSidebar.vue` (onglets simulateur/code). `AddChildModal.vue` et `ToastArea.vue` sont montés au niveau racine.
+
+`WorkspaceBlock.vue` se rappelle récursivement dans les conteneurs ; `BlockFields.vue` affiche les contrôles des champs ; `MatrixEditor.vue` affiche 64 pixels interactifs.
+
+### Stratégie CSS
+
+- Chaque SFC possède un `<style module>` ; classes appliquées via `$style`.
+- `blockColors.module.css` associe les familles sémantiques `setup`, `loop`, `io`, `delay`, `serial`, `servo`, `matrix` à leur fond/bordure.
+- `global.css` contient le reset, les tokens (nombreuses variables `--color-*`), des polices et quelques styles partagés.
+- Font Awesome vient de `@fortawesome/fontawesome-free` importé dans `src/main.ts`; Inter/Fira Code sont chargées via Google Fonts dans `global.css`.
+
+La palette gauche est prévue sur 288 px, la sidebar droite sur 384 px dans les styles des composants. Les couleurs et espacements sont définis localement plutôt que par Tailwind. L’interface utilise le drag-and-drop natif HTML5 et des attributs `aria-*` sur plusieurs contrôles.
+
+## Contraintes et limites
+
+Les tailles desktop et les zones de défilement doivent être évaluées sur petit écran ; aucun système de grille responsive applicative complet n’est établi. Le chargement des polices externes dépend du réseau.
+
+## Validation
+
+[cssModules.test.ts](../../tests/cssModules.test.ts) vérifie la présence de modules, les couleurs et certains gaps. Contrôle visuel reproductible par `npm run dev` après installation.
+
+## Références
+
+[Composants](../../src/components/) · [Tokens](../../src/styles/global.css) · [Couleurs](../../src/styles/blockColors.module.css) · [Captures](../README.md#references-visuelles)

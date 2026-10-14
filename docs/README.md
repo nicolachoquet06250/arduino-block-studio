@@ -1,29 +1,88 @@
-# Documentation — ArduinoBlock Studio
+---
+id: GUIDE-DOCS
+titre: "Documentation ArduinoBlock Studio"
+type: guide
+statut: implémenté
+mise_a_jour: 2026-10-14
+---
 
-Ce répertoire rassemble les références visuelles du projet et les conventions de développement.
+# Documentation ArduinoBlock Studio
 
-## Architecture
+## Contexte
 
-- `src/components/` : composants Vue 3 (Composition API).
-- `src/composables/` : comportements réutilisables de l'interface.
-- `src/stores/` : état applicatif Pinia (setup stores).
-- `src/services/` : génération du code Arduino C++ et logique métier.
-- `src/styles/` : styles globaux et CSS Modules partagés.
-- Tests : Vitest, jsdom et @vue/test-utils.
+Index central des documents dérivés du code source actuellement suivi sur `main`.
 
-## Références visuelles
+## Objectifs
 
-Les trois captures PNG originales de l'archive sont conservées dans ce répertoire :
+Rendre accessibles les guides, décisions et spécifications par liens relatifs.
 
-- [Référence visuelle du HTML original](./reference-visuelle-html-original.png)
-- [Rendu Vue avec les couleurs corrigées](./rendu-vue-couleurs-corrigees.png)
-- [Rendu après migration vers CSS Modules](./rendu-cssmodules.png)
+## Description
 
-## Vérifications locales
+### Conventions
 
-```bash
-npm install
-npm run typecheck
-npm test
-npm run build
-```
+Tous les documents Markdown, y compris les README, utilisent le [template unique](TEMPLATE.md) : frontmatter `id`, `titre`, `type`, `statut`, `mise_a_jour` et sections `Contexte`, `Objectifs`, `Description`, `Contraintes et limites`, `Validation`, `Références`. Les ADR ajoutent leurs sous-sections à `Description`.
+
+### Documentation technique
+
+- [Architecture](technique/architecture.md)
+- [Carte du code et responsabilités](technique/organisation-code.md)
+- [Modèle de données et invariants](technique/modele-donnees.md)
+- [Génération du sketch](technique/generation-code.md)
+- [Cycle de simulation](technique/simulation.md)
+- [UI et CSS Modules](technique/interface-et-styles.md)
+- [Tests et qualité](technique/tests-et-validation.md)
+- [Exécution et limites](technique/exploitation.md)
+
+### Architecture Decision Records
+
+- [ADR-0001 — Vue/Vite/TypeScript](adr/0001-application-vue-vite-typescript.md)
+- [ADR-0002 — Stores Pinia](adr/0002-pinia-setup-stores.md)
+- [ADR-0003 — Composables](adr/0003-composables-logique-ui.md)
+- [ADR-0004 — Arbre de blocs](adr/0004-modele-arborescent.md)
+- [ADR-0005 — CSS Modules](adr/0005-css-modules.md)
+- [ADR-0006 — Génération pure C++](adr/0006-generation-code-pure.md)
+- [ADR-0007 — Simulation pédagogique](adr/0007-simulation-pedagogique.md)
+- [ADR-0008 — Tests jsdom](adr/0008-tests-vitest-jsdom.md)
+- [ADR-0009 — État non persistant](adr/0009-etat-en-memoire.md)
+
+### Spécifications fonctionnelles (un fichier par fonctionnalité)
+
+- [SPEC-01 — Démarrage et interface](specifications/01-demarrage-application.md)
+- [SPEC-02 — Palette et filtrage](specifications/02-palette-categories.md)
+- [SPEC-03 — Ajout et suppression](specifications/03-creation-suppression.md)
+- [SPEC-04 — Déplacement et imbrication](specifications/04-deplacement-imbrication.md)
+- [SPEC-05 — Édition des champs](specifications/05-edition-champs.md)
+- [SPEC-06 — Setup et Loop](specifications/06-blocs-structure.md)
+- [SPEC-07 — Entrées/sorties numériques](specifications/07-entrees-sorties-numeriques.md)
+- [SPEC-08 — PWM](specifications/08-sorties-pwm.md)
+- [SPEC-09 — Temporisations](specifications/09-temporisations.md)
+- [SPEC-10 — Série](specifications/10-moniteur-serie.md)
+- [SPEC-11 — Servomoteur](specifications/11-servomoteur.md)
+- [SPEC-12 — Matrice à motifs](specifications/12-matrice-predefinie.md)
+- [SPEC-13 — Matrice personnalisée](specifications/13-matrice-personnalisee.md)
+- [SPEC-14 — Exemples](specifications/14-exemples.md)
+- [SPEC-15 — Contrôle de simulation](specifications/15-simulation-controle.md)
+- [SPEC-16 — Périphériques simulés](specifications/16-simulation-peripheriques.md)
+- [SPEC-17 — Génération Arduino C++](specifications/17-generation-arduino.md)
+- [SPEC-18 — Copie et export .ino](specifications/18-export-ino.md)
+- [SPEC-19 — Dialogue d’ajout interne](specifications/19-modale-ajout.md)
+- [SPEC-20 — Notifications](specifications/20-notifications.md)
+- [SPEC-21 — Onglets du panneau droit](specifications/21-onglets-sidebar.md)
+
+### Références visuelles
+
+- [HTML original (capture historique)](reference-visuelle-html-original.png)
+- [Rendu Vue avec couleurs de blocs](rendu-vue-couleurs-corrigees.png)
+- [Rendu Vue après CSS Modules](rendu-cssmodules.png)
+
+## Contraintes et limites
+
+Les captures servent de référence visuelle. Elles ne démontrent pas à elles seules le succès du build Vite. Les documents « ADR » retracent des choix observables, sans inventer d’historique de discussions.
+
+## Validation
+
+Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cassés avec le script local de validation documentaire, si exécuté.
+
+## Références
+
+[Sources](../src/) · [Tests](../tests/) · [README racine](../README.md)
