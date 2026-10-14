@@ -17,7 +17,7 @@ function contains(block: Block, descendantId: string): boolean {
 function validSequence(list: Block[]): boolean {
   return list.every((block, i) => {
     const prev = list[i - 1]?.key
-    if (block.key === 'else_if' && prev !== 'if') return false
+    if (block.key === 'else_if' && prev !== 'if' && prev !== 'else_if') return false
     if (block.key === 'else' && prev !== 'if' && prev !== 'else_if') return false
     return validSequence(block.children)
   })
@@ -25,8 +25,8 @@ function validSequence(list: Block[]): boolean {
 function canInsert(list: Block[], index: number, key: BlockKey): boolean {
   const left = list[index - 1]?.key
   const right = list[index]?.key
-  if (left === 'if' && right === 'else' && key !== 'else_if') return false
-  if ((left === 'if' && right === 'else_if') || (left === 'else_if' && right === 'else')) return false
+  // Keep a chain contiguous, while allowing an arbitrary number of adjacent else-if branches.
+  if ((left === 'if' || left === 'else_if') && (right === 'else_if' || right === 'else') && key !== 'else_if') return false
   const candidate = [...list]
   candidate.splice(index, 0, { id: '__probe', key, parentId: null, fields: {}, children: [] })
   return validSequence(candidate)
@@ -74,7 +74,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       if (i >= 0) {
         let total = 1
         if (list[i]?.key === 'if') {
-          if (list[i + total]?.key === 'else_if') total++
+          while (list[i + total]?.key === 'else_if') total++
           if (list[i + total]?.key === 'else') total++
         }
         list.splice(i, total)
@@ -98,9 +98,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (source === destination && (indexBefore === sourceIndex || indexBefore === sourceIndex + 1)) return true
     const left = destination[indexBefore - 1]?.key
     const right = destination[indexBefore]?.key
-    if (left === 'if' && right === 'else' && block.key !== 'else_if') return false
-    if (left === 'if' && right === 'else_if') return false
-    if (left === 'else_if' && right === 'else') return false
+    if ((left === 'if' || left === 'else_if') && (right === 'else_if' || right === 'else') && block.key !== 'else_if') return false
     const without = source.filter(b => b.id !== id)
     if (!validSequence(without)) return false
     const adjusted = source === destination && indexBefore > sourceIndex ? indexBefore - 1 : indexBefore
