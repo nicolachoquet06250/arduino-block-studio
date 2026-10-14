@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { addBlock, cards, clearWorkspace, openCodeTab, paletteBlock } from './helpers'
 
-test.skip(({}, testInfo) => testInfo.project.name !== 'desktop-chromium', 'Desktop HTML5 mouse drag tests only')
-
-test.beforeEach(async ({ page }) => { await page.goto('/') })
+test.beforeEach(async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Desktop HTML5 mouse drag tests only')
+  await page.goto('/')
+})
 
 test('E2E-D01: desktop preserves three visible original panels and hides drawer controls', async ({ page }) => {
   await expect(page.locator('aside')).toHaveCount(2)
