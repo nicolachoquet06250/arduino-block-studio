@@ -1,0 +1,117 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useWorkspaceStore } from '@/stores/workspace'
+import { useCodeExport } from '@/composables/useCodeExport'
+import { generateArduinoCode } from '@/services/arduinoCode'
+const workspace = useWorkspaceStore()
+const code = computed(() => generateArduinoCode(workspace.blocks))
+const { copyCode, downloadCode } = useCodeExport()
+</script>
+<template>
+  <div id="tab-code"  :class="$style.codePanel">
+    <div  :class="$style.codeActions">
+      <button  @click="copyCode(code)" :class="$style.button2"><i class="fa-solid fa-copy" /><span>Copier</span></button>
+      <button  @click="downloadCode(code)" :class="$style.button1"><i class="fa-solid fa-download" /><span>Télécharger .ino</span></button>
+    </div>
+    <pre  :class="$style.pre1"><code id="code-output">{{ code }}</code></pre>
+  </div>
+</template>
+
+<style module>
+.codePanel {
+display: flex;
+flex: 1;
+flex-direction: column;
+overflow: hidden;
+
+}
+
+.codeActions {
+display: flex;
+justify-content: flex-end;
+:where(& > :not(:last-child)) {
+    --ui-space-x-reverse: 0;
+    margin-inline-start: calc(calc(var(--spacing) * 2) * var(--ui-space-x-reverse));
+    margin-inline-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--ui-space-x-reverse)));
+  }
+border-bottom-style: var(--ui-border-style);
+border-bottom-width: 1px;
+border-color: var(--color-slate-800);
+background-color: var(--color-slate-900);
+padding: calc(var(--spacing) * 2);
+
+}
+
+.button2 {
+display: flex;
+align-items: center;
+:where(& > :not(:last-child)) {
+    --ui-space-x-reverse: 0;
+    margin-inline-start: calc(calc(var(--spacing) * 1) * var(--ui-space-x-reverse));
+    margin-inline-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--ui-space-x-reverse)));
+  }
+border-radius: 0.25rem;
+border-style: var(--ui-border-style);
+border-width: 1px;
+border-color: var(--color-slate-700);
+background-color: var(--color-slate-800);
+padding-inline: calc(var(--spacing) * 2.5);
+padding-block: calc(var(--spacing) * 1);
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+color: var(--color-slate-200);
+transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
+transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
+transition-duration: var(--ui-duration, var(--default-transition-duration));
+&:hover {
+    @media (hover: hover) {
+      background-color: var(--color-slate-700);
+    }
+  }
+
+}
+
+.button1 {
+display: flex;
+align-items: center;
+:where(& > :not(:last-child)) {
+    --ui-space-x-reverse: 0;
+    margin-inline-start: calc(calc(var(--spacing) * 1) * var(--ui-space-x-reverse));
+    margin-inline-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--ui-space-x-reverse)));
+  }
+border-radius: 0.25rem;
+background-color: var(--color-brand-600);
+padding-inline: calc(var(--spacing) * 2.5);
+padding-block: calc(var(--spacing) * 1);
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+--ui-font-weight: var(--font-weight-medium);
+font-weight: var(--font-weight-medium);
+color: var(--color-white);
+--ui-shadow: 0 1px 3px 0 var(--ui-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--ui-shadow-color, rgb(0 0 0 / 0.1));
+box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
+transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
+transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
+transition-duration: var(--ui-duration, var(--default-transition-duration));
+&:hover {
+    @media (hover: hover) {
+      background-color: var(--color-brand-500);
+    }
+  }
+
+}
+
+.pre1 {
+flex: 1;
+overflow: auto;
+background-color: var(--color-slate-950);
+padding: calc(var(--spacing) * 4);
+font-family: var(--font-mono);
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+--ui-leading: var(--leading-relaxed);
+line-height: var(--leading-relaxed);
+color: var(--color-emerald-400);
+
+}
+</style>

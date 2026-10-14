@@ -1,0 +1,341 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { exampleMenu } from '@/data/examples'
+import { useWorkspaceStore } from '@/stores/workspace'
+import { useSimulatorStore } from '@/stores/simulator'
+import { useSimulationClock } from '@/composables/useSimulationClock'
+import { useToast } from '@/composables/useToast'
+import type { ExampleKey } from '@/types/blocks'
+
+const workspace = useWorkspaceStore()
+const simulator = useSimulatorStore()
+const { toggle, stop } = useSimulationClock()
+const { showToast } = useToast()
+const examplesOpen = ref(false)
+function loadExample(key: ExampleKey) {
+  stop()
+  workspace.loadExample(key)
+  examplesOpen.value = false
+  showToast('Exemple chargé.', 'success')
+}
+function clear() {
+  stop()
+  workspace.clearWorkspace()
+  showToast('Espace de travail effacé.')
+}
+</script>
+
+<template>
+  <header  :class="$style.siteHeader">
+    <div  :class="$style.brandSection">
+      <div  :class="$style.brandLogo">
+        <i class="fa-solid fa-microchip"  :class="$style.i6" /><span  :class="$style.span3">ArduinoBlock</span>
+      </div>
+      <span  :class="$style.span2">Studio v2.5</span>
+    </div>
+    <div  :class="$style.headerActions">
+      <div  @mouseleave="examplesOpen = false" :class="$style.examplesDropdown">
+        <button  aria-haspopup="menu" :aria-expanded="examplesOpen" @click="examplesOpen = !examplesOpen" :class="$style.examplesTrigger">
+          <i class="fa-solid fa-folder-open"  :class="$style.i5" /><span>Exemples</span><i class="fa-solid fa-chevron-down"  :class="$style.i4" />
+        </button>
+        <div role="menu"  :class="[$style.examplesMenu, examplesOpen ? $style.state3 : $style.state4]">
+          <button v-for="example in exampleMenu" :key="example.key" role="menuitem"  @click="loadExample(example.key)" :class="$style.exampleItem">
+            <i class="fa-solid" :class="[$style.i3, [`fa-${example.icon}`, $style[example.color]]]" />{{ example.title }}
+          </button>
+        </div>
+      </div>
+      <button id="btn-run" 
+        :class="[$style.simulateButton, simulator.running ? $style.state1 : $style.state2]" @click="toggle">
+        <i class="fa-solid" :class="[$style.i2, simulator.running ? 'fa-stop' : 'fa-play']" /><span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
+      </button>
+      <button  @click="clear" :class="$style.clearButton">
+        <i class="fa-solid fa-trash-can"  :class="$style.i1" /><span  :class="$style.span1">Effacer</span>
+      </button>
+    </div>
+  </header>
+</template>
+
+<style module>
+.siteHeader {
+z-index: 20;
+display: flex;
+height: calc(var(--spacing) * 14);
+align-items: center;
+justify-content: space-between;
+border-bottom-style: var(--ui-border-style);
+border-bottom-width: 1px;
+border-color: var(--color-slate-800);
+background-color: var(--color-slate-900);
+padding-inline: calc(var(--spacing) * 4);
+
+}
+
+.brandSection {
+display: flex;
+align-items: center;
+gap: 12px;
+
+}
+
+.brandLogo {
+display: flex;
+align-items: center;
+gap: 6px;
+border-radius: var(--radius-lg);
+background-color: var(--color-brand-500);
+padding: calc(var(--spacing) * 2);
+--ui-font-weight: var(--font-weight-black);
+font-weight: var(--font-weight-black);
+color: var(--color-slate-950);
+
+}
+
+.i6 {
+font-size: var(--text-lg);
+line-height: var(--ui-leading, var(--text-lg--line-height));
+color: var(--color-slate-900);
+
+}
+
+.span3 {
+--ui-font-weight: var(--font-weight-bold);
+font-weight: var(--font-weight-bold);
+--ui-tracking: var(--tracking-wider);
+letter-spacing: var(--tracking-wider);
+color: var(--color-slate-900);
+
+}
+
+.span2 {
+border-radius: 0.25rem;
+border-style: var(--ui-border-style);
+border-width: 1px;
+border-color: color-mix(in srgb, #00979d 20%, transparent);
+@supports (color: color-mix(in lab, red, red)) {
+    border-color: color-mix(in oklab, var(--color-brand-500) 20%, transparent);
+  }
+background-color: var(--color-slate-800);
+padding-inline: calc(var(--spacing) * 2);
+padding-block: calc(var(--spacing) * 0.5);
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+--ui-font-weight: var(--font-weight-semibold);
+font-weight: var(--font-weight-semibold);
+color: var(--color-brand-400);
+
+}
+
+.headerActions {
+display: flex;
+align-items: center;
+gap: 12px;
+
+}
+
+.examplesDropdown {
+position: relative;
+
+}
+
+.examplesTrigger {
+display: flex;
+align-items: center;
+gap: 8px;
+border-radius: var(--radius-lg);
+border-style: var(--ui-border-style);
+border-width: 1px;
+border-color: var(--color-slate-700);
+background-color: var(--color-slate-800);
+padding-inline: calc(var(--spacing) * 3);
+padding-block: calc(var(--spacing) * 1.5);
+font-size: var(--text-sm);
+line-height: var(--ui-leading, var(--text-sm--line-height));
+color: var(--color-slate-200);
+transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
+transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
+transition-duration: var(--ui-duration, var(--default-transition-duration));
+&:hover {
+    @media (hover: hover) {
+      background-color: var(--color-slate-700);
+    }
+  }
+
+}
+
+.i5 {
+color: var(--color-amber-400);
+
+}
+
+.i4 {
+margin-left: calc(var(--spacing) * 1);
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+opacity: 70%;
+
+}
+
+.examplesMenu {
+position: absolute;
+right: calc(var(--spacing) * 0);
+z-index: 50;
+margin-top: calc(var(--spacing) * 1);
+width: calc(var(--spacing) * 64);
+border-radius: var(--radius-lg);
+border-style: var(--ui-border-style);
+border-width: 1px;
+border-color: var(--color-slate-700);
+background-color: var(--color-slate-900);
+padding-block: calc(var(--spacing) * 1);
+--ui-shadow: 0 25px 50px -12px var(--ui-shadow-color, rgb(0 0 0 / 0.25));
+box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
+
+}
+
+.exampleItem {
+display: flex;
+width: 100%;
+align-items: center;
+padding-inline: calc(var(--spacing) * 4);
+padding-block: calc(var(--spacing) * 2);
+text-align: left;
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+color: var(--color-slate-300);
+&:hover {
+    @media (hover: hover) {
+      background-color: var(--color-slate-800);
+    }
+  }
+&:hover {
+    @media (hover: hover) {
+      color: var(--color-white);
+    }
+  }
+
+}
+
+.i3 {
+width: calc(var(--spacing) * 5);
+
+}
+
+.simulateButton {
+display: flex;
+transform: var(--ui-rotate-x,) var(--ui-rotate-y,) var(--ui-rotate-z,) var(--ui-skew-x,) var(--ui-skew-y,);
+align-items: center;
+gap: 8px;
+border-radius: var(--radius-lg);
+padding-inline: calc(var(--spacing) * 4);
+padding-block: calc(var(--spacing) * 1.5);
+font-size: var(--text-sm);
+line-height: var(--ui-leading, var(--text-sm--line-height));
+--ui-font-weight: var(--font-weight-medium);
+font-weight: var(--font-weight-medium);
+color: var(--color-white);
+--ui-shadow: 0 10px 15px -3px var(--ui-shadow-color, rgb(0 0 0 / 0.1)), 0 4px 6px -4px var(--ui-shadow-color, rgb(0 0 0 / 0.1));
+box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
+transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
+transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
+transition-duration: var(--ui-duration, var(--default-transition-duration));
+&:active {
+    --ui-scale-x: 95%;
+    --ui-scale-y: 95%;
+    --ui-scale-z: 95%;
+    scale: var(--ui-scale-x) var(--ui-scale-y);
+  }
+
+}
+
+.i2 {
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+
+}
+
+.clearButton {
+display: flex;
+align-items: center;
+gap: 6px;
+border-radius: var(--radius-lg);
+border-style: var(--ui-border-style);
+border-width: 1px;
+border-color: var(--color-slate-700);
+background-color: var(--color-slate-800);
+padding-inline: calc(var(--spacing) * 3);
+padding-block: calc(var(--spacing) * 1.5);
+font-size: var(--text-sm);
+line-height: var(--ui-leading, var(--text-sm--line-height));
+color: var(--color-slate-300);
+transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
+transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
+transition-duration: var(--ui-duration, var(--default-transition-duration));
+&:hover {
+    @media (hover: hover) {
+      background-color: color-mix(in srgb, oklch(39.6% 0.141 25.723) 40%, transparent);
+      @supports (color: color-mix(in lab, red, red)) {
+        background-color: color-mix(in oklab, var(--color-red-900) 40%, transparent);
+      }
+    }
+  }
+&:hover {
+    @media (hover: hover) {
+      color: var(--color-red-400);
+    }
+  }
+
+}
+
+.i1 {
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+
+}
+
+.span1 {
+display: none;
+@media (width >= 40rem) {
+    display: inline;
+  }
+
+}
+
+.state1 {
+background-color: var(--color-red-600);
+&:hover { @media(hover:hover){ background-color:#ef4444; } }
+--ui-shadow-color:rgb(127 29 29 / .3);
+
+}
+
+.state2 {
+background-color: var(--color-emerald-600);
+--ui-shadow-color: color-mix(in srgb, oklch(37.8% 0.077 168.94) 30%, transparent);
+@supports (color: color-mix(in lab, red, red)) {
+    --ui-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-emerald-900) 30%, transparent) var(--ui-shadow-alpha), transparent);
+  }
+&:hover {
+    @media (hover: hover) {
+      background-color: var(--color-emerald-500);
+    }
+  }
+
+}
+
+.state3 {
+display:block;
+
+}
+
+.state4 {
+display: none;
+
+}
+
+@media (hover:hover) { .examplesDropdown:hover .examplesMenu { display:block; } }
+
+.iconBlink { color:#facc15; }
+.iconPotentiometer { color:#2dd4bf; }
+.iconMatrix { color:#f472b6; }
+.iconServo { color:#c084fc; }
+.iconSerial { color:#4ade80; }
+</style>

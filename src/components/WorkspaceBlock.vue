@@ -1,0 +1,236 @@
+<script setup lang="ts">
+import blockColors from '@/styles/blockColors.module.css'
+import { computed } from 'vue'
+import { blockDefinitions } from '@/data/blocks'
+import { useWorkspaceStore } from '@/stores/workspace'
+import { useUiStore } from '@/stores/ui'
+import { useBlockDnD } from '@/composables/useBlockDnD'
+import type { Block } from '@/types/blocks'
+import BlockFields from './BlockFields.vue'
+import MatrixEditor from './MatrixEditor.vue'
+
+const props = defineProps<{ block: Block }>()
+const workspace = useWorkspaceStore()
+const ui = useUiStore()
+const { hover, startBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
+const definition = computed(() => blockDefinitions[props.block.key])
+function overCard(event: DragEvent) {
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  acceptDrag(event, event.clientY - rect.top < rect.height / 2 ? 'above' : 'below')
+}
+</script>
+
+<template>
+  <div :data-block-id="block.id" :data-color="definition.color" 
+    :class="[$style.blockCard, [blockColors[definition.color], hover === 'above' ? $style.state2 : '', hover === 'below' ? $style.state3 : '']]"
+    draggable="true"
+    @dragstart="startBlockDrag($event, block.id)" @dragend="hover = null"
+    @dragover="overCard" @dragleave.stop="hover = null" @drop="dropBeside($event, block)">
+    <div  :class="$style.blockHeader">
+      <div  :class="$style.blockHeadline">
+        <i class="fa-solid fa-grip-vertical"  :class="$style.i1" />
+        <span  :class="$style.span1">{{ definition.title }}</span>
+        <BlockFields :block="block" />
+      </div>
+      <button type="button" :aria-label="`Supprimer ${definition.title}`"  @click.stop="workspace.removeBlock(block.id)" :class="$style.deleteButton">
+        <i class="fa-solid fa-xmark" />
+      </button>
+    </div>
+    <MatrixEditor v-if="block.key === 'matrix_custom'"
+      :model-value="Array.isArray(block.fields.grid) ? block.fields.grid : []"
+      @update:model-value="workspace.updateField(block.id, 'grid', $event)" />
+    <template v-if="definition.type === 'container'">
+      <div 
+        :class="[$style.childrenDropZone, hover === 'inside' ? $style.state1 : '']"
+        :data-drop-inside="block.id"
+        @dragover="acceptDrag($event, 'inside')" @dragleave.stop="hover = null" @drop="drop($event, block.id)">
+        <WorkspaceBlock v-for="child in block.children" :key="child.id" :block="child" />
+        <div v-if="block.children.length === 0"  :class="$style.emptyChildren">
+          Glissez un bloc ici pour l'imbriquer
+        </div>
+      </div>
+      <div  :class="$style.addInstructionRow">
+        <button type="button" 
+          @click.stop="ui.childModalParent = block.id" :class="$style.addInstructionButton"><i class="fa-solid fa-plus" /><span>Ajouter une instruction à l'intérieur</span></button>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style module>
+.blockCard {
+display: flex;
+flex-direction: column;
+gap: 10px;
+position: relative;
+cursor: grab;
+border-radius: var(--radius-xl);
+border-style: var(--ui-border-style);
+border-width: 1px;
+border-left-style: var(--ui-border-style);
+border-left-width: 4px;
+border-color: var(--color-slate-800);
+padding: calc(var(--spacing) * 3);
+--ui-shadow: 0 20px 25px -5px var(--ui-shadow-color, rgb(0 0 0 / 0.1)), 0 8px 10px -6px var(--ui-shadow-color, rgb(0 0 0 / 0.1));
+box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
+transition-property: all;
+transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
+transition-duration: var(--ui-duration, var(--default-transition-duration));
+&:active {
+    cursor: grabbing;
+  }
+
+}
+
+.blockHeader {
+gap: 8px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+
+}
+
+.blockHeadline {
+column-gap: 8px;
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+row-gap: 6px;
+
+}
+
+.i1 {
+margin-right: 0;
+color: var(--color-slate-600);
+
+}
+
+.span1 {
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+--ui-font-weight: var(--font-weight-bold);
+font-weight: var(--font-weight-bold);
+color: var(--color-slate-100);
+
+}
+
+.deleteButton {
+padding: calc(var(--spacing) * 1);
+font-size: var(--text-xs);
+line-height: var(--ui-leading, var(--text-xs--line-height));
+color: var(--color-slate-500);
+opacity: 0%;
+transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
+transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
+transition-duration: var(--ui-duration, var(--default-transition-duration));
+&:is(:where(.group):hover *) {
+    @media (hover: hover) {
+      opacity: 100%;
+    }
+  }
+&:hover {
+    @media (hover: hover) {
+      color: var(--color-red-400);
+    }
+  }
+
+}
+
+.childrenDropZone {
+margin-left: calc(var(--spacing) * 4);
+display: flex;
+flex-direction: column;
+gap: 8px;
+min-height: 52px;
+border-top-right-radius: var(--radius-lg);
+border-bottom-right-radius: var(--radius-lg);
+border-left-style: var(--ui-border-style);
+border-left-width: 2px;
+border-color: color-mix(in srgb, oklch(37.2% 0.044 257.287) 60%, transparent);
+@supports (color: color-mix(in lab, red, red)) {
+    border-color: color-mix(in oklab, var(--color-slate-700) 60%, transparent);
+  }
+background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 40%, transparent);
+@supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-slate-950) 40%, transparent);
+  }
+padding-block: calc(var(--spacing) * 2);
+padding-left: calc(var(--spacing) * 3);
+transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to;
+transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
+transition-duration: var(--ui-duration, var(--default-transition-duration));
+
+}
+
+.emptyChildren {
+border-radius: 0.25rem;
+border-style: var(--ui-border-style);
+border-width: 1px;
+--ui-border-style: dashed;
+border-style: dashed;
+border-color: var(--color-slate-800);
+padding-inline: calc(var(--spacing) * 2);
+padding-block: calc(var(--spacing) * 1);
+font-size: 11px;
+color: var(--color-slate-600);
+font-style: italic;
+
+}
+
+.addInstructionRow {
+margin-top: 0;
+padding-top: calc(var(--spacing) * 1);
+
+}
+
+.addInstructionButton {
+display: flex;
+align-items: center;
+:where(& > :not(:last-child)) {
+    --ui-space-x-reverse: 0;
+    margin-inline-start: calc(calc(var(--spacing) * 1) * var(--ui-space-x-reverse));
+    margin-inline-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--ui-space-x-reverse)));
+  }
+border-radius: 0.25rem;
+border-style: var(--ui-border-style);
+border-width: 1px;
+border-color: color-mix(in srgb, oklch(37.2% 0.044 257.287) 50%, transparent);
+@supports (color: color-mix(in lab, red, red)) {
+    border-color: color-mix(in oklab, var(--color-slate-700) 50%, transparent);
+  }
+background-color: color-mix(in srgb, oklch(27.9% 0.041 260.031) 60%, transparent);
+@supports (color: color-mix(in lab, red, red)) {
+    background-color: color-mix(in oklab, var(--color-slate-800) 60%, transparent);
+  }
+padding-inline: calc(var(--spacing) * 2);
+padding-block: calc(var(--spacing) * 0.5);
+font-size: 10px;
+color: var(--color-brand-400);
+&:hover {
+    @media (hover: hover) {
+      background-color: var(--color-slate-800);
+    }
+  }
+&:hover { @media(hover:hover){ color:#5eead4; } }
+
+}
+
+.state1 {
+
+outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
+}
+
+.state2 {
+border-top-color: var(--color-brand-500);
+border-top-width:3px;
+
+}
+
+.state3 {
+border-bottom-color: var(--color-brand-500);
+border-bottom-width:3px;
+
+}
+
+@media (hover:hover) { .blockCard:hover .deleteButton { opacity:1; } }
+</style>
