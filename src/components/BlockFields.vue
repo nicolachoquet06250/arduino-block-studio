@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
+import { applyReferenceDrop, isBindableField, parseReferencePayload } from '@/services/fieldReferences'
+import { isFieldReference } from '@/types/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { Block, FieldDefinition, FieldValue } from '@/types/blocks'
 
@@ -9,6 +11,44 @@ const workspace = useWorkspaceStore()
 const definitions = computed(() => blockDefinitions[props.block.key].fields ?? [])
 function update(field: FieldDefinition, value: FieldValue) {
   workspace.updateField(props.block.id, field.name, value)
+}
+function referenceSymbol(field: FieldDefinition): 'variable' | 'constant' | null {
+  const value = props.block.fields[field.name]
+  return isFieldReference(value) ? value.symbol : null
+}
+function referenceName(field: FieldDefinition): string {
+  const value = props.block.fields[field.name]
+  return isFieldReference(value) ? value.name : ''
+}
+function shown(field: FieldDefinition): boolean {
+  if (props.block.key === 'variable' || props.block.key === 'constant') {
+    const mode = props.block.fields.mode
+    if (field.name === 'value' && mode === 'use') return false
+    if (field.name === 'dataType' && mode !== 'init') return false
+  }
+  return true
+}
+function bindable(field: FieldDefinition): boolean { return isBindableField(props.block.key, field.name) }
+function onDragOver(event: DragEvent, field: FieldDefinition) {
+  if (!bindable(field)) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+}
+function onDrop(event: DragEvent, field: FieldDefinition) {
+  if (!bindable(field)) return
+  event.preventDefault()
+  event.stopPropagation()
+  const payload = parseReferencePayload(event.dataTransfer?.getData('text/plain') ?? '')
+  applyReferenceDrop(workspace, payload, props.block.id, field.name)
+}
+function reset(field: FieldDefinition) {
+  workspace.updateField(props.block.id, field.name, field.default ?? field.options?.[0] ?? '')
+}
+function updateReference(field: FieldDefinition, value: string) {
+  const current = props.block.fields[field.name]
+  if (!isFieldReference(current)) return
+  workspace.updateField(props.block.id, field.name, { ...current, name: value })
 }
 function selectValue(field: FieldDefinition, event: Event) {
   const selected = (event.target as HTMLSelectElement).value
@@ -23,18 +63,33 @@ function numberValue(field: FieldDefinition, event: Event) {
 </script>
 
 <template>
-  <template v-for="field in definitions" :key="field.name">
-    <select v-if="field.type === 'select'" :aria-label="field.name" :value="block.fields[field.name]" 
+  <span v-for="field in definitions" v-show="shown(field)" :key="field.name"
+    :data-expression-field="bindable(field) ? field.name : undefined"
+    :data-expression-owner="bindable(field) ? block.id : undefined"
+    :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '']"
+    @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
+    <template v-if="isFieldReference(block.fields[field.name])">
+      <span :class="$style.referenceChip" :data-usage-locked="true" @click.stop @mousedown.stop>
+        <i class="fa-solid fa-lock" aria-hidden="true" />
+        <span>{{ referenceSymbol(field) === 'variable' ? 'Variable' : 'Constante' }} · utilisation</span>
+        <input type="text" :aria-label="`Référence ${field.name}`" :value="referenceName(field)"
+          @input="updateReference(field, ($event.target as HTMLInputElement).value)"
+          @pointerdown.stop @mousedown.stop @click.stop :class="$style.referenceName" />
+        <button type="button" :aria-label="`Retirer la référence ${field.name}`" :class="$style.removeRef"
+          @click.stop="reset(field)">×</button>
+      </span>
+    </template>
+    <select v-else-if="field.type === 'select'" :aria-label="field.name" :value="block.fields[field.name]"
       @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">
-      <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+      <option v-for="option in field.options" :key="option" :value="option">
+        {{ field.name === 'mode' ? ({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] : option }}
+      </option>
     </select>
     <input v-else-if="field.type === 'text'" type="text" :aria-label="field.name" :value="block.fields[field.name]" placeholder="Nom..."
-      
-      @input="update(field, ($event.target as HTMLInputElement).value)" @click.stop @mousedown.stop  :class="$style.fieldName2" />
-    <input v-else-if="field.type === 'number'" type="number" :aria-label="field.name" :value="block.fields[field.name]" :min="field.min" :max="field.max"
-      
-      @input="numberValue(field, $event)" @click.stop @mousedown.stop  :class="$style.fieldName1" />
-  </template>
+      @input="update(field, ($event.target as HTMLInputElement).value)" @click.stop @mousedown.stop :class="$style.fieldName2" />
+    <input v-else-if="field.type === 'number'" type="number" :aria-label="field.name" :value="block.fields[field.name]"
+      :min="field.min" :max="field.max" @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+  </span>
 </template>
 
 <style module>
@@ -105,4 +160,11 @@ color: var(--color-emerald-400);
   }
 
 }
+.fieldSlot { display:inline-flex; align-items:center; max-width:100%; }
+.dropSlot { border-radius:5px; outline:1px dashed transparent; min-height:26px; }
+.dropSlot:hover { outline-color:rgba(45,212,191,.35); }
+.dropSlot:has(> .referenceChip) { outline:none; }
+.referenceChip { display:inline-flex; align-items:center; gap:5px; border:1px solid #14b8a6; border-radius:6px; background:#0f3b3a; padding:3px 5px; color:#99f6e4; font-size:10px; cursor:default; }
+.referenceName { width:76px; min-width:0; background:#0f172a; padding:3px; border:1px solid #115e59; border-radius:3px; color:#fff; font:inherit; }
+.removeRef { color:#fda4af; font-weight:bold; padding:0 3px; }
 </style>

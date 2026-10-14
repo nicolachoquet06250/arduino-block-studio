@@ -3,6 +3,29 @@ import type { BlockDefinition, BlockKey, Category } from '@/types/blocks'
 export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   setup: { category: 'structure', title: 'Initialisation (Setup)', color: 'setup', type: 'container' },
   loop: { category: 'structure', title: 'Boucle Infinie (Loop)', color: 'loop', type: 'container' },
+  if: { category: 'structure', title: 'Si (if)', color: 'logic', type: 'container', fields: [
+    { name: 'left', type: 'number', default: 0 },
+    { name: 'operator', type: 'select', options: ['==', '!=', '>', '>=', '<', '<='] },
+    { name: 'right', type: 'number', default: 1 },
+  ] },
+  else_if: { category: 'structure', title: 'Sinon Si (else if)', color: 'logic', type: 'container', fields: [
+    { name: 'left', type: 'number', default: 0 },
+    { name: 'operator', type: 'select', options: ['==', '!=', '>', '>=', '<', '<='] },
+    { name: 'right', type: 'number', default: 1 },
+  ] },
+  else: { category: 'structure', title: 'Sinon (else)', color: 'logic', type: 'container' },
+  variable: { category: 'structure', title: 'Variable', color: 'variable', fields: [
+    { name: 'mode', type: 'select', options: ['init', 'use', 'assign'] },
+    { name: 'name', type: 'text', default: 'compteur' },
+    { name: 'dataType', type: 'select', options: ['int', 'float', 'bool'] },
+    { name: 'value', type: 'number', default: 0 },
+  ] },
+  constant: { category: 'structure', title: 'Constante', color: 'constant', fields: [
+    { name: 'mode', type: 'select', options: ['init', 'use'] },
+    { name: 'name', type: 'text', default: 'limite' },
+    { name: 'dataType', type: 'select', options: ['int', 'float', 'bool'] },
+    { name: 'value', type: 'number', default: 10 },
+  ] },
   pin_mode: { category: 'io', title: 'Configurer Broche', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT'] },
   ] },
@@ -42,4 +65,4 @@ export const categories: { key: Category; label: string; icon: string; color: st
   { key: 'serial', label: 'Moniteur', icon: 'desktop', color: 'iconSerial' },
 ]
 
-export const childActionKeys: BlockKey[] = ['pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write']
+export const childActionKeys: BlockKey[] = ['if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write']

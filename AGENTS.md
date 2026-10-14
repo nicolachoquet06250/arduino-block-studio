@@ -30,7 +30,7 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 | Besoin | Source de vérité |
 |---|---|
 | Schéma et types des blocs | `src/types/blocks.ts` |
-| Définition des 11 blocs, catégories et sous-actions | `src/data/blocks.ts` |
+| Définition des blocs, catégories et sous-actions | `src/data/blocks.ts` |
 | 5 projets exemples | `src/data/examples.ts` |
 | Motifs et grille LED 8×8 | `src/data/matrixPatterns.ts` |
 | Création, ordre, champs et imbrication | `src/stores/workspace.ts` |
@@ -45,7 +45,7 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 
 ### Invariants non négociables
 
-1. `Block` est un **arbre ordonné** `{ id, key, parentId, fields, children }` ; les sous-blocs ne vont que dans `setup`/`loop` et les blocs conteneurs restent à la racine. Préserver `parentId` et l’ordre des enfants. Prévenir les déplacements circulaires.
+1. `Block` est un **arbre ordonné** `{ id, key, parentId, fields, children }` ; les sous-blocs sont permis dans les conteneurs Setup, Loop, Si, Sinon Si et Sinon ; seuls Setup et Loop restent exclusivement à la racine. Sinon Si et Sinon forment des chaînes de branches contiguës. Préserver `parentId` et l’ordre des enfants. Prévenir les déplacements circulaires.
 2. Les valeurs de champs viennent de `blockDefinitions`. Les tableaux (grille 64 pixels) doivent être copiés, jamais partagés entre instances ou exemples.
 3. En cas de nouveau bloc, aligner **types + définitions + saisie UI + code Arduino + simulateur si pertinent + tests + spec**. Ne pas déclarer une fonctionnalité matériellement simulée si elle n'existe que dans le générateur.
 4. `generateArduinoCode(blocks)` est une fonction pure. Préserver `setup()` / `loop()`, les `#include` conditionnels Servo/LedControl, les noms C++ sûrs, l’échappement des chaînes et la traduction `{A0}`. Ne jamais injecter des entrées texte telles quelles en C++.

@@ -5,6 +5,11 @@ import { useWorkspaceStore } from '@/stores/workspace'
 const ui = useUiStore()
 const workspace = useWorkspaceStore()
 const actions = [
+  { key: 'if', label: 'Si (if)', icon: 'fa-code-branch', color: 'actionLogic' },
+  { key: 'else_if', label: 'Sinon Si (else if)', icon: 'fa-code-branch', color: 'actionLogic' },
+  { key: 'else', label: 'Sinon (else)', icon: 'fa-code-branch', color: 'actionLogic' },
+  { key: 'variable', label: 'Variable', icon: 'fa-cube', color: 'actionVar' },
+  { key: 'constant', label: 'Constante', icon: 'fa-lock', color: 'actionConst' },
   { key: 'pin_mode', label: 'Configurer Broche (pinMode)', icon: 'fa-plug', color: 'actionIo' },
   { key: 'digital_write', label: 'Ecrire Broche Numérique (digitalWrite)', icon: 'fa-bolt', color: 'actionDigital' },
   { key: 'analog_write', label: 'Ecrire PWM / Gradation (analogWrite)', icon: 'fa-sliders', color: 'actionIo' },
@@ -196,4 +201,8 @@ color: var(--color-slate-300);
 .actionMonitor { color:#60a5fa; }
 .actionPrint { color:#4ade80; }
 .actionServo { color:#c084fc; }
+.actionLogic { color:#93c5fd; }
+.actionVar { color:#86efac; }
+.actionConst { color:#5eead4; }
 </style>
+

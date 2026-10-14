@@ -1,7 +1,8 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
-import type { Block } from '@/types/blocks'
+import { isFieldReference } from '@/types/blocks'
+import type { Block, FieldValue } from '@/types/blocks'
 
 export const useSimulatorStore = defineStore('simulator', () => {
   const running = ref(false)
@@ -13,6 +14,8 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const matrixName = ref('Éteinte')
   const matrix = ref<number[]>(Array(64).fill(0))
   const serialLines = ref<string[]>(['[Console Série connectée]'])
+  const variables = ref<Record<string, number>>({})
+  const constants = ref<Record<string, number>>({})
   function reset() {
     led13.value = false
     led9.value = 0
@@ -20,39 +23,72 @@ export const useSimulatorStore = defineStore('simulator', () => {
     servoMoved.value = false
     matrix.value = Array(64).fill(0)
     matrixName.value = 'Éteinte'
+    variables.value = {}
+    constants.value = {}
+  }
+  function readValue(value: FieldValue | undefined): string | number {
+    if (isFieldReference(value)) {
+      return value.symbol === 'variable' ? (variables.value[value.name] ?? 0) : (constants.value[value.name] ?? 0)
+    }
+    return Array.isArray(value) ? 0 : value ?? 0
+  }
+  function readNumber(value: FieldValue | undefined): number {
+    const n = Number(readValue(value))
+    return Number.isFinite(n) ? n : 0
+  }
+  function matchesCondition(block: Block): boolean {
+    const left = readNumber(block.fields.left)
+    const right = readNumber(block.fields.right)
+    switch (block.fields.operator) {
+      case '==': return left === right
+      case '!=': return left !== right
+      case '>': return left > right
+      case '>=': return left >= right
+      case '<': return left < right
+      case '<=': return left <= right
+      default: return false
+    }
   }
   function appendSerial(text: string) {
     serialLines.value.push(text)
-    // Prevent unbounded growth in long-running sessions.
     if (serialLines.value.length > 250) serialLines.value.shift()
   }
   function clearSerial() { serialLines.value = [] }
   function execute(block: Block) {
     const f = block.fields
     switch (block.key) {
+      case 'variable':
+        if (f.mode === 'init' || f.mode === 'assign') variables.value[String(f.name ?? '')] = readNumber(f.value)
+        break
+      case 'constant':
+        if (f.mode === 'init' && !(String(f.name ?? '') in constants.value)) constants.value[String(f.name ?? '')] = readNumber(f.value)
+        break
       case 'digital_write':
-        if (Number(f.pin) === 13) led13.value = f.state === 'HIGH'
-        if (Number(f.pin) === 9) led9.value = f.state === 'HIGH' ? 255 : 0
+        if (readNumber(f.pin) === 13) led13.value = readValue(f.state) === 'HIGH' || readNumber(f.state) === 1
+        if (readNumber(f.pin) === 9) led9.value = readValue(f.state) === 'HIGH' || readNumber(f.state) === 1 ? 255 : 0
         break
       case 'analog_write':
-        if (Number(f.pin) === 9) led9.value = Math.max(0, Math.min(255, Number(f.val)))
+        if (readNumber(f.pin) === 9) led9.value = Math.max(0, Math.min(255, readNumber(f.val)))
         break
       case 'serial_print':
-        appendSerial(String(f.msg ?? '').replaceAll('{A0}', String(potValue.value)))
+        appendSerial(isFieldReference(f.msg) ? String(readValue(f.msg)) : String(f.msg ?? '').replaceAll('{A0}', String(potValue.value)))
         break
       case 'servo_write':
         servoMoved.value = true
-        servoAngle.value = Math.max(0, Math.min(180, Number(f.angle)))
+        servoAngle.value = Math.max(0, Math.min(180, readNumber(f.angle)))
         break
-      case 'matrix_draw':
-        matrixName.value = String(f.pattern ?? 'Vide')
+      case 'matrix_draw': {
+        const patterns = Object.keys(matrixPatterns)
+        const index = Math.max(0, Math.min(patterns.length - 1, Math.trunc(readNumber(f.pattern))))
+        matrixName.value = isFieldReference(f.pattern) ? (patterns[index] ?? 'Vide') : String(f.pattern ?? 'Vide')
         matrix.value = [...(matrixPatterns[matrixName.value] ?? matrixPatterns.Vide!)]
         break
+      }
       case 'matrix_custom':
         matrixName.value = String(f.name ?? 'MonMotif')
         matrix.value = normalizeGrid(f.grid)
         break
     }
   }
-  return { running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, reset, appendSerial, clearSerial, execute }
+  return { running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
 })
