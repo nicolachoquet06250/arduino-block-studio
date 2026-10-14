@@ -24,7 +24,7 @@ Les branches Si, Sinon Si et Sinon occupent des positions immédiatement voisine
 
 ### Conséquences
 
-Les insertions, déplacements et suppressions sont validés dans Pinia, indépendamment du drag-and-drop. Plusieurs `elseif` peuvent être insérés ou réordonnés sans briser la chaîne ; supprimer un `if` élimine tous les `elseif` et le `else` liés. Les blocs Variable/Constante et leurs références de champ en mode Utilisation proposent exclusivement des déclarations existantes via un `select` typé ; une saisie de nom arbitraire est refusée. Une référence de champ conserve le bloc source et émet son identifiant C++ sûr.
+Les insertions, déplacements et suppressions sont validés dans Pinia, indépendamment du drag-and-drop. Plusieurs `elseif` peuvent être insérés ou réordonnés sans briser la chaîne ; supprimer un `if` élimine tous les `elseif` et le `else` liés. Les blocs Variable/Constante et leurs références de champ en mode Utilisation proposent exclusivement des déclarations existantes via un `select` typé. Les blocs Variable en mode Assignation utilisent exactement le même mécanisme de sélection parmi les variables initialisées, jamais les constantes ; une saisie de nom arbitraire est refusée. Une référence de champ conserve le bloc source et émet son identifiant C++ sûr.
 
 ### Autres options
 

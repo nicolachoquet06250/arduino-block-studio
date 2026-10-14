@@ -112,6 +112,34 @@ describe('conditional branch adjacency', () => {
 })
 
 describe('references, modes and Arduino code', () => {
+  it('selects only initialized variable names when switching to assignment', () => {
+    const workspace = useWorkspaceStore()
+    workspace.addBlock('variable', { mode: 'init', name: 'counter', value: 1 })
+    workspace.addBlock('variable', { mode: 'init', name: 'steps', value: 2 })
+    workspace.addBlock('constant', { mode: 'init', name: 'MAX', value: 100 })
+    const assign = workspace.addBlock('variable', { mode: 'init', name: 'temporary' })!
+    expect(workspace.updateField(assign, 'mode', 'assign')).toBe(true)
+    expect(workspace.declaredSymbols('variable')).toEqual(['counter', 'steps'])
+    expect(workspace.findBlock(assign)?.fields.name).toBe('counter')
+    expect(workspace.updateField(assign, 'name', 'MAX')).toBe(false)
+    expect(workspace.updateField(assign, 'name', 'unknown')).toBe(false)
+    expect(workspace.updateField(assign, 'name', 'steps')).toBe(true)
+    workspace.updateField(assign, 'value', 42)
+    expect(generateArduinoCode(workspace.blocks)).toContain('ab_var_steps = 42;')
+  })
+  it('disables assignment target when no variables are declared and restores initialization editing', () => {
+    const workspace = useWorkspaceStore()
+    const id = workspace.addBlock('variable', { mode: 'init', name: 'onlyDeclaration' })!
+    workspace.addBlock('constant', { mode: 'init', name: 'unrelated' })
+    expect(workspace.updateField(id, 'mode', 'assign')).toBe(true)
+    expect(workspace.findBlock(id)?.fields.name).toBe('')
+    expect(workspace.declaredSymbols('variable')).toEqual([])
+    expect(workspace.updateField(id, 'name', 'onlyDeclaration')).toBe(false)
+    expect(workspace.updateField(id, 'mode', 'init')).toBe(true)
+    expect(workspace.updateField(id, 'name', 'newDeclaration')).toBe(true)
+    expect(workspace.declaredSymbols('variable')).toEqual(['newDeclaration'])
+  })
+
   it('collects unique declarations recursively and excludes usage or assignment blocks', () => {
     const workspace = useWorkspaceStore()
     const setup = workspace.addBlock('setup')!
