@@ -132,6 +132,8 @@ describe('Vue component interactions and handlers', () => {
   it('component: trash drop removes selected block and preserves siblings', async () => {
     const {wrapper,workspace}=mountApp()
     await nextTick()
+    // The trash composable resolves its anchor through document.querySelector.
+    document.body.appendChild(wrapper.element)
     const id=workspace.blocks.find(b=>b.key==='loop')!.id
     const trigger=wrapper.find('[data-trash-trigger]').element as HTMLElement
     vi.spyOn(trigger,'getBoundingClientRect').mockReturnValue({left:300,right:350,top:10,bottom:42} as DOMRect)
