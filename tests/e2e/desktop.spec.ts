@@ -222,7 +222,8 @@ test('E2E-D23: return and parameter value references are shown inside function t
   const fnCards=cards(page)
   const source=fnCards.filter({has:page.locator('span').getByText('Param',{exact:true})}).last()
   const target=page.locator('[data-expression-field="value"]').last()
-  await source.dragTo(target)
+  // Drag from the grip rather than the editable parameter name input.
+  await source.locator('.fa-grip-vertical').dragTo(target)
   await expect(page.locator('[data-parameter-reference="true"]')).toHaveCount(1)
   await openCodeTab(page)
   await expect(page.locator('#code-output')).toContainText('return ab_param_')
