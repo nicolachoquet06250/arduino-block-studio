@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { addBlock, cards, clearWorkspace, openPalette, paletteBlock, touchDrag } from './helpers'
 
-test.skip(({}, testInfo) => testInfo.project.name === 'desktop-chromium', 'Native touch-screen drag-and-drop checks')
-test.beforeEach(async ({ page }) => { await page.goto('/') })
+test.beforeEach(async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === 'desktop-chromium', 'Native touch-screen drag-and-drop checks')
+  await page.goto('/')
+})
 
 test('E2E-T01: native touch-drag from palette creates block in empty canvas', async ({ page }) => {
   await clearWorkspace(page)
