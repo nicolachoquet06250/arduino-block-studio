@@ -62,7 +62,7 @@ function numberValue(field: FieldDefinition, event: Event) {
     :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '']"
     @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
     <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name])">
-      <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name]" :default-value="field.default ?? field.options?.[0] ?? 0" />
+      <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
     </template>
     <select v-else-if="field.type === 'select'" :aria-label="field.name" :value="block.fields[field.name]"
       @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">
