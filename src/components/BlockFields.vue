@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
 import { applyReferenceDrop, isBindableField, parseReferencePayload } from '@/services/fieldReferences'
-import { isFieldReference } from '@/types/blocks'
+import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import ExpressionValue from './ExpressionValue.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { Block, FieldDefinition, FieldValue } from '@/types/blocks'
 
@@ -12,13 +13,6 @@ const definitions = computed(() => blockDefinitions[props.block.key].fields ?? [
 function update(field: FieldDefinition, value: FieldValue) {
   workspace.updateField(props.block.id, field.name, value)
 }
-function referenceSymbol(field: FieldDefinition): 'variable' | 'constant' | null {
-  const value = props.block.fields[field.name]
-  return isFieldReference(value) ? value.symbol : null
-}
-function declaredOptions(symbol: 'variable' | 'constant' | null): string[] {
-  return symbol ? workspace.declaredSymbols(symbol) : []
-}
 function selectsDeclaredName(): boolean {
   return (props.block.key === 'variable' && (props.block.fields.mode === 'use' || props.block.fields.mode === 'assign')) ||
     (props.block.key === 'constant' && props.block.fields.mode === 'use')
@@ -26,10 +20,6 @@ function selectsDeclaredName(): boolean {
 function nameOptions(): string[] {
   return props.block.key === 'variable' || props.block.key === 'constant'
     ? workspace.declaredSymbols(props.block.key) : []
-}
-function referenceName(field: FieldDefinition): string {
-  const value = props.block.fields[field.name]
-  return isFieldReference(value) ? value.name : ''
 }
 function shown(field: FieldDefinition): boolean {
   if (props.block.key === 'variable' || props.block.key === 'constant') {
@@ -53,14 +43,6 @@ function onDrop(event: DragEvent, field: FieldDefinition) {
   const payload = parseReferencePayload(event.dataTransfer?.getData('text/plain') ?? '')
   applyReferenceDrop(workspace, payload, props.block.id, field.name)
 }
-function reset(field: FieldDefinition) {
-  workspace.updateField(props.block.id, field.name, field.default ?? field.options?.[0] ?? '')
-}
-function updateReference(field: FieldDefinition, value: string) {
-  const current = props.block.fields[field.name]
-  if (!isFieldReference(current)) return
-  workspace.updateField(props.block.id, field.name, { ...current, name: value })
-}
 function selectValue(field: FieldDefinition, event: Event) {
   const selected = (event.target as HTMLSelectElement).value
   const sample = field.options?.[0]
@@ -79,20 +61,8 @@ function numberValue(field: FieldDefinition, event: Event) {
     :data-expression-owner="bindable(field) ? block.id : undefined"
     :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '']"
     @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
-    <template v-if="isFieldReference(block.fields[field.name])">
-      <span :class="$style.referenceChip" :data-usage-locked="true" @click.stop @mousedown.stop>
-        <i class="fa-solid fa-lock" aria-hidden="true" />
-        <span>{{ referenceSymbol(field) === 'variable' ? 'Variable' : 'Constante' }} · utilisation</span>
-        <select :aria-label="`Référence ${field.name}`" :value="declaredOptions(referenceSymbol(field)).includes(referenceName(field)) ? referenceName(field) : ''"
-          :disabled="declaredOptions(referenceSymbol(field)).length === 0"
-          @change="updateReference(field, ($event.target as HTMLSelectElement).value)"
-          @pointerdown.stop @mousedown.stop @click.stop :class="$style.referenceName">
-          <option value="" disabled>{{ declaredOptions(referenceSymbol(field)).length ? 'Choisir une déclaration' : 'Aucune déclaration' }}</option>
-          <option v-for="name in declaredOptions(referenceSymbol(field))" :key="name" :value="name">{{ name }}</option>
-        </select>
-        <button type="button" :aria-label="`Retirer la référence ${field.name}`" :class="$style.removeRef"
-          @click.stop="reset(field)">×</button>
-      </span>
+    <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name])">
+      <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name]" :default-value="field.default ?? field.options?.[0] ?? 0" />
     </template>
     <select v-else-if="field.type === 'select'" :aria-label="field.name" :value="block.fields[field.name]"
       @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">

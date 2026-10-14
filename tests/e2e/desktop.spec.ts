@@ -173,3 +173,16 @@ test('E2E-D19: assignment variable offers only declared variables from the inter
   await openCodeTab(page)
   await expect(page.locator('#code-output')).toContainText('ab_var_distance = 0;')
 })
+
+test('E2E-D20: palette arithmetic block can be dropped into a value field and edited', async ({ page }) => {
+  await clearWorkspace(page)
+  await addBlock(page, 'delay')
+  const field=page.locator('[data-expression-field="ms"]').first()
+  await paletteBlock(page,'op_add').dragTo(field)
+  await expect(page.locator('[data-arithmetic-expression]')).toHaveCount(1)
+  const editor=page.locator('[data-arithmetic-expression]').first()
+  await editor.locator('input[type="number"]').nth(0).fill('8')
+  await editor.locator('input[type="number"]').nth(1).fill('3')
+  await openCodeTab(page)
+  await expect(page.locator('#code-output')).toContainText('((8) + (3))')
+})

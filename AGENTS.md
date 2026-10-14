@@ -37,6 +37,7 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 | UI, onglets, modale, notifications | `src/stores/ui.ts` |
 | État et interprétation pédagogique des périphériques | `src/stores/simulator.ts` |
 | Traduction en sketch Arduino C++ | `src/services/arduinoCode.ts` |
+| Expressions arithmétiques typées + − × ÷ % | `src/services/operations.ts`, `src/components/ExpressionValue.vue` |
 | Drag-and-drop HTML5 | `src/composables/useBlockDnD.ts` |
 | Horloge de simulation | `src/composables/useSimulationClock.ts` |
 | Copie et téléchargement `.ino` | `src/composables/useCodeExport.ts` |

@@ -4,7 +4,7 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { useToast } from '@/composables/useToast'
 import { useDragTrash } from '@/composables/useDragTrash'
 import { applyReferenceDrop } from '@/services/fieldReferences'
-import type { Block, BlockKey, DragPayload } from '@/types/blocks'
+import type { Block, BlockKey, DragPayload, ExpressionSide } from '@/types/blocks'
 
 function readPayload(event: DragEvent): DragPayload | null {
   const raw = event.dataTransfer?.getData('text/plain')
@@ -72,7 +72,9 @@ function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnTy
     if (ownerId && fieldName) {
       const payload: DragPayload | null = g.key ? { action: 'add', key: g.key } :
         g.blockId ? { action: 'move', id: g.blockId } : null
-      applyReferenceDrop(workspace, payload, ownerId, fieldName)
+      const parts = slot.dataset.expressionPath?.split('.').filter(Boolean) ?? []
+      const path = parts.filter((part): part is ExpressionSide => part === 'left' || part === 'right')
+      if (path.length === parts.length) applyReferenceDrop(workspace, payload, ownerId, fieldName, path)
     }
     return
   }

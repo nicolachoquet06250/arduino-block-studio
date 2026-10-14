@@ -39,6 +39,10 @@ Détailler le mapping du modèle vers l’API Arduino et les dépendances.
 
 `matrix_custom` emploie un identifiant nettoyé par `sanitizeIdentifier`, préfixé si son premier caractère n’est pas autorisé ; chaque occurrence reçoit un suffixe unique.
 
+### Opérations et expression typée
+
+Les cinq opérations arithmétiques produisent des expressions C++ parenthésées dans les valeurs de champs, les conditions, les indices et la sortie série. Les `FieldOperation` autorisent l'imbrication ainsi que les références de variables/constantes du même type que les autres champs. La division convertit le numérateur en `float` ; le modulo convertit les opérandes en `long`. Un diviseur nul produit `0` dans les deux cas. Le générateur n’émet pas d’instruction pour un bloc d’opération isolé : il sert de source à copier dans un champ.
+
 ### Bornes et échapement
 
 Broches numériques `0..99` ; PWM `0..255` ; délai `0..60000` ms ; baud `300..2000000` ; angle servo `0..180` ; intensité matrice `1..15`. Les chaînes C++ échappent les antislashs, guillemets et retours ligne.

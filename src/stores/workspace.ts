@@ -2,6 +2,9 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { blockDefinitions } from '@/data/blocks'
 import { createExample } from '@/data/examples'
+import { cloneExpression, expressionAt, replaceExpression, referencesIn, isOperationKey, newOperation } from '@/services/operations'
+import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import type { ExpressionSide } from '@/types/blocks'
 import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference } from '@/types/blocks'
 
 function findInTree(tree: Block[], id: string): Block | undefined {
@@ -35,7 +38,7 @@ function countTree(blocks: Block[]): number {
   return blocks.reduce((total, block) => total + 1 + countTree(block.children), 0)
 }
 function cloneValue(value: FieldValue): FieldValue {
-  return Array.isArray(value) ? [...value] : typeof value === 'object' ? { ...value } : value
+  return cloneExpression(value)
 }
 function defaultFields(key: BlockKey, initial: BlockFields): BlockFields {
   const fields: BlockFields = {}
@@ -126,6 +129,41 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return [...names]
   }
 
+  function validExpression(value: FieldValue | undefined, depth = 0): boolean {
+    if (depth > 8 || value === undefined) return false
+    if (isFieldReference(value)) return value.mode === 'use' &&
+      (value.symbol === 'variable' || value.symbol === 'constant') &&
+      declaredSymbols(value.symbol).includes(value.name)
+    if (isFieldOperation(value)) return ['+', '-', '*', '/', '%'].includes(value.operator) &&
+      validExpression(value.left, depth + 1) && validExpression(value.right, depth + 1)
+    return typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string'
+  }
+
+  /** Update a normal field or an operand nested inside a dropped arithmetic expression. */
+  function setExpressionValue(
+    id: string, fieldName: string, path: readonly ExpressionSide[], next: FieldValue,
+  ): boolean {
+    if (path.length > 8 || !validExpression(next)) return false
+    const block = findBlock(id)
+    const field = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === fieldName)
+    if (!block || !field || field.type === 'matrix_grid' ||
+      ['name', 'mode', 'dataType', 'operator'].includes(fieldName)) return false
+    const root = block.fields[fieldName]
+    if (root === undefined || (path.length && expressionAt(root, path) === undefined)) return false
+    const replacement = replaceExpression(root, path, next)
+    if (!validExpression(replacement)) return false
+    block.fields[fieldName] = replacement
+    return true
+  }
+
+  function setOperationField(
+    id: string, fieldName: string, path: readonly ExpressionSide[],
+    key: string, left: FieldValue = 0, right: FieldValue = 1,
+  ): boolean {
+    if (!isOperationKey(key)) return false
+    return setExpressionValue(id, fieldName, path, newOperation(key, left, right))
+  }
+
   function updateField(id: string, name: string, value: FieldValue): boolean {
     const block = findBlock(id)
     if (!block || !blockDefinitions[block.key].fields?.some(field => field.name === name)) return false
@@ -145,16 +183,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         (block.fields.mode === 'use' || (block.key === 'variable' && block.fields.mode === 'assign')) &&
         !declaredSymbols(block.key).includes(String(value))) return false
     }
-    if (typeof value === 'object' && !Array.isArray(value) && value !== null && 'kind' in value) {
-      const ref = value as FieldReference
-      if (ref.kind !== 'reference' || ref.mode !== 'use' ||
-        !declaredSymbols(ref.symbol).includes(ref.name)) return false
+    if (isFieldReference(value) || isFieldOperation(value)) {
+      if (!validExpression(value)) return false
     }
     block.fields[name] = cloneValue(value)
     return true
   }
   /** Expression slots hold a copy of the identifier, never a movable statement block. */
-  function setFieldReference(id: string, name: string, symbol: 'variable' | 'constant', identifier: string): boolean {
+  function setFieldReference(id: string, name: string, symbol: 'variable' | 'constant', identifier: string, path: readonly ExpressionSide[] = []): boolean {
     const block = findBlock(id)
     const field = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === name)
     if (!block || !field || field.type === 'matrix_grid' ||
@@ -163,8 +199,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (!names.length) return false
     const ref: FieldReference = { kind: 'reference', symbol, mode: 'use',
       name: names.includes(identifier) ? identifier : names[0]! }
-    block.fields[name] = ref
-    return true
+    return setExpressionValue(id, name, path, ref)
   }
   function togglePixel(id: string, index: number): boolean {
     const block = findBlock(id)
@@ -177,5 +212,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
   function clearWorkspace(): void { blocks.value = [] }
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key) }
-  return { blocks, blockCount, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, togglePixel, clearGrid, clearWorkspace, loadExample }
+  return { blocks, blockCount, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setExpressionValue, setOperationField, togglePixel, clearGrid, clearWorkspace, loadExample }
 })

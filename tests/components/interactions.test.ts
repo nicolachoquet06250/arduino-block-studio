@@ -19,6 +19,47 @@ function mountApp() {
 }
 
 describe('Vue component interactions and handlers', () => {
+  it('component: arithmetic expression slot renders nested editable numeric inputs', async () => {
+    const workspace=useWorkspaceStore()
+    const id=workspace.addBlock('delay')!
+    expect(workspace.setOperationField(id,'ms',[],'op_add',2,3)).toBe(true)
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(id)!}})
+    expect(wrapper.find('[data-arithmetic-expression]').exists()).toBe(true)
+    const operands=wrapper.findAll('input[type="number"]')
+    expect(operands).toHaveLength(2)
+    await operands[0]!.setValue(8)
+    await operands[1]!.setValue(5)
+    expect(workspace.findBlock(id)?.fields.ms).toEqual({kind:'operation',operator:'+',left:8,right:5})
+    wrapper.unmount()
+  })
+  it('component: nested arithmetic references keep declared variable selection locked', async () => {
+    const workspace=useWorkspaceStore()
+    workspace.addBlock('variable',{mode:'init',name:'height'})
+    workspace.addBlock('variable',{mode:'init',name:'width'})
+    const id=workspace.addBlock('delay')!
+    workspace.setOperationField(id,'ms',[],'op_multiply',0,3)
+    workspace.setFieldReference(id,'ms','variable','height',['left'])
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(id)!}})
+    const select=wrapper.find('select[aria-label="Référence left"]')
+    expect(select.exists()).toBe(true)
+    expect(select.findAll('option').map(o=>o.attributes('value'))).toEqual(['','height','width'])
+    expect(wrapper.find('[data-usage-locked="true"]').exists()).toBe(true)
+    await select.setValue('width')
+    expect(workspace.findBlock(id)?.fields.ms).toMatchObject({left:{kind:'reference',mode:'use',symbol:'variable',name:'width'}})
+    wrapper.unmount()
+  })
+  it('component: dropping an arithmetic block on a scalar input builds a nested editor', async () => {
+    const workspace=useWorkspaceStore()
+    const id=workspace.addBlock('delay')!
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(id)!}})
+    const slot=wrapper.find('[data-expression-field="ms"]')
+    await slot.trigger('drop',{dataTransfer:{getData:()=>JSON.stringify({action:'add',key:'op_modulo'})}})
+    expect(workspace.findBlock(id)?.fields.ms).toEqual({kind:'operation',operator:'%',left:0,right:1})
+    await nextTick()
+    expect(wrapper.find('[data-arithmetic-expression]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('component: assignment mode presents declared variables in a select and restores free initializations', async () => {
     const workspace = useWorkspaceStore()
     workspace.addBlock('variable', { mode: 'init', name: 'counter' })
