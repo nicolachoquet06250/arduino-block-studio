@@ -29,7 +29,7 @@ Le job de publication récupère `site-dist`, vérifie `index.html`, ajoute `.no
 - La branche `main` reste la source unique ; `gh-pages` contient le résultat compilé.
 - Une PR, un échec de test ou un échec de build ne déclenche aucun push du site.
 - La branche `gh-pages` peut être créée automatiquement par le premier workflow concluant.
-- La publication de fichiers **ne suffit pas** à activer GitHub Pages : sélectionner ensuite `gh-pages` / `/(root)` dans les paramètres Pages.
+- La publication de fichiers **ne suffit pas** à activer GitHub Pages : sélectionner ensuite `gh-pages` / `/(root)` dans les paramètres Pages. La sélection de la branche ne garantit cependant pas les déploiements automatiques ultérieurs : GitHub indique que les commits créés avec `GITHUB_TOKEN` ne déclenchent pas les builds Pages. Un workflow de déploiement explicite utilisant `actions/deploy-pages` devra être ajouté à cette étape future, ou un autre jeton habilité à déclencher la publication.
 
 ### Autres options
 
