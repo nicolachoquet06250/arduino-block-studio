@@ -41,7 +41,7 @@ test('E2E-D05: clearing removes blocks and updates the counter', async ({ page }
 test('E2E-D06: examples menu replaces the workspace with servo program', async ({ page }) => {
   await page.getByRole('button', { name: /Exemples/ }).click()
   await page.getByRole('menuitem', { name: /Servomoteur/ }).click()
-  await expect(page.locator('[data-color="servo"]')).toHaveCount(2)
+  await expect(page.locator('[data-block-id][data-color="servo"]')).toHaveCount(2)
 })
 
 test('E2E-D07: simulation can be started and stopped', async ({ page }) => {

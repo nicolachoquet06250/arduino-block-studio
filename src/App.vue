@@ -59,7 +59,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   .drawerToggle { display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background-color:var(--color-slate-900); color:var(--color-slate-200); font-size:var(--text-xs); box-shadow:0 2px 8px rgba(0,0,0,.2); pointer-events:auto; }
   .drawerToggle[aria-expanded="true"] { color:var(--color-brand-400); border-color:var(--color-brand-500); }
   .drawerBackdrop { display:block; position:absolute; inset:0; z-index:27; background:rgba(2,6,23,.5); }
-  .leftDrawer, .rightDrawer { position:absolute !important; top:0; bottom:0; height:100%; overflow:hidden; z-index:28 !important; transition:transform .18s ease; }
+  .leftDrawer, .rightDrawer { position:absolute !important; top:0; bottom:0; height:100%; overflow:hidden; z-index:28 !important; padding-top:44px; transition:transform .18s ease; }
   .leftDrawer { left:0; width:min(288px, calc(100vw - 30px)) !important; transform:translateX(-102%); visibility:hidden; }
   .rightDrawer { right:0; width:min(384px, calc(100vw - 30px)) !important; transform:translateX(102%); visibility:hidden; }
   .drawerVisible { transform:translateX(0); visibility:visible; }

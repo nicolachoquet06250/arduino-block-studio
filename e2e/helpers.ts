@@ -18,7 +18,7 @@ export async function addBlock(page: Page, key: string) {
   await paletteBlock(page, key).click()
 }
 export async function clearWorkspace(page: Page) {
-  await page.getByRole('button', { name: 'Effacer' }).click()
+  await page.getByRole('button', { name: 'Effacer', exact: true }).click()
   await expect(cards(page)).toHaveCount(0)
 }
 export async function openCodeTab(page: Page) {
