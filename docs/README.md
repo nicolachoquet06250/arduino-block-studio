@@ -33,6 +33,13 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [Tests et qualité](technique/tests-et-validation.md)
 - [Exécution et limites](technique/exploitation.md)
 
+### Travail avec des agents IA
+
+- [Guide d’agentification et compatibilité](agents/README.md)
+- [Routage des agents, profils et skills](agents/ROUTING.md)
+- [Consignes canoniques (racine)](../AGENTS.md)
+- [ADR-0010 — Instructions portables et agents spécialisés](adr/0010-consignes-portables-agents.md)
+
 ### Architecture Decision Records
 
 - [ADR-0001 — Vue/Vite/TypeScript](adr/0001-application-vue-vite-typescript.md)
@@ -44,6 +51,7 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [ADR-0007 — Simulation pédagogique](adr/0007-simulation-pedagogique.md)
 - [ADR-0008 — Tests jsdom](adr/0008-tests-vitest-jsdom.md)
 - [ADR-0009 — État non persistant](adr/0009-etat-en-memoire.md)
+- [ADR-0010 — Instructions portables](adr/0010-consignes-portables-agents.md)
 
 ### Spécifications fonctionnelles (un fichier par fonctionnalité)
 

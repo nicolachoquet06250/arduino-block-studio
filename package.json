@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "test:coverage:watch": "vitest --coverage"
+    "test:coverage:watch": "vitest --coverage",
+    "agents:check": "node scripts/validate-agent-files.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",

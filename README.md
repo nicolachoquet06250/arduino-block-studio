@@ -47,6 +47,14 @@ npm run preview
 
 Palette et catégories, hiérarchie Setup/Loop, déplacement et édition des blocs, matrice LED 8×8 personnalisable, exemples, génération/export `.ino`, simulateur pédagogique, moniteur série et notifications.
 
+### Développement piloté par agents IA
+
+Les assistants compatibles lisent [`AGENTS.md`](AGENTS.md), qui centralise les invariants applicatifs, le workflow et les responsabilités. Les adaptateurs natifs (Claude Code, Gemini CLI, Copilot, Cursor, Windsurf, Cline, Roo, Continue, Kiro, Junie, Aider) et agents spécialisés sont détaillés dans le [guide d’agentification](docs/agents/README.md) et le [routage](docs/agents/ROUTING.md).
+
+```bash
+npm run agents:check  # valide la structure des instructions multi-orchestrateurs
+```
+
 ### Documentation
 
 - [Sommaire](docs/README.md)

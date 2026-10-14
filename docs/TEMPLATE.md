@@ -26,7 +26,7 @@ Chaque document commence par :
 ---
 id: SPEC-00
 titre: "Titre du document"
-type: specification # guide | technique | adr | specification | template
+type: specification # guide | technique | adr | specification | template | agent | skill
 statut: implémenté # ou adopté pour une ADR
 mise_a_jour: 2026-10-14
 ---
@@ -59,6 +59,8 @@ Les éléments spécialisés sont placés **à l’intérieur** de `## Descripti
 - Ne pas prétendre que les tests sont passés sans preuve.
 - Utiliser des chemins relatifs vers les fichiers du dépôt.
 - Un document de spécification = une fonctionnalité identifiable ; ne pas regrouper plusieurs fonctions indépendantes.
+- Les instructions d’agents et de skills suivent **aussi** ce template ; leurs frontmatters peuvent ajouter les clés propres aux formats natifs (`name`, `description`, `applyTo`, `trigger`, `globs`, `alwaysApply`, `inclusion`).
+- Les fichiers non Markdown (`.aider.conf.yml`, scripts et CSS/TS) respectent leur syntaxe native plutôt que ce modèle.
 
 ## Contraintes et limites
 

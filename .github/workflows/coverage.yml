@@ -21,6 +21,8 @@ jobs:
           node-version: '22'
       - name: Installer les dépendances
         run: npm install --no-audit --no-fund
+      - name: Vérifier les instructions des agents
+        run: npm run agents:check
       - name: Vérifier les types
         run: npm run typecheck
       - name: Tests et couverture V8

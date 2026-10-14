@@ -1,0 +1,42 @@
+---
+id: "ADAPTER-CURSOR-10-VUE"
+titre: "Adaptateur Cursor 10-vue — ArduinoBlock Studio"
+type: "agent"
+statut: "implémenté"
+mise_a_jour: "2026-10-14"
+description: "Règles ArduinoBlock Studio : 10-vue"
+globs: "src/**/*.vue"
+alwaysApply: false
+---
+
+# Adaptateur Cursor 10-vue — ArduinoBlock Studio
+
+## Contexte
+
+Instructions persistantes reconnues par Cursor 10-vue pour ce dépôt.
+
+## Objectifs
+
+Appliquer sans dérive la source commune de vérité `AGENTS.md` et les règles locales pertinentes.
+
+## Description
+
+**Avant toute modification, lire et appliquer `AGENTS.md` (racine), puis les éventuels `AGENTS.md` proches des fichiers concernés.**
+
+Pour Vue, conserver `<script setup>`, les CSS Modules SFC, le design et les stores Pinia sans état métier dupliqué.
+
+Conserver les invariants suivants : Vue 3 Composition API + TypeScript strict + Pinia setup stores ; CSS Modules SFC ; arbre de blocs ordonné ; générateur C++ pur ; simulateur pédagogique seulement ; tests Vitest et documentation synchronisés.
+
+Diriger les tâches spécialisées selon `docs/agents/ROUTING.md`.
+
+## Contraintes et limites
+
+Ne pas dupliquer les règles contradictoires, promettre des tests non exécutés ou introduire de dépendances non demandées.
+
+## Validation
+
+Terminer par `npm run agents:check`, `npm run typecheck`, `npm test`, `npm run test:coverage` et `npm run build` si les dépendances sont disponibles.
+
+## Références
+
+`AGENTS.md` · `docs/agents/ROUTING.md`
