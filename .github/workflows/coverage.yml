@@ -27,12 +27,15 @@ jobs:
         run: npm run test:requirements:check
       - name: Vérifier les types
         run: npm run typecheck
+      - name: Tests unitaires
+        run: npm run test:unit
+      - name: Tests de composants
+        run: npm run test:components
       - name: Tests et couverture V8
         run: npm run test:coverage
       - name: Construire l'application
         run: npm run build
       - name: Archiver la distribution Vite
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: site-dist

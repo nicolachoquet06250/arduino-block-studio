@@ -20,7 +20,15 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 
 ### Configuration
 
-`vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/setup.ts']`, `clearMocks: true` et `coverage` activée à la demande (`--coverage`), avec `provider: 'v8'`, `all: true`, `include: ['src/**/*.{ts,vue}']`, exclusions ciblées et rapports au format terminal, HTML, LCOV et JSON résumé.
+`vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/components/setup.ts']`, `clearMocks: true` et `coverage` activée à la demande (`--coverage`), avec `provider: 'v8'`, `all: true`, `include: ['src/**/*.{ts,vue}']`, exclusions ciblées et rapports au format terminal, HTML, LCOV et JSON résumé.
+
+### Trois niveaux de vérification
+
+- **Unitaires** : `tests/unit/`, avec `npm run test:unit` (stores Pinia et génération Arduino).
+- **Composants** : `tests/components/`, avec `npm run test:components` (Vue Test Utils et assertions CSS Modules).
+- **E2E** : `tests/e2e/`, avec `npm run test:e2e` (Playwright desktop, tablette et mobile).
+
+Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 68 exigences vers leurs cas et fichiers respectifs.
 
 ### Suites disponibles
 
@@ -37,22 +45,26 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 ```bash
 npm install
 npm run typecheck
+npm run test:unit
+npm run test:components
 npm test
 npm run test:coverage
 npm run test:coverage:watch # optionnel, durant le développement
 npm run build
+npm run test:e2e
+npm run test:requirements:check
 ```
 
 `npm run build` exécute `vue-tsc --noEmit && vite build`. `test:coverage` invoque `vitest run --coverage` et le fournisseur `@vitest/coverage-v8`. `test:coverage:watch` relance les tests et la mesure de couverture en continu. Les rapports sont générés sous `coverage/` : `index.html` (HTML), `lcov.info` (LCOV), `coverage-summary.json` (JSON) ; `text` s'affiche dans le terminal. Le dossier est ignoré par Git.
 
 ### Contrôle CI avant publication
 
-Le job `coverage` exécute le typecheck, les tests avec V8 et le build Vite. Si tout réussit sur un push `main`, il archive `dist/` dans l'artefact `site-dist`. Le job `publish-build`, qui dépend explicitement du précédent (`needs: coverage`), ne peut publier sur `gh-pages` qu'après ce succès. Les pull requests n'ont pas de permission de publication.
+Le job `coverage` exécute le typecheck, les tests unitaires et de composants, puis les tests avec V8 et le build Vite. Si tout réussit sur un push `main`, il archive `dist/` dans l'artefact `site-dist`. Le job `publish-build`, qui dépend explicitement du précédent (`needs: coverage`), ne peut publier sur `gh-pages` qu'après ce succès. Les pull requests n'ont pas de permission de publication.
 
 ## Contraintes et limites
 ### E2E Playwright et exigences
 
-`playwright.config.ts` configure trois profils Chromium : desktop (1440 × 900), tablette iPad simulée et smartphone Pixel simulé. Les scénarios de `e2e/` exercent l’interface et les gestes tactiles natifs, y compris les tiroirs. Commandes : `npm run test:e2e` et `npm run test:requirements:check`. Le [registre des exigences](../exigences-tests/README.md) décrit chaque test individuellement avec son fichier source associé.
+`playwright.config.ts` configure trois profils Chromium : desktop (1440 × 900), tablette iPad simulée et smartphone Pixel simulé. Les scénarios de `tests/e2e/` exercent l’interface et les gestes tactiles natifs, y compris les tiroirs. Commandes : `npm run test:e2e` et `npm run test:requirements:check`. Le [registre des exigences](../exigences-tests/README.md) décrit chaque test individuellement avec son fichier source associé.
 
 Le job CI `e2e` télécharge le build du job `coverage` et lance Playwright sur Chromium. Le job `publish-build` dépend de **coverage et e2e** ; tout échec bloque le push sur `gh-pages`. Les échecs Playwright conservent captures et traces dans un artefact.
 

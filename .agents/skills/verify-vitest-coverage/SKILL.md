@@ -26,7 +26,7 @@ Valider types, tests, couverture V8 et build du projet.
 
 ### Procédure
 
-Exécuter `npm run agents:check`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run build`. Si npm inaccessible, l’indiquer et ne pas affirmer un succès. Lire le rapport HTML/LCOV et surveiller le workflow de couverture.
+Exécuter `npm run agents:check`, `npm run typecheck`, `npm run test:unit`, `npm run test:components`, `npm run test:requirements:check`, `npm test`, `npm run test:coverage`, `npm run test:e2e`, `npm run build`. Si npm inaccessible, l’indiquer et ne pas affirmer un succès. Lire le rapport HTML/LCOV et surveiller le workflow de couverture.
 
 ### Rendu attendu
 

@@ -24,9 +24,9 @@ Le test **TEST-U057** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Implémentation du test
 
-- Fichier de test : [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- Fichier de test : [`tests/unit/workspace.test.ts`](../../tests/unit/workspace.test.ts)
 - Nom / identification : `loads the complete blink example recursively`
-- Classification : unitaire / intégration Vitest
+- Classification : test unitaire (Vitest)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
@@ -56,8 +56,8 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm test -- tests/workspace.test.ts` et contrôler le cas `loads the complete blink example recursively`.
+Exécuter `npm run test:unit -- tests/unit/workspace.test.ts` et contrôler le cas `loads the complete blink example recursively`.
 
 ## Références
 
-[`tests/workspace.test.ts`](../../tests/workspace.test.ts) · [Index des exigences](README.md)
+[`tests/unit/workspace.test.ts`](../../tests/unit/workspace.test.ts) · [Index des exigences](README.md)

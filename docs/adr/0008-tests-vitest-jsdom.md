@@ -36,7 +36,7 @@ Cette ADR documente la version actuelle : elle ne prouve pas qu’une discussion
 
 ## Validation
 
-Exécuter `npm test`, `npm run typecheck` et `npm run test:coverage` ; contrôler la génération de `coverage/index.html`, `coverage/lcov.info` et `coverage/coverage-summary.json`.
+Exécuter `npm run test:unit`, `npm run test:components`, `npm test`, `npm run typecheck` et `npm run test:coverage` ; contrôler la génération de `coverage/index.html`, `coverage/lcov.info` et `coverage/coverage-summary.json`.
 
 ## Références
 

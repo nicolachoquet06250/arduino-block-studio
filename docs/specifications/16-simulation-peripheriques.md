@@ -36,7 +36,7 @@ Aucune garantie supplémentaire n’est fournie au-delà du comportement du code
 
 ## Validation
 
-[simulator.test.ts](../../tests/simulator.test.ts) vérifie les LED, la matrice et les messages ; contrôler le rendu SVG dans `ArduinoSimulator.vue`.
+[simulator.test.ts](../../tests/unit/simulator.test.ts) vérifie les LED, la matrice et les messages ; contrôler le rendu SVG dans `ArduinoSimulator.vue`.
 
 ## Références
 

@@ -24,7 +24,7 @@ Le test **E2E-R09** doit réussir dans son contexte d’exécution **mobile et t
 
 ### Implémentation du test
 
-- Fichier de test : [`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts)
+- Fichier de test : [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 - Nom / identification : `code generation works through the right drawer`
 - Classification : E2E Playwright
 - Préconditions : application fraîchement chargée ou environnement de test isolé
@@ -53,4 +53,4 @@ Exécuter `npm run test:e2e -- --grep "E2E-R09"`.
 
 ## Références
 
-[`e2e/responsive.spec.ts`](../../e2e/responsive.spec.ts) · [Index des exigences](README.md)
+[`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts) · [Index des exigences](README.md)

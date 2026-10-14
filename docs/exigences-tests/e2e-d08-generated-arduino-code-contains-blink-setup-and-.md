@@ -24,7 +24,7 @@ Le test **E2E-D08** doit réussir dans son contexte d’exécution **desktop Chr
 
 ### Implémentation du test
 
-- Fichier de test : [`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts)
+- Fichier de test : [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - Nom / identification : `generated Arduino code contains Blink setup and loop`
 - Classification : E2E Playwright
 - Préconditions : application fraîchement chargée ou environnement de test isolé
@@ -54,4 +54,4 @@ Exécuter `npm run test:e2e -- --grep "E2E-D08"`.
 
 ## Références
 
-[`e2e/desktop.spec.ts`](../../e2e/desktop.spec.ts) · [Index des exigences](README.md)
+[`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts) · [Index des exigences](README.md)

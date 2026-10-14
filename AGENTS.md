@@ -22,7 +22,7 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 
 - Vue 3.5 en Composition API / `<script setup lang="ts">`, Vite 6, TypeScript strict, Pinia 3 **setup stores**.
 - CSS Modules des composants (`<style module>`) et module partagé `src/styles/blockColors.module.css`, plus `src/styles/global.css`. Ne pas ajouter Tailwind, PostCSS ou de styles utilitaires parallèles.
-- Tests : Vitest 3.2.4, jsdom et `@vue/test-utils` ; couverture `@vitest/coverage-v8` **3.2.4**.
+- Tests : Vitest 3.2.4, jsdom et `@vue/test-utils` ; couverture `@vitest/coverage-v8` **3.2.4**. Suites séparées : `tests/unit/`, `tests/components/`, `tests/e2e/` (Playwright), chaque cas relié à `docs/exigences-tests/`.
 - L’application est **100 % front-end** : pas de backend, pas de persistance, pas de connexion à une carte Arduino.
 
 ### Carte des responsabilités
@@ -59,7 +59,7 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 1. Lire les specs concernées et les ADR existantes **avant** de coder. Repérer tests et appels pour mesurer l’impact.
 2. Privilégier le changement minimal et cohérent dans les modules existants. Pas de duplication d’état Pinia dans un composant, pas d’effet de bord dans le générateur.
 3. Ajouter ou actualiser les tests Vitest pertinents, y compris les échecs, le rendu et les cas limites. Après `mount()` et mutation de store, attendre `nextTick()` avant de vérifier le DOM.
-4. Valider si l’environnement le permet, dans cet ordre : `npm install`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run build`, `npm run agents:check`.
+4. Valider si l’environnement le permet, dans cet ordre : `npm install`, `npm run typecheck`, `npm run test:unit`, `npm run test:components`, `npm run test:e2e`, `npm run test:requirements:check`, `npm test`, `npm run test:coverage`, `npm run build`, `npm run agents:check`.
 5. Vérifier le workflow `.github/workflows/coverage.yml` ; signaler toute commande impossible et **ne jamais inventer un succès CI ni un taux de couverture**.
 6. Indiquer les fichiers changés, les critères vérifiés et les risques restants. Ne pas pousser sur `main` sauf autorisation explicite de l’utilisateur ou mandat continu confirmé.
 

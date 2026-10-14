@@ -31,5 +31,5 @@ Critères automatiques : E2E-D01 à E2E-D15, E2E-R01 à E2E-R11, E2E-T01 à E2E-
 ## Références
 
 - [`playwright.config.ts`](../../playwright.config.ts)
-- [`e2e/`](../../e2e/)
+- [`tests/e2e/`](../../tests/e2e/)
 - [`.github/workflows/coverage.yml`](../../.github/workflows/coverage.yml)

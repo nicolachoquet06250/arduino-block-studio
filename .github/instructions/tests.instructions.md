@@ -21,7 +21,7 @@ Appliquer sans dérive la source commune de vérité `AGENTS.md` et les règles 
 
 **Avant toute modification, lire et appliquer `AGENTS.md` (racine), puis les éventuels `AGENTS.md` proches des fichiers concernés.**
 
-Respecter Vitest 3.2.4 et coverage-v8 alignés, jsdom, nextTick et les critères de non-régression.
+Classer les tests dans `tests/unit/`, `tests/components/` ou `tests/e2e/`, et maintenir leurs exigences documentaires. Respecter Vitest 3.2.4 et coverage-v8 alignés, jsdom, nextTick et les critères de non-régression.
 
 Conserver les invariants suivants : Vue 3 Composition API + TypeScript strict + Pinia setup stores ; CSS Modules SFC ; arbre de blocs ordonné ; générateur C++ pur ; simulateur pédagogique seulement ; tests Vitest et documentation synchronisés.
 
@@ -33,7 +33,7 @@ Ne pas dupliquer les règles contradictoires, promettre des tests non exécutés
 
 ## Validation
 
-Terminer par `npm run agents:check`, `npm run typecheck`, `npm test`, `npm run test:coverage` et `npm run build` si les dépendances sont disponibles.
+Terminer par `npm run agents:check`, `npm run typecheck`, `npm run test:unit`, `npm run test:components`, `npm run test:e2e`, `npm run test:requirements:check`, `npm test`, `npm run test:coverage` et `npm run build` si les dépendances sont disponibles.
 
 ## Références
 

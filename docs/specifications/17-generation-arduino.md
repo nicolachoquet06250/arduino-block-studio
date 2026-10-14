@@ -40,4 +40,4 @@ Tester sketch vide, ordre Blink, Servo, matrice, collisions de noms, chaînes et
 
 ## Références
 
-[arduinoCode.ts](../../src/services/arduinoCode.ts) · [CodePanel.vue](../../src/components/CodePanel.vue) · [tests](../../tests/arduinoCode.test.ts)
+[arduinoCode.ts](../../src/services/arduinoCode.ts) · [CodePanel.vue](../../src/components/CodePanel.vue) · [tests](../../tests/unit/arduinoCode.test.ts)

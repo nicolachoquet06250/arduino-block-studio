@@ -36,8 +36,8 @@ Cette ADR documente la version actuelle : elle ne prouve pas qu’une discussion
 
 ## Validation
 
-Inspecter les 12 SFC et `tests/cssModules.test.ts`.
+Inspecter les 12 SFC et `tests/components/cssModules.test.ts`.
 
 ## Références
 
-[global.css](../../src/styles/global.css) · [blockColors.module.css](../../src/styles/blockColors.module.css) · [Tests](../../tests/cssModules.test.ts)
+[global.css](../../src/styles/global.css) · [blockColors.module.css](../../src/styles/blockColors.module.css) · [Tests](../../tests/components/cssModules.test.ts)

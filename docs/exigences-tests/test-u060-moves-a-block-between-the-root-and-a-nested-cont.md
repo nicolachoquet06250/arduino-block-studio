@@ -24,9 +24,9 @@ Le test **TEST-U060** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Implémentation du test
 
-- Fichier de test : [`tests/workspace.test.ts`](../../tests/workspace.test.ts)
+- Fichier de test : [`tests/unit/workspace.test.ts`](../../tests/unit/workspace.test.ts)
 - Nom / identification : `moves a block between the root and a nested container`
-- Classification : unitaire / intégration Vitest
+- Classification : test unitaire (Vitest)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
@@ -56,8 +56,8 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm test -- tests/workspace.test.ts` et contrôler le cas `moves a block between the root and a nested container`.
+Exécuter `npm run test:unit -- tests/unit/workspace.test.ts` et contrôler le cas `moves a block between the root and a nested container`.
 
 ## Références
 
-[`tests/workspace.test.ts`](../../tests/workspace.test.ts) · [Index des exigences](README.md)
+[`tests/unit/workspace.test.ts`](../../tests/unit/workspace.test.ts) · [Index des exigences](README.md)

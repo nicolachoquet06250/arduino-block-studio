@@ -40,4 +40,4 @@ Passage de `npm run agents:check`, `npm run typecheck`, `npm run test:coverage`,
 
 ## Références
 
-[Architecture](../technique/architecture.md) · [Spécifications](../specifications/24-drag-drop-tactile.md) · [Tests](../../e2e/) · [Workflow](../../.github/workflows/coverage.yml)
+[Architecture](../technique/architecture.md) · [Spécifications](../specifications/24-drag-drop-tactile.md) · [Tests](../../tests/e2e/) · [Workflow](../../.github/workflows/coverage.yml)

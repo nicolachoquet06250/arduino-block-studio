@@ -9,10 +9,11 @@ export default defineConfig({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   test: {
     // Playwright specs must not be collected by Vitest.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    include: ['tests/unit/**/*.test.ts', 'tests/components/**/*.test.ts'],
+    exclude: [...configDefaults.exclude, 'tests/e2e/**'],
     environment: 'jsdom',
     globals: true,
-    setupFiles: ['./tests/setup.ts'],
+    setupFiles: ['./tests/components/setup.ts'],
     clearMocks: true,
     css: false,
     coverage: {

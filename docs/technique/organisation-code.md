@@ -27,7 +27,9 @@ Localiser le point de modification approprié selon le besoin.
 | `src/services` | Transformation pure en sketch | `generateArduinoCode` |
 | `src/components` | Rendu et événements Vue | `WorkspaceBlock.vue`, `ArduinoSimulator.vue` |
 | `src/styles` | Reset/tokens et couleurs par famille | `global.css`, `blockColors.module.css` |
-| `tests` | Tests métier et d’interface | Vitest |
+| `tests/unit` | Tests de logique métier et services | Vitest |
+| `tests/components` | Tests Vue et CSS Modules | Vitest, Vue Test Utils |
+| `tests/e2e` | Parcours desktop, tablette et mobile | Playwright |
 
 ### Flux d’ajout d’un bloc
 

@@ -24,9 +24,9 @@ Le test **TEST-U034** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Implémentation du test
 
-- Fichier de test : [`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts)
+- Fichier de test : [`tests/unit/arduinoCode.test.ts`](../../tests/unit/arduinoCode.test.ts)
 - Nom / identification : `includes Servo support with an attached instance for the correct pin`
-- Classification : unitaire / intégration Vitest
+- Classification : test unitaire (Vitest)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
@@ -56,8 +56,8 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm test -- tests/arduinoCode.test.ts` et contrôler le cas `includes Servo support with an attached instance for the correct pin`.
+Exécuter `npm run test:unit -- tests/unit/arduinoCode.test.ts` et contrôler le cas `includes Servo support with an attached instance for the correct pin`.
 
 ## Références
 
-[`tests/arduinoCode.test.ts`](../../tests/arduinoCode.test.ts) · [Index des exigences](README.md)
+[`tests/unit/arduinoCode.test.ts`](../../tests/unit/arduinoCode.test.ts) · [Index des exigences](README.md)

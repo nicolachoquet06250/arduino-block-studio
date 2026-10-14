@@ -49,7 +49,7 @@ Le service ne compile pas les sketches et ne vérifie pas les capacités physiqu
 
 ## Validation
 
-[arduinoCode.test.ts](../../tests/arduinoCode.test.ts) décrit sept scénarios dont includes, unicité des motifs, ordre et chaînes ; exécution effective non attestée.
+[arduinoCode.test.ts](../../tests/unit/arduinoCode.test.ts) décrit sept scénarios dont includes, unicité des motifs, ordre et chaînes ; exécution effective non attestée.
 
 ## Références
 

@@ -24,9 +24,9 @@ Le test **TEST-U054** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Implémentation du test
 
-- Fichier de test : [`tests/simulator.test.ts`](../../tests/simulator.test.ts)
+- Fichier de test : [`tests/unit/simulator.test.ts`](../../tests/unit/simulator.test.ts)
 - Nom / identification : `renders a preset pattern and a custom grid`
-- Classification : unitaire / intégration Vitest
+- Classification : test unitaire (Vitest)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
@@ -56,8 +56,8 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm test -- tests/simulator.test.ts` et contrôler le cas `renders a preset pattern and a custom grid`.
+Exécuter `npm run test:unit -- tests/unit/simulator.test.ts` et contrôler le cas `renders a preset pattern and a custom grid`.
 
 ## Références
 
-[`tests/simulator.test.ts`](../../tests/simulator.test.ts) · [Index des exigences](README.md)
+[`tests/unit/simulator.test.ts`](../../tests/unit/simulator.test.ts) · [Index des exigences](README.md)

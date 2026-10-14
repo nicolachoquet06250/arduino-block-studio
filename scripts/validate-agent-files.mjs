@@ -67,5 +67,5 @@ for (const file of markdowns) {
 // Verify key referenced implementation paths; don't rewrite src code.
 for (const path of ['src/types/blocks.ts','src/data/blocks.ts','src/stores/workspace.ts',
  'src/stores/simulator.ts','src/services/arduinoCode.ts','src/composables/useSimulationClock.ts',
- 'tests/components.test.ts','tests/cssModules.test.ts','vite.config.ts']) req(existsSync(resolve(root,path)), `Source absente : ${path}`)
+ 'tests/unit/workspace.test.ts','tests/components/components.test.ts','tests/components/cssModules.test.ts','tests/e2e/desktop.spec.ts','vite.config.ts']) req(existsSync(resolve(root,path)), `Source absente : ${path}`)
 console.log(`Agent configuration validée : ${required.length} fichiers requis, ${markdowns.length} Markdown, ${roles.length} profils/plateforme, ${skills.length} skills.`)

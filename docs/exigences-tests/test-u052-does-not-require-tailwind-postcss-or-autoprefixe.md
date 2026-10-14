@@ -10,7 +10,7 @@ mise_a_jour: "2026-10-14"
 
 ## Contexte
 
-Exigence associée au test unitaire / intégration Vitest intitulé « does not require Tailwind, PostCSS or Autoprefixer in the app package ».
+Exigence associée au test de composants Vitest intitulé « does not require Tailwind, PostCSS or Autoprefixer in the app package ».
 
 ## Objectifs
 
@@ -24,9 +24,9 @@ Le test **TEST-U052** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Implémentation du test
 
-- Fichier de test : [`tests/cssModules.test.ts`](../../tests/cssModules.test.ts)
+- Fichier de test : [`tests/components/cssModules.test.ts`](../../tests/components/cssModules.test.ts)
 - Nom / identification : `does not require Tailwind, PostCSS or Autoprefixer in the app package`
-- Classification : unitaire / intégration Vitest
+- Classification : test de composants (Vitest + Vue Test Utils)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
@@ -51,8 +51,8 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm test -- tests/cssModules.test.ts` et contrôler le cas `does not require Tailwind, PostCSS or Autoprefixer in the app package`.
+Exécuter `npm run test:components -- tests/components/cssModules.test.ts` et contrôler le cas `does not require Tailwind, PostCSS or Autoprefixer in the app package`.
 
 ## Références
 
-[`tests/cssModules.test.ts`](../../tests/cssModules.test.ts) · [Index des exigences](README.md)
+[`tests/components/cssModules.test.ts`](../../tests/components/cssModules.test.ts) · [Index des exigences](README.md)

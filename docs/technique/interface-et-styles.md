@@ -39,7 +39,7 @@ Les tailles desktop et les zones de défilement doivent être évaluées sur pet
 
 ## Validation
 
-[cssModules.test.ts](../../tests/cssModules.test.ts) vérifie la présence de modules, les couleurs et certains gaps. Contrôle visuel reproductible par `npm run dev` après installation.
+[cssModules.test.ts](../../tests/components/cssModules.test.ts) vérifie la présence de modules, les couleurs et certains gaps. Contrôle visuel reproductible par `npm run dev` après installation.
 
 ## Références
 

@@ -40,4 +40,4 @@ Tester le déplacement de racine à conteneur, la réorganisation et le refus d�
 
 ## Références
 
-[Types](../../src/types/blocks.ts) · [Workspace](../../src/stores/workspace.ts) · [Tests](../../tests/workspace.test.ts)
+[Types](../../src/types/blocks.ts) · [Workspace](../../src/stores/workspace.ts) · [Tests](../../tests/unit/workspace.test.ts)

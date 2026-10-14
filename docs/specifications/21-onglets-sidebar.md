@@ -40,4 +40,4 @@ Inspecter `RightSidebar.vue` ; `cssModules.test.ts` couvre la règle d’espacem
 
 ## Références
 
-[RightSidebar.vue](../../src/components/RightSidebar.vue) · [ui.ts](../../src/stores/ui.ts) · [cssModules.test.ts](../../tests/cssModules.test.ts)
+[RightSidebar.vue](../../src/components/RightSidebar.vue) · [ui.ts](../../src/stores/ui.ts) · [cssModules.test.ts](../../tests/components/cssModules.test.ts)

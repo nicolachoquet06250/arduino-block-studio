@@ -38,7 +38,7 @@ Ce n’est pas un émulateur Arduino, ni une exécution du C++ produit. `pin_mod
 
 ## Validation
 
-[simulator.test.ts](../../tests/simulator.test.ts) valide les sorties et l’état ; aucun test intégré de précision temporelle de l’horloge n’est attesté dans cette suite.
+[simulator.test.ts](../../tests/unit/simulator.test.ts) valide les sorties et l’état ; aucun test intégré de précision temporelle de l’horloge n’est attesté dans cette suite.
 
 ## Références
 

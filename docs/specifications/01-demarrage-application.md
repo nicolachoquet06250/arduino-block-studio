@@ -40,4 +40,4 @@ Monter `App.vue` avec un Pinia de test et vérifier l’apparition de Blink (`co
 
 ## Références
 
-[App.vue](../../src/App.vue) · [main.ts](../../src/main.ts) · [components.test.ts](../../tests/components.test.ts)
+[App.vue](../../src/App.vue) · [main.ts](../../src/main.ts) · [components.test.ts](../../tests/components/components.test.ts)

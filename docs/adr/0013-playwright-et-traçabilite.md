@@ -20,7 +20,11 @@ Formaliser les décisions structurelles et leurs effets sur la CI.
 
 ### Décision constatée
 
-Ajouter @playwright/test et des scénarios Chromium desktop, tablette et smartphone. Centraliser les assertions E2E dans e2e/, consigner chaque scénario de test dans docs/exigences-tests/ selon le template standard, bloquer la publication gh-pages tant que les E2E ne passent pas.
+Ajouter @playwright/test et des scénarios Chromium desktop, tablette et smartphone. Centraliser les assertions E2E dans tests/e2e/, consigner chaque scénario de test dans docs/exigences-tests/ selon le template standard, bloquer la publication gh-pages tant que les E2E ne passent pas.
+
+### Répartition des suites
+
+Vitest ne collecte que `tests/unit/` et `tests/components/` ; Playwright utilise exclusivement `tests/e2e/`. Les trois familles disposent de commandes npm indépendantes.
 
 ### Conséquences
 

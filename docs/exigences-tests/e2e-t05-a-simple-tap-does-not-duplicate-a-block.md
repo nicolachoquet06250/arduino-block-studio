@@ -24,7 +24,7 @@ Le test **E2E-T05** doit réussir dans son contexte d’exécution **mobile et t
 
 ### Implémentation du test
 
-- Fichier de test : [`e2e/touch.spec.ts`](../../e2e/touch.spec.ts)
+- Fichier de test : [`tests/e2e/touch.spec.ts`](../../tests/e2e/touch.spec.ts)
 - Nom / identification : `a simple tap does not duplicate a block`
 - Classification : E2E Playwright
 - Préconditions : application fraîchement chargée ou environnement de test isolé
@@ -53,4 +53,4 @@ Exécuter `npm run test:e2e -- --grep "E2E-T05"`.
 
 ## Références
 
-[`e2e/touch.spec.ts`](../../e2e/touch.spec.ts) · [Index des exigences](README.md)
+[`tests/e2e/touch.spec.ts`](../../tests/e2e/touch.spec.ts) · [Index des exigences](README.md)

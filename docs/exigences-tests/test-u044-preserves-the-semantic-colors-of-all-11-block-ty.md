@@ -10,7 +10,7 @@ mise_a_jour: "2026-10-14"
 
 ## Contexte
 
-Exigence associée au test unitaire / intégration Vitest intitulé « preserves the semantic colors of all 11 block types ».
+Exigence associée au test de composants Vitest intitulé « preserves the semantic colors of all 11 block types ».
 
 ## Objectifs
 
@@ -24,9 +24,9 @@ Le test **TEST-U044** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Implémentation du test
 
-- Fichier de test : [`tests/components.test.ts`](../../tests/components.test.ts)
+- Fichier de test : [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
 - Nom / identification : `preserves the semantic colors of all 11 block types`
-- Classification : unitaire / intégration Vitest
+- Classification : test de composants (Vitest + Vue Test Utils)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
@@ -55,8 +55,8 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm test -- tests/components.test.ts` et contrôler le cas `preserves the semantic colors of all 11 block types`.
+Exécuter `npm run test:components -- tests/components/components.test.ts` et contrôler le cas `preserves the semantic colors of all 11 block types`.
 
 ## Références
 
-[`tests/components.test.ts`](../../tests/components.test.ts) · [Index des exigences](README.md)
+[`tests/components/components.test.ts`](../../tests/components/components.test.ts) · [Index des exigences](README.md)

@@ -51,7 +51,7 @@ Aucune sérialisation/import/export de projet n’est fournie. Le store ne véri
 
 ## Validation
 
-[workspace.test.ts](../../tests/workspace.test.ts) couvre le comptage, la copie de grilles, les déplacements, les indices, la prévention des cycles et les suppressions.
+[workspace.test.ts](../../tests/unit/workspace.test.ts) couvre le comptage, la copie de grilles, les déplacements, les indices, la prévention des cycles et les suppressions.
 
 ## Références
 
