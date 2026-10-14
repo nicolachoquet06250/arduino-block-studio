@@ -177,14 +177,14 @@ export function useBlockDnD() {
     event.dataTransfer.effectAllowed = 'copy'
   }
   function onMouseDragMove(event: DragEvent) { trash.move(event.clientX, event.clientY) }
-  function endMouseDrag() { trash.end(); window.removeEventListener('dragover', onMouseDragMove); window.removeEventListener('dragend', endMouseDrag); window.removeEventListener('drop', endMouseDrag) }
+  function endMouseDrag() { trash.end(); window.removeEventListener('dragover', onMouseDragMove, true); window.removeEventListener('dragend', endMouseDrag); window.removeEventListener('drop', endMouseDrag) }
   function startBlockDrag(event: DragEvent, id: string) {
     if (!event.dataTransfer) return
     event.stopPropagation()
     event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'move', id } satisfies DragPayload))
     event.dataTransfer.effectAllowed = 'move'
     trash.start(id)
-    window.addEventListener('dragover', onMouseDragMove)
+    window.addEventListener('dragover', onMouseDragMove, true)
     window.addEventListener('dragend', endMouseDrag, { once: true })
     window.addEventListener('drop', endMouseDrag, { once: true })
   }
