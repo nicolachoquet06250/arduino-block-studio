@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
-import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { evaluateOperation } from '@/services/operations'
 import type { Block, FieldValue } from '@/types/blocks'
 
@@ -17,6 +17,9 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const serialLines = ref<string[]>(['[Console Série connectée]'])
   const variables = ref<Record<string, number>>({})
   const constants = ref<Record<string, number>>({})
+  const paramScopes: Record<string, number>[] = []
+  function pushParams(values: Record<string, number>) { paramScopes.push(values) }
+  function popParams() { paramScopes.pop() }
   function reset() {
     led13.value = false
     led9.value = 0
@@ -26,9 +29,11 @@ export const useSimulatorStore = defineStore('simulator', () => {
     matrixName.value = 'Éteinte'
     variables.value = {}
     constants.value = {}
+    paramScopes.length = 0
   }
   function readValue(value: FieldValue | undefined, depth = 0): string | number {
     if (depth > 8) return 0
+    if (isFieldParameterReference(value)) return paramScopes.at(-1)?.[value.parameterId] ?? 0
     if (isFieldReference(value)) {
       return value.symbol === 'variable' ? (variables.value[value.name] ?? 0) : (constants.value[value.name] ?? 0)
     }
@@ -98,5 +103,5 @@ export const useSimulatorStore = defineStore('simulator', () => {
         break
     }
   }
-  return { running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
+  return { running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, pushParams, popParams, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
 })
