@@ -22,7 +22,7 @@ function commitName() {
   editedId.value = null
 }
 function onTabClick(id: string, event: MouseEvent) {
-  if (workspace.activeFunctionId === id && window.matchMedia('(pointer: coarse)').matches) editName(id)
+  if (workspace.activeFunctionId === id && window.matchMedia?.('(pointer: coarse)').matches) editName(id)
   else workspace.selectFunction(id)
   if (event.detail >= 2) editName(id)
 }
