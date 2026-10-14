@@ -12,6 +12,14 @@ const definitions = computed(() => blockDefinitions[props.block.key].fields ?? [
 function update(field: FieldDefinition, value: FieldValue) {
   workspace.updateField(props.block.id, field.name, value)
 }
+function referenceSymbol(field: FieldDefinition): 'variable' | 'constant' | null {
+  const value = props.block.fields[field.name]
+  return isFieldReference(value) ? value.symbol : null
+}
+function referenceName(field: FieldDefinition): string {
+  const value = props.block.fields[field.name]
+  return isFieldReference(value) ? value.name : ''
+}
 function shown(field: FieldDefinition): boolean {
   if (props.block.key === 'variable' || props.block.key === 'constant') {
     const mode = props.block.fields.mode
@@ -63,8 +71,8 @@ function numberValue(field: FieldDefinition, event: Event) {
     <template v-if="isFieldReference(block.fields[field.name])">
       <span :class="$style.referenceChip" :data-usage-locked="true" @click.stop @mousedown.stop>
         <i class="fa-solid fa-lock" aria-hidden="true" />
-        <span>{{ block.fields[field.name].symbol === 'variable' ? 'Variable' : 'Constante' }} · utilisation</span>
-        <input type="text" :aria-label="`Référence ${field.name}`" :value="block.fields[field.name].name"
+        <span>{{ referenceSymbol(field) === 'variable' ? 'Variable' : 'Constante' }} · utilisation</span>
+        <input type="text" :aria-label="`Référence ${field.name}`" :value="referenceName(field)"
           @input="updateReference(field, ($event.target as HTMLInputElement).value)"
           @pointerdown.stop @mousedown.stop @click.stop :class="$style.referenceName" />
         <button type="button" :aria-label="`Retirer la référence ${field.name}`" :class="$style.removeRef"
