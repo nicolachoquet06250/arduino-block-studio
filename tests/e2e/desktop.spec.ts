@@ -137,10 +137,13 @@ test('E2E-D17: dragging a new block from palette never offers trash deletion', a
 
 test('E2E-D18: moving away from trash hides it without removing a block', async ({ page }) => {
   const original=await cards(page).count()
-  const source=await cards(page).last().boundingBox()
+  const moving=cards(page).first()
+  await moving.scrollIntoViewIfNeeded()
+  const source=await moving.boundingBox()
   const button=await page.locator('[data-trash-trigger]').boundingBox()
   if (!source || !button) throw Error('Missing block or trash trigger')
-  await page.mouse.move(source.x+source.width/2,source.y+16)
+  // Grab the left-hand drag handle: the horizontal midpoint can be an editable field.
+  await page.mouse.move(source.x+18,source.y+16)
   await page.mouse.down()
   await page.mouse.move(button.x+button.width/2,button.y+button.height/2,{steps:10})
   await expect(page.locator('#trash-drop-zone')).toBeVisible()

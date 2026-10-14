@@ -125,6 +125,18 @@ describe('useBlockDnD composable', () => {
     expect(start.dataTransfer!.setData).toHaveBeenCalledWith('text/plain',JSON.stringify({action:'add',key:'delay'}))
     dnd.drop(fakeDrag(JSON.stringify({action:'add',key:'delay'})),null)
     expect(useWorkspaceStore().blockCount).toBe(1)
+    const id = useWorkspaceStore().blocks[0]!.id
+    const block = document.createElement('div')
+    block.dataset.blockId = id
+    block.getBoundingClientRect = () => rect(0, 0, 120, 40)
+    document.body.append(block)
+    const moveStart = fakeDrag('{}', block)
+    dnd.startBlockDrag(moveStart, id)
+    expect(moveStart.dataTransfer!.setData).toHaveBeenCalledWith('text/plain', JSON.stringify({action:'move',id}))
+    // Trigger the window-level dragover listener and then finish the drag via dropBeside.
+    window.dispatchEvent(new Event('dragover'))
+    dnd.dropBeside(fakeDrag(JSON.stringify({action:'move',id}), block, 12, 32), { ...useWorkspaceStore().blocks[0]! })
+    expect(useWorkspaceStore().blockCount).toBe(1)
     const hover=fakeDrag('{}',source)
     dnd.acceptDrag(hover,'above')
     expect(dnd.hover.value).toBe('above')
@@ -167,7 +179,13 @@ describe('useBlockDnD composable', () => {
     dnd.startTouchPaletteDrag(down,'delay',started)
     vi.advanceTimersByTime(999)
     expect(started).not.toHaveBeenCalled()
+    const preHoldScroll = new Event('touchmove', { cancelable: true })
+    window.dispatchEvent(preHoldScroll)
+    expect(preHoldScroll.defaultPrevented).toBe(false)
     vi.advanceTimersByTime(1)
+    const afterHoldScroll = new Event('touchmove', { cancelable: true })
+    window.dispatchEvent(afterHoldScroll)
+    expect(afterHoldScroll.defaultPrevented).toBe(true)
     const move=pointer('pointermove',80,100)
     window.dispatchEvent(move)
     expect(started).toHaveBeenCalledTimes(1)
@@ -179,15 +197,22 @@ describe('useBlockDnD composable', () => {
   })
   it('composable: touch cancellation after long press leaves the block tree unchanged', () => {
     const {source}=fixture()
+    const store=useWorkspaceStore()
+    const id=store.addBlock('delay')!
+    const card=document.createElement('div')
+    card.dataset.blockId=id
+    card.append(source)
+    document.body.append(card)
     const dnd=scope.run(()=>useBlockDnD())!
     const down=pointer('pointerdown',10,10)
     Object.defineProperty(down,'currentTarget',{value:source})
     Object.defineProperty(down,'target',{value:source})
-    dnd.startTouchPaletteDrag(down,'delay')
+    dnd.startTouchBlockDrag(down,id)
     vi.advanceTimersByTime(1000)
     window.dispatchEvent(pointer('pointermove',80,100))
     window.dispatchEvent(pointer('pointercancel',80,100))
-    expect(useWorkspaceStore().blockCount).toBe(0)
+    expect(store.blockCount).toBe(1)
+    expect(store.findBlock(id)).toBeDefined()
   })
   it('composable: drag rejection of a nested container keeps parent unchanged', () => {
     const store=useWorkspaceStore()
