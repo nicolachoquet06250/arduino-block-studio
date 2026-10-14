@@ -29,6 +29,14 @@ jobs:
         run: npm run test:coverage
       - name: Construire l'application
         run: npm run build
+      - name: Archiver la distribution Vite
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
       - name: Publier le rapport de couverture
         if: always()
         uses: actions/upload-artifact@v4
@@ -36,3 +44,33 @@ jobs:
           name: coverage-v8
           path: coverage/
           if-no-files-found: ignore
+
+  publish-build:
+    name: Publier dist sur gh-pages
+    needs: coverage
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages-build
+      cancel-in-progress: false
+    steps:
+      - name: Récupérer le build validé
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: dist/
+      - name: Vérifier la distribution
+        run: |
+          test -s dist/index.html
+          touch dist/.nojekyll
+      - name: Pousser dist dans la branche gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: gh-pages
+          force_orphan: true
+          enable_jekyll: false
+          commit_message: "build: publish validated dist from ${{ github.sha }}"

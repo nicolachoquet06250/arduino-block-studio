@@ -31,7 +31,7 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [Cycle de simulation](technique/simulation.md)
 - [UI et CSS Modules](technique/interface-et-styles.md)
 - [Tests et qualité](technique/tests-et-validation.md)
-- [Exécution et limites](technique/exploitation.md)
+- [Exécution, publication du build et GitHub Pages](technique/exploitation.md)
 
 ### Travail avec des agents IA
 
@@ -52,6 +52,7 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [ADR-0008 — Tests jsdom](adr/0008-tests-vitest-jsdom.md)
 - [ADR-0009 — État non persistant](adr/0009-etat-en-memoire.md)
 - [ADR-0010 — Instructions portables](adr/0010-consignes-portables-agents.md)
+- [ADR-0011 — Branche de build GitHub Pages](adr/0011-branche-build-github-pages.md)
 
 ### Spécifications fonctionnelles (un fichier par fonctionnalité)
 

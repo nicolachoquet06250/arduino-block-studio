@@ -39,6 +39,14 @@ npm run build
 npm run preview
 ```
 
+### Préparation de GitHub Pages
+
+Sur chaque push vers `main`, le workflow [Tests et couverture V8](.github/workflows/coverage.yml) vérifie les instructions des agents, les types, les tests avec couverture V8 et le build Vite. **Uniquement si tout réussit**, il transfère le contenu de `dist/` à la racine de la branche dédiée `gh-pages` (sans publier le code source). Les pull requests effectuent les validations mais ne poussent jamais la branche.
+
+Vite utilise `base: '/arduino-block-studio/'`, adapté à l'adresse prévue `https://nicolachoquet06250.github.io/arduino-block-studio/`. Pour activer effectivement GitHub Pages, sélectionner **Settings → Pages → Build and deployment → Deploy from a branch → gh-pages → /(root)**. La création de la branche ne constitue pas, à elle seule, l'activation du service Pages. Le job de publication nécessite le droit `contents: write` du `GITHUB_TOKEN` et peut être limité par les permissions ou règles du dépôt.
+
+Voir la [procédure technique](docs/technique/exploitation.md) et [ADR-0011](docs/adr/0011-branche-build-github-pages.md).
+
 ### Couverture des tests
 
 `npm run test:coverage` génère des rapports V8 sous `coverage/` (notamment `index.html`, `lcov.info`, `coverage-summary.json`). Le répertoire est ignoré dans Git. `npm run test:coverage:watch` permet de recalculer la couverture en développement. Le périmètre inclut les fichiers TypeScript et Vue SFC de `src/`, y compris ceux sans tests ; aucun seuil chiffré n'est fixé avant une première mesure vérifiée. Voir la [stratégie de validation](docs/technique/tests-et-validation.md).

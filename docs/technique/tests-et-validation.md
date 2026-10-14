@@ -45,6 +45,10 @@ npm run build
 
 `npm run build` exécute `vue-tsc --noEmit && vite build`. `test:coverage` invoque `vitest run --coverage` et le fournisseur `@vitest/coverage-v8`. `test:coverage:watch` relance les tests et la mesure de couverture en continu. Les rapports sont générés sous `coverage/` : `index.html` (HTML), `lcov.info` (LCOV), `coverage-summary.json` (JSON) ; `text` s'affiche dans le terminal. Le dossier est ignoré par Git.
 
+### Contrôle CI avant publication
+
+Le job `coverage` exécute le typecheck, les tests avec V8 et le build Vite. Si tout réussit sur un push `main`, il archive `dist/` dans l'artefact `site-dist`. Le job `publish-build`, qui dépend explicitement du précédent (`needs: coverage`), ne peut publier sur `gh-pages` qu'après ce succès. Les pull requests n'ont pas de permission de publication.
+
 ## Contraintes et limites
 
 Aucun rapport CI présent dans le dépôt ne démontre ici un build ou un test réussi. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. Aucune valeur de couverture ni seuil minimal n’est affirmé avant une exécution réelle. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
