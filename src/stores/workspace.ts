@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { blockDefinitions } from '@/data/blocks'
 import { createExample } from '@/data/examples'
-import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue } from '@/types/blocks'
+import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference } from '@/types/blocks'
 
 function findInTree(tree: Block[], id: string): Block | undefined {
   for (const block of tree) {
@@ -14,10 +14,29 @@ function findInTree(tree: Block[], id: string): Block | undefined {
 function contains(block: Block, descendantId: string): boolean {
   return block.children.some(child => child.id === descendantId || contains(child, descendantId))
 }
+function validSequence(list: Block[]): boolean {
+  return list.every((block, i) => {
+    const prev = list[i - 1]?.key
+    if (block.key === 'else_if' && prev !== 'if') return false
+    if (block.key === 'else' && prev !== 'if' && prev !== 'else_if') return false
+    return validSequence(block.children)
+  })
+}
+function canInsert(list: Block[], index: number, key: BlockKey): boolean {
+  const left = list[index - 1]?.key
+  const right = list[index]?.key
+  if (left === 'if' && right === 'else' && key !== 'else_if') return false
+  if ((left === 'if' && right === 'else_if') || (left === 'else_if' && right === 'else')) return false
+  const candidate = [...list]
+  candidate.splice(index, 0, { id: '__probe', key, parentId: null, fields: {}, children: [] })
+  return validSequence(candidate)
+}
 function countTree(blocks: Block[]): number {
   return blocks.reduce((total, block) => total + 1 + countTree(block.children), 0)
 }
-function cloneValue(value: FieldValue): FieldValue { return Array.isArray(value) ? [...value] : value }
+function cloneValue(value: FieldValue): FieldValue {
+  return Array.isArray(value) ? [...value] : typeof value === 'object' ? { ...value } : value
+}
 function defaultFields(key: BlockKey, initial: BlockFields): BlockFields {
   const fields: BlockFields = {}
   for (const field of blockDefinitions[key].fields ?? []) {
@@ -40,38 +59,56 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function addBlock(key: BlockKey, initialValues: BlockFields = {}, parentId: string | null = null, index = -1): string | null {
     const target = getTarget(parentId)
-    if (!target || !blockDefinitions[key] || (parentId !== null && blockDefinitions[key].type === 'container')) return null
+    if (!target || !blockDefinitions[key] || (parentId !== null && (key === 'setup' || key === 'loop'))) return null
+    const position = index < 0 || index > target.length ? target.length : index
+    if (!canInsert(target, position, key)) return null
     const id = `b_${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`
     const block: Block = { id, key, parentId, fields: defaultFields(key, initialValues), children: [] }
-    if (index >= 0 && index <= target.length) target.splice(index, 0, block)
-    else target.push(block)
+    target.splice(position, 0, block)
     return id
   }
 
   function removeBlock(id: string): boolean {
     function remove(list: Block[]): boolean {
-      const index = list.findIndex(item => item.id === id)
-      if (index !== -1) { list.splice(index, 1); return true }
-      return list.some(item => remove(item.children))
+      const i = list.findIndex(b => b.id === id)
+      if (i >= 0) {
+        let total = 1
+        if (list[i]?.key === 'if') {
+          if (list[i + total]?.key === 'else_if') total++
+          if (list[i + total]?.key === 'else') total++
+        }
+        list.splice(i, total)
+        return true
+      }
+      return list.some(b => remove(b.children))
     }
     return remove(blocks.value)
   }
 
   function moveBlock(id: string, parentId: string | null = null, index = -1): boolean {
     const block = findBlock(id)
-    if (!block || id === parentId || (parentId !== null && (blockDefinitions[block.key].type === 'container' || contains(block, parentId)))) return false
+    if (!block || id === parentId ||
+      (parentId !== null && (block.key === 'setup' || block.key === 'loop' || contains(block, parentId)))) return false
     const destination = getTarget(parentId)
-    if (!destination) return false
-    const origin = getTarget(block.parentId)
-    if (!origin) return false
-    const originIndex = origin.findIndex(item => item.id === id)
-    if (originIndex === -1) return false
-    origin.splice(originIndex, 1)
-    // If dragged below itself in the same list, the removal shifts the target position.
-    const correctedIndex = origin === destination && index > originIndex ? index - 1 : index
+    const source = getTarget(block.parentId)
+    if (!destination || !source) return false
+    const sourceIndex = source.findIndex(item => item.id === id)
+    if (sourceIndex < 0) return false
+    const indexBefore = index < 0 || index > destination.length ? destination.length : index
+    if (source === destination && (indexBefore === sourceIndex || indexBefore === sourceIndex + 1)) return true
+    const left = destination[indexBefore - 1]?.key
+    const right = destination[indexBefore]?.key
+    if (left === 'if' && right === 'else' && block.key !== 'else_if') return false
+    if (left === 'if' && right === 'else_if') return false
+    if (left === 'else_if' && right === 'else') return false
+    const without = source.filter(b => b.id !== id)
+    if (!validSequence(without)) return false
+    const adjusted = source === destination && indexBefore > sourceIndex ? indexBefore - 1 : indexBefore
+    const target = source === destination ? without : destination
+    if (!canInsert(target, adjusted, block.key)) return false
+    source.splice(sourceIndex, 1)
     block.parentId = parentId
-    if (correctedIndex >= 0 && correctedIndex <= destination.length) destination.splice(correctedIndex, 0, block)
-    else destination.push(block)
+    destination.splice(adjusted, 0, block)
     return true
   }
 
@@ -79,6 +116,15 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const block = findBlock(id)
     if (!block || !blockDefinitions[block.key].fields?.some(field => field.name === name)) return false
     block.fields[name] = cloneValue(value)
+    return true
+  }
+  /** Expression slots hold a copy of the identifier, never a movable statement block. */
+  function setFieldReference(id: string, name: string, symbol: 'variable' | 'constant', identifier: string): boolean {
+    const block = findBlock(id)
+    const field = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === name)
+    if (!block || !field || field.type === 'matrix_grid' || name === 'name' || name === 'mode' || name === 'dataType') return false
+    const ref: FieldReference = { kind: 'reference', symbol, mode: 'use', name: identifier }
+    block.fields[name] = ref
     return true
   }
   function togglePixel(id: string, index: number): boolean {
@@ -92,5 +138,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
   function clearWorkspace(): void { blocks.value = [] }
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key) }
-  return { blocks, blockCount, findBlock, addBlock, removeBlock, moveBlock, updateField, togglePixel, clearGrid, clearWorkspace, loadExample }
+  return { blocks, blockCount, findBlock, addBlock, removeBlock, moveBlock, updateField, setFieldReference, togglePixel, clearGrid, clearWorkspace, loadExample }
 })

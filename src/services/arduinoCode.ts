@@ -1,5 +1,6 @@
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
-import type { Block } from '@/types/blocks'
+import { isFieldReference } from '@/types/blocks'
+import type { Block, FieldValue } from '@/types/blocks'
 
 export function sanitizeIdentifier(value: string): string {
   const clean = (value || 'MonMotif').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -25,11 +26,30 @@ function serialExpression(value: unknown): string {
   return fragments.map((frag, index) => `${index ? ' + String(analogRead(A0)) + ' : ''}String("${escapeCppString(frag)}")`).join('')
 }
 function flatten(blocks: Block[]): Block[] { return blocks.flatMap(block => [block, ...flatten(block.children)]) }
+function symbolName(kind: 'variable' | 'constant', name: string): string {
+  return `ab_${kind === 'variable' ? 'var' : 'const'}_${sanitizeIdentifier(name)}`
+}
+function valueExpression(value: FieldValue | undefined): string {
+  if (isFieldReference(value)) return symbolName(value.symbol, value.name)
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '0'
+  return String(value ?? '0')
+}
+function numericExpression(value: FieldValue | undefined, min: number, max: number): string {
+  return isFieldReference(value) ? `constrain(${valueExpression(value)}, ${min}, ${max})` : String(integer(value, min, max))
+}
+function pinExpression(value: FieldValue | undefined): string {
+  return isFieldReference(value) ? valueExpression(value) : String(pin(value))
+}
+function typeOfSymbol(value: FieldValue | undefined): string {
+  return value === 'float' || value === 'bool' ? value : 'int'
+}
 
-/** Converts the Vue block tree into an Arduino sketch, including required dependencies and globals. */
+/** Pure generator: creates a complete Arduino sketch from ordered statement and expression blocks. */
 export function generateArduinoCode(blocks: Block[]): string {
   const all = flatten(blocks)
-  const servos = [...new Set(all.filter(b => b.key === 'servo_write').map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
+  const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !isFieldReference(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
+  const dynamicServos = all.filter(b => b.key === 'servo_write' && isFieldReference(b.fields.pin))
+  const hasServo = staticServos.length > 0 || dynamicServos.length > 0
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
   const matrixHelpers: string[] = []
   const helperNames = new Map<string, string>()
@@ -39,56 +59,113 @@ export function generateArduinoCode(blocks: Block[]): string {
     if (block.key !== 'matrix_draw' && block.key !== 'matrix_custom') continue
     const name = block.key === 'matrix_draw' ? String(block.fields.pattern ?? 'Vide') : String(block.fields.name ?? 'MonMotif')
     const grid = block.key === 'matrix_draw' ? (matrixPatterns[name] ?? matrixPatterns.Vide!) : normalizeGrid(block.fields.grid)
-    // Every occurrence gets its own global constant, even if names are repeated.
     const identifier = `matrix_${sanitizeIdentifier(name)}_${++helperIndex}`
     helperNames.set(block.id, identifier)
     matrixHelpers.push(`const byte ${identifier}[8] = {\n${asRows(grid).join(',\n')}\n};`)
+  }
+
+  const variables = new Map<string, { type: string; init: boolean }>()
+  const constants = new Map<string, { type: string; value: FieldValue | undefined; init: boolean }>()
+  for (const block of all) {
+    if (block.key === 'variable' || block.key === 'constant') {
+      const name = String(block.fields.name ?? '')
+      const type = typeOfSymbol(block.fields.dataType)
+      const mode = block.fields.mode
+      if (block.key === 'variable') {
+        const existing = variables.get(name)
+        variables.set(name, { type: existing?.type ?? type, init: existing?.init === true || mode === 'init' })
+      } else {
+        const existing = constants.get(name)
+        constants.set(name, { type: existing?.type ?? type, value: mode === 'init' ? block.fields.value : existing?.value, init: existing?.init === true || mode === 'init' })
+      }
+    }
+    for (const value of Object.values(block.fields)) {
+      if (!isFieldReference(value)) continue
+      if (value.symbol === 'variable' && !variables.has(value.name)) variables.set(value.name, { type: 'int', init: false })
+      if (value.symbol === 'constant' && !constants.has(value.name)) constants.set(value.name, { type: 'int', value: 0, init: false })
+    }
+  }
+
+  const binaryOp = (value: FieldValue | undefined): string => {
+    const operator = String(value ?? '==')
+    return ['==', '!=', '>', '>=', '<', '<='].includes(operator) ? operator : '=='
+  }
+  const condition = (b: Block): string => `${valueExpression(b.fields.left)} ${binaryOp(b.fields.operator)} ${valueExpression(b.fields.right)}`
+
+  function statementList(list: Block[], depth: number): string[] {
+    const pad = '  '.repeat(depth)
+    const lines: string[] = []
+    let pendingChain = false
+    for (const block of list) {
+      if (block.key === 'if') {
+        lines.push(`${pad}if (${condition(block)}) {`, ...statementList(block.children, depth + 1), `${pad}}`)
+        pendingChain = true
+      } else if (block.key === 'else_if') {
+        // An orphan else-if becomes an ordinary if, so the generated sketch stays compilable.
+        lines.push(`${pad}${pendingChain ? 'else if' : 'if'} (${condition(block)}) {`, ...statementList(block.children, depth + 1), `${pad}}`)
+        pendingChain = true
+      } else if (block.key === 'else') {
+        if (pendingChain) lines.push(`${pad}else {`, ...statementList(block.children, depth + 1), `${pad}}`)
+        else lines.push(`${pad}// Sinon sans Si précédent : branche ignorée`)
+        pendingChain = false
+      } else {
+        lines.push(...statement(block, depth))
+        pendingChain = false
+      }
+    }
+    return lines
   }
 
   function statement(block: Block, depth: number): string[] {
     const pad = '  '.repeat(depth)
     const f = block.fields
     switch (block.key) {
-      case 'pin_mode': return [`${pad}pinMode(${pin(f.pin)}, ${f.mode === 'INPUT' ? 'INPUT' : 'OUTPUT'});`]
-      case 'digital_write': return [`${pad}digitalWrite(${pin(f.pin)}, ${f.state === 'HIGH' ? 'HIGH' : 'LOW'});`]
-      case 'analog_write': return [`${pad}analogWrite(${pin(f.pin)}, ${integer(f.val, 0, 255)});`]
-      case 'delay': return [`${pad}delay(${integer(f.ms, 0, 60000)});`]
-      case 'serial_begin': return [`${pad}Serial.begin(${integer(f.baud, 300, 2000000)});`]
-      case 'serial_print': return [`${pad}Serial.println(${serialExpression(f.msg)});`]
-      case 'servo_write': return [`${pad}servoPin${pin(f.pin)}.write(${integer(f.angle, 0, 180)});`]
+      case 'variable':
+        if (f.mode === 'init' || f.mode === 'assign') return [`${pad}${symbolName('variable', String(f.name ?? ''))} = ${valueExpression(f.value)};`]
+        return []
+      case 'constant': return []
+      case 'pin_mode': return [`${pad}pinMode(${pinExpression(f.pin)}, ${isFieldReference(f.mode) ? valueExpression(f.mode) : f.mode === 'INPUT' ? 'INPUT' : 'OUTPUT'});`]
+      case 'digital_write': return [`${pad}digitalWrite(${pinExpression(f.pin)}, ${isFieldReference(f.state) ? valueExpression(f.state) : f.state === 'HIGH' ? 'HIGH' : 'LOW'});`]
+      case 'analog_write': return [`${pad}analogWrite(${pinExpression(f.pin)}, ${numericExpression(f.val, 0, 255)});`]
+      case 'delay': return [`${pad}delay(${numericExpression(f.ms, 0, 60000)});`]
+      case 'serial_begin': return [`${pad}Serial.begin(${numericExpression(f.baud, 300, 2000000)});`]
+      case 'serial_print': return [`${pad}Serial.println(${isFieldReference(f.msg) ? valueExpression(f.msg) : serialExpression(f.msg)});`]
+      case 'servo_write': {
+        const servo = isFieldReference(f.pin) ? `servoBlock_${sanitizeIdentifier(block.id)}` : `servoPin${pin(f.pin)}`
+        return [`${pad}${servo}.write(${numericExpression(f.angle, 0, 180)});`]
+      }
       case 'matrix_draw':
       case 'matrix_custom': {
         const identifier = helperNames.get(block.id)
         if (!identifier) return []
-        const brightness = block.key === 'matrix_draw' ? integer(f.brightness, 1, 15) : 8
-        return [
-          `${pad}lc.setIntensity(0, ${brightness});`,
-          `${pad}for (int row = 0; row < 8; ++row) {`,
-          `${pad}  lc.setRow(0, row, ${identifier}[row]);`,
-          `${pad}}`,
-        ]
+        const brightness = block.key === 'matrix_draw' ? numericExpression(f.brightness, 1, 15) : '8'
+        return [`${pad}lc.setIntensity(0, ${brightness});`, `${pad}for (int row = 0; row < 8; ++row) {`, `${pad}  lc.setRow(0, row, ${identifier}[row]);`, `${pad}}`]
       }
       case 'setup':
-      case 'loop': return block.children.flatMap(child => statement(child, depth))
+      case 'loop': return statementList(block.children, depth)
+      default: return []
     }
-    return []
   }
 
   const explicitSetup = blocks.filter(b => b.key === 'setup')
   const explicitLoop = blocks.filter(b => b.key === 'loop')
   const implicit = blocks.filter(b => b.key !== 'setup' && b.key !== 'loop')
-  const setupStatements = explicitSetup.flatMap(b => statement(b, 1))
-  const loopStatements = [...explicitLoop, ...implicit].flatMap(b => statement(b, 1))
+  const setupStatements = explicitSetup.flatMap(b => statementList(b.children, 1))
+  const loopStatements = statementList([...explicitLoop.flatMap(b => b.children), ...implicit], 1)
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
-  if (servos.length) headers.push('#include <Servo.h>')
+  if (hasServo) headers.push('#include <Servo.h>')
   if (hasMatrix) headers.push('#include <LedControl.h>')
   const globals: string[] = []
-  for (const servoPin of servos) globals.push(`Servo servoPin${servoPin};`)
+  for (const [name, def] of variables) globals.push(`${def.type} ${symbolName('variable', name)} = 0;`)
+  for (const [name, def] of constants) globals.push(`const ${def.type} ${symbolName('constant', name)} = ${valueExpression(def.value)};`)
+  for (const servoPin of staticServos) globals.push(`Servo servoPin${servoPin};`)
+  for (const dynamic of dynamicServos) globals.push(`Servo servoBlock_${sanitizeIdentifier(dynamic.id)};`)
   if (hasMatrix) globals.push('LedControl lc = LedControl(12, 11, 10, 1); // DIN, CLK, CS, devices')
   globals.push(...matrixHelpers)
   const preSetup = [
     ...(hasMatrix ? ['  lc.shutdown(0, false);', '  lc.setIntensity(0, 8);', '  lc.clearDisplay(0);'] : []),
-    ...servos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
+    ...staticServos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
+    ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinExpression(b.fields.pin)});`),
   ]
   return [
     headers.join('\n'),

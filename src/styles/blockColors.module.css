@@ -6,3 +6,8 @@
 .serial { background-color: #334155; border-left-color: #475569; }
 .servo { background-color: #9333ea; border-left-color: #a855f7; }
 .matrix { background-color: #db2777; border-left-color: #ec4899; }
+
+/* New structure/value block families */
+.logic { background-color:#2563eb; border-left-color:#60a5fa; }
+.variable { background-color:#15803d; border-left-color:#4ade80; }
+.constant { background-color:#0f766e; border-left-color:#2dd4bf; }

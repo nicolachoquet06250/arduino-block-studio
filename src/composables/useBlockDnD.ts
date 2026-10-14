@@ -3,6 +3,7 @@ import { blockDefinitions } from '@/data/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useToast } from '@/composables/useToast'
 import { useDragTrash } from '@/composables/useDragTrash'
+import { applyReferenceDrop } from '@/services/fieldReferences'
 import type { Block, BlockKey, DragPayload } from '@/types/blocks'
 
 function readPayload(event: DragEvent): DragPayload | null {
@@ -64,6 +65,17 @@ function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnTy
   if (g.blockId) trash.end()
   const destination = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null
   if (!destination) return
+  const slot = destination.closest<HTMLElement>('[data-expression-field][data-expression-owner]')
+  if (slot) {
+    const ownerId = slot.dataset.expressionOwner
+    const fieldName = slot.dataset.expressionField
+    if (ownerId && fieldName) {
+      const payload: DragPayload | null = g.key ? { action: 'add', key: g.key } :
+        g.blockId ? { action: 'move', id: g.blockId } : null
+      applyReferenceDrop(workspace, payload, ownerId, fieldName)
+    }
+    return
+  }
   const childZone = destination.closest<HTMLElement>('[data-drop-inside]')
   const card = destination.closest<HTMLElement>('[data-block-id]')
   const canvas = destination.closest<HTMLElement>('#workspace')
@@ -118,7 +130,7 @@ function moveTouch(event: PointerEvent) {
   if (g.preview) { g.preview.style.left = `${event.clientX}px`; g.preview.style.top = `${event.clientY}px` }
   if (g.blockId) trash.move(event.clientX, event.clientY)
   const element = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null
-  const next = element?.closest<HTMLElement>('[data-drop-inside], [data-block-id], #workspace-blocks') ?? undefined
+  const next = element?.closest<HTMLElement>('[data-expression-field], [data-drop-inside], [data-block-id], #workspace-blocks') ?? undefined
   if (next !== g.target) {
     g.target?.removeAttribute('data-touch-target')
     next?.setAttribute('data-touch-target', '')

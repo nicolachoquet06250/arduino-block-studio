@@ -92,6 +92,16 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [SPEC-27 — Corbeille contextuelle par glisser-déposer](specifications/27-corbeille-glisser-deposer.md)
 
 
+### Programmation conditionnelle, variables et constantes
+
+- [SPEC-28 — Bloc Si (if)](specifications/28-conditions-if.md)
+- [SPEC-29 — Bloc Sinon Si (elseif)](specifications/29-conditions-elseif.md)
+- [SPEC-30 — Bloc Sinon (else)](specifications/30-conditions-else.md)
+- [SPEC-31 — Bloc Variable à trois modes](specifications/31-variables.md)
+- [SPEC-32 — Bloc Constante à deux modes](specifications/32-constantes.md)
+- [SPEC-33 — Références typées dans les champs](specifications/33-references-champs.md)
+- [ADR-0015 — Chaînes conditionnelles et références](adr/0015-conditions-et-references.md)
+
 ### Références visuelles
 
 - [HTML original (capture historique)](reference-visuelle-html-original.png)
