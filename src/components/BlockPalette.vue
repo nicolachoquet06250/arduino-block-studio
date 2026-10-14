@@ -12,7 +12,7 @@ const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const { startPaletteDrag, startTouchPaletteDrag, consumeTouchClick } = useBlockDnD()
 const visibleBlocks = computed(() => (Object.entries(blockDefinitions) as [BlockKey, typeof blockDefinitions[BlockKey]][])
-  .filter(([, def]) => ui.category === 'all' || def.category === ui.category))
+  .filter(([key, def]) => key !== 'function_def' && (ui.category === 'all' || def.category === ui.category)))
 </script>
 
 <template>
@@ -34,7 +34,7 @@ const visibleBlocks = computed(() => (Object.entries(blockDefinitions) as [Block
           
           :class="[$style.paletteBlock, blockColors[def.color]]" @dragstart="startPaletteDrag($event, key)"
           @pointerdown="startTouchPaletteDrag($event, key, () => emit('touch-drag-start'))"
-          @click="if (!consumeTouchClick()) { workspace.addBlock(key); emit('block-added') }">
+          @click="if (!consumeTouchClick()) { workspace.addBlock(key, {}, workspace.activeFunctionId); emit('block-added') }">
           <span  :class="$style.blockLabel"><i class="fa-solid fa-puzzle-piece"  :class="$style.i2" /><span  :class="$style.blockTitle">{{ def.title }}</span></span>
           <i class="fa-solid fa-plus"  :class="$style.i1" />
         </button>

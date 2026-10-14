@@ -98,6 +98,7 @@ function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnTy
   } else if (!canvas) {
     return // Outside valid targets: drop is cancelled without altering the tree.
   }
+  if (parentId === null && workspace.activeFunctionId) parentId = workspace.activeFunctionId
   if (g.key) workspace.addBlock(g.key, {}, parentId, index)
   else if (g.blockId) workspace.moveBlock(g.blockId, parentId, index)
 }
@@ -206,9 +207,10 @@ export function useBlockDnD() {
     hover.value = null
     const payload = readPayload(event)
     if (!payload) return
+    const owner = parentId ?? workspace.activeFunctionId
     const ok = payload.action === 'add'
-      ? workspace.addBlock(payload.key, {}, parentId, index) !== null
-      : workspace.moveBlock(payload.id, parentId, index)
+      ? workspace.addBlock(payload.key, {}, owner, index) !== null
+      : workspace.moveBlock(payload.id, owner, index)
     if (payload.action === 'move') endMouseDrag()
     if (!ok) showToast('Déplacement impossible : destination invalide ou imbrication circulaire.', 'error')
   }
