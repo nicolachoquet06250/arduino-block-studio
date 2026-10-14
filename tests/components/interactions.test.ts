@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import App from '@/App.vue'
 import BlockFields from '@/components/BlockFields.vue'
+import WorkspaceCanvas from '@/components/WorkspaceCanvas.vue'
 import ArduinoSimulator from '@/components/ArduinoSimulator.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useUiStore } from '@/stores/ui'
@@ -19,6 +20,58 @@ function mountApp() {
 }
 
 describe('Vue component interactions and handlers', () => {
+  it('component: function tabs preserve setup and rename or delete custom functions', async () => {
+    const workspace=useWorkspaceStore()
+    const wrapper=mount(WorkspaceCanvas)
+    expect(wrapper.find('[data-function-tab="setup"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Supprimer la fonction Setup"]').exists()).toBe(false)
+    await wrapper.findAll('button').find(b=>b.text().includes('Nouvelle fonction'))!.trigger('click')
+    const id=workspace.activeFunctionId!
+    const tab=wrapper.find(`[data-function-tab="${id}"]`)
+    expect(tab.exists()).toBe(true)
+    await tab.trigger('dblclick')
+    const input=wrapper.find('input[aria-label="Renommer la fonction"]')
+    expect(input.exists()).toBe(true)
+    await input.setValue('moteur')
+    await input.trigger('keydown.enter')
+    expect(workspace.functions[0]?.fields.name).toBe('moteur')
+    await wrapper.find(`[aria-label="Supprimer la fonction moteur"]`).trigger('click')
+    expect(workspace.functions).toHaveLength(0)
+    expect(workspace.activeFunctionId).toBeNull()
+    wrapper.unmount()
+  })
+  it('component: function call selector dynamically reflects the selected function parameters', async () => {
+    const workspace=useWorkspaceStore()
+    const f1=workspace.createFunction()
+    const p1=workspace.addBlock('param',{name:'vitesse'},f1)!
+    const f2=workspace.createFunction()
+    const p2=workspace.addBlock('param',{name:'distance'},f2)!
+    const call=workspace.addBlock('function_call',{functionId:f1})!
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(call)!}})
+    const select=wrapper.find('select[aria-label="Fonction à appeler"]')
+    expect(select.findAll('option')).toHaveLength(2)
+    expect(wrapper.find('input[aria-label="Argument vitesse"]').exists()).toBe(true)
+    await select.setValue(f2)
+    expect(workspace.findBlock(call)?.fields[`arg_${p1}`]).toBeUndefined()
+    expect(wrapper.find('input[aria-label="Argument distance"]').exists()).toBe(true)
+    await wrapper.find('input[aria-label="Argument distance"]').setValue(45)
+    expect(workspace.findBlock(call)?.fields[`arg_${p2}`]).toBe(45)
+    wrapper.unmount()
+  })
+  it('component: parameter used as a value displays its current declaration name', async () => {
+    const workspace=useWorkspaceStore()
+    const fn=workspace.createFunction()
+    const p=workspace.addBlock('param',{name:'angle'},fn)!
+    const delay=workspace.addBlock('delay',{},fn)!
+    workspace.setParameterReference(delay,'ms',[],p)
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(delay)!}})
+    expect(wrapper.find('[data-parameter-reference="true"]').text()).toContain('angle')
+    workspace.updateField(p,'name','amplitude')
+    await nextTick()
+    expect(wrapper.find('[data-parameter-reference="true"]').text()).toContain('amplitude')
+    wrapper.unmount()
+  })
+
   it('component: arithmetic expression slot renders nested editable numeric inputs', async () => {
     const workspace=useWorkspaceStore()
     const id=workspace.addBlock('delay')!

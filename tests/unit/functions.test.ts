@@ -10,6 +10,60 @@ import { applyReferenceDrop } from '@/services/fieldReferences'
 beforeEach(() => { setActivePinia(createPinia()); vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 describe('user-defined functions and arguments', () => {
+  it('refuses duplicate parameter names and invalid function selection', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const a=store.addBlock('param',{name:'x'},fn)!
+    const b=store.addBlock('param',{name:'x'},fn)!
+    expect(store.functionParameters(fn).map(p=>p.name)).toEqual(['x','x_2'])
+    expect(store.updateField(b,'name','x')).toBe(false)
+    expect(store.updateField(a,'name','changed')).toBe(true)
+    expect(store.updateField(a,'name','')).toBe(false)
+    expect(store.renameFunction(fn,'setup')).toBe(true)
+    expect(store.findBlock(fn)?.fields.name).toBe('setup_2')
+  })
+  it('keeps parameter references scoped through nested condition branches', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const param=store.addBlock('param',{name:'x'},fn)!
+    const ifId=store.addBlock('if',{},fn)!
+    const nested=store.addBlock('delay',{},ifId)!
+    expect(store.setParameterReference(nested,'ms',[],param)).toBe(true)
+    expect(store.setOperationField(nested,'ms',['left'],'op_add')).toBe(false)
+    expect(store.setOperationField(nested,'ms',[],'op_add',0,2)).toBe(true)
+    expect(store.setParameterReference(nested,'ms',['left'],param)).toBe(true)
+    expect(store.findBlock(nested)?.fields.ms).toMatchObject({left:{kind:'parameter',parameterId:param}})
+  })
+  it('selecting setup preserves function definitions and loading examples resets tabs', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    store.addBlock('delay',{},fn)
+    expect(store.selectFunction(null)).toBe(true)
+    expect(store.functions).toHaveLength(1)
+    store.loadExample('blink')
+    expect(store.activeFunctionId).toBeNull()
+    expect(store.functions).toHaveLength(0)
+    expect(store.blocks.map(b=>b.key)).toEqual(['setup','loop'])
+  })
+  it('does not allow moving parameter declarations or function roots between containers', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const p=store.addBlock('param',{},fn)!
+    const loop=store.addBlock('loop')!
+    expect(store.moveBlock(p,loop)).toBe(false)
+    expect(store.moveBlock(fn,loop)).toBe(false)
+    expect(store.findBlock(p)?.parentId).toBe(fn)
+  })
+  it('does not expose non-existent argument names as valid call fields', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const call=store.addBlock('function_call',{functionId:fn})!
+    expect(store.updateField(call,'arg_fake',1)).toBe(false)
+    expect(store.setExpressionValue(call,'arg_fake',[],2)).toBe(false)
+    const p=store.addBlock('param',{},fn)!
+    expect(store.updateField(call,`arg_${p}`,4)).toBe(true)
+  })
+
   it('keeps the setup tab selected by default and manages unique function names', () => {
     const store=useWorkspaceStore()
     expect(store.activeFunctionId).toBeNull()
