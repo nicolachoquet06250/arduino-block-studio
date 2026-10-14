@@ -1,12 +1,14 @@
-export type BlockKey = 'setup' | 'loop' | 'if' | 'else_if' | 'else' | 'variable' | 'constant' | 'pin_mode' | 'digital_write' | 'analog_write' | 'delay' | 'serial_begin' | 'serial_print' | 'servo_write' | 'matrix_draw' | 'matrix_custom' | 'op_add' | 'op_subtract' | 'op_multiply' | 'op_divide' | 'op_modulo'
+export type BlockKey = 'setup' | 'loop' | 'if' | 'else_if' | 'else' | 'variable' | 'constant' | 'pin_mode' | 'digital_write' | 'analog_write' | 'delay' | 'serial_begin' | 'serial_print' | 'servo_write' | 'matrix_draw' | 'matrix_custom' | 'op_add' | 'op_subtract' | 'op_multiply' | 'op_divide' | 'op_modulo' | 'function_def' | 'function_call' | 'function_return' | 'param'
 export type Category = 'all' | 'structure' | 'io' | 'display' | 'control' | 'serial' | 'operations'
 /** A variable/constant dropped on an expression field always becomes a locked usage. */
 export interface FieldReference { kind: 'reference'; symbol: 'variable' | 'constant'; mode: 'use'; name: string }
 export type OperationSymbol = '+' | '-' | '*' | '/' | '%'
 export type OperationKey = 'op_add' | 'op_subtract' | 'op_multiply' | 'op_divide' | 'op_modulo'
 export type ExpressionSide = 'left' | 'right'
+export interface FieldParameterReference { kind: 'parameter'; functionId: string; parameterId: string }
 export interface FieldOperation { kind: 'operation'; operator: OperationSymbol; left: FieldValue; right: FieldValue }
-export type FieldValue = string | number | number[] | FieldReference | FieldOperation
+export type FieldValue = string | number | number[] | FieldReference | FieldOperation | FieldParameterReference
+export interface FunctionParameter { id: string; name: string; dataType: 'int' | 'float' | 'bool' }
 export type BlockFields = Record<string, FieldValue>
 export interface Block { id: string; key: BlockKey; parentId: string | null; fields: BlockFields; children: Block[] }
 export interface FieldDefinition { name: string; type: 'select' | 'text' | 'number' | 'matrix_grid'; options?: readonly (string | number)[]; default?: FieldValue; min?: number; max?: number }
@@ -20,4 +22,8 @@ export function isFieldReference(value: FieldValue | undefined): value is FieldR
 
 export function isFieldOperation(value: FieldValue | undefined): value is FieldOperation {
   return typeof value === 'object' && value !== null && !Array.isArray(value) && value.kind === 'operation'
+}
+
+export function isFieldParameterReference(value: FieldValue | undefined): value is FieldParameterReference {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) && value.kind === 'parameter'
 }

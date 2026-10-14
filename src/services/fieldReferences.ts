@@ -11,6 +11,9 @@ export function applyReferenceDrop(workspace: Workspace, payload: DragPayload | 
   // An operation is copied as an expression, keeping the palette/workspace source intact.
   const source = payload.action === 'move' ? workspace.findBlock(payload.id) : undefined
   const operationKey = payload.action === 'add' ? payload.key : source?.key
+  if (source?.key === 'param') {
+    return workspace.setParameterReference(targetId, fieldName, path, source.id)
+  }
   if (operationKey && isOperationKey(operationKey)) {
     return workspace.setOperationField(targetId, fieldName, path, operationKey,
       source?.fields.left ?? 0, source?.fields.right ?? (operationKey === 'op_divide' || operationKey === 'op_modulo' ? 1 : 0))
