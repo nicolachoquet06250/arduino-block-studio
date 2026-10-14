@@ -1,5 +1,6 @@
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
-import { isFieldReference } from '@/types/blocks'
+import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import { referencesIn } from '@/services/operations'
 import type { Block, FieldValue } from '@/types/blocks'
 
 export function sanitizeIdentifier(value: string): string {
@@ -29,16 +30,24 @@ function flatten(blocks: Block[]): Block[] { return blocks.flatMap(block => [blo
 function symbolName(kind: 'variable' | 'constant', name: string): string {
   return `ab_${kind === 'variable' ? 'var' : 'const'}_${sanitizeIdentifier(name)}`
 }
-function valueExpression(value: FieldValue | undefined): string {
+function valueExpression(value: FieldValue | undefined, depth = 0): string {
+  if (depth > 8) return '0'
   if (isFieldReference(value)) return symbolName(value.symbol, value.name)
+  if (isFieldOperation(value)) {
+    const a = valueExpression(value.left, depth + 1)
+    const b = valueExpression(value.right, depth + 1)
+    if (value.operator === '/') return `((${b}) == 0 ? 0 : ((float)(${a}) / (${b})))`
+    if (value.operator === '%') return `((long)(${b}) == 0 ? 0 : ((long)(${a}) % (long)(${b})))`
+    return `((${a}) ${value.operator} (${b}))`
+  }
   if (typeof value === 'number') return Number.isFinite(value) ? String(value) : '0'
   return String(value ?? '0')
 }
 function numericExpression(value: FieldValue | undefined, min: number, max: number): string {
-  return isFieldReference(value) ? `constrain(${valueExpression(value)}, ${min}, ${max})` : String(integer(value, min, max))
+  return isFieldReference(value) || isFieldOperation(value) ? `constrain(${valueExpression(value)}, ${min}, ${max})` : String(integer(value, min, max))
 }
 function pinExpression(value: FieldValue | undefined): string {
-  return isFieldReference(value) ? valueExpression(value) : String(pin(value))
+  return isFieldReference(value) || isFieldOperation(value) ? valueExpression(value) : String(pin(value))
 }
 function typeOfSymbol(value: FieldValue | undefined): string {
   return value === 'float' || value === 'bool' ? value : 'int'
@@ -47,8 +56,8 @@ function typeOfSymbol(value: FieldValue | undefined): string {
 /** Pure generator: creates a complete Arduino sketch from ordered statement and expression blocks. */
 export function generateArduinoCode(blocks: Block[]): string {
   const all = flatten(blocks)
-  const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !isFieldReference(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
-  const dynamicServos = all.filter(b => b.key === 'servo_write' && isFieldReference(b.fields.pin))
+  const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !isFieldReference(b.fields.pin) && !isFieldOperation(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
+  const dynamicServos = all.filter(b => b.key === 'servo_write' && (isFieldReference(b.fields.pin) || isFieldOperation(b.fields.pin)))
   const hasServo = staticServos.length > 0 || dynamicServos.length > 0
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
   const matrixHelpers: string[] = []
@@ -57,7 +66,7 @@ export function generateArduinoCode(blocks: Block[]): string {
 
   for (const block of all) {
     if (block.key !== 'matrix_draw' && block.key !== 'matrix_custom') continue
-    const dynamicPattern = block.key === 'matrix_draw' && isFieldReference(block.fields.pattern)
+    const dynamicPattern = block.key === 'matrix_draw' && (isFieldReference(block.fields.pattern) || isFieldOperation(block.fields.pattern))
     const name = dynamicPattern ? 'Selection' : block.key === 'matrix_draw' ? String(block.fields.pattern ?? 'Vide') : String(block.fields.name ?? 'MonMotif')
     const grid = block.key === 'matrix_draw' ? (matrixPatterns[name] ?? matrixPatterns.Vide!) : normalizeGrid(block.fields.grid)
     const identifier = `matrix_${sanitizeIdentifier(name)}_${++helperIndex}`
@@ -88,9 +97,10 @@ export function generateArduinoCode(blocks: Block[]): string {
       }
     }
     for (const value of Object.values(block.fields)) {
-      if (!isFieldReference(value)) continue
-      if (value.symbol === 'variable' && !variables.has(value.name)) variables.set(value.name, { type: 'int', init: false })
-      if (value.symbol === 'constant' && !constants.has(value.name)) constants.set(value.name, { type: 'int', value: 0, init: false })
+      for (const ref of referencesIn(value)) {
+        if (ref.symbol === 'variable' && !variables.has(ref.name)) variables.set(ref.name, { type: 'int', init: false })
+        if (ref.symbol === 'constant' && !constants.has(ref.name)) constants.set(ref.name, { type: 'int', value: 0, init: false })
+      }
     }
   }
 
@@ -133,13 +143,13 @@ export function generateArduinoCode(blocks: Block[]): string {
         return []
       case 'constant': return []
       case 'pin_mode': return [`${pad}pinMode(${pinExpression(f.pin)}, ${isFieldReference(f.mode) ? valueExpression(f.mode) : f.mode === 'INPUT' ? 'INPUT' : 'OUTPUT'});`]
-      case 'digital_write': return [`${pad}digitalWrite(${pinExpression(f.pin)}, ${isFieldReference(f.state) ? valueExpression(f.state) : f.state === 'HIGH' ? 'HIGH' : 'LOW'});`]
+      case 'digital_write': return [`${pad}digitalWrite(${pinExpression(f.pin)}, ${isFieldReference(f.state) || isFieldOperation(f.state) ? valueExpression(f.state) : f.state === 'HIGH' ? 'HIGH' : 'LOW'});`]
       case 'analog_write': return [`${pad}analogWrite(${pinExpression(f.pin)}, ${numericExpression(f.val, 0, 255)});`]
       case 'delay': return [`${pad}delay(${numericExpression(f.ms, 0, 60000)});`]
       case 'serial_begin': return [`${pad}Serial.begin(${numericExpression(f.baud, 300, 2000000)});`]
-      case 'serial_print': return [`${pad}Serial.println(${isFieldReference(f.msg) ? valueExpression(f.msg) : serialExpression(f.msg)});`]
+      case 'serial_print': return [`${pad}Serial.println(${isFieldReference(f.msg) || isFieldOperation(f.msg) ? valueExpression(f.msg) : serialExpression(f.msg)});`]
       case 'servo_write': {
-        const servo = isFieldReference(f.pin) ? `servoBlock_${sanitizeIdentifier(block.id)}` : `servoPin${pin(f.pin)}`
+        const servo = isFieldReference(f.pin) || isFieldOperation(f.pin) ? `servoBlock_${sanitizeIdentifier(block.id)}` : `servoPin${pin(f.pin)}`
         return [`${pad}${servo}.write(${numericExpression(f.angle, 0, 180)});`]
       }
       case 'matrix_draw':
@@ -147,7 +157,7 @@ export function generateArduinoCode(blocks: Block[]): string {
         const identifier = helperNames.get(block.id)
         if (!identifier) return []
         const brightness = block.key === 'matrix_draw' ? numericExpression(f.brightness, 1, 15) : '8'
-        const row = block.key === 'matrix_draw' && isFieldReference(f.pattern) ? `${identifier}[constrain(${valueExpression(f.pattern)}, 0, 6)][row]` : `${identifier}[row]`
+        const row = block.key === 'matrix_draw' && (isFieldReference(f.pattern) || isFieldOperation(f.pattern)) ? `${identifier}[constrain(${valueExpression(f.pattern)}, 0, 6)][row]` : `${identifier}[row]`
         return [`${pad}lc.setIntensity(0, ${brightness});`, `${pad}for (int row = 0; row < 8; ++row) {`, `${pad}  lc.setRow(0, row, ${row});`, `${pad}}`]
       }
       case 'setup':

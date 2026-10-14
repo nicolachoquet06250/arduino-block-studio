@@ -1,0 +1,64 @@
+import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import type { ExpressionSide, FieldOperation, FieldReference, FieldValue, OperationKey, OperationSymbol } from '@/types/blocks'
+
+export const operationSymbols: Record<OperationKey, OperationSymbol> = {
+  op_add: '+', op_subtract: '-', op_multiply: '*', op_divide: '/', op_modulo: '%',
+}
+export const operationKeys = Object.keys(operationSymbols) as OperationKey[]
+export function isOperationKey(key: string): key is OperationKey {
+  return Object.prototype.hasOwnProperty.call(operationSymbols, key)
+}
+export function cloneExpression(value: FieldValue): FieldValue {
+  if (Array.isArray(value)) return [...value]
+  if (isFieldReference(value)) return { ...value }
+  if (isFieldOperation(value)) return {
+    kind: 'operation', operator: value.operator,
+    left: cloneExpression(value.left), right: cloneExpression(value.right),
+  }
+  return value
+}
+export function newOperation(key: OperationKey, left: FieldValue = 0, right: FieldValue = 1): FieldOperation {
+  return { kind: 'operation', operator: operationSymbols[key], left: cloneExpression(left), right: cloneExpression(right) }
+}
+export function referencesIn(value: FieldValue | undefined, depth = 0): FieldReference[] {
+  if (depth > 8 || value === undefined) return []
+  if (isFieldReference(value)) return [value]
+  if (isFieldOperation(value)) return [
+    ...referencesIn(value.left, depth + 1), ...referencesIn(value.right, depth + 1),
+  ]
+  return []
+}
+export function expressionAt(root: FieldValue | undefined, path: readonly ExpressionSide[]): FieldValue | undefined {
+  let current = root
+  for (const side of path) {
+    if (!isFieldOperation(current)) return undefined
+    current = current[side]
+  }
+  return current
+}
+export function replaceExpression(root: FieldValue, path: readonly ExpressionSide[], next: FieldValue): FieldValue {
+  if (!path.length) return cloneExpression(next)
+  if (!isFieldOperation(root)) return cloneExpression(root)
+  const [first, ...rest] = path
+  if (!first) return cloneExpression(root)
+  return { ...root, [first]: replaceExpression(root[first], rest, next) }
+}
+export function evaluateOperation(
+  operation: FieldOperation,
+  read: (value: FieldValue, depth: number) => number,
+  depth = 0,
+): number {
+  if (depth > 8) return 0
+  const left = read(operation.left, depth + 1)
+  const right = read(operation.right, depth + 1)
+  let result: number
+  switch (operation.operator) {
+    case '+': result = left + right; break
+    case '-': result = left - right; break
+    case '*': result = left * right; break
+    case '/': result = right === 0 ? 0 : left / right; break
+    case '%': result = Math.trunc(right) === 0 ? 0 : Math.trunc(left) % Math.trunc(right); break
+    default: result = 0
+  }
+  return Number.isFinite(result) ? result : 0
+}

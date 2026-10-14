@@ -28,6 +28,10 @@ Un `setTimeout` déclenche la première instruction immédiatement ; après chaq
 
 `stop()` annule le timeout, marque `running=false`, journalise l’arrêt s’il était en cours, puis remet à zéro LED, servo et matrice. Une observation profonde des blocs redémarre la simulation si le programme est modifié. `onScopeDispose` nettoie la temporisation à la destruction du composable.
 
+### Évaluation arithmétique
+
+Le simulateur résout récursivement les `FieldOperation` (addition, soustraction, multiplication, division et modulo), y compris les variables/constantes déclarées. Une division ou un modulo par zéro retourne zéro. Le modulo entier tronque ses deux opérandes. Les calculs sont utilisés par les conditions et les valeurs de périphériques.
+
 ### Périphériques
 
 Le store `simulator` reconnaît `digital_write` sur broches 13 et 9, `analog_write` sur 9, `serial_print` (`{A0}`), `servo_write`, `matrix_draw`, `matrix_custom`. `potValue` commence à 512. Les messages série sont limités à 250 lignes. `reset()` ne vide pas la console, ne réinitialise pas le potentiomètre et ne modifie pas les blocs.

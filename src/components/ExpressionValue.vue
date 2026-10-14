@@ -1,0 +1,85 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import { useWorkspaceStore } from '@/stores/workspace'
+import { applyReferenceDrop, parseReferencePayload } from '@/services/fieldReferences'
+import type { ExpressionSide, FieldValue } from '@/types/blocks'
+
+defineOptions({ name: 'ExpressionValue' })
+const props = withDefaults(defineProps<{
+  blockId: string
+  fieldName: string
+  value: FieldValue
+  path?: ExpressionSide[]
+  defaultValue?: FieldValue
+}>(), { path: () => [], defaultValue: 0 })
+const store = useWorkspaceStore()
+const reference = computed(() => isFieldReference(props.value) ? props.value : null)
+const operation = computed(() => isFieldOperation(props.value) ? props.value : null)
+const names = computed(() => reference.value ? store.declaredSymbols(reference.value.symbol) : [])
+const tokenPath = computed(() => props.path.join('.'))
+const referenceLabel = computed(() => props.path.length ? `Référence ${props.path.at(-1)}` : `Référence ${props.fieldName}`)
+
+function set(next: FieldValue) {
+  store.setExpressionValue(props.blockId, props.fieldName, props.path, next)
+}
+function onNumber(event: Event) {
+  const n = Number((event.target as HTMLInputElement).value)
+  if (Number.isFinite(n)) set(n)
+}
+function onReference(event: Event) {
+  if (!reference.value) return
+  set({ ...reference.value, name: (event.target as HTMLSelectElement).value })
+}
+function reset() { set(props.path.length ? 0 : props.defaultValue) }
+function drop(event: DragEvent) {
+  const payload = parseReferencePayload(event.dataTransfer?.getData('text/plain') ?? '')
+  applyReferenceDrop(store, payload, props.blockId, props.fieldName, props.path)
+}
+function dragover(event: DragEvent) {
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+}
+function sidePath(side: ExpressionSide): ExpressionSide[] { return [...props.path, side] }
+</script>
+
+<template>
+  <span :class="$style.expression" :data-expression-owner="blockId"
+    :data-expression-field="fieldName" :data-expression-path="tokenPath"
+    @dragover.stop.prevent="dragover" @drop.stop.prevent="drop"
+    @click.stop @mousedown.stop>
+    <span v-if="reference" :class="$style.reference" data-usage-locked="true">
+      <i class="fa-solid fa-lock" aria-hidden="true" />
+      <span>{{ reference.symbol === 'variable' ? 'Variable' : 'Constante' }} · utilisation</span>
+      <select :aria-label="referenceLabel" :value="names.includes(reference.name) ? reference.name : ''"
+        :disabled="names.length === 0" @change="onReference" @pointerdown.stop @mousedown.stop>
+        <option value="" disabled>{{ names.length ? 'Choisir une déclaration' : 'Aucune déclaration' }}</option>
+        <option v-for="name in names" :key="name" :value="name">{{ name }}</option>
+      </select>
+      <button type="button" :aria-label="`Retirer la référence ${path.at(-1) ?? fieldName}`" @click.stop="reset">×</button>
+    </span>
+    <span v-else-if="operation" :class="$style.operation" data-arithmetic-expression>
+      <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('left')"
+        :value="operation.left" />
+      <span :class="$style.operator" :aria-label="`Opérateur ${operation.operator}`">{{ operation.operator }}</span>
+      <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('right')"
+        :value="operation.right" />
+      <button type="button" :class="$style.clear" :aria-label="`Retirer l'opération ${fieldName}`"
+        @click.stop="reset">×</button>
+    </span>
+    <input v-else type="number" :class="$style.number" :aria-label="`Opérande ${path.at(-1) ?? fieldName}`"
+      :value="typeof value === 'number' ? value : 0"
+      @input="onNumber" @click.stop @pointerdown.stop @mousedown.stop />
+  </span>
+</template>
+
+<style module>
+.expression { display:inline-flex; align-items:center; max-width:100%; min-height:24px; vertical-align:middle; }
+.expression:has(> .operation) { max-width:100%; }
+.operation { display:inline-flex; align-items:center; gap:4px; max-width:100%; flex-wrap:wrap; border:1px solid #22d3ee; background:#083344; color:#cffafe; border-radius:5px; padding:3px 5px; font-size:11px; }
+.operator { font-weight:700; font-size:14px; color:#67e8f9; padding:0 2px; }
+.reference { display:inline-flex; gap:4px; align-items:center; background:#0f3b3a; color:#99f6e4; border:1px solid #14b8a6; border-radius:5px; padding:3px; font-size:10px; }
+.reference select { width:88px; background:#0f172a; color:#fff; border:1px solid #115e59; padding:2px; border-radius:3px; font-size:10px; }
+.number { width:55px; min-width:42px; font-size:11px; padding:3px; color:#cffafe; border:1px solid #0891b2; border-radius:3px; background:#0f172a; }
+.clear, .reference button { color:#fda4af; font-size:13px; font-weight:bold; padding:0 3px; cursor:pointer; }
+@media (pointer: coarse) { .number, .reference select { touch-action:auto; } }
+</style>

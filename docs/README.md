@@ -102,6 +102,15 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [SPEC-33 — Références typées dans les champs](specifications/33-references-champs.md)
 - [ADR-0015 — Chaînes conditionnelles et références](adr/0015-conditions-et-references.md)
 
+### Opérations arithmétiques
+
+- [SPEC-34 — Addition (+)](specifications/34-addition.md)
+- [SPEC-35 — Soustraction (-)](specifications/35-soustraction.md)
+- [SPEC-36 — Multiplication (*)](specifications/36-multiplication.md)
+- [SPEC-37 — Division (/)](specifications/37-division.md)
+- [SPEC-38 — Modulo (%)](specifications/38-modulo.md)
+- [ADR-0016 — Expressions arithmétiques composables](adr/0016-expressions-arithmetiques.md)
+
 ### Références visuelles
 
 - [HTML original (capture historique)](reference-visuelle-html-original.png)

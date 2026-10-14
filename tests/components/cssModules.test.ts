@@ -11,7 +11,8 @@ describe('CSS Modules migration', () => {
     const components = [resolve(source, 'App.vue'), ...readdirSync(resolve(source, 'components'))
       .filter(filename => filename.endsWith('.vue'))
       .map(filename => resolve(source, 'components', filename))]
-    expect(components).toHaveLength(12)
+    expect(components.length).toBeGreaterThanOrEqual(12)
+    expect(components.some(filename => filename.endsWith('ExpressionValue.vue'))).toBe(true)
     for (const filename of components) {
       const source = readFileSync(filename, 'utf8')
       expect(source, filename).toContain('<style module>')

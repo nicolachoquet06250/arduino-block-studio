@@ -227,6 +227,7 @@ color: var(--color-slate-400);
 .iconIo { color:#2dd4bf; }
 .iconMatrix { color:#f472b6; }
 .iconControl { color:#fb923c; }
+.iconOperations { color:#22d3ee; }
 .iconSerial { color:#60a5fa; }
 @media (pointer: coarse) { .paletteBlock { touch-action:auto; } }
 </style>

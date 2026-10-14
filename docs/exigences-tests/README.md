@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **125 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **139 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -140,6 +140,21 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [COMP-SYMBOL-05 — component: assignment mode presents declared variables in a select and restores free initializations](comp-symbol-05.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [COMP-SYMBOL-06 — component: assignment select is disabled when no other variable is declared](comp-symbol-06.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [E2E-D19 — assignment variable offers only declared variables from the interface](e2e-d19.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+- [UNIT-OP-01 — registers five arithmetic palette blocks with two numeric operands](unit-op-01.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-02 — copies an operation into a value slot without moving its source](unit-op-02.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-03 — inserts nested arithmetic and edits both operands](unit-op-03.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-04 — accepts declared variables and constants as nested arithmetic operands](unit-op-04.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-05 — generates arithmetic with precedence, parentheses, and numeric clamping](unit-op-05.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-06 — makes divide and modulo by zero safe in generated C++](unit-op-06.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-07 — computes addition subtraction multiplication division and modulo in the simulator](unit-op-07.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-08 — evaluates nested arithmetic using current simulated variable values](unit-op-08.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-09 — rejects invalid arithmetic drop locations or undefined symbol operands](unit-op-09.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [UNIT-OP-10 — serializes arithmetic expressions in serial output and matrix index](unit-op-10.md) — [`tests/unit/operations.test.ts`](../../tests/unit/operations.test.ts)
+- [COMP-OP-01 — component: arithmetic expression slot renders nested editable numeric inputs](comp-op-01.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-OP-02 — component: nested arithmetic references keep declared variable selection locked](comp-op-02.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-OP-03 — component: dropping an arithmetic block on a scalar input builds a nested editor](comp-op-03.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [E2E-D20 — palette arithmetic block can be dropped into a value field and edited](e2e-d20.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 
 ## Contraintes et limites
 

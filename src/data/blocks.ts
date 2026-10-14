@@ -26,6 +26,21 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
     { name: 'dataType', type: 'select', options: ['int', 'float', 'bool'] },
     { name: 'value', type: 'number', default: 10 },
   ] },
+  op_add: { category: 'operations', title: 'Addition (+)', color: 'operation', fields: [
+    { name: 'left', type: 'number', default: 0 }, { name: 'right', type: 'number', default: 0 },
+  ] },
+  op_subtract: { category: 'operations', title: 'Soustraction (−)', color: 'operation', fields: [
+    { name: 'left', type: 'number', default: 0 }, { name: 'right', type: 'number', default: 0 },
+  ] },
+  op_multiply: { category: 'operations', title: 'Multiplication (×)', color: 'operation', fields: [
+    { name: 'left', type: 'number', default: 0 }, { name: 'right', type: 'number', default: 0 },
+  ] },
+  op_divide: { category: 'operations', title: 'Division (÷)', color: 'operation', fields: [
+    { name: 'left', type: 'number', default: 0 }, { name: 'right', type: 'number', default: 1 },
+  ] },
+  op_modulo: { category: 'operations', title: 'Modulo (%)', color: 'operation', fields: [
+    { name: 'left', type: 'number', default: 0 }, { name: 'right', type: 'number', default: 1 },
+  ] },
   pin_mode: { category: 'io', title: 'Configurer Broche', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT'] },
   ] },
@@ -62,6 +77,7 @@ export const categories: { key: Category; label: string; icon: string; color: st
   { key: 'io', label: 'Broches E/S', icon: 'plug', color: 'iconIo' },
   { key: 'display', label: 'Matrice', icon: 'border-all', color: 'iconMatrix' },
   { key: 'control', label: 'Contrôle', icon: 'arrows-spin', color: 'iconControl' },
+  { key: 'operations', label: 'Opérations', icon: 'calculator', color: 'iconOperations' },
   { key: 'serial', label: 'Moniteur', icon: 'desktop', color: 'iconSerial' },
 ]
 
