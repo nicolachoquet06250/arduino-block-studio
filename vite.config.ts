@@ -25,6 +25,8 @@ export default defineConfig({
       clean: true,
       reportsDirectory: './coverage',
       reporter: ['text', 'html', 'lcov', 'json-summary'],
+      // CI fails if any of the four quality indicators falls back below green.
+      thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
   },
 })

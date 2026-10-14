@@ -70,7 +70,7 @@ Le job CI `e2e` télécharge le build du job `coverage` et lance Playwright sur 
 
 
 
-Aucun rapport CI présent dans le dépôt ne démontre ici un build ou un test réussi. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. Aucune valeur de couverture ni seuil minimal n’est affirmé avant une exécution réelle. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
+Aucun rapport CI présent dans le dépôt ne démontre ici un build ou un test réussi. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. La première mesure CI validée avant fixation des seuils indiquait 98,17 % des instructions, 84,18 % des branches, 82,05 % des fonctions et 98,17 % des lignes. Les quatre seuils globaux Vitest V8 sont maintenant fixés à **80 %** pour empêcher une régression sous le niveau vert. Les métriques seront recalculées à chaque CI. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
 
 ## Validation
 
