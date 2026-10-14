@@ -176,8 +176,12 @@ export function useBlockDnD() {
     event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'add', key } satisfies DragPayload))
     event.dataTransfer.effectAllowed = 'copy'
   }
-  function onMouseDragMove(event: DragEvent) { trash.move(event.clientX, event.clientY) }
-  function endMouseDrag() { trash.end(); window.removeEventListener('dragover', onMouseDragMove, true); window.removeEventListener('dragend', endMouseDrag); window.removeEventListener('drop', endMouseDrag) }
+  function onMouseDragMove(event: DragEvent) {
+    // Drag events are emitted by the source even when a dropzone stops dragover bubbling.
+    // Some browsers report (0,0) for source drag events; ignore those coordinates.
+    if (event.clientX !== 0 || event.clientY !== 0) trash.move(event.clientX, event.clientY)
+  }
+  function endMouseDrag() { trash.end(); window.removeEventListener('dragover', onMouseDragMove, true); window.removeEventListener('drag', onMouseDragMove, true); window.removeEventListener('dragend', endMouseDrag); window.removeEventListener('drop', endMouseDrag) }
   function startBlockDrag(event: DragEvent, id: string) {
     if (!event.dataTransfer) return
     event.stopPropagation()
@@ -185,6 +189,7 @@ export function useBlockDnD() {
     event.dataTransfer.effectAllowed = 'move'
     trash.start(id)
     window.addEventListener('dragover', onMouseDragMove, true)
+    window.addEventListener('drag', onMouseDragMove, true)
     window.addEventListener('dragend', endMouseDrag, { once: true })
     window.addEventListener('drop', endMouseDrag, { once: true })
   }
