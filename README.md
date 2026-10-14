@@ -61,6 +61,10 @@ Vite utilise `base: '/arduino-block-studio/'`, adapté à l'adresse prévue `htt
 
 Voir la [procédure technique](docs/technique/exploitation.md) et [ADR-0011](docs/adr/0011-branche-build-github-pages.md).
 
+### Qualité et seuils V8
+
+Les tests Vitest intègrent les cas unitaires de composables (déplacement tactile, corbeille, notifications, export et simulation). La CI exige au minimum **80 % d'instructions, branches, fonctions et lignes couvertes**. Les scénarios Playwright exécutés séparément protègent les parcours desktop, mobile et tablette. La validation de traçabilité contrôle les exigences documentées.
+
 ### Couverture des tests
 
 `npm run test:coverage` génère des rapports V8 sous `coverage/` (notamment `index.html`, `lcov.info`, `coverage-summary.json`). Le répertoire est ignoré dans Git. `npm run test:coverage:watch` permet de recalculer la couverture en développement. Le périmètre inclut les fichiers TypeScript et Vue SFC de `src/`, y compris ceux sans tests ; aucun seuil chiffré n'est fixé avant une première mesure vérifiée. Voir la [stratégie de validation](docs/technique/tests-et-validation.md).

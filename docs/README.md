@@ -78,8 +78,6 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [SPEC-20 — Notifications](specifications/20-notifications.md)
 - [SPEC-21 — Onglets du panneau droit](specifications/21-onglets-sidebar.md)
 
-### Références visuelles
-
 ### Exigences et parcours E2E
 
 - [Registre : une exigence par cas de test](exigences-tests/README.md)
@@ -93,6 +91,8 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [ADR-0014 — Appui long tactile et corbeille partagée](adr/0014-maintien-tactile-corbeille.md)
 - [SPEC-27 — Corbeille contextuelle par glisser-déposer](specifications/27-corbeille-glisser-deposer.md)
 
+
+### Références visuelles
 
 - [HTML original (capture historique)](reference-visuelle-html-original.png)
 - [Rendu Vue avec couleurs de blocs](rendu-vue-couleurs-corrigees.png)

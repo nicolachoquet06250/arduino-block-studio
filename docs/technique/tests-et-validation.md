@@ -28,7 +28,7 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 - **Composants** : `tests/components/`, avec `npm run test:components` (Vue Test Utils et assertions CSS Modules).
 - **E2E** : `tests/e2e/`, avec `npm run test:e2e` (Playwright desktop, tablette et mobile).
 
-Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 68 exigences vers leurs cas et fichiers respectifs.
+Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 101 exigences vers leurs cas et fichiers respectifs.
 
 ### Suites disponibles
 
@@ -59,7 +59,7 @@ npm run test:requirements:check
 
 ### Contrôle CI avant publication
 
-Le job `coverage` exécute le typecheck, les tests unitaires et de composants, puis les tests avec V8 et le build Vite. Si tout réussit sur un push `main`, il archive `dist/` dans l'artefact `site-dist`. Le job `publish-build`, qui dépend explicitement du précédent (`needs: coverage`), ne peut publier sur `gh-pages` qu'après ce succès. Les pull requests n'ont pas de permission de publication.
+Le job `coverage` exécute le typecheck, les tests unitaires et de composants, puis les tests avec V8 et le build Vite. Après le build, il archive `dist/` dans l'artefact `site-dist`, aussi sur les pull requests afin de permettre l'exécution Playwright. Le job `publish-build`, qui dépend explicitement du précédent (`needs: coverage`), ne peut publier sur `gh-pages` qu'après ce succès. Les pull requests n'ont pas de permission de publication.
 
 ## Contraintes et limites
 ### E2E Playwright et exigences
@@ -70,7 +70,7 @@ Le job CI `e2e` télécharge le build du job `coverage` et lance Playwright sur 
 
 
 
-Aucun rapport CI présent dans le dépôt ne démontre ici un build ou un test réussi. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. La première mesure CI validée avant fixation des seuils indiquait 98,17 % des instructions, 84,18 % des branches, 82,05 % des fonctions et 98,17 % des lignes. Les quatre seuils globaux Vitest V8 sont maintenant fixés à **80 %** pour empêcher une régression sous le niveau vert. Les métriques seront recalculées à chaque CI. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
+Les validations CI doivent être consultées par commit : les exécutions précédentes ne garantissent pas la réussite d'une nouvelle version. Les rapports V8 et Playwright sont publiés sous forme d'artefacts GitHub Actions. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. La première mesure CI validée avant fixation des seuils indiquait 98,17 % des instructions, 84,18 % des branches, 82,05 % des fonctions et 98,17 % des lignes. Les quatre seuils globaux Vitest V8 sont maintenant fixés à **80 %** pour empêcher une régression sous le niveau vert. Les métriques seront recalculées à chaque CI. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
 
 ## Validation
 
