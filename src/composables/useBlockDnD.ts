@@ -73,7 +73,7 @@ function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnTy
       const payload: DragPayload | null = g.key ? { action: 'add', key: g.key } :
         g.blockId ? { action: 'move', id: g.blockId } : null
       const parts = slot.dataset.expressionPath?.split('.').filter(Boolean) ?? []
-      const path = parts.filter((part): part is ExpressionSide => part === 'left' || part === 'right')
+      const path = parts.filter((part): part is ExpressionSide => part === 'left' || part === 'right' || part.startsWith('arg_'))
       if (path.length === parts.length) applyReferenceDrop(workspace, payload, ownerId, fieldName, path)
     }
     return
@@ -207,7 +207,7 @@ export function useBlockDnD() {
     const owner = slot.dataset.expressionOwner
     const name = slot.dataset.expressionField
     const pieces = slot.dataset.expressionPath?.split('.').filter(Boolean) ?? []
-    const path = pieces.filter((part): part is ExpressionSide => part === 'left' || part === 'right')
+    const path = pieces.filter((part): part is ExpressionSide => part === 'left' || part === 'right' || part.startsWith('arg_'))
     if (!owner || !name || path.length !== pieces.length) return
     if (applyReferenceDrop(workspace, payload, owner, name, path)) {
       event.preventDefault()
@@ -233,7 +233,7 @@ export function useBlockDnD() {
     const key = workspace.findBlock(id)?.key
     const copyable = key === 'param' || key === 'variable' || key === 'constant' ||
       key === 'op_add' || key === 'op_subtract' || key === 'op_multiply' ||
-      key === 'op_divide' || key === 'op_modulo'
+      key === 'op_divide' || key === 'op_modulo' || key === 'function_call'
     event.dataTransfer.effectAllowed = copyable ? 'copyMove' : 'move'
     trash.start(id)
     if (workspace.findBlock(id)?.key === 'param') {

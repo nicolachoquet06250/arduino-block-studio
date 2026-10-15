@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
 import { applyReferenceDrop, isBindableField, parseReferencePayload } from '@/services/fieldReferences'
-import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import ExpressionValue from './ExpressionValue.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { Block, FieldDefinition, FieldValue } from '@/types/blocks'
@@ -82,7 +82,7 @@ function numberValue(field: FieldDefinition, event: Event) {
     :data-expression-owner="bindable(field) ? block.id : undefined"
     :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '']"
     @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
-    <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name])">
+    <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name]) || isFieldFunctionCall(block.fields[field.name])">
       <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
     </template>
     <select v-else-if="block.key === 'param' && field.name === 'parameterId'"

@@ -24,7 +24,7 @@ Le bloc Fonction affiche une liste déroulante de toutes les fonctions utilisate
 
 ### Données et règles métier
 
-Les arguments sont identifiés par `arg_<idDuParam>` et acceptent les expressions comme les autres champs de valeur. Le générateur C++ utilise un prototype et un appel typé ; la simulation crée une portée d'arguments pour chaque appel.
+Les arguments sont identifiés par `arg_<idDuParam>` et acceptent les expressions comme les autres champs de valeur. Un bloc Fonction peut aussi être **déposé comme expression** dans n'importe quel champ scalaire compatible (valeur, clé, index, Return, argument d'une autre fonction ou opérande). Le dépôt conserve le bloc source et crée une expression typée contenant l'ID de la fonction et ses arguments. Le menu de la fonction et ses arguments restent modifiables. Le générateur C++ utilise un prototype et un appel typé ; la simulation crée une portée d'arguments pour chaque appel.
 
 ### Erreurs et cas limites
 

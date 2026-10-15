@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **175 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **188 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -195,6 +195,20 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [UNIT-FN-23 — keeps identically named parameters scoped to each generated C++ function](unit-fn-23.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
 - [UNIT-FN-24 — rejects invalid C++ parameter identifiers and reserved Arduino or C++ names](unit-fn-24.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
 - [E2E-D26 — renaming a blueprint parameter updates generated C++ signature and return expression](e2e-d26.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+- [UNIT-FN-VAL-01 — copies a function palette block as a value without creating a statement](unit-fn-val-01.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [UNIT-FN-VAL-02 — copies an existing function call and preserves its argument values](unit-fn-val-02.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [UNIT-FN-VAL-03 — allows a function return value in nested operations and another call argument](unit-fn-val-03.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [UNIT-FN-VAL-04 — synchronizes function expression arguments when blueprint parameters change](unit-fn-val-04.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [UNIT-FN-VAL-05 — updates generated expression calls when a function or parameter is renamed](unit-fn-val-05.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [UNIT-FN-VAL-06 — clears function expressions when their referenced function is deleted](unit-fn-val-06.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [UNIT-FN-VAL-07 — evaluates a function expression with scoped parameters in the simulator](unit-fn-val-07.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [UNIT-FN-VAL-08 — evaluates nested returned function values and prevents unlimited recursion](unit-fn-val-08.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [UNIT-FN-VAL-09 — accepts function expressions in return conditions and scalar fields](unit-fn-val-09.md) — [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- [COMP-FN-VAL-01 — component: function value drop renders a function selector with editable arguments](comp-fn-val-01.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-FN-VAL-02 — component: function value switches between signatures without a manual mode](comp-fn-val-02.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-FN-VAL-03 — component: function value can be nested inside arithmetic operand](comp-fn-val-03.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [E2E-D27 — function block dropped on a value field exposes editable parameters and C++ result](e2e-d27.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 
 ## Contraintes et limites
 
