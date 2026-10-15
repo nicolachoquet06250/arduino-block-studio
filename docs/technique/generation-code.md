@@ -47,6 +47,10 @@ Les cinq opérations arithmétiques produisent des expressions C++ parenthésée
 
 Broches numériques `0..99` ; PWM `0..255` ; délai `0..60000` ms ; baud `300..2000000` ; angle servo `0..180` ; intensité matrice `1..15`. Les chaînes C++ échappent les antislashs, guillemets et retours ligne.
 
+### Déclarations de fonctions
+
+`generateArduinoCode` émet les prototypes Arduino `float ab_fn_<nom>(<type> ab_param_<id>, ...);` avant `setup()`, suivis des corps de fonctions et des appels. Un bloc Return génère `return <expression>;` ; le corps contient un `return 0;` final par défaut. Les références de paramètres dans les valeurs sont compilées vers les identifiants de paramètres de la signature. Les conteneurs `function_def` sont exclus des instructions implicites de `loop()`.
+
 ## Contraintes et limites
 
 Le service ne compile pas les sketches et ne vérifie pas les capacités physiques de chaque broche de carte. `LedControl` doit être installé côté IDE Arduino. Les broches MAX7219 sont fixes : DIN 12, CLK 11, CS 10.

@@ -37,6 +37,8 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 | UI, onglets, modale, notifications | `src/stores/ui.ts` |
 | État et interprétation pédagogique des périphériques | `src/stores/simulator.ts` |
 | Traduction en sketch Arduino C++ | `src/services/arduinoCode.ts` |
+| Onglets de fonctions et signatures synchronisées | `src/components/WorkspaceCanvas.vue`, `src/stores/workspace.ts` |
+| Paramètres, appels et return en simulation | `src/composables/useSimulationClock.ts`, `src/stores/simulator.ts` |
 | Expressions arithmétiques typées + − × ÷ % | `src/services/operations.ts`, `src/components/ExpressionValue.vue` |
 | Drag-and-drop HTML5 | `src/composables/useBlockDnD.ts` |
 | Horloge de simulation | `src/composables/useSimulationClock.ts` |

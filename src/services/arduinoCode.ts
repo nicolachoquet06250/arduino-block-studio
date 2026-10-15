@@ -1,5 +1,5 @@
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
-import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { referencesIn } from '@/services/operations'
 import type { Block, FieldValue } from '@/types/blocks'
 
@@ -33,6 +33,7 @@ function symbolName(kind: 'variable' | 'constant', name: string): string {
 function valueExpression(value: FieldValue | undefined, depth = 0): string {
   if (depth > 8) return '0'
   if (isFieldReference(value)) return symbolName(value.symbol, value.name)
+  if (isFieldParameterReference(value)) return `ab_param_${sanitizeIdentifier(value.parameterId)}`
   if (isFieldOperation(value)) {
     const a = valueExpression(value.left, depth + 1)
     const b = valueExpression(value.right, depth + 1)
@@ -44,10 +45,10 @@ function valueExpression(value: FieldValue | undefined, depth = 0): string {
   return String(value ?? '0')
 }
 function numericExpression(value: FieldValue | undefined, min: number, max: number): string {
-  return isFieldReference(value) || isFieldOperation(value) ? `constrain(${valueExpression(value)}, ${min}, ${max})` : String(integer(value, min, max))
+  return isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) ? `constrain(${valueExpression(value)}, ${min}, ${max})` : String(integer(value, min, max))
 }
 function pinExpression(value: FieldValue | undefined): string {
-  return isFieldReference(value) || isFieldOperation(value) ? valueExpression(value) : String(pin(value))
+  return isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) ? valueExpression(value) : String(pin(value))
 }
 function typeOfSymbol(value: FieldValue | undefined): string {
   return value === 'float' || value === 'bool' ? value : 'int'
@@ -56,8 +57,15 @@ function typeOfSymbol(value: FieldValue | undefined): string {
 /** Pure generator: creates a complete Arduino sketch from ordered statement and expression blocks. */
 export function generateArduinoCode(blocks: Block[]): string {
   const all = flatten(blocks)
-  const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !isFieldReference(b.fields.pin) && !isFieldOperation(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
-  const dynamicServos = all.filter(b => b.key === 'servo_write' && (isFieldReference(b.fields.pin) || isFieldOperation(b.fields.pin)))
+  const functions = blocks.filter(block => block.key === 'function_def')
+  const getFn = (id: string): Block | undefined => functions.find(fn => fn.id === id)
+  const fnName = (fn: Block): string => `ab_fn_${sanitizeIdentifier(String(fn.fields.name ?? 'fonction'))}`
+  const fnParams = (fn: Block): Block[] => fn.children.filter(p => p.key === 'param')
+  const paramType = (p: Block): string => typeOfSymbol(p.fields.dataType)
+  const paramName = (p: Block): string => `ab_param_${sanitizeIdentifier(p.id)}`
+  const fnSignature = (fn: Block): string => `float ${fnName(fn)}(${fnParams(fn).map(p => `${paramType(p)} ${paramName(p)}`).join(', ')})`
+  const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !(isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin)) && !isFieldOperation(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
+  const dynamicServos = all.filter(b => b.key === 'servo_write' && ((isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin)) || isFieldOperation(b.fields.pin)))
   const hasServo = staticServos.length > 0 || dynamicServos.length > 0
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
   const matrixHelpers: string[] = []
@@ -66,7 +74,7 @@ export function generateArduinoCode(blocks: Block[]): string {
 
   for (const block of all) {
     if (block.key !== 'matrix_draw' && block.key !== 'matrix_custom') continue
-    const dynamicPattern = block.key === 'matrix_draw' && (isFieldReference(block.fields.pattern) || isFieldOperation(block.fields.pattern))
+    const dynamicPattern = block.key === 'matrix_draw' && ((isFieldReference(block.fields.pattern) || isFieldParameterReference(block.fields.pattern)) || isFieldOperation(block.fields.pattern))
     const name = dynamicPattern ? 'Selection' : block.key === 'matrix_draw' ? String(block.fields.pattern ?? 'Vide') : String(block.fields.name ?? 'MonMotif')
     const grid = block.key === 'matrix_draw' ? (matrixPatterns[name] ?? matrixPatterns.Vide!) : normalizeGrid(block.fields.grid)
     const identifier = `matrix_${sanitizeIdentifier(name)}_${++helperIndex}`
@@ -138,6 +146,15 @@ export function generateArduinoCode(blocks: Block[]): string {
     const pad = '  '.repeat(depth)
     const f = block.fields
     switch (block.key) {
+      case 'param':
+      case 'function_def': return []
+      case 'function_return': return [`${pad}return ${valueExpression(f.value)};`]
+      case 'function_call': {
+        const fn = getFn(String(f.functionId ?? ''))
+        if (!fn) return [`${pad}// Appel de fonction inconnue ignoré`]
+        const args = fnParams(fn).map(p => valueExpression(f[`arg_${p.id}`] ?? 0)).join(', ')
+        return [`${pad}${fnName(fn)}(${args});`]
+      }
       case 'variable':
         if (f.mode === 'init' || f.mode === 'assign') return [`${pad}${symbolName('variable', String(f.name ?? ''))} = ${valueExpression(f.value)};`]
         return []
@@ -147,9 +164,9 @@ export function generateArduinoCode(blocks: Block[]): string {
       case 'analog_write': return [`${pad}analogWrite(${pinExpression(f.pin)}, ${numericExpression(f.val, 0, 255)});`]
       case 'delay': return [`${pad}delay(${numericExpression(f.ms, 0, 60000)});`]
       case 'serial_begin': return [`${pad}Serial.begin(${numericExpression(f.baud, 300, 2000000)});`]
-      case 'serial_print': return [`${pad}Serial.println(${isFieldReference(f.msg) || isFieldOperation(f.msg) ? valueExpression(f.msg) : serialExpression(f.msg)});`]
+      case 'serial_print': return [`${pad}Serial.println(${isFieldReference(f.msg) || isFieldOperation(f.msg) || isFieldParameterReference(f.msg) ? valueExpression(f.msg) : serialExpression(f.msg)});`]
       case 'servo_write': {
-        const servo = isFieldReference(f.pin) || isFieldOperation(f.pin) ? `servoBlock_${sanitizeIdentifier(block.id)}` : `servoPin${pin(f.pin)}`
+        const servo = isFieldReference(f.pin) || isFieldOperation(f.pin) || isFieldParameterReference(f.pin) ? `servoBlock_${sanitizeIdentifier(block.id)}` : `servoPin${pin(f.pin)}`
         return [`${pad}${servo}.write(${numericExpression(f.angle, 0, 180)});`]
       }
       case 'matrix_draw':
@@ -157,7 +174,7 @@ export function generateArduinoCode(blocks: Block[]): string {
         const identifier = helperNames.get(block.id)
         if (!identifier) return []
         const brightness = block.key === 'matrix_draw' ? numericExpression(f.brightness, 1, 15) : '8'
-        const row = block.key === 'matrix_draw' && (isFieldReference(f.pattern) || isFieldOperation(f.pattern)) ? `${identifier}[constrain(${valueExpression(f.pattern)}, 0, 6)][row]` : `${identifier}[row]`
+        const row = block.key === 'matrix_draw' && (isFieldReference(f.pattern) || isFieldOperation(f.pattern) || isFieldParameterReference(f.pattern)) ? `${identifier}[constrain(${valueExpression(f.pattern)}, 0, 6)][row]` : `${identifier}[row]`
         return [`${pad}lc.setIntensity(0, ${brightness});`, `${pad}for (int row = 0; row < 8; ++row) {`, `${pad}  lc.setRow(0, row, ${row});`, `${pad}}`]
       }
       case 'setup':
@@ -168,7 +185,7 @@ export function generateArduinoCode(blocks: Block[]): string {
 
   const explicitSetup = blocks.filter(b => b.key === 'setup')
   const explicitLoop = blocks.filter(b => b.key === 'loop')
-  const implicit = blocks.filter(b => b.key !== 'setup' && b.key !== 'loop')
+  const implicit = blocks.filter(b => b.key !== 'setup' && b.key !== 'loop' && b.key !== 'function_def')
   const setupStatements = explicitSetup.flatMap(b => statementList(b.children, 1))
   const loopStatements = statementList([...explicitLoop.flatMap(b => b.children), ...implicit], 1)
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
@@ -181,14 +198,22 @@ export function generateArduinoCode(blocks: Block[]): string {
   for (const dynamic of dynamicServos) globals.push(`Servo servoBlock_${sanitizeIdentifier(dynamic.id)};`)
   if (hasMatrix) globals.push('LedControl lc = LedControl(12, 11, 10, 1); // DIN, CLK, CS, devices')
   globals.push(...matrixHelpers)
+  if (functions.length) globals.push(...functions.map(fn => `${fnSignature(fn)};`))
   const preSetup = [
     ...(hasMatrix ? ['  lc.shutdown(0, false);', '  lc.setIntensity(0, 8);', '  lc.clearDisplay(0);'] : []),
     ...staticServos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinExpression(b.fields.pin)});`),
   ]
+  const functionDefinitions = functions.map(fn => [
+    `${fnSignature(fn)} {`,
+    ...statementList(fn.children, 1),
+    '  return 0;',
+    '}',
+  ].join('\n'))
   return [
     headers.join('\n'),
     globals.length ? globals.join('\n\n') : '',
+    ...functionDefinitions,
     'void setup() {',
     ...(preSetup.length || setupStatements.length ? [...preSetup, ...setupStatements] : ['  // Vos configurations ici']),
     '}',

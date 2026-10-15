@@ -4,7 +4,7 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { useSimulatorStore } from '@/stores/simulator'
 import type { Block } from '@/types/blocks'
 
-interface Frame { blocks: Block[]; position: number }
+interface Frame { blocks: Block[]; position: number; functionScope?: boolean }
 
 export function useSimulationClock() {
   const workspace = useWorkspaceStore()
@@ -15,6 +15,7 @@ export function useSimulationClock() {
   let phase: 'setup' | 'loop' = 'setup'
   let loopBlocks: Block[] = []
   let stack: Frame[] = []
+  let callDepth = 0
 
   function stop() {
     if (timer !== undefined) clearTimeout(timer)
@@ -24,9 +25,39 @@ export function useSimulationClock() {
       simulator.appendSerial('[Simulation arrêtée]')
     }
     simulator.reset()
+    callDepth = 0
+    stack = []
   }
   function schedule(ms: number) { timer = setTimeout(next, ms) }
-  function push(blocks: Block[]) { if (blocks.length) stack.push({ blocks, position: 0 }) }
+  function push(blocks: Block[], functionScope = false) {
+    if (blocks.length || functionScope) stack.push({blocks, position: 0, functionScope})
+  }
+  function enterFunction(block: Block): boolean {
+    const fn = workspace.functions.find(item => item.id === String(block.fields.functionId))
+    if (!fn || callDepth >= 16) return false
+    const args: Record<string, number> = {}
+    for (const param of workspace.functionParameters(fn.id)) {
+      args[param.id] = simulator.readNumber(block.fields[`arg_${param.id}`] ?? 0)
+    }
+    simulator.pushParams(args)
+    callDepth++
+    push(fn.children.filter(child => child.key !== 'param'), true)
+    return true
+  }
+  function leaveFrame() {
+    const frame = stack.pop()
+    if (frame?.functionScope) {
+      simulator.popParams()
+      callDepth--
+    }
+  }
+  function returnFromFunction() {
+    while (stack.length) {
+      const scope = stack[stack.length - 1]?.functionScope
+      leaveFrame()
+      if (scope) break
+    }
+  }
 
   function selectBranch(first: Block, frame: Frame): Block | undefined {
     const chain: Block[] = [first]
@@ -51,7 +82,7 @@ export function useSimulationClock() {
         push(loopBlocks)
       }
       const frame = stack[stack.length - 1]!
-      if (frame.position >= frame.blocks.length) { stack.pop(); continue }
+      if (frame.position >= frame.blocks.length) { leaveFrame(); continue }
       const block = frame.blocks[frame.position++]!
       if (block.key === 'if') {
         const chosen = selectBranch(block, frame)
@@ -59,6 +90,9 @@ export function useSimulationClock() {
         continue
       }
       if (block.key === 'else_if' || block.key === 'else') continue
+      if (block.key === 'function_call') { enterFunction(block); continue }
+      if (block.key === 'function_return') { returnFromFunction(); continue }
+      if (block.key === 'function_def' || block.key === 'param') continue
       if (block.key === 'setup' || block.key === 'loop') { push(block.children); continue }
       if (block.key === 'delay') {
         schedule(Math.max(0, Math.min(60000, simulator.readNumber(block.fields.ms))))
@@ -70,27 +104,43 @@ export function useSimulationClock() {
     }
     schedule(100)
   }
-  // Preserve the original immediate Setup semantics while evaluating conditional branches.
-  function executeSetup(blocks: Block[]) {
+  // Setup retains immediate execution. Function calls here also execute synchronously.
+  function executeImmediate(blocks: Block[], depth = 0): boolean {
+    if (depth > 16) return false
     const frame: Frame = { blocks, position: 0 }
     while (frame.position < blocks.length) {
       const block = blocks[frame.position++]!
       if (block.key === 'if') {
         const branch = selectBranch(block, frame)
-        if (branch) executeSetup(branch.children)
+        if (branch && executeImmediate(branch.children, depth + 1)) return true
+      } else if (block.key === 'function_return') {
+        return true
+      } else if (block.key === 'function_call') {
+        const fn = workspace.functions.find(item => item.id === String(block.fields.functionId))
+        if (!fn || depth >= 16) continue
+        const args: Record<string, number> = {}
+        for (const param of workspace.functionParameters(fn.id)) {
+          args[param.id] = simulator.readNumber(block.fields[`arg_${param.id}`] ?? 0)
+        }
+        simulator.pushParams(args)
+        executeImmediate(fn.children.filter(b => b.key !== 'param'), depth + 1)
+        simulator.popParams()
       } else if (block.key === 'setup' || block.key === 'loop') {
-        executeSetup(block.children)
-      } else if (block.key !== 'else_if' && block.key !== 'else' && block.key !== 'delay') {
+        if (executeImmediate(block.children, depth + 1)) return true
+      } else if (block.key !== 'else_if' && block.key !== 'else' &&
+        block.key !== 'delay' && block.key !== 'param' && block.key !== 'function_def') {
         simulator.execute(block)
       }
     }
+    return false
   }
+  function executeSetup(blocks: Block[]) { executeImmediate(blocks) }
   function start() {
     stop()
     phase = 'setup'
     const setup = workspace.blocks.filter(b => b.key === 'setup').flatMap(b => b.children)
     loopBlocks = [...workspace.blocks.filter(b => b.key === 'loop').flatMap(b => b.children),
-      ...workspace.blocks.filter(b => b.key !== 'setup' && b.key !== 'loop')]
+      ...workspace.blocks.filter(b => b.key !== 'setup' && b.key !== 'loop' && b.key !== 'function_def')]
     stack = []
     executeSetup(setup)
     phase = 'loop'

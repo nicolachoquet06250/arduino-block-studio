@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **139 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **159 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -155,6 +155,28 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [COMP-OP-02 — component: nested arithmetic references keep declared variable selection locked](comp-op-02.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [COMP-OP-03 — component: dropping an arithmetic block on a scalar input builds a nested editor](comp-op-03.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [E2E-D20 — palette arithmetic block can be dropped into a value field and edited](e2e-d20.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+- [UNIT-FN-01 — refuses duplicate parameter names and invalid function selection](unit-fn-01.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-02 — keeps parameter references scoped through nested condition branches](unit-fn-02.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-03 — selecting setup preserves function definitions and loading examples resets tabs](unit-fn-03.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-04 — does not allow moving parameter declarations or function roots between containers](unit-fn-04.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-05 — does not expose non-existent argument names as valid call fields](unit-fn-05.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-06 — keeps the setup tab selected by default and manages unique function names](unit-fn-06.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-07 — synchronizes function call arguments by stable parameter ids on add rename and remove](unit-fn-07.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-08 — limits param and return to valid function scopes and removes calls when a function is deleted](unit-fn-08.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-09 — copies a parameter as a value within its function and refuses foreign scopes](unit-fn-09.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-10 — passes parameters into nested arithmetic and generated Arduino function signatures](unit-fn-10.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-11 — switches a function call to a different signature with matching argument inputs](unit-fn-11.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-12 — executes setup function calls with parameter values and stops at return](unit-fn-12.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-13 — executes scheduled loop function calls without leaking parameter scopes](unit-fn-13.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [COMP-FN-01 — component: function tabs preserve setup and rename or delete custom functions](comp-fn-01.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-FN-02 — component: function call selector dynamically reflects the selected function parameters](comp-fn-02.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [COMP-FN-03 — component: parameter used as a value displays its current declaration name](comp-fn-03.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- [E2E-D21 — setup tab remains while custom function tabs can be renamed and removed](e2e-d21.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+- [E2E-D22 — function parameter declarations synchronize call arguments and generated C++](e2e-d22.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+- [E2E-D23 — return and parameter value references are shown inside function tabs](e2e-d23.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+- [E2E-R12 — tapping the active function tab renames it on tablet and mobile](e2e-r12.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
 ## Contraintes et limites
 

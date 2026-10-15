@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { applyReferenceDrop, parseReferencePayload } from '@/services/fieldReferences'
 import type { ExpressionSide, FieldValue } from '@/types/blocks'
@@ -16,6 +16,11 @@ const props = withDefaults(defineProps<{
 const store = useWorkspaceStore()
 const reference = computed(() => isFieldReference(props.value) ? props.value : null)
 const operation = computed(() => isFieldOperation(props.value) ? props.value : null)
+const parameter = computed(() => isFieldParameterReference(props.value) ? props.value : null)
+const parameterName = computed(() => {
+  const p = parameter.value
+  return p ? store.functionParameters(p.functionId).find(x => x.id === p.parameterId)?.name ?? 'paramètre supprimé' : ''
+})
 const names = computed(() => reference.value ? store.declaredSymbols(reference.value.symbol) : [])
 const tokenPath = computed(() => props.path.join('.'))
 const referenceLabel = computed(() => props.path.length ? `Référence ${props.path.at(-1)}` : `Référence ${props.fieldName}`)
@@ -56,6 +61,11 @@ function sidePath(side: ExpressionSide): ExpressionSide[] { return [...props.pat
         <option v-for="name in names" :key="name" :value="name">{{ name }}</option>
       </select>
       <button type="button" :aria-label="`Retirer la référence ${path.at(-1) ?? fieldName}`" @click.stop="reset">×</button>
+    </span>
+    <span v-else-if="parameter" :class="$style.reference" data-parameter-reference="true">
+      <i class="fa-solid fa-link" aria-hidden="true" />
+      <span>Param · {{ parameterName }}</span>
+      <button type="button" :aria-label="`Retirer le paramètre ${path.at(-1) ?? fieldName}`" @click.stop="reset">×</button>
     </span>
     <span v-else-if="operation" :class="$style.operation" data-arithmetic-expression>
       <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('left')"

@@ -86,3 +86,16 @@ test('E2E-R11: workspace remains readable after adding blocks on mobile', async 
   const b=await cards(page).first().boundingBox()
   expect(b?.width).toBeGreaterThan(120)
 })
+
+test('E2E-R12: tapping the active function tab renames it on tablet and mobile', async ({ page }) => {
+  await page.getByRole('button',{name:'Nouvelle fonction'}).click()
+  const tab = page.getByRole('tab',{name:'fonction',exact:true})
+  await expect(tab).toBeVisible()
+  await tab.tap()
+  const edit = page.locator('input[aria-label="Renommer la fonction"]')
+  await expect(edit).toBeVisible()
+  await edit.fill('dosage')
+  await edit.press('Enter')
+  await expect(page.getByRole('tab',{name:'dosage'})).toBeVisible()
+  await expect(page.locator('[data-function-tab="setup"]')).toHaveCount(1)
+})

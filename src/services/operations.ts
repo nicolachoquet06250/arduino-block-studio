@@ -1,4 +1,4 @@
-import { isFieldOperation, isFieldReference } from '@/types/blocks'
+import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import type { ExpressionSide, FieldOperation, FieldReference, FieldValue, OperationKey, OperationSymbol } from '@/types/blocks'
 
 export const operationSymbols: Record<OperationKey, OperationSymbol> = {
@@ -10,7 +10,7 @@ export function isOperationKey(key: string): key is OperationKey {
 }
 export function cloneExpression(value: FieldValue): FieldValue {
   if (Array.isArray(value)) return [...value]
-  if (isFieldReference(value)) return { ...value }
+  if (isFieldReference(value) || isFieldParameterReference(value)) return { ...value }
   if (isFieldOperation(value)) return {
     kind: 'operation', operator: value.operator,
     left: cloneExpression(value.left), right: cloneExpression(value.right),

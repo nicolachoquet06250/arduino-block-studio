@@ -98,6 +98,7 @@ function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnTy
   } else if (!canvas) {
     return // Outside valid targets: drop is cancelled without altering the tree.
   }
+  if (parentId === null && workspace.activeFunctionId) parentId = workspace.activeFunctionId
   if (g.key) workspace.addBlock(g.key, {}, parentId, index)
   else if (g.blockId) workspace.moveBlock(g.blockId, parentId, index)
 }
@@ -183,13 +184,62 @@ export function useBlockDnD() {
     // Some browsers report (0,0) for source drag events; ignore those coordinates.
     if (event.clientX !== 0 || event.clientY !== 0) trash.move(event.clientX, event.clientY)
   }
-  function endMouseDrag() { trash.end(); window.removeEventListener('dragover', onMouseDragMove, true); window.removeEventListener('drag', onMouseDragMove, true); window.removeEventListener('dragend', endMouseDrag); window.removeEventListener('drop', endMouseDrag) }
+  // Capture a parameter drop before nested card handlers can move its declaration.
+  // Dragging over a numeric input may target the input itself rather than its wrapper.
+  function parameterSlotAt(event: DragEvent): HTMLElement | null {
+    const selector = '[data-expression-field][data-expression-owner]'
+    const direct = event.target instanceof Element
+      ? event.target.closest<HTMLElement>(selector) : null
+    if (direct) return direct
+    return document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(selector) ?? null
+  }
+  function onParamDragOver(event: DragEvent) {
+    if (!parameterSlotAt(event)) return
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+  }
+  function onParamValueDrop(event: DragEvent) {
+    if (!event.dataTransfer || !(event.target instanceof Element)) return
+    const slot = parameterSlotAt(event)
+    if (!slot) return
+    const payload = readPayload(event)
+    if (!payload || payload.action !== 'move' || workspace.findBlock(payload.id)?.key !== 'param') return
+    const owner = slot.dataset.expressionOwner
+    const name = slot.dataset.expressionField
+    const pieces = slot.dataset.expressionPath?.split('.').filter(Boolean) ?? []
+    const path = pieces.filter((part): part is ExpressionSide => part === 'left' || part === 'right')
+    if (!owner || !name || path.length !== pieces.length) return
+    if (applyReferenceDrop(workspace, payload, owner, name, path)) {
+      event.preventDefault()
+      event.stopPropagation()
+      endMouseDrag()
+    }
+  }
+  function endMouseDrag() {
+    trash.end()
+    window.removeEventListener('dragover', onMouseDragMove, true)
+    window.removeEventListener('drag', onMouseDragMove, true)
+    window.removeEventListener('dragend', endMouseDrag)
+    window.removeEventListener('drop', endMouseDrag)
+    window.removeEventListener('drop', onParamValueDrop, true)
+    window.removeEventListener('dragover', onParamDragOver, true)
+  }
   function startBlockDrag(event: DragEvent, id: string) {
     if (!event.dataTransfer) return
     event.stopPropagation()
     event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'move', id } satisfies DragPayload))
-    event.dataTransfer.effectAllowed = 'move'
+    // Value-capable blocks must support both moving as statements and copying into
+    // an expression field. "move" alone rejects a target requesting dropEffect="copy".
+    const key = workspace.findBlock(id)?.key
+    const copyable = key === 'param' || key === 'variable' || key === 'constant' ||
+      key === 'op_add' || key === 'op_subtract' || key === 'op_multiply' ||
+      key === 'op_divide' || key === 'op_modulo'
+    event.dataTransfer.effectAllowed = copyable ? 'copyMove' : 'move'
     trash.start(id)
+    if (workspace.findBlock(id)?.key === 'param') {
+      window.addEventListener('dragover', onParamDragOver, true)
+      window.addEventListener('drop', onParamValueDrop, true)
+    }
     window.addEventListener('dragover', onMouseDragMove, true)
     window.addEventListener('drag', onMouseDragMove, true)
     window.addEventListener('dragend', endMouseDrag, { once: true })
@@ -206,9 +256,10 @@ export function useBlockDnD() {
     hover.value = null
     const payload = readPayload(event)
     if (!payload) return
+    const owner = parentId ?? workspace.activeFunctionId
     const ok = payload.action === 'add'
-      ? workspace.addBlock(payload.key, {}, parentId, index) !== null
-      : workspace.moveBlock(payload.id, parentId, index)
+      ? workspace.addBlock(payload.key, {}, owner, index) !== null
+      : workspace.moveBlock(payload.id, owner, index)
     if (payload.action === 'move') endMouseDrag()
     if (!ok) showToast('Déplacement impossible : destination invalide ou imbrication circulaire.', 'error')
   }

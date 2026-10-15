@@ -111,6 +111,16 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [SPEC-38 — Modulo (%)](specifications/38-modulo.md)
 - [ADR-0016 — Expressions arithmétiques composables](adr/0016-expressions-arithmetiques.md)
 
+### Fonctions utilisateur
+
+- [SPEC-39 — Onglets et création de fonctions](specifications/39-onglets-fonctions.md)
+- [SPEC-40 — Renommage d'une fonction](specifications/40-renommage-fonctions.md)
+- [SPEC-41 — Bloc Fonction : appel et arguments](specifications/41-appel-fonction.md)
+- [SPEC-42 — Bloc Return](specifications/42-return.md)
+- [SPEC-43 — Bloc Param : déclaration des paramètres](specifications/43-param.md)
+- [SPEC-44 — Bloc Param utilisé en valeur](specifications/44-param-en-valeur.md)
+- [ADR-0017 — Fonctions par onglets et références stables](adr/0017-fonctions-et-parametres.md)
+
 ### Références visuelles
 
 - [HTML original (capture historique)](reference-visuelle-html-original.png)

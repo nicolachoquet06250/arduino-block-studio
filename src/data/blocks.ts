@@ -41,6 +41,19 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   op_modulo: { category: 'operations', title: 'Modulo (%)', color: 'operation', fields: [
     { name: 'left', type: 'number', default: 0 }, { name: 'right', type: 'number', default: 1 },
   ] },
+  function_def: { category: 'structure', title: 'Définition de fonction', color: 'setup', type: 'container', fields: [
+    { name: 'name', type: 'text', default: 'maFonction' },
+  ] },
+  function_call: { category: 'structure', title: 'Fonction', color: 'logic', fields: [
+    { name: 'functionId', type: 'text', default: '' },
+  ] },
+  function_return: { category: 'structure', title: 'Return', color: 'logic', fields: [
+    { name: 'value', type: 'number', default: 0 },
+  ] },
+  param: { category: 'structure', title: 'Param', color: 'variable', fields: [
+    { name: 'name', type: 'text', default: 'parametre' },
+    { name: 'dataType', type: 'select', options: ['int', 'float', 'bool'] },
+  ] },
   pin_mode: { category: 'io', title: 'Configurer Broche', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT'] },
   ] },
@@ -81,4 +94,4 @@ export const categories: { key: Category; label: string; icon: string; color: st
   { key: 'serial', label: 'Moniteur', icon: 'desktop', color: 'iconSerial' },
 ]
 
-export const childActionKeys: BlockKey[] = ['if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write']
+export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write']

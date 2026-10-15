@@ -1,20 +1,58 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useBlockDnD } from '@/composables/useBlockDnD'
 import WorkspaceBlock from './WorkspaceBlock.vue'
 const workspace = useWorkspaceStore()
 const { hover, acceptDrag, drop } = useBlockDnD()
-function rootDrop(event: DragEvent) { drop(event, null, workspace.blocks.length) }
+const editedId = ref<string | null>(null)
+const editedName = ref('')
+const visibleBlocks = computed(() => workspace.activeFunctionId
+  ? workspace.functions.filter(fn => fn.id === workspace.activeFunctionId)
+  : workspace.blocks.filter(b => b.key !== 'function_def'))
+function rootDrop(event: DragEvent) {
+  drop(event, workspace.activeFunctionId, workspace.activeFunctionId ? (workspace.findBlock(workspace.activeFunctionId)?.children.length ?? 0) : workspace.blocks.length)
+}
+function editName(id: string) {
+  editedId.value = id
+  editedName.value = String(workspace.findBlock(id)?.fields.name ?? '')
+}
+function commitName() {
+  if (editedId.value) workspace.renameFunction(editedId.value, editedName.value)
+  editedId.value = null
+}
+function onTabClick(id: string, event: MouseEvent) {
+  if (workspace.activeFunctionId === id && window.matchMedia?.('(pointer: coarse)').matches) editName(id)
+  else workspace.selectFunction(id)
+  if (event.detail >= 2) editName(id)
+}
 </script>
 
 <template>
-  <main  :class="$style.workspacePanel">
+  <main :class="$style.workspacePanel">
+    <nav :class="$style.functionTabs" aria-label="Fonctions" role="tablist">
+      <button type="button" role="tab" :aria-selected="workspace.activeFunctionId === null"
+        data-function-tab="setup" :class="[$style.tab, workspace.activeFunctionId === null && $style.selected]"
+        @click="workspace.selectFunction(null)">Setup</button>
+      <div v-for="fn in workspace.functions" :key="fn.id" :class="$style.functionTab">
+        <input v-if="editedId === fn.id" :value="editedName" :class="$style.renameInput" aria-label="Renommer la fonction"
+          @input="editedName = ($event.target as HTMLInputElement).value" @keydown.enter="commitName"
+          @keydown.esc="editedId = null" @blur="commitName" @click.stop />
+        <button v-else type="button" role="tab" :aria-selected="workspace.activeFunctionId === fn.id"
+          :data-function-tab="fn.id" :class="[$style.tab, workspace.activeFunctionId === fn.id && $style.selected]"
+          :title="`Double-cliquer pour renommer ${fn.fields.name}`"
+          @click="onTabClick(fn.id, $event)" @dblclick.prevent="editName(fn.id)">{{ fn.fields.name }}</button>
+        <button type="button" :class="$style.closeTab" :aria-label="`Supprimer la fonction ${fn.fields.name}`"
+          @click.stop="workspace.deleteFunction(fn.id)">×</button>
+      </div>
+      <button type="button" :class="$style.addTab" @click="workspace.createFunction()">+ Nouvelle fonction</button>
+    </nav>
     <div  :class="$style.workspaceToolbar">
       <span  :class="$style.span1"><i class="fa-solid fa-hand-pointer"  :class="$style.i2" /> Zone de montage (Glisser / Déposer pour imbriquer)</span>
       <span id="block-count"  :class="$style.blockCount">{{ workspace.blockCount }} bloc{{ workspace.blockCount > 1 ? 's' : '' }}</span>
     </div>
     <div id="workspace"  @dragover="acceptDrag($event)" @dragleave.self="hover = null" @drop.self="rootDrop" :class="$style.workspaceViewport">
-      <div v-if="workspace.blocks.length === 0" id="empty-notice"  :class="$style.emptyPlaceholder">
+      <div v-if="visibleBlocks.length === 0" id="empty-notice"  :class="$style.emptyPlaceholder">
         <i class="fa-solid fa-puzzle-piece"  :class="$style.i1" />
         <p  :class="$style.p2">Glissez-déposez des blocs ici pour construire et imbriquer votre programme</p>
         <p  :class="$style.p1">Commencez par un bloc « Initialisation (Setup) » ou « Boucle (Loop) »</p>
@@ -22,7 +60,7 @@ function rootDrop(event: DragEvent) { drop(event, null, workspace.blocks.length)
       <div id="workspace-blocks" 
         :class="[$style.blockList, hover === 'inside' ? $style.state1 : '']"
         @dragover="acceptDrag($event)" @drop="rootDrop">
-        <WorkspaceBlock v-for="block in workspace.blocks" :key="block.id" :block="block" />
+        <WorkspaceBlock v-for="block in visibleBlocks" :key="block.id" :block="block" />
       </div>
     </div>
   </main>
@@ -41,7 +79,8 @@ background-size:20px 20px; background-image:radial-gradient(circle,rgba(255,255,
 
 .workspaceToolbar {
 position: absolute;
-top: calc(var(--spacing) * 3);
+/* Toolbar follows the function tabs instead of intercepting their clicks. */
+top: 54px;
 left: calc(var(--spacing) * 3);
 z-index: 10;
 display: flex;
@@ -170,4 +209,13 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 @media (max-width: 480px) {
   .workspaceToolbar .span1 { max-width:120px; }
 }
+ .functionTabs { display:flex; align-items:center; gap:3px; flex-shrink:0; padding:6px 10px 0; overflow-x:auto; min-height:42px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); scrollbar-width:thin; }
+.functionTab { display:flex; align-items:center; flex-shrink:0; background:var(--color-slate-800); border:1px solid var(--color-slate-700); border-bottom:0; border-radius:5px 5px 0 0; }
+.tab { flex-shrink:0; padding:8px 14px; font-size:12px; font-weight:600; white-space:nowrap; color:var(--color-slate-400); border-bottom:2px solid transparent; }
+.selected { color:var(--color-brand-400); border-bottom-color:var(--color-brand-500); }
+.closeTab { padding:4px 8px; color:var(--color-slate-400); font-size:14px; }
+.closeTab:hover { color:var(--color-red-400); }
+.addTab { padding:7px 12px; border:1px dashed var(--color-slate-600); border-radius:4px; font-size:11px; white-space:nowrap; color:var(--color-brand-400); }
+.renameInput { width:110px; background:var(--color-slate-950); border:1px solid var(--color-brand-500); color:var(--color-slate-100); font-size:12px; padding:7px; }
+@media(max-width:1024px) { .functionTabs { padding-top:45px; } .workspaceToolbar { top:100px; } .workspaceViewport { padding-top:60px; } }
 </style>
