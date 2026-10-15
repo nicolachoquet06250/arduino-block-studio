@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **188 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **208 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -221,3 +221,26 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 ## Références
 
 [Tests unitaires](../../tests/) · [E2E](../../tests/e2e/) · [Template](../TEMPLATE.md)
+
+### Compatibilité stricte des types de valeurs (SPEC-46)
+
+- [TEST-U200 — strict type catalog covers every Arduino parameter and symbol type](test-u200-strict-type-catalog.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U201 — variable and constant references require identical declared type](test-u201-exact-symbol-types.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U202 — every supported type rejects a different type including signed and unsigned](test-u202-all-types-signed-unsigned.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U203 — palette drop chooses same-type declaration but never substitutes an incompatible dragged block](test-u203-palette-drag-type-filter.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U204 — return values accept only parameters of their function return type](test-u204-return-param-filter.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U205 — changing return type is blocked while existing returned references are incompatible](test-u205-return-type-changes.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U206 — only functions returning the destination type can be selected or dropped](test-u206-function-value-selection.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U207 — call parameters reject references of another type in statement arguments](test-u207-call-parameter-types.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U208 — nested function call argument slots use their own parameter types](test-u208-nested-call-arg-types.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U209 — arithmetic operands honor the enclosing typed destination](test-u209-typed-arithmetic-operands.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U210 — integer float and boolean literals are checked against their destination type](test-u210-contextual-number-literals.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U211 — symbol and parameter type changes reject incompatible dependent expressions](test-u211-dependent-type-edit.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U212 — initial expressions are rejected when their declared types do not match](test-u212-invalid-typed-initialization.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U213 — all function return types are emitted exactly in C++ signatures](test-u213-all-cpp-return-signatures.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U214 — expression validators block mismatched raw JSON and preserve previous value](test-u214-bypass-prevention.md) — [`tests/unit/valueTypes.test.ts`](../../tests/unit/valueTypes.test.ts)
+- [TEST-U215 — component: function definition exposes all return types without altering component styling](test-u215-component-return-type-dropdown.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
+- [TEST-U216 — component: value reference dropdown only exposes declarations of exact destination type](test-u216-component-typed-reference-options.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
+- [TEST-U217 — component: value function dropdown filters incompatible return types](test-u217-component-typed-function-options.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
+- [TEST-U218 — component: return value parameter dropdown filters its function parameters by type](test-u218-component-typed-param-options.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
+- [E2E-D19 — function return type selector changes the generated C++ signature](e2e-d19-typed-function-cpp-signature.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)

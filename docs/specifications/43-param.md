@@ -32,6 +32,10 @@ Les paramètres déclarés possèdent un identifiant stable, mais **cet ID reste
 
 Les noms doivent être des identifiants C++ valides (`[A-Za-z_][A-Za-z0-9_]*`), distincts dans une fonction, hors mots-clés C++, noms réservés et macros usuelles Arduino (`HIGH`, `Serial`, etc.). Un renommage non valide est refusé ; un nom initial invalide revient à une valeur par défaut valide. Les fonctions disparues, paramètres hors portée ou destinations de drop incompatibles sont refusés. Les appels récursifs dans le simulateur sont limités à une profondeur de 16 appels.
 
+### Validation stricte des types (SPEC-46)
+
+Quand un Param est inséré comme expression, sa déclaration `dataType` doit être identique au type attendu par le champ cible. Les arguments des appels de fonctions appliquent eux aussi cette règle à leur propre paramètre et non au type global de la fonction.
+
 ## Contraintes et limites
 
 La compilation sur une carte Arduino réelle n'est pas réalisée. Le moteur de simulation reste pédagogique ; les délais dans des fonctions exécutées depuis Setup ne suspendent pas son initialisation immédiate.

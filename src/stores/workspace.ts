@@ -6,7 +6,8 @@ import { cloneExpression, expressionAt, replaceExpression, isOperationKey, newOp
 import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { parameterTypes } from '@/types/blocks'
 import { isValidCppParameterName } from '@/services/parameterIdentifiers'
-import type { ExpressionSide, FunctionParameter } from '@/types/blocks'
+import { acceptsLiteralForType, isArithmeticType, normalizeValueType } from '@/services/valueTypes'
+import type { ExpressionSide, FunctionParameter, ParameterDataType } from '@/types/blocks'
 import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference, FieldFunctionCall } from '@/types/blocks'
 
 function findInTree(tree: Block[], id: string): Block | undefined {
@@ -72,6 +73,16 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       name: String(p.fields.name ?? 'parametre'),
       dataType: (parameterTypes.includes(p.fields.dataType as FunctionParameter['dataType']) ? p.fields.dataType : 'int') as FunctionParameter['dataType'],
     }))
+  }
+  function functionReturnType(functionId: string): ParameterDataType | null {
+    const fn = findBlock(functionId)
+    return fn?.key === 'function_def' ? normalizeValueType(fn.fields.returnType, 'float') : null
+  }
+  function matchingFunctions(type: ParameterDataType | null): Block[] {
+    return functions.value.filter(fn => type === null || functionReturnType(fn.id) === type)
+  }
+  function parameterType(functionId: string, parameterId: string): ParameterDataType | null {
+    return functionParameters(functionId).find(p => p.id === parameterId)?.dataType ?? null
   }
   function containingFunction(blockId: string): string | null {
     let current = findBlock(blockId)
@@ -179,6 +190,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
     const block: Block = { id, key, parentId, fields, children: [] }
     target.splice(position, 0, block)
+    if (!allTypedValuesValid()) {
+      target.splice(position, 1)
+      return null
+    }
     if (paramDefinition && parentId) syncCallArguments(parentId)
     return id
   }
@@ -256,22 +271,100 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return true
   }
 
-  /** Named declarations are inferred from initialization blocks anywhere in the program tree. */
-  function declaredSymbols(symbol: 'variable' | 'constant'): string[] {
-    const names = new Set<string>()
+  /** Names are typed at their declaration; assignment/usage cannot invent a new type. */
+  function symbolDeclarations(symbol: 'variable' | 'constant'): { name: string; dataType: ParameterDataType }[] {
+    const names = new Map<string, ParameterDataType>()
     function collect(list: Block[]) {
       for (const block of list) {
         if (block.key === symbol && block.fields.mode === 'init') {
           const name = String(block.fields.name ?? '').trim()
-          if (name) names.add(name)
+          if (name && !names.has(name)) names.set(name, normalizeValueType(block.fields.dataType))
         }
         collect(block.children)
       }
     }
     collect(blocks.value)
-    return [...names]
+    return [...names].map(([name, dataType]) => ({ name, dataType }))
+  }
+  function declaredSymbols(symbol: 'variable' | 'constant', expected: ParameterDataType | null = null): string[] {
+    return symbolDeclarations(symbol).filter(item => expected === null || item.dataType === expected).map(item => item.name)
+  }
+  function expectedValueType(id: string, fieldName: string, path: readonly ExpressionSide[] = []): ParameterDataType | null {
+    const block = findBlock(id)
+    if (!block) return null
+    let type: ParameterDataType | null = null
+    if ((block.key === 'variable' || block.key === 'constant') && fieldName === 'value') {
+      const declaration = block.fields.mode === 'init'
+        ? normalizeValueType(block.fields.dataType)
+        : symbolDeclarations(block.key).find(item => item.name === block.fields.name)?.dataType
+      type = declaration ?? null
+    } else if (block.key === 'function_return' && fieldName === 'value') {
+      const owner = containingFunction(id)
+      type = owner ? functionReturnType(owner) : null
+    } else if (block.key === 'function_call' && fieldName.startsWith('arg_')) {
+      type = parameterType(String(block.fields.functionId ?? ''), fieldName.slice(4))
+    }
+    let value: FieldValue | undefined = block.fields[fieldName]
+    for (const side of path) {
+      if (isFieldOperation(value) && (side === 'left' || side === 'right')) {
+        value = value[side]
+      } else if (isFieldFunctionCall(value) && side.startsWith('arg_')) {
+        type = parameterType(value.functionId, side.slice(4))
+        value = value.args[side]
+      } else {
+        return null
+      }
+    }
+    return type
+  }
+  function compatibleValue(value: FieldValue, expected: ParameterDataType, ownerId: string, depth = 0): boolean {
+    if (depth > 8) return false
+    if (isFieldReference(value)) {
+      return symbolDeclarations(value.symbol).some(item => item.name === value.name && item.dataType === expected)
+    }
+    if (isFieldParameterReference(value)) {
+      return containingFunction(ownerId) === value.functionId &&
+        parameterType(value.functionId, value.parameterId) === expected
+    }
+    if (isFieldFunctionCall(value)) {
+      return functionReturnType(value.functionId) === expected && validExpression(value, depth + 1, ownerId)
+    }
+    if (isFieldOperation(value)) {
+      return isArithmeticType(expected) &&
+        compatibleValue(value.left, expected, ownerId, depth + 1) &&
+        compatibleValue(value.right, expected, ownerId, depth + 1)
+    }
+    return acceptsLiteralForType(value, expected)
+  }
+  /** Check both the value's destination type and each nested function argument's type. */
+  function allTypedValuesValid(): boolean {
+    function inspect(items: Block[]): boolean {
+      for (const block of items) {
+        for (const [fieldName, value] of Object.entries(block.fields)) {
+          if (['name','mode','dataType','returnType','parameterId','functionId','operator','grid'].includes(fieldName)) continue
+          const type = expectedValueType(block.id, fieldName)
+          if (!validExpression(value, 0, block.id)) return false
+          if (type && !compatibleValue(value, type, block.id)) return false
+        }
+        if (!inspect(block.children)) return false
+      }
+      return true
+    }
+    return inspect(blocks.value)
   }
 
+  function matchingFunctionsForField(id: string, fieldName: string, path: readonly ExpressionSide[] = []): Block[] {
+    return matchingFunctions(expectedValueType(id, fieldName, path))
+  }
+  function matchingSymbolsForField(symbol: 'variable' | 'constant', id: string, fieldName: string,
+    path: readonly ExpressionSide[] = []): string[] {
+    return declaredSymbols(symbol, expectedValueType(id, fieldName, path))
+  }
+  function matchingParametersForField(id: string, fieldName: string, path: readonly ExpressionSide[] = []): FunctionParameter[] {
+    const owner = containingFunction(id)
+    const expected = expectedValueType(id, fieldName, path)
+    return owner ? functionParameters(owner).filter(p => expected === null || p.dataType === expected) : []
+  }
   function makeFunctionValue(functionId: string, previous?: FieldFunctionCall | null): FieldFunctionCall | null {
     if (!functions.value.some(fn => fn.id === functionId)) return null
     const args: Record<string, FieldValue> = {}
@@ -289,11 +382,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       ? { kind: 'function', functionId: String(source.fields.functionId ?? ''),
           args: Object.fromEntries(Object.entries(source.fields).filter(([key]) => key.startsWith('arg_'))) }
       : undefined
+    if (!matchingFunctionsForField(id, fieldName, path).some(fn => fn.id === functionId)) return false
     const expr = makeFunctionValue(functionId, previous)
     return expr ? setExpressionValue(id, fieldName, path, expr) : false
   }
 
-  function validExpression(value: FieldValue | undefined, depth = 0): boolean {
+  function validExpression(value: FieldValue | undefined, depth = 0, ownerId?: string): boolean {
     if (depth > 8 || value === undefined) return false
     if (isFieldParameterReference(value)) return functionParameters(value.functionId)
       .some(p => p.id === value.parameterId)
@@ -301,12 +395,18 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       (value.symbol === 'variable' || value.symbol === 'constant') &&
       declaredSymbols(value.symbol).includes(value.name)
     if (isFieldOperation(value)) return ['+', '-', '*', '/', '%'].includes(value.operator) &&
-      validExpression(value.left, depth + 1) && validExpression(value.right, depth + 1)
+      validExpression(value.left, depth + 1, ownerId) && validExpression(value.right, depth + 1, ownerId)
     if (isFieldFunctionCall(value)) {
       if (!functions.value.some(fn => fn.id === value.functionId)) return false
       const keys = functionParameters(value.functionId).map(p => `arg_${p.id}`)
       return Object.keys(value.args).every(key => keys.includes(key)) &&
-        keys.every(key => validExpression(value.args[key], depth + 1))
+        keys.every(key => {
+          const arg = value.args[key]
+          const expected = parameterType(value.functionId, key.slice(4))
+          return arg !== undefined && expected !== null &&
+            validExpression(arg, depth + 1, ownerId) &&
+            compatibleValue(arg, expected, ownerId ?? '', depth + 1)
+        })
     }
     return typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string'
   }
@@ -315,7 +415,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function setExpressionValue(
     id: string, fieldName: string, path: readonly ExpressionSide[], next: FieldValue,
   ): boolean {
-    if (path.length > 8 || !validExpression(next)) return false
+    if (path.length > 8 || !validExpression(next, 0, id)) return false
     const block = findBlock(id)
     const field = block?.key === 'function_call' && fieldName.startsWith('arg_') &&
       functionParameters(String(block.fields.functionId)).some(p => `arg_${p.id}` === fieldName)
@@ -326,7 +426,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const root = block.fields[fieldName]
     if (root === undefined || (path.length && expressionAt(root, path) === undefined)) return false
     const replacement = replaceExpression(root, path, next)
-    if (!validExpression(replacement)) return false
+    if (!validExpression(replacement, 0, id)) return false
+    const expected = expectedValueType(id, fieldName)
+    if (expected && !compatibleValue(replacement, expected, id)) return false
     function validScope(value: FieldValue): boolean {
       if (isFieldParameterReference(value)) return containingFunction(id) === value.functionId
       if (isFieldOperation(value)) return validScope(value.left) && validScope(value.right)
@@ -366,11 +468,20 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         if (!isValidCppParameterName(proposed) ||
           functionParameters(owner).some(p => p.id !== id && p.name === proposed)) return false
       }
+      const previous = block.fields[name]
       block.fields[name] = cloneValue(value)
+      if (!allTypedValuesValid()) { block.fields[name] = previous!; return false }
       syncCallArguments(owner)
       return true
     }
     if (block.key === 'function_def' && name === 'name') return renameFunction(id, String(value))
+    if (block.key === 'function_def' && name === 'returnType') {
+      if (!parameterTypes.includes(value as ParameterDataType)) return false
+      const previous = block.fields.returnType
+      block.fields.returnType = value
+      if (!allTypedValuesValid()) { block.fields.returnType = previous!; return false }
+      return true
+    }
     if (block.key === 'function_call' && name === 'functionId') {
       if (!functions.value.some(fn => fn.id === value)) return false
       const params = functionParameters(String(value))
@@ -395,8 +506,28 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         (block.fields.mode === 'use' || (block.key === 'variable' && block.fields.mode === 'assign')) &&
         !declaredSymbols(block.key).includes(String(value))) return false
     }
-    if (isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value)) {
-      if (!validExpression(value)) return false
+    if (name === 'dataType' && (block.key === 'variable' || block.key === 'constant')) {
+      if (!parameterTypes.includes(value as ParameterDataType)) return false
+      const previous = block.fields.dataType
+      const previousValue = block.fields.value
+      block.fields.dataType = value
+      // The default constant literal is 10; switching to bool must remain possible.
+      if (value === 'bool' && block.fields.mode === 'init' &&
+        typeof previousValue === 'number' && previousValue !== 0 && previousValue !== 1) {
+        block.fields.value = 0
+      }
+      if (!allTypedValuesValid()) {
+        block.fields.dataType = previous!
+        block.fields.value = previousValue!
+        return false
+      }
+      return true
+    }
+    if (name === 'value' || (block.key === 'function_call' && name.startsWith('arg_'))) {
+      return setExpressionValue(id, name, [], value)
+    }
+    if (isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) || isFieldFunctionCall(value)) {
+      if (!validExpression(value, 0, id)) return false
     }
     block.fields[name] = cloneValue(value)
     return true
@@ -406,14 +537,15 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const functionId = containingFunction(parameterId)
     if (!param || param.key !== 'param' || !functionId || containingFunction(id) !== functionId) return false
     const declarationId = param.fields.usage === 'use' ? String(param.fields.parameterId ?? '') : param.id
-    if (!functionParameters(functionId).some(p => p.id === declarationId)) return false
+    if (!matchingParametersForField(id, name, path).some(p => p.id === declarationId) ||
+      !functionParameters(functionId).some(p => p.id === declarationId)) return false
     return setExpressionValue(id, name, path, {kind: 'parameter', functionId, parameterId: declarationId})
   }
   function setCurrentParameterReference(id: string, name: string, path: readonly ExpressionSide[], parameterId?: string): boolean {
     const owner = containingFunction(id)
     if (!owner) return false
-    const params = functionParameters(owner)
-    const chosen = params.find(p => p.id === parameterId) ?? params[0]
+    const params = matchingParametersForField(id, name, path)
+    const chosen = parameterId ? params.find(p => p.id === parameterId) : params[0]
     return chosen ? setExpressionValue(id, name, path,
       {kind: 'parameter', functionId: owner, parameterId: chosen.id}) : false
   }
@@ -426,10 +558,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       : blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === name)
     if (!block || !field || field.type === 'matrix_grid' ||
       ['name', 'mode', 'dataType', 'operator'].includes(name)) return false
-    const names = declaredSymbols(symbol)
-    if (!names.length) return false
-    const ref: FieldReference = { kind: 'reference', symbol, mode: 'use',
-      name: names.includes(identifier) ? identifier : names[0]! }
+    const names = matchingSymbolsForField(symbol, id, name, path)
+    if (!names.length || !names.includes(identifier)) return false
+    const ref: FieldReference = { kind: 'reference', symbol, mode: 'use', name: identifier }
     return setExpressionValue(id, name, path, ref)
   }
   function togglePixel(id: string, index: number): boolean {
@@ -443,5 +574,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
   function clearWorkspace(): void { blocks.value = []; activeFunctionId.value = null }
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key); activeFunctionId.value = null }
-  return { blocks, blockCount, activeFunctionId, functions, functionParameters, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, makeFunctionValue, setFunctionValue, togglePixel, clearGrid, clearWorkspace, loadExample }
+  return { blocks, blockCount, activeFunctionId, functions, functionParameters, functionReturnType, matchingFunctions, matchingFunctionsForField, matchingParametersForField, matchingSymbolsForField, expectedValueType, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, symbolDeclarations, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, makeFunctionValue, setFunctionValue, togglePixel, clearGrid, clearWorkspace, loadExample }
 })

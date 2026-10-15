@@ -11,6 +11,7 @@ describe('function calls as reusable value expressions', () => {
   it('copies a function palette block as a value without creating a statement', () => {
     const workspace=useWorkspaceStore()
     const fn=workspace.createFunction()
+    expect(workspace.updateField(fn,'returnType','int')).toBe(true)
     workspace.renameFunction(fn,'calcul')
     workspace.addBlock('function_return',{value:12},fn)
     const delay=workspace.addBlock('delay')!
@@ -22,6 +23,7 @@ describe('function calls as reusable value expressions', () => {
   it('copies an existing function call and preserves its argument values', () => {
     const workspace=useWorkspaceStore()
     const fn=workspace.createFunction()
+    expect(workspace.updateField(fn,'returnType','int')).toBe(true)
     const param=workspace.addBlock('param',{name:'quantite'},fn)!
     const source=workspace.addBlock('function_call',{functionId:fn})!
     workspace.updateField(source,`arg_${param}`,14)
@@ -36,7 +38,7 @@ describe('function calls as reusable value expressions', () => {
   it('allows a function return value in nested operations and another call argument', () => {
     const workspace=useWorkspaceStore()
     const fn=workspace.createFunction()
-    const param=workspace.addBlock('param',{name:'x'},fn)!
+    const param=workspace.addBlock('param',{name:'x',dataType:'float'},fn)!
     workspace.addBlock('function_return',{value:10},fn)
     const host=workspace.createFunction()
     const ret=workspace.addBlock('function_return',{},host)!
@@ -66,6 +68,7 @@ describe('function calls as reusable value expressions', () => {
   it('updates generated expression calls when a function or parameter is renamed', () => {
     const workspace=useWorkspaceStore()
     const fn=workspace.createFunction()
+    expect(workspace.updateField(fn,'returnType','int')).toBe(true)
     const parameter=workspace.addBlock('param',{name:'longueur'},fn)!
     const ret=workspace.addBlock('function_return',{},fn)!
     workspace.setParameterReference(ret,'value',[],parameter)
@@ -75,7 +78,7 @@ describe('function calls as reusable value expressions', () => {
     expect(workspace.renameFunction(fn,'aire')).toBe(true)
     expect(workspace.updateField(parameter,'name','largeur')).toBe(true)
     const cpp=generateArduinoCode(workspace.blocks)
-    expect(cpp).toContain('float ab_fn_aire(int largeur)')
+    expect(cpp).toContain('int ab_fn_aire(int largeur)')
     expect(cpp).toContain('Serial.println(ab_fn_aire(8));')
     expect(cpp).toContain('return largeur;')
   })
@@ -91,6 +94,7 @@ describe('function calls as reusable value expressions', () => {
     const workspace=useWorkspaceStore()
     const simulator=useSimulatorStore()
     const fn=workspace.createFunction()
+    expect(workspace.updateField(fn,'returnType','int')).toBe(true)
     const param=workspace.addBlock('param',{name:'x'},fn)!
     const ret=workspace.addBlock('function_return',{},fn)!
     workspace.setOperationField(ret,'value',[],'op_add',0,1)

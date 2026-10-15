@@ -30,6 +30,10 @@ Les arguments sont identifiés par `arg_<idDuParam>` et acceptent les expression
 
 Les noms non valides, fonctions disparues, paramètres hors portée ou destinations de drop incompatibles sont refusés. Les appels récursifs dans le simulateur sont limités à une profondeur de 16 appels.
 
+### Validation stricte des types (SPEC-46)
+
+Chaque argument `arg_<id>` est contrôlé selon le type C++ déclaré pour son paramètre. Lorsqu'un appel devient une valeur, la liste des fonctions ne propose que celles dont le type de retour correspond exactement au slot cible ; cela reste vrai dans les appels imbriqués.
+
 ## Contraintes et limites
 
 La compilation sur une carte Arduino réelle n'est pas réalisée. Le moteur de simulation reste pédagogique ; les délais dans des fonctions exécutées depuis Setup ne suspendent pas son initialisation immédiate.

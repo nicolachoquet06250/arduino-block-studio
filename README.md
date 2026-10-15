@@ -51,7 +51,11 @@ npm run preview
 
 `npm test` exécute les **deux** suites Vitest ; `npm run test:coverage` collecte leur couverture V8 sans inclure Playwright. Les suites peuvent aussi être surveillées avec `npm run test:unit:watch` et `npm run test:components:watch`, ou mesurer leur couverture séparément via `npm run test:unit:coverage` et `npm run test:components:coverage`.
 
-Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **68 exigences** reliées aux suites.
+Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **208 exigences** reliées aux suites.
+
+### Compatibilité stricte des types C++
+
+Variables, constantes, paramètres et types de retour des fonctions acceptent les onze types Arduino. Pour les valeurs déclarées `T`, seuls les symboles, paramètres et appels dont le type correspond **exactement à `T`** sont proposés et acceptés. Les mutations Pinia et drops incompatibles sont refusés, y compris dans les expressions imbriquées. Le générateur conserve les types choisis dans le C++. Voir [SPEC-46](docs/specifications/46-validation-stricte-types-valeurs.md).
 
 ### Préparation de GitHub Pages
 

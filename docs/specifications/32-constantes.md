@@ -30,6 +30,10 @@ Pas de mode assignation ; la déclaration générée est constante en Arduino C+
 
 Les insertions et déplacements invalides sont refusés avant de modifier le programme.
 
+### Validation stricte des types (SPEC-46)
+
+Les onze types Arduino sont disponibles. La valeur d'une constante de type `T` accepte les seules références de type exactement `T`. Les retours de fonction et paramètres locaux sont contrôlés de la même manière. Une connexion incompatible est refusée avant modification de la valeur.
+
 ## Contraintes et limites
 
 La simulation est pédagogique ; le navigateur ne compile pas le sketch sur une carte physique.

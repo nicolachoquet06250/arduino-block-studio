@@ -19,7 +19,8 @@ export function applyReferenceDrop(workspace: Workspace, payload: DragPayload | 
   }
   if (operationKey === 'function_call') {
     const functionId = payload.action === 'move' && source?.key === 'function_call'
-      ? String(source.fields.functionId ?? '') : workspace.functions[0]?.id ?? ''
+      ? String(source.fields.functionId ?? '')
+      : workspace.matchingFunctionsForField(targetId, fieldName, path)[0]?.id ?? ''
     return workspace.setFunctionValue(targetId, fieldName, path, functionId,
       payload.action === 'move' ? payload.id : undefined)
   }
@@ -40,9 +41,12 @@ export function applyReferenceDrop(workspace: Workspace, payload: DragPayload | 
     name = String(source.fields.name ?? (key === 'variable' ? 'compteur' : 'limite'))
   }
   // A usage expression must refer to an existing declaration of the same symbol type.
-  const choices = workspace.declaredSymbols(key)
+  const choices = workspace.matchingSymbolsForField(key, targetId, fieldName, path)
   if (!choices.length) return false
-  return workspace.setFieldReference(targetId, fieldName, key, choices.includes(name) ? name : choices[0]!, path)
+  // A palette block is generic; a dragged declaration is not and must never be silently substituted.
+  if (payload.action === 'move' && !choices.includes(name)) return false
+  return workspace.setFieldReference(targetId, fieldName, key,
+    payload.action === 'move' ? name : (choices.includes(name) ? name : choices[0]!), path)
 }
 
 /** Decode the normal native DnD payload without trusting arbitrary JSON keys. */

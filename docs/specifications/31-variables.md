@@ -30,6 +30,10 @@ Les références déposées dans les champs restent des utilisations verrouillé
 
 Les insertions et déplacements invalides sont refusés avant de modifier le programme.
 
+### Validation stricte des types (SPEC-46)
+
+Les onze types Arduino sont proposés à l'initialisation. La valeur d'une variable `T` (ou son assignation) ne peut référencer qu'une déclaration de variable, de constante, un paramètre local ou un retour de fonction exactement de type `T`. Le contrôle est appliqué par Pinia, y compris aux drops, et une modification de type qui invaliderait des références existantes est refusée.
+
 ## Contraintes et limites
 
 La simulation est pédagogique ; le navigateur ne compile pas le sketch sur une carte physique.

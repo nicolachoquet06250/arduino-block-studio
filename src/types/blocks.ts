@@ -11,6 +11,7 @@ export interface FieldOperation { kind: 'operation'; operator: OperationSymbol; 
 export type FieldValue = string | number | number[] | FieldReference | FieldOperation | FieldParameterReference | FieldFunctionCall
 export const parameterTypes = ['bool', 'byte', 'char', 'short', 'unsigned short', 'int', 'unsigned int', 'long', 'unsigned long', 'float', 'double'] as const
 export type ParameterDataType = typeof parameterTypes[number]
+export type FunctionReturnType = ParameterDataType
 export interface FunctionParameter { id: string; name: string; dataType: ParameterDataType }
 export type BlockFields = Record<string, FieldValue>
 export interface Block { id: string; key: BlockKey; parentId: string | null; fields: BlockFields; children: Block[] }

@@ -30,6 +30,10 @@ Le dépôt crée une référence structurée `{kind:'parameter',functionId,param
 
 Les noms non valides, fonctions disparues, paramètres hors portée ou destinations de drop incompatibles sont refusés. Les appels récursifs dans le simulateur sont limités à une profondeur de 16 appels.
 
+### Validation stricte des types (SPEC-46)
+
+Le sélecteur de paramètres d'une expression est filtré sur le type attendu par la destination (Return, variable, constante ou argument imbriqué) ; une référence de Param d'un autre type est refusée côté store, même sans interface.
+
 ## Contraintes et limites
 
 La compilation sur une carte Arduino réelle n'est pas réalisée. Le moteur de simulation reste pédagogique ; les délais dans des fonctions exécutées depuis Setup ne suspendent pas son initialisation immédiate.

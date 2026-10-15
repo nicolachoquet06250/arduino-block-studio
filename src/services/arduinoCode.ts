@@ -3,6 +3,7 @@ import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFie
 import { referencesIn } from '@/services/operations'
 import { parameterTypes } from '@/types/blocks'
 import { isValidCppParameterName } from '@/services/parameterIdentifiers'
+import { normalizeValueType } from '@/services/valueTypes'
 import type { Block, FieldValue, FunctionParameter, FieldFunctionCall } from '@/types/blocks'
 
 export function sanitizeIdentifier(value: string): string {
@@ -63,7 +64,7 @@ function pinExpression(value: FieldValue | undefined, parameterNames: ReadonlyMa
     ? valueExpression(value, 0, parameterNames, renderCall) : String(pin(value))
 }
 function typeOfSymbol(value: FieldValue | undefined): string {
-  return value === 'float' || value === 'bool' ? value : 'int'
+  return normalizeValueType(value)
 }
 
 /** Pure generator: creates a complete Arduino sketch from ordered statement and expression blocks. */
@@ -94,7 +95,7 @@ export function generateArduinoCode(blocks: Block[]): string {
   const numberExpression = (value: FieldValue | undefined, min: number, max: number): string =>
     numericExpression(value, min, max, parameterNames, renderCall)
   const pinValue = (value: FieldValue | undefined): string => pinExpression(value, parameterNames, renderCall)
-  const fnSignature = (fn: Block): string => `float ${fnName(fn)}(${fnParams(fn).map(p => `${paramType(p)} ${paramName(p)}`).join(', ')})`
+  const fnSignature = (fn: Block): string => `${normalizeValueType(fn.fields.returnType, 'float')} ${fnName(fn)}(${fnParams(fn).map(p => `${paramType(p)} ${paramName(p)}`).join(', ')})`
   const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !(isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin)) && !isFieldOperation(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
   const dynamicServos = all.filter(b => b.key === 'servo_write' && ((isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin)) || isFieldOperation(b.fields.pin)))
   const hasServo = staticServos.length > 0 || dynamicServos.length > 0

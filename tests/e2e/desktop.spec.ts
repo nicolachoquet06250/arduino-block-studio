@@ -286,3 +286,12 @@ test('E2E-D27: function block dropped on a value field exposes editable paramete
   await openCodeTab(page)
   await expect(page.locator('#code-output')).toContainText('delay(constrain(ab_fn_fonction(8), 0, 60000))')
 })
+
+test('E2E-D19: function return type selector changes the generated C++ signature', async ({ page }) => {
+  await page.getByRole('button',{name:/Nouvelle fonction/}).click()
+  const selector=page.locator('[data-block-id] select[aria-label="returnType"]').first()
+  await expect(selector).toBeVisible()
+  await selector.selectOption('unsigned long')
+  await page.locator('#tab-btn-code').click()
+  await expect(page.locator('#code-output')).toContainText('unsigned long ab_fn_fonction(')
+})

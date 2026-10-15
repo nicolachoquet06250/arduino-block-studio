@@ -32,6 +32,10 @@ Le générateur C++ produit `ab_fn_nom(arg1, ...)` comme expression en émettant
 
 Les champs structuraux (nom, type, mode, opérateur, fonction sélectionnée) et grilles matricielles ne sont pas des valeurs scalaires et refusent le drop. Un bloc source déplacé hors d'une zone valide reste à sa position initiale. Une fonction inexistante ou un appel récursif excessif ne provoque pas de boucle infinie dans la simulation.
 
+### Validation stricte des types (SPEC-46)
+
+Les appels utilisés comme valeur sont filtrés selon le type exact `returnType` de leur fonction et le type attendu par la destination. Un drop d'appel source incompatible est refusé sans substitution. Chaque argument d'appel imbriqué est validé selon le type de sa propre déclaration.
+
 ## Contraintes et limites
 
 Le langage reste un sous-ensemble pédagogique du C++ Arduino et ne compile pas sur une carte physique. La profondeur des expressions est limitée à huit niveaux et la récursion simulée à seize appels.

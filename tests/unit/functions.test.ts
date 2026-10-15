@@ -35,17 +35,19 @@ describe('user-defined functions and arguments', () => {
     const store = useWorkspaceStore()
     const first = store.createFunction()
     store.renameFunction(first, 'firstFn')
+    store.updateField(first, 'returnType', 'int')
     const firstParam = store.addBlock('param', {name:'taille'}, first)!
     const firstReturn = store.addBlock('function_return', {}, first)!
     store.setParameterReference(firstReturn,'value',[],firstParam)
     const second = store.createFunction()
     store.renameFunction(second, 'secondFn')
+    store.updateField(second, 'returnType', 'int')
     const secondParam = store.addBlock('param', {name:'taille'}, second)!
     const secondReturn = store.addBlock('function_return', {}, second)!
     store.setParameterReference(secondReturn,'value',[],secondParam)
     const code = generateArduinoCode(store.blocks)
-    expect(code).toContain('float ab_fn_firstFn(int taille) {\n  return taille;')
-    expect(code).toContain('float ab_fn_secondFn(int taille) {\n  return taille;')
+    expect(code).toContain('int ab_fn_firstFn(int taille) {\n  return taille;')
+    expect(code).toContain('int ab_fn_secondFn(int taille) {\n  return taille;')
     expect(code).not.toContain('ab_param_')
   })
   it('rejects invalid C++ parameter identifiers and reserved Arduino or C++ names', () => {
@@ -101,6 +103,7 @@ describe('user-defined functions and arguments', () => {
   it('accepts parameter references from palette and existing blocks in return values', () => {
     const store=useWorkspaceStore()
     const fn=store.createFunction()
+    expect(store.updateField(fn,'returnType','int')).toBe(true)
     const declaration=store.addBlock('param',{name:'length'},fn)!
     const returned=store.addBlock('function_return',{},fn)!
     expect(applyReferenceDrop(store,{action:'add',key:'param'},returned,'value')).toBe(true)
@@ -115,6 +118,7 @@ describe('user-defined functions and arguments', () => {
   it('lets a usage parameter switch among declared parameters without manual mode selection', () => {
     const store=useWorkspaceStore()
     const fn=store.createFunction()
+    expect(store.updateField(fn,'returnType','int')).toBe(true)
     const first=store.addBlock('param',{name:'one'},fn)!
     const second=store.addBlock('param',{name:'two'},fn)!
     const branch=store.addBlock('if',{},fn)!
@@ -130,6 +134,7 @@ describe('user-defined functions and arguments', () => {
   it('accepts variable and constant references as return values', () => {
     const store=useWorkspaceStore()
     const fn=store.createFunction()
+    expect(store.updateField(fn,'returnType','int')).toBe(true)
     const ret=store.addBlock('function_return',{},fn)!
     store.addBlock('variable',{name:'counter',mode:'init',value:4},fn)
     store.addBlock('constant',{name:'limit',mode:'init',value:12},fn)

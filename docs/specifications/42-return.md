@@ -30,6 +30,10 @@ Les fonctions sont traduites en `float` Arduino C++ et retournent 0 uniquement l
 
 Les noms non valides, fonctions disparues, paramètres hors portée ou destinations de drop incompatibles sont refusés. Les appels récursifs dans le simulateur sont limités à une profondeur de 16 appels.
 
+### Validation stricte des types (SPEC-46)
+
+La définition de la fonction expose désormais `returnType` parmi les onze types Arduino ; `float` reste le défaut compatible avec les fonctions historiques. La valeur d'un Return suit strictement ce type ; variables, constantes, paramètres et appels de fonction incompatibles sont rejetés. Le prototype et la définition C++ reproduisent le type sélectionné.
+
 ## Contraintes et limites
 
 La compilation sur une carte Arduino réelle n'est pas réalisée. Le moteur de simulation reste pédagogique ; les délais dans des fonctions exécutées depuis Setup ne suspendent pas son initialisation immédiate.

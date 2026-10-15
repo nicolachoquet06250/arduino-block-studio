@@ -144,3 +144,5 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 ## Références
 
 [Sources](../src/) · [Tests](../tests/) · [README racine](../README.md)
+
+- [SPEC-46 — Validation stricte des types de valeurs](specifications/46-validation-stricte-types-valeurs.md)

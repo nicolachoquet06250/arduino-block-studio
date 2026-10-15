@@ -18,21 +18,23 @@ const reference = computed(() => isFieldReference(props.value) ? props.value : n
 const operation = computed(() => isFieldOperation(props.value) ? props.value : null)
 const functionCall = computed(() => isFieldFunctionCall(props.value) ? props.value : null)
 const selectedFunction = computed(() => store.functions.find(fn => fn.id === functionCall.value?.functionId))
+const compatibleFunctions = computed(() => store.matchingFunctionsForField(props.blockId, props.fieldName, props.path))
 const functionParameters = computed(() => selectedFunction.value
   ? store.functionParameters(selectedFunction.value.id) : [])
 function changeFunction(event: Event) {
-  const next = store.makeFunctionValue((event.target as HTMLSelectElement).value)
-  if (next) set(next)
+  store.setFunctionValue(props.blockId, props.fieldName, props.path,
+    (event.target as HTMLSelectElement).value)
 }
 const parameter = computed(() => isFieldParameterReference(props.value) ? props.value : null)
 const parameterOptions = computed(() => parameter.value
-  ? store.functionParameters(parameter.value.functionId) : [])
+  ? store.matchingParametersForField(props.blockId, props.fieldName, props.path) : [])
 const selectedParameterId = computed(() => parameter.value?.parameterId ?? '')
 function onParameter(event: Event) {
   if (!parameter.value) return
   set({ ...parameter.value, parameterId: (event.target as HTMLSelectElement).value })
 }
-const names = computed(() => reference.value ? store.declaredSymbols(reference.value.symbol) : [])
+const names = computed(() => reference.value
+  ? store.matchingSymbolsForField(reference.value.symbol, props.blockId, props.fieldName, props.path) : [])
 const tokenPath = computed(() => props.path.join('.'))
 const referenceLabel = computed(() => props.path.length ? `Référence ${props.path.at(-1)}` : `Référence ${props.fieldName}`)
 
@@ -90,7 +92,7 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
       <span :class="$style.operator">ƒ</span>
       <select aria-label="Fonction utilisée en valeur" :value="functionCall.functionId"
         @change="changeFunction" @click.stop @mousedown.stop @pointerdown.stop>
-        <option v-for="fn in store.functions" :key="fn.id" :value="fn.id">{{ fn.fields.name }}</option>
+        <option v-for="fn in compatibleFunctions" :key="fn.id" :value="fn.id">{{ fn.fields.name }}</option>
       </select>
       <span v-for="arg in functionParameters" :key="arg.id" :class="$style.argument">
         <span>{{ arg.name }}</span>

@@ -89,6 +89,7 @@ describe('Vue component interactions and handlers', () => {
   it('component: a return parameter reference uses a scoped selector', async () => {
     const workspace=useWorkspaceStore()
     const fn=workspace.createFunction()
+    expect(workspace.updateField(fn,'returnType','int')).toBe(true)
     const first=workspace.addBlock('param',{name:'x'},fn)!
     const second=workspace.addBlock('param',{name:'y'},fn)!
     const returned=workspace.addBlock('function_return',{},fn)!

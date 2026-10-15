@@ -18,13 +18,13 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   variable: { category: 'structure', title: 'Variable', color: 'variable', fields: [
     { name: 'mode', type: 'select', options: ['init', 'use', 'assign'] },
     { name: 'name', type: 'text', default: 'compteur' },
-    { name: 'dataType', type: 'select', options: ['int', 'float', 'bool'] },
+    { name: 'dataType', type: 'select', options: parameterTypes },
     { name: 'value', type: 'number', default: 0 },
   ] },
   constant: { category: 'structure', title: 'Constante', color: 'constant', fields: [
     { name: 'mode', type: 'select', options: ['init', 'use'] },
     { name: 'name', type: 'text', default: 'limite' },
-    { name: 'dataType', type: 'select', options: ['int', 'float', 'bool'] },
+    { name: 'dataType', type: 'select', options: parameterTypes },
     { name: 'value', type: 'number', default: 10 },
   ] },
   op_add: { category: 'operations', title: 'Addition (+)', color: 'operation', fields: [
@@ -44,6 +44,7 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   ] },
   function_def: { category: 'structure', title: 'Définition de fonction', color: 'setup', type: 'container', fields: [
     { name: 'name', type: 'text', default: 'maFonction' },
+    { name: 'returnType', type: 'select', options: parameterTypes, default: 'float' },
   ] },
   function_call: { category: 'structure', title: 'Fonction', color: 'logic', fields: [
     { name: 'functionId', type: 'text', default: '' },
