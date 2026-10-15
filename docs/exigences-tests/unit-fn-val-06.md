@@ -24,8 +24,8 @@ Le scénario « clears function expressions when their referenced function is de
 
 ### Implémentation du test
 
-- Fichier associé : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
-- Test associé : `clears function expressions when their referenced function is deleted`
+- Fichier de test : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- Nom / identification : `clears function expressions when their referenced function is deleted`
 - Classification : unit
 - Précondition : arbre de fonctions et workspace configurés par le test.
 - Résultat attendu : toutes les assertions sont satisfaites.
