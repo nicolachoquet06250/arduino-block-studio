@@ -19,6 +19,7 @@ const operation = computed(() => isFieldOperation(props.value) ? props.value : n
 const parameter = computed(() => isFieldParameterReference(props.value) ? props.value : null)
 const parameterOptions = computed(() => parameter.value
   ? store.functionParameters(parameter.value.functionId) : [])
+const selectedParameterId = computed(() => parameter.value?.parameterId ?? '')
 function onParameter(event: Event) {
   if (!parameter.value) return
   set({ ...parameter.value, parameterId: (event.target as HTMLSelectElement).value })
@@ -68,7 +69,7 @@ function sidePath(side: ExpressionSide): ExpressionSide[] { return [...props.pat
       <i class="fa-solid fa-link" aria-hidden="true" />
       <span>Param · utilisation</span>
       <select :aria-label="`Paramètre ${path.at(-1) ?? fieldName}`"
-        :value="parameterOptions.some(p => p.id === parameter.parameterId) ? parameter.parameterId : ''"
+        :value="parameterOptions.some(p => p.id === selectedParameterId) ? selectedParameterId : ''"
         :disabled="parameterOptions.length === 0"
         @change="onParameter" @click.stop @mousedown.stop @pointerdown.stop>
         <option value="" disabled>{{ parameterOptions.length ? 'Choisir un paramètre' : 'Aucun paramètre' }}</option>

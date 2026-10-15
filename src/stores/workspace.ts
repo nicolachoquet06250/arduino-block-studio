@@ -149,7 +149,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         let name = original, n = 2
         while (existing.has(name)) name = `${original}_${n++}`
         fields.name = name
-        fields.dataType = parameterTypes.includes(fields.dataType as FunctionParameter['dataType']) ? fields.dataType : 'int'
+        fields.dataType = parameterTypes.includes(fields.dataType as FunctionParameter['dataType']) ? String(fields.dataType) : 'int'
       } else {
         const available = functionParameters(paramFunction!)
         fields.usage = 'use'
