@@ -8,7 +8,9 @@ export type ExpressionSide = 'left' | 'right'
 export interface FieldParameterReference { kind: 'parameter'; functionId: string; parameterId: string }
 export interface FieldOperation { kind: 'operation'; operator: OperationSymbol; left: FieldValue; right: FieldValue }
 export type FieldValue = string | number | number[] | FieldReference | FieldOperation | FieldParameterReference
-export interface FunctionParameter { id: string; name: string; dataType: 'int' | 'float' | 'bool' }
+export const parameterTypes = ['bool', 'byte', 'char', 'short', 'unsigned short', 'int', 'unsigned int', 'long', 'unsigned long', 'float', 'double'] as const
+export type ParameterDataType = typeof parameterTypes[number]
+export interface FunctionParameter { id: string; name: string; dataType: ParameterDataType }
 export type BlockFields = Record<string, FieldValue>
 export interface Block { id: string; key: BlockKey; parentId: string | null; fields: BlockFields; children: Block[] }
 export interface FieldDefinition { name: string; type: 'select' | 'text' | 'number' | 'matrix_grid'; options?: readonly (string | number)[]; default?: FieldValue; min?: number; max?: number }

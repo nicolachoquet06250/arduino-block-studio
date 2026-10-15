@@ -10,6 +10,9 @@ import type { Block, FieldDefinition, FieldValue } from '@/types/blocks'
 const props = defineProps<{ block: Block }>()
 const workspace = useWorkspaceStore()
 const definitions = computed(() => {
+  if (props.block.key === 'param' && props.block.fields.usage === 'use') {
+    return [{name:'parameterId', type:'select' as const}]
+  }
   const fields = [...(blockDefinitions[props.block.key].fields ?? [])]
   if (props.block.key === 'function_call') {
     const fnId = String(props.block.fields.functionId ?? '')
@@ -82,6 +85,13 @@ function numberValue(field: FieldDefinition, event: Event) {
     <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name])">
       <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
     </template>
+    <select v-else-if="block.key === 'param' && field.name === 'parameterId'"
+      aria-label="Paramètre utilisé" :value="block.fields.parameterId"
+      @change="update(field, ($event.target as HTMLSelectElement).value)"
+      @click.stop @mousedown.stop :class="$style.fieldName3">
+      <option v-for="param in workspace.functionParameters(workspace.containingFunction(block.id) ?? '')"
+        :key="param.id" :value="param.id">{{ param.name }}</option>
+    </select>
     <select v-else-if="block.key === 'function_call' && field.name === 'functionId'"
       aria-label="Fonction à appeler" :value="block.fields.functionId"
       @change="update(field, ($event.target as HTMLSelectElement).value)"

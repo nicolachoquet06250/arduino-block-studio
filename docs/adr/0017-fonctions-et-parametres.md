@@ -20,7 +20,7 @@ Isoler chaque corps de fonction dans l'arbre de blocs et garantir que ses renomm
 
 ### Décision constatée
 
-Chaque fonction utilisateur est un conteneur racine `function_def` identifié par un ID stable, affiché via son propre onglet. Setup est un onglet permanent distinct. Le bloc `param`, placé directement dans une définition, expose un ID stable utilisé comme clé d'argument `arg_<ID>` dans chaque bloc `function_call`. Un bloc `function_return` termine le corps. Une référence de paramètre est une expression typée locale à sa fonction.
+Chaque fonction utilisateur est un conteneur racine `function_def` identifié par un ID stable, affiché via son propre onglet. Setup est un onglet permanent distinct. Le bloc `param` définit un argument s'il est enfant direct du conteneur de fonction ; dans un conteneur interne ou déposé comme expression, il représente implicitement une **Utilisation**, sélectionnée parmi les paramètres déclarés de la même fonction. Les paramètres déclarés exposent un ID stable utilisé comme clé d'argument `arg_<ID>` dans chaque bloc `function_call`. Les types acceptés sont `bool`, `byte`, `char`, `short`, `unsigned short`, `int`, `unsigned int`, `long`, `unsigned long`, `float` et `double`. Un bloc `function_return` termine le corps. Une référence de paramètre est une expression typée locale à sa fonction.
 
 ### Conséquences
 
@@ -32,7 +32,7 @@ Ne pas utiliser les noms de fonctions ni de paramètres comme identifiants relat
 
 ## Contraintes et limites
 
-Une fonction générée retourne un `float`; les arguments utilisent les types `int`, `float` et `bool`. Setup reste compatible avec les exemples existants, mais l'onglet n'est pas un élément supprimable.
+Une fonction générée retourne un `float` ; ses arguments ont les types Arduino numériques et booléens sélectionnés. Le `return 0;` implicite est omis si un `return` explicite termine déjà directement le corps de la fonction, mais conservé lorsqu'un chemin conditionnel peut ne pas retourner. Setup reste compatible avec les exemples existants, mais l'onglet n'est pas un élément supprimable.
 
 ## Validation
 
