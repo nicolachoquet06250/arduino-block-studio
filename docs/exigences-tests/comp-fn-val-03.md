@@ -24,8 +24,8 @@ Le scénario « component: function value can be nested inside arithmetic operan
 
 ### Implémentation du test
 
-- Fichier associé : [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
-- Test associé : `component: function value can be nested inside arithmetic operand`
+- Fichier de test : [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
+- Nom / identification : `component: function value can be nested inside arithmetic operand`
 - Classification : components
 - Précondition : arbre de fonctions et workspace configurés par le test.
 - Résultat attendu : toutes les assertions sont satisfaites.
