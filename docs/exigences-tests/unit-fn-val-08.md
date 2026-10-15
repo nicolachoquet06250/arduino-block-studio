@@ -24,8 +24,8 @@ Le scénario « evaluates nested returned function values and prevents unlimited
 
 ### Implémentation du test
 
-- Fichier associé : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
-- Test associé : `evaluates nested returned function values and prevents unlimited recursion`
+- Fichier de test : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- Nom / identification : `evaluates nested returned function values and prevents unlimited recursion`
 - Classification : unit
 - Précondition : arbre de fonctions et workspace configurés par le test.
 - Résultat attendu : toutes les assertions sont satisfaites.
