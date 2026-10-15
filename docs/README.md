@@ -40,6 +40,8 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [Consignes canoniques (racine)](../AGENTS.md)
 - [ADR-0010 — Instructions portables et agents spécialisés](adr/0010-consignes-portables-agents.md)
 
+- [ADR-0018 — Appels de fonctions comme expressions](adr/0018-fonctions-en-valeurs.md)
+
 ### Architecture Decision Records
 
 - [ADR-0001 — Vue/Vite/TypeScript](adr/0001-application-vue-vite-typescript.md)
@@ -55,6 +57,8 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [ADR-0011 — Branche de build GitHub Pages](adr/0011-branche-build-github-pages.md)
 
 - [ADR-0017 — Fonctions et paramètres typés](adr/0017-fonctions-et-parametres.md)
+
+- [SPEC-45 — Fonctions utilisables comme valeurs](specifications/45-fonctions-en-valeurs.md)
 
 ### Spécifications fonctionnelles (un fichier par fonctionnalité)
 

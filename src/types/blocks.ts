@@ -4,10 +4,11 @@ export type Category = 'all' | 'structure' | 'io' | 'display' | 'control' | 'ser
 export interface FieldReference { kind: 'reference'; symbol: 'variable' | 'constant'; mode: 'use'; name: string }
 export type OperationSymbol = '+' | '-' | '*' | '/' | '%'
 export type OperationKey = 'op_add' | 'op_subtract' | 'op_multiply' | 'op_divide' | 'op_modulo'
-export type ExpressionSide = 'left' | 'right'
+export type ExpressionSide = 'left' | 'right' | `arg_${string}`
 export interface FieldParameterReference { kind: 'parameter'; functionId: string; parameterId: string }
+export interface FieldFunctionCall { kind: 'function'; functionId: string; args: Record<string, FieldValue> }
 export interface FieldOperation { kind: 'operation'; operator: OperationSymbol; left: FieldValue; right: FieldValue }
-export type FieldValue = string | number | number[] | FieldReference | FieldOperation | FieldParameterReference
+export type FieldValue = string | number | number[] | FieldReference | FieldOperation | FieldParameterReference | FieldFunctionCall
 export const parameterTypes = ['bool', 'byte', 'char', 'short', 'unsigned short', 'int', 'unsigned int', 'long', 'unsigned long', 'float', 'double'] as const
 export type ParameterDataType = typeof parameterTypes[number]
 export interface FunctionParameter { id: string; name: string; dataType: ParameterDataType }
@@ -28,4 +29,8 @@ export function isFieldOperation(value: FieldValue | undefined): value is FieldO
 
 export function isFieldParameterReference(value: FieldValue | undefined): value is FieldParameterReference {
   return typeof value === 'object' && value !== null && !Array.isArray(value) && value.kind === 'parameter'
+}
+
+export function isFieldFunctionCall(value: FieldValue | undefined): value is FieldFunctionCall {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) && value.kind === 'function'
 }

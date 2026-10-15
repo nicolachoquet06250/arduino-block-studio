@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { applyReferenceDrop, parseReferencePayload } from '@/services/fieldReferences'
 import type { ExpressionSide, FieldValue } from '@/types/blocks'
@@ -16,6 +16,14 @@ const props = withDefaults(defineProps<{
 const store = useWorkspaceStore()
 const reference = computed(() => isFieldReference(props.value) ? props.value : null)
 const operation = computed(() => isFieldOperation(props.value) ? props.value : null)
+const functionCall = computed(() => isFieldFunctionCall(props.value) ? props.value : null)
+const selectedFunction = computed(() => store.functions.find(fn => fn.id === functionCall.value?.functionId))
+const functionParameters = computed(() => selectedFunction.value
+  ? store.functionParameters(selectedFunction.value.id) : [])
+function changeFunction(event: Event) {
+  const next = store.makeFunctionValue((event.target as HTMLSelectElement).value)
+  if (next) set(next)
+}
 const parameter = computed(() => isFieldParameterReference(props.value) ? props.value : null)
 const parameterOptions = computed(() => parameter.value
   ? store.functionParameters(parameter.value.functionId) : [])
@@ -48,6 +56,7 @@ function dragover(event: DragEvent) {
   if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
 }
 function sidePath(side: ExpressionSide): ExpressionSide[] { return [...props.path, side] }
+function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`arg_${parameterId}`) }
 </script>
 
 <template>
@@ -77,6 +86,20 @@ function sidePath(side: ExpressionSide): ExpressionSide[] { return [...props.pat
       </select>
       <button type="button" :aria-label="`Retirer le paramètre ${path.at(-1) ?? fieldName}`" @click.stop="reset">×</button>
     </span>
+    <span v-else-if="functionCall" :class="$style.operation" data-function-expression>
+      <span :class="$style.operator">ƒ</span>
+      <select aria-label="Fonction utilisée en valeur" :value="functionCall.functionId"
+        @change="changeFunction" @click.stop @mousedown.stop @pointerdown.stop>
+        <option v-for="fn in store.functions" :key="fn.id" :value="fn.id">{{ fn.fields.name }}</option>
+      </select>
+      <span v-for="arg in functionParameters" :key="arg.id" :class="$style.argument">
+        <span>{{ arg.name }}</span>
+        <ExpressionValue :block-id="blockId" :field-name="fieldName"
+          :path="argumentPath(arg.id)" :value="functionCall.args[`arg_${arg.id}`] ?? 0" />
+      </span>
+      <button type="button" :class="$style.clear" :aria-label="`Retirer l'appel de fonction ${fieldName}`"
+        @click.stop="reset">×</button>
+    </span>
     <span v-else-if="operation" :class="$style.operation" data-arithmetic-expression>
       <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('left')"
         :value="operation.left" />
@@ -96,6 +119,8 @@ function sidePath(side: ExpressionSide): ExpressionSide[] { return [...props.pat
 .expression { display:inline-flex; align-items:center; max-width:100%; min-height:24px; vertical-align:middle; }
 .expression:has(> .operation) { max-width:100%; }
 .operation { display:inline-flex; align-items:center; gap:4px; max-width:100%; flex-wrap:wrap; border:1px solid #22d3ee; background:#083344; color:#cffafe; border-radius:5px; padding:3px 5px; font-size:11px; }
+.argument { display:inline-flex;align-items:center;gap:4px; }
+.operation select { background:#0f172a;color:#cffafe;border:1px solid #0891b2;border-radius:3px;padding:3px;max-width:145px; }
 .operator { font-weight:700; font-size:14px; color:#67e8f9; padding:0 2px; }
 .reference { display:inline-flex; gap:4px; align-items:center; background:#0f3b3a; color:#99f6e4; border:1px solid #14b8a6; border-radius:5px; padding:3px; font-size:10px; }
 .reference select { width:88px; background:#0f172a; color:#fff; border:1px solid #115e59; padding:2px; border-radius:3px; font-size:10px; }

@@ -1,4 +1,4 @@
-import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import type { ExpressionSide, FieldOperation, FieldReference, FieldValue, OperationKey, OperationSymbol } from '@/types/blocks'
 
 export const operationSymbols: Record<OperationKey, OperationSymbol> = {
@@ -11,6 +11,8 @@ export function isOperationKey(key: string): key is OperationKey {
 export function cloneExpression(value: FieldValue): FieldValue {
   if (Array.isArray(value)) return [...value]
   if (isFieldReference(value) || isFieldParameterReference(value)) return { ...value }
+  if (isFieldFunctionCall(value)) return { kind: 'function', functionId: value.functionId,
+    args: Object.fromEntries(Object.entries(value.args).map(([key, arg]) => [key, cloneExpression(arg)])) }
   if (isFieldOperation(value)) return {
     kind: 'operation', operator: value.operator,
     left: cloneExpression(value.left), right: cloneExpression(value.right),
@@ -26,22 +28,29 @@ export function referencesIn(value: FieldValue | undefined, depth = 0): FieldRef
   if (isFieldOperation(value)) return [
     ...referencesIn(value.left, depth + 1), ...referencesIn(value.right, depth + 1),
   ]
+  if (isFieldFunctionCall(value)) return Object.values(value.args).flatMap(arg => referencesIn(arg, depth + 1))
   return []
 }
 export function expressionAt(root: FieldValue | undefined, path: readonly ExpressionSide[]): FieldValue | undefined {
   let current = root
   for (const side of path) {
-    if (!isFieldOperation(current)) return undefined
-    current = current[side]
+    if (isFieldOperation(current) && (side === 'left' || side === 'right')) current = current[side]
+    else if (isFieldFunctionCall(current) && side.startsWith('arg_')) current = current.args[side]
+    else return undefined
   }
   return current
 }
 export function replaceExpression(root: FieldValue, path: readonly ExpressionSide[], next: FieldValue): FieldValue {
   if (!path.length) return cloneExpression(next)
-  if (!isFieldOperation(root)) return cloneExpression(root)
   const [first, ...rest] = path
   if (!first) return cloneExpression(root)
-  return { ...root, [first]: replaceExpression(root[first], rest, next) }
+  if (isFieldOperation(root) && (first === 'left' || first === 'right')) {
+    return { ...root, [first]: replaceExpression(root[first], rest, next) }
+  }
+  if (isFieldFunctionCall(root) && first.startsWith('arg_') && first in root.args) {
+    return { ...root, args: { ...root.args, [first]: replaceExpression(root.args[first]!, rest, next) } }
+  }
+  return cloneExpression(root)
 }
 export function evaluateOperation(
   operation: FieldOperation,

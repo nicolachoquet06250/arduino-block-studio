@@ -21,6 +21,53 @@ function mountApp() {
 
 describe('Vue component interactions and handlers', () => {
 
+  it('component: function value drop renders a function selector with editable arguments', async () => {
+    const workspace=useWorkspaceStore()
+    const fn=workspace.createFunction()
+    const p=workspace.addBlock('param',{name:'distance'},fn)!
+    const delay=workspace.addBlock('delay')!
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(delay)!}})
+    const slot=wrapper.find('[data-expression-field="ms"]')
+    await slot.trigger('drop',{dataTransfer:{getData:()=>JSON.stringify({action:'add',key:'function_call'})}})
+    await nextTick()
+    expect(wrapper.find('[data-function-expression]').exists()).toBe(true)
+    expect(wrapper.find('select[aria-label="Fonction utilisée en valeur"]').exists()).toBe(true)
+    const input=wrapper.find('[data-function-expression] input[type="number"]')
+    await input.setValue('73')
+    expect(workspace.findBlock(delay)?.fields.ms).toEqual({kind:'function',functionId:fn,args:{[`arg_${p}`]:73}})
+    wrapper.unmount()
+  })
+  it('component: function value switches between signatures without a manual mode', async () => {
+    const workspace=useWorkspaceStore()
+    const first=workspace.createFunction()
+    workspace.addBlock('param',{name:'premier'},first)
+    const second=workspace.createFunction()
+    const secondParam=workspace.addBlock('param',{name:'autre'},second)!
+    const delay=workspace.addBlock('delay')!
+    workspace.setFunctionValue(delay,'ms',[],first)
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(delay)!}})
+    const selector=wrapper.find('select[aria-label="Fonction utilisée en valeur"]')
+    expect(selector.findAll('option')).toHaveLength(2)
+    await selector.setValue(second)
+    expect(workspace.findBlock(delay)?.fields.ms).toEqual({
+      kind:'function',functionId:second,args:{[`arg_${secondParam}`]:0}
+    })
+    wrapper.unmount()
+  })
+  it('component: function value can be nested inside arithmetic operand', async () => {
+    const workspace=useWorkspaceStore()
+    workspace.createFunction()
+    const out=workspace.addBlock('serial_print')!
+    workspace.setOperationField(out,'msg',[],'op_add',1,2)
+    workspace.setFunctionValue(out,'msg',['right'],workspace.functions[0]!.id)
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(out)!}})
+    expect(wrapper.find('[data-arithmetic-expression]').exists()).toBe(true)
+    expect(wrapper.find('[data-function-expression]').exists()).toBe(true)
+    expect(wrapper.find('[data-expression-path="right"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+
   it('component: parameter definition offers Arduino types and nested usage selects declared parameters', async () => {
     const workspace=useWorkspaceStore()
     const fn=workspace.createFunction()

@@ -3,11 +3,11 @@ import { defineStore } from 'pinia'
 import { blockDefinitions } from '@/data/blocks'
 import { createExample } from '@/data/examples'
 import { cloneExpression, expressionAt, replaceExpression, isOperationKey, newOperation } from '@/services/operations'
-import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { parameterTypes } from '@/types/blocks'
 import { isValidCppParameterName } from '@/services/parameterIdentifiers'
 import type { ExpressionSide, FunctionParameter } from '@/types/blocks'
-import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference } from '@/types/blocks'
+import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference, FieldFunctionCall } from '@/types/blocks'
 
 function findInTree(tree: Block[], id: string): Block | undefined {
   for (const block of tree) {
@@ -111,12 +111,27 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   }
   function syncCallArguments(functionId: string): void {
     const parameters = functionParameters(functionId)
+    function syncValue(value: FieldValue): FieldValue {
+      if (isFieldOperation(value)) return {
+        ...value, left: syncValue(value.left), right: syncValue(value.right),
+      }
+      if (isFieldFunctionCall(value)) {
+        const matches = value.functionId === functionId
+        const keys = matches ? parameters.map(p => `arg_${p.id}`) : Object.keys(value.args)
+        return { ...value, args: Object.fromEntries(keys.map(key =>
+          [key, syncValue(value.args[key] ?? 0)])) }
+      }
+      return value
+    }
     function scan(list: Block[]) {
       for (const block of list) {
         if (block.key === 'function_call' && block.fields.functionId === functionId) {
           const next: BlockFields = { functionId }
           for (const param of parameters) next[`arg_${param.id}`] = cloneValue(block.fields[`arg_${param.id}`] ?? 0)
           block.fields = next
+        }
+        for (const [name,value] of Object.entries(block.fields)) {
+          block.fields[name] = syncValue(value)
         }
         scan(block.children)
       }
@@ -189,6 +204,25 @@ export const useWorkspaceStore = defineStore('workspace', () => {
             }
           }
           eraseCalls(blocks.value)
+          function clearDeletedCalls(value: FieldValue): FieldValue {
+            if (isFieldOperation(value)) return { ...value,
+              left: clearDeletedCalls(value.left), right: clearDeletedCalls(value.right) }
+            if (isFieldFunctionCall(value)) {
+              if (value.functionId === removed.id) return 0
+              return { ...value, args: Object.fromEntries(Object.entries(value.args)
+                .map(([key,arg]) => [key, clearDeletedCalls(arg)])) }
+            }
+            return value
+          }
+          function clearExpressions(items: Block[]) {
+            for(const item of items) {
+              for(const [name,value] of Object.entries(item.fields)) {
+                item.fields[name] = clearDeletedCalls(value)
+              }
+              clearExpressions(item.children)
+            }
+          }
+          clearExpressions(blocks.value)
         }
         return true
       }
@@ -238,6 +272,27 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return [...names]
   }
 
+  function makeFunctionValue(functionId: string, previous?: FieldFunctionCall | null): FieldFunctionCall | null {
+    if (!functions.value.some(fn => fn.id === functionId)) return null
+    const args: Record<string, FieldValue> = {}
+    for (const param of functionParameters(functionId)) {
+      const key = `arg_${param.id}`
+      args[key] = cloneValue(previous?.functionId === functionId ? previous.args[key] ?? 0 : 0)
+    }
+    return { kind: 'function', functionId, args }
+  }
+
+  function setFunctionValue(id: string, fieldName: string, path: readonly ExpressionSide[],
+    functionId: string, sourceId?: string): boolean {
+    const source = sourceId ? findBlock(sourceId) : undefined
+    const previous: FieldFunctionCall | undefined = source?.key === 'function_call'
+      ? { kind: 'function', functionId: String(source.fields.functionId ?? ''),
+          args: Object.fromEntries(Object.entries(source.fields).filter(([key]) => key.startsWith('arg_'))) }
+      : undefined
+    const expr = makeFunctionValue(functionId, previous)
+    return expr ? setExpressionValue(id, fieldName, path, expr) : false
+  }
+
   function validExpression(value: FieldValue | undefined, depth = 0): boolean {
     if (depth > 8 || value === undefined) return false
     if (isFieldParameterReference(value)) return functionParameters(value.functionId)
@@ -247,6 +302,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       declaredSymbols(value.symbol).includes(value.name)
     if (isFieldOperation(value)) return ['+', '-', '*', '/', '%'].includes(value.operator) &&
       validExpression(value.left, depth + 1) && validExpression(value.right, depth + 1)
+    if (isFieldFunctionCall(value)) {
+      if (!functions.value.some(fn => fn.id === value.functionId)) return false
+      const keys = functionParameters(value.functionId).map(p => `arg_${p.id}`)
+      return Object.keys(value.args).every(key => keys.includes(key)) &&
+        keys.every(key => validExpression(value.args[key], depth + 1))
+    }
     return typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string'
   }
 
@@ -261,7 +322,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       ? {name: fieldName, type: 'number'} as const
       : blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === fieldName)
     if (!block || !field || field.type === 'matrix_grid' ||
-      ['name', 'mode', 'dataType', 'operator'].includes(fieldName)) return false
+      ['name', 'mode', 'dataType', 'operator', 'functionId'].includes(fieldName)) return false
     const root = block.fields[fieldName]
     if (root === undefined || (path.length && expressionAt(root, path) === undefined)) return false
     const replacement = replaceExpression(root, path, next)
@@ -269,6 +330,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     function validScope(value: FieldValue): boolean {
       if (isFieldParameterReference(value)) return containingFunction(id) === value.functionId
       if (isFieldOperation(value)) return validScope(value.left) && validScope(value.right)
+      if (isFieldFunctionCall(value)) return Object.values(value.args).every(validScope)
       return true
     }
     if (!validScope(replacement)) return false
@@ -381,5 +443,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
   function clearWorkspace(): void { blocks.value = []; activeFunctionId.value = null }
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key); activeFunctionId.value = null }
-  return { blocks, blockCount, activeFunctionId, functions, functionParameters, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, togglePixel, clearGrid, clearWorkspace, loadExample }
+  return { blocks, blockCount, activeFunctionId, functions, functionParameters, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, makeFunctionValue, setFunctionValue, togglePixel, clearGrid, clearWorkspace, loadExample }
 })

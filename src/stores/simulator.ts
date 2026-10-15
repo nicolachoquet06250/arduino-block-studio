@@ -1,12 +1,15 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
-import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { evaluateOperation } from '@/services/operations'
-import type { Block, FieldValue } from '@/types/blocks'
+import { useWorkspaceStore } from '@/stores/workspace'
+import type { Block, FieldValue, FieldFunctionCall } from '@/types/blocks'
 
 export const useSimulatorStore = defineStore('simulator', () => {
+  const workspace = useWorkspaceStore()
   const running = ref(false)
+  let evaluatingCalls = 0
   const potValue = ref(512)
   const led13 = ref(false)
   const led9 = ref(0)
@@ -34,6 +37,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
   function readValue(value: FieldValue | undefined, depth = 0): string | number {
     if (depth > 8) return 0
     if (isFieldParameterReference(value)) return paramScopes.at(-1)?.[value.parameterId] ?? 0
+    if (isFieldFunctionCall(value)) return executeValueCall(value)
     if (isFieldReference(value)) {
       return value.symbol === 'variable' ? (variables.value[value.name] ?? 0) : (constants.value[value.name] ?? 0)
     }
@@ -44,6 +48,67 @@ export const useSimulatorStore = defineStore('simulator', () => {
       }, depth)
     }
     return Array.isArray(value) ? 0 : value ?? 0
+  }
+  function executeValueCall(call: FieldFunctionCall): number {
+    if (evaluatingCalls >= 16) return 0
+    const fn = workspace.functions.find(f => f.id === call.functionId)
+    if (!fn) return 0
+    const args: Record<string, number> = {}
+    // Evaluate arguments in the caller scope before pushing the callee parameters.
+    for (const p of workspace.functionParameters(fn.id)) {
+      args[p.id] = readNumber(call.args[`arg_${p.id}`] ?? 0)
+    }
+    evaluatingCalls++
+    pushParams(args)
+    try {
+      return executeFunctionBody(fn.children.filter(b => b.key !== 'param')) ?? 0
+    } finally {
+      popParams()
+      evaluatingCalls--
+    }
+  }
+  function executeFunctionBody(blocks: Block[]): number | undefined {
+    let chainTaken = false
+    for (const block of blocks) {
+      if (block.key === 'if') {
+        chainTaken = matchesCondition(block)
+        if (chainTaken) {
+          const result = executeFunctionBody(block.children)
+          if (result !== undefined) return result
+        }
+        continue
+      }
+      if (block.key === 'else_if') {
+        if (!chainTaken) {
+          chainTaken = matchesCondition(block)
+          if (chainTaken) {
+            const result = executeFunctionBody(block.children)
+            if (result !== undefined) return result
+          }
+        }
+        continue
+      }
+      if (block.key === 'else') {
+        if (!chainTaken) {
+          const result = executeFunctionBody(block.children)
+          if (result !== undefined) return result
+        }
+        chainTaken = false
+        continue
+      }
+      chainTaken = false
+      if (block.key === 'function_return') return readNumber(block.fields.value)
+      if (block.key === 'function_call') {
+        const args = Object.fromEntries(Object.entries(block.fields).filter(([k]) => k.startsWith('arg_')))
+        executeValueCall({kind:'function', functionId:String(block.fields.functionId ?? ''), args})
+      } else if (block.key === 'setup' || block.key === 'loop') {
+        const result = executeFunctionBody(block.children)
+        if (result !== undefined) return result
+      } else if (block.key !== 'param' && block.key !== 'function_def') {
+        execute(block)
+      }
+    }
+    return undefined
   }
   function readNumber(value: FieldValue | undefined): number {
     const n = Number(readValue(value))
@@ -84,7 +149,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
         if (readNumber(f.pin) === 9) led9.value = Math.max(0, Math.min(255, readNumber(f.val)))
         break
       case 'serial_print':
-        appendSerial(isFieldReference(f.msg) || isFieldOperation(f.msg) || isFieldParameterReference(f.msg) ? String(readValue(f.msg)) : String(f.msg ?? '').replaceAll('{A0}', String(potValue.value)))
+        appendSerial(isFieldReference(f.msg) || isFieldOperation(f.msg) || isFieldParameterReference(f.msg) || isFieldFunctionCall(f.msg) ? String(readValue(f.msg)) : String(f.msg ?? '').replaceAll('{A0}', String(potValue.value)))
         break
       case 'servo_write':
         servoMoved.value = true
@@ -93,7 +158,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
       case 'matrix_draw': {
         const patterns = Object.keys(matrixPatterns)
         const index = Math.max(0, Math.min(patterns.length - 1, Math.trunc(readNumber(f.pattern))))
-        matrixName.value = isFieldReference(f.pattern) || isFieldOperation(f.pattern) || isFieldParameterReference(f.pattern) ? (patterns[index] ?? 'Vide') : String(f.pattern ?? 'Vide')
+        matrixName.value = isFieldReference(f.pattern) || isFieldOperation(f.pattern) || isFieldParameterReference(f.pattern) || isFieldFunctionCall(f.pattern) ? (patterns[index] ?? 'Vide') : String(f.pattern ?? 'Vide')
         matrix.value = [...(matrixPatterns[matrixName.value] ?? matrixPatterns.Vide!)]
         break
       }
@@ -103,5 +168,5 @@ export const useSimulatorStore = defineStore('simulator', () => {
         break
     }
   }
-  return { running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, pushParams, popParams, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
+  return { executeValueCall, running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, pushParams, popParams, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
 })
