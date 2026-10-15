@@ -1,5 +1,5 @@
 ---
-id: "E2E-D19"
+id: "E2E-D28"
 titre: "Exigence de test — function return type selector changes the generated C++ signature"
 type: "specification"
 statut: "implémenté"
@@ -20,7 +20,7 @@ La sélection du type de retour modifie immédiatement la signature C++ affiché
 
 ### Exigence vérifiable
 
-Le scénario **E2E-D19** vérifie que l'invariant associé est maintenu par le modèle, l'interface et/ou la génération C++. Aucun transtypage implicite entre les onze types Arduino n'est autorisé pour les références de symboles, paramètres et fonctions.
+Le scénario **E2E-D28** vérifie que l'invariant associé est maintenu par le modèle, l'interface et/ou la génération C++. Aucun transtypage implicite entre les onze types Arduino n'est autorisé pour les références de symboles, paramètres et fonctions.
 
 ### Implémentation du test
 

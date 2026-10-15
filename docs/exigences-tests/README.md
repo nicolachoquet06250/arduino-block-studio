@@ -243,4 +243,4 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [TEST-U216 — component: value reference dropdown only exposes declarations of exact destination type](test-u216-component-typed-reference-options.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
 - [TEST-U217 — component: value function dropdown filters incompatible return types](test-u217-component-typed-function-options.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
 - [TEST-U218 — component: return value parameter dropdown filters its function parameters by type](test-u218-component-typed-param-options.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
-- [E2E-D19 — function return type selector changes the generated C++ signature](e2e-d19-typed-function-cpp-signature.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+- [E2E-D28 — function return type selector changes the generated C++ signature](e2e-d28-typed-function-cpp-signature.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
