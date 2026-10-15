@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
 import { applyReferenceDrop, isBindableField, parseReferencePayload } from '@/services/fieldReferences'
+import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '@/services/valueEditors'
 import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import ExpressionValue from './ExpressionValue.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
@@ -69,10 +70,19 @@ function selectValue(field: FieldDefinition, event: Event) {
   const sample = field.options?.[0]
   update(field, typeof sample === 'number' ? Number(selected) : selected)
 }
+function valueEditor(field: FieldDefinition) {
+  return editorForType(workspace.inputValueType(props.block.id, field.name), field.min, field.max)
+}
 function numberValue(field: FieldDefinition, event: Event) {
-  const raw = Number((event.target as HTMLInputElement).value)
-  const num = Number.isFinite(raw) ? Math.max(field.min ?? -Infinity, Math.min(field.max ?? Infinity, raw)) : (Number(field.default) || 0)
-  update(field, num)
+  const parsed = parseEditorNumber((event.target as HTMLInputElement).value, valueEditor(field))
+  if (parsed !== null) update(field, parsed)
+}
+function checkboxValue(field: FieldDefinition, event: Event) {
+  update(field, (event.target as HTMLInputElement).checked ? 1 : 0)
+}
+function charValue(field: FieldDefinition, event: Event) {
+  const parsed = characterToValue((event.target as HTMLInputElement).value)
+  if (parsed !== null) update(field, parsed)
 }
 </script>
 
@@ -100,8 +110,15 @@ function numberValue(field: FieldDefinition, event: Event) {
     </select>
     <span v-else-if="field.name.startsWith('arg_') && block.key === 'function_call'" :class="$style.argument">
       <span>{{ argumentLabel(field) }}</span>
-      <input v-if="!isFieldReference(block.fields[field.name]) && !isFieldOperation(block.fields[field.name])"
-        type="number" :aria-label="`Argument ${argumentLabel(field)}`" :value="block.fields[field.name]"
+      <input v-if="valueEditor(field).kind === 'checkbox'" type="checkbox" role="switch"
+        :aria-label="`Argument ${argumentLabel(field)}`" :checked="block.fields[field.name] === 1"
+        @change="checkboxValue(field, $event)" @click.stop @mousedown.stop :class="$style.switchInput" />
+      <input v-else-if="valueEditor(field).kind === 'character'" type="text" maxlength="1" inputmode="text"
+        :aria-label="`Argument ${argumentLabel(field)}`" :value="characterFromValue(block.fields[field.name])"
+        @input="charValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+      <input v-else type="number" :aria-label="`Argument ${argumentLabel(field)}`"
+        :value="block.fields[field.name]" :step="valueEditor(field).step"
+        :min="valueEditor(field).min" :max="valueEditor(field).max" :inputmode="valueEditor(field).inputMode"
         @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
     </span>
     <select v-else-if="field.type === 'select'" :aria-label="field.name" :value="block.fields[field.name]"
@@ -120,8 +137,17 @@ function numberValue(field: FieldDefinition, event: Event) {
     </select>
     <input v-else-if="field.type === 'text'" type="text" :aria-label="field.name" :value="block.fields[field.name]" placeholder="Nom..."
       @input="update(field, ($event.target as HTMLInputElement).value)" @click.stop @mousedown.stop :class="$style.fieldName2" />
+    <input v-else-if="field.type === 'number' && valueEditor(field).kind === 'checkbox'"
+      type="checkbox" role="switch" :aria-label="field.name" :checked="block.fields[field.name] === 1"
+      @change="checkboxValue(field, $event)" @click.stop @mousedown.stop :class="$style.switchInput" />
+    <input v-else-if="field.type === 'number' && valueEditor(field).kind === 'character'"
+      type="text" maxlength="1" inputmode="text" :aria-label="field.name"
+      :value="characterFromValue(block.fields[field.name])"
+      @input="charValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
     <input v-else-if="field.type === 'number'" type="number" :aria-label="field.name" :value="block.fields[field.name]"
-      :min="field.min" :max="field.max" @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+      :min="valueEditor(field).min" :max="valueEditor(field).max"
+      :step="valueEditor(field).step" :inputmode="valueEditor(field).inputMode"
+      @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
   </span>
 </template>
 
@@ -193,6 +219,7 @@ color: var(--color-emerald-400);
   }
 
 }
+.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--color-brand-500); cursor:pointer; }
 .fieldSlot { display:inline-flex; align-items:center; max-width:100%; }
 .dropSlot { border-radius:5px; outline:1px dashed transparent; min-height:26px; }
 .dropSlot:hover { outline-color:rgba(45,212,191,.35); }

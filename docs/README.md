@@ -146,3 +146,5 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 [Sources](../src/) · [Tests](../tests/) · [README racine](../README.md)
 
 - [SPEC-46 — Validation stricte des types de valeurs](specifications/46-validation-stricte-types-valeurs.md)
+
+- [SPEC-47 — Éditeurs de valeurs adaptés aux types Arduino](specifications/47-editeurs-valeurs-types.md)

@@ -51,7 +51,7 @@ npm run preview
 
 `npm test` exécute les **deux** suites Vitest ; `npm run test:coverage` collecte leur couverture V8 sans inclure Playwright. Les suites peuvent aussi être surveillées avec `npm run test:unit:watch` et `npm run test:components:watch`, ou mesurer leur couverture séparément via `npm run test:unit:coverage` et `npm run test:components:coverage`.
 
-Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **208 exigences** reliées aux suites.
+Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **224 exigences** reliées aux suites.
 
 ### Compatibilité stricte des types C++
 
@@ -64,6 +64,10 @@ Sur chaque push vers `main`, le workflow [Tests et couverture V8](.github/workfl
 Vite utilise `base: '/arduino-block-studio/'`, adapté à l'adresse prévue `https://nicolachoquet06250.github.io/arduino-block-studio/`. Pour activer effectivement GitHub Pages, sélectionner **Settings → Pages → Build and deployment → Deploy from a branch → gh-pages → /(root)**. La création de la branche ne constitue pas, à elle seule, l'activation du service Pages. **Attention :** les pushes effectués avec `GITHUB_TOKEN` ne déclenchent pas les builds Pages. Pour automatiser ultérieurement le déploiement, prévoir un workflow GitHub Pages avec `actions/deploy-pages` (ou un jeton adapté aux événements `push`) plutôt que de supposer que la sélection de branche suffira. Le job de publication nécessite le droit `contents: write` du `GITHUB_TOKEN` et peut être limité par les permissions ou règles du dépôt.
 
 Voir la [procédure technique](docs/technique/exploitation.md) et [ADR-0011](docs/adr/0011-branche-build-github-pages.md).
+
+### Éditeurs de valeurs typés
+
+Les valeurs `bool` apparaissent sous forme de switch (checkbox), les nombres entiers avec pas unitaire, les types `float`/`double` en décimal et les valeurs `char` en saisie d'un caractère ASCII. Les blocs Si/Sinon Si adaptent automatiquement la saisie de l'opérande libre au type de la référence comparée (variable, constante, paramètre ou retour de fonction). Les styles et la structure visuelle existants sont conservés ; voir [SPEC-47](docs/specifications/47-editeurs-valeurs-types.md).
 
 ### Qualité et seuils V8
 

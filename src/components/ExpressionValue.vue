@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { applyReferenceDrop, parseReferencePayload } from '@/services/fieldReferences'
+import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '@/services/valueEditors'
 import type { ExpressionSide, FieldValue } from '@/types/blocks'
 
 defineOptions({ name: 'ExpressionValue' })
@@ -35,6 +36,7 @@ function onParameter(event: Event) {
 }
 const names = computed(() => reference.value
   ? store.matchingSymbolsForField(reference.value.symbol, props.blockId, props.fieldName, props.path) : [])
+const valueEditor = computed(() => editorForType(store.inputValueType(props.blockId, props.fieldName, props.path)))
 const tokenPath = computed(() => props.path.join('.'))
 const referenceLabel = computed(() => props.path.length ? `Référence ${props.path.at(-1)}` : `Référence ${props.fieldName}`)
 
@@ -42,8 +44,13 @@ function set(next: FieldValue) {
   store.setExpressionValue(props.blockId, props.fieldName, props.path, next)
 }
 function onNumber(event: Event) {
-  const n = Number((event.target as HTMLInputElement).value)
-  if (Number.isFinite(n)) set(n)
+  const parsed = parseEditorNumber((event.target as HTMLInputElement).value, valueEditor.value)
+  if (parsed !== null) set(parsed)
+}
+function onCheckbox(event: Event) { set((event.target as HTMLInputElement).checked ? 1 : 0) }
+function onCharacter(event: Event) {
+  const parsed = characterToValue((event.target as HTMLInputElement).value)
+  if (parsed !== null) set(parsed)
 }
 function onReference(event: Event) {
   if (!reference.value) return
@@ -111,8 +118,16 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
       <button type="button" :class="$style.clear" :aria-label="`Retirer l'opération ${fieldName}`"
         @click.stop="reset">×</button>
     </span>
+    <input v-else-if="valueEditor.kind === 'checkbox'" type="checkbox" role="switch"
+      :class="$style.switchInput" :aria-label="`Opérande ${path.at(-1) ?? fieldName}`"
+      :checked="value === 1" @change="onCheckbox" @click.stop @pointerdown.stop @mousedown.stop />
+    <input v-else-if="valueEditor.kind === 'character'" type="text" maxlength="1" inputmode="text"
+      :class="$style.number" :aria-label="`Opérande ${path.at(-1) ?? fieldName}`"
+      :value="characterFromValue(value)"
+      @input="onCharacter" @click.stop @pointerdown.stop @mousedown.stop />
     <input v-else type="number" :class="$style.number" :aria-label="`Opérande ${path.at(-1) ?? fieldName}`"
       :value="typeof value === 'number' ? value : 0"
+      :min="valueEditor.min" :max="valueEditor.max" :step="valueEditor.step" :inputmode="valueEditor.inputMode"
       @input="onNumber" @click.stop @pointerdown.stop @mousedown.stop />
   </span>
 </template>
@@ -126,6 +141,7 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
 .operator { font-weight:700; font-size:14px; color:#67e8f9; padding:0 2px; }
 .reference { display:inline-flex; gap:4px; align-items:center; background:#0f3b3a; color:#99f6e4; border:1px solid #14b8a6; border-radius:5px; padding:3px; font-size:10px; }
 .reference select { width:88px; background:#0f172a; color:#fff; border:1px solid #115e59; padding:2px; border-radius:3px; font-size:10px; }
+.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--color-brand-500); cursor:pointer; }
 .number { width:55px; min-width:42px; font-size:11px; padding:3px; color:#cffafe; border:1px solid #0891b2; border-radius:3px; background:#0f172a; }
 .clear, .reference button { color:#fda4af; font-size:13px; font-weight:bold; padding:0 3px; cursor:pointer; }
 @media (pointer: coarse) { .number, .reference select { touch-action:auto; } }

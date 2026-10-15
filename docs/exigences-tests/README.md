@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **208 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **224 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -244,3 +244,22 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [TEST-U217 — component: value function dropdown filters incompatible return types](test-u217-component-typed-function-options.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
 - [TEST-U218 — component: return value parameter dropdown filters its function parameters by type](test-u218-component-typed-param-options.md) — [`tests/components/typeValidation.test.ts`](../../tests/components/typeValidation.test.ts)
 - [E2E-D28 — function return type selector changes the generated C++ signature](e2e-d28-typed-function-cpp-signature.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+### Saisie adaptée au type (SPEC-47)
+
+- [TEST-U219 — boolean and decimal Arduino types use semantic checkbox and fractional editors](test-u219-editeur-types-valeurs.md) — [`tests/unit/valueEditors.test.ts`](../../tests/unit/valueEditors.test.ts)
+- [TEST-U220 — all integer Arduino types retain integer input steps and appropriate bounds](test-u220-editeur-types-valeurs.md) — [`tests/unit/valueEditors.test.ts`](../../tests/unit/valueEditors.test.ts)
+- [TEST-U221 — numeric editor clips to bounds and rejects fractional integer or malformed input](test-u221-editeur-types-valeurs.md) — [`tests/unit/valueEditors.test.ts`](../../tests/unit/valueEditors.test.ts)
+- [TEST-U222 — character editor round-trips printable ASCII without changing the numeric data model](test-u222-editeur-types-valeurs.md) — [`tests/unit/valueEditors.test.ts`](../../tests/unit/valueEditors.test.ts)
+- [TEST-U223 — comparison literals inherit bool type from a variable or constant in either operand](test-u223-editeur-types-valeurs.md) — [`tests/unit/valueEditors.test.ts`](../../tests/unit/valueEditors.test.ts)
+- [TEST-U224 — comparison inference understands float, char and unsigned references and function results](test-u224-editeur-types-valeurs.md) — [`tests/unit/valueEditors.test.ts`](../../tests/unit/valueEditors.test.ts)
+- [TEST-U225 — function parameters and nested expression paths preserve their declared editor type](test-u225-editeur-types-valeurs.md) — [`tests/unit/valueEditors.test.ts`](../../tests/unit/valueEditors.test.ts)
+- [TEST-U226 — component: variable and constant bool literals render switches and persist 0 or 1](test-u226-editeur-types-valeurs.md) — [`tests/components/valueEditors.test.ts`](../../tests/components/valueEditors.test.ts)
+- [TEST-U227 — component: switching symbol data type updates the value control without replacing styling](test-u227-editeur-types-valeurs.md) — [`tests/components/valueEditors.test.ts`](../../tests/components/valueEditors.test.ts)
+- [TEST-U228 — component: integer editor exposes byte boundaries and clamps input on change](test-u228-editeur-types-valeurs.md) — [`tests/components/valueEditors.test.ts`](../../tests/components/valueEditors.test.ts)
+- [TEST-U229 — component: character editor stores ASCII code from a single letter](test-u229-editeur-types-valeurs.md) — [`tests/components/valueEditors.test.ts`](../../tests/components/valueEditors.test.ts)
+- [TEST-U230 — component: bool comparison switches only the opposite scalar operand and supports else-if](test-u230-editeur-types-valeurs.md) — [`tests/components/valueEditors.test.ts`](../../tests/components/valueEditors.test.ts)
+- [TEST-U231 — component: comparison editors follow function bool return and change dynamically to decimal or char](test-u231-editeur-types-valeurs.md) — [`tests/components/valueEditors.test.ts`](../../tests/components/valueEditors.test.ts)
+- [TEST-U232 — component: function bool arguments and nested function calls use switches matching parameter types](test-u232-editeur-types-valeurs.md) — [`tests/components/valueEditors.test.ts`](../../tests/components/valueEditors.test.ts)
+- [E2E-D29 — bool variables and constants use checkbox switches with preserved values](e2e-d29-editeur-types-valeurs.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+- [E2E-D30 — typed comparison follows a boolean reference and toggles the literal](e2e-d30-editeur-types-valeurs.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)

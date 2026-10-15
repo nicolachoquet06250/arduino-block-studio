@@ -323,6 +323,32 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
     return type
   }
+  /** Infer the type of a source block, not of an untyped number literal. */
+  function expressionSourceType(value: FieldValue | undefined, depth = 0): ParameterDataType | null {
+    if (depth > 8 || value === undefined) return null
+    if (isFieldReference(value)) {
+      return symbolDeclarations(value.symbol).find(item => item.name === value.name)?.dataType ?? null
+    }
+    if (isFieldParameterReference(value)) return parameterType(value.functionId, value.parameterId)
+    if (isFieldFunctionCall(value)) return functionReturnType(value.functionId)
+    if (isFieldOperation(value)) {
+      const left = expressionSourceType(value.left, depth + 1)
+      const right = expressionSourceType(value.right, depth + 1)
+      return left && right && left !== right ? null : (left ?? right)
+    }
+    return null
+  }
+  /** For comparison literals, the opposite typed operand determines the editor. */
+  function inputValueType(
+    id: string, fieldName: string, path: readonly ExpressionSide[] = [],
+  ): ParameterDataType | null {
+    const declared = expectedValueType(id, fieldName, path)
+    if (declared) return declared
+    const block = findBlock(id)
+    if (!block || (block.key !== 'if' && block.key !== 'else_if' && !isOperationKey(block.key)) ||
+      (fieldName !== 'left' && fieldName !== 'right')) return null
+    return expressionSourceType(block.fields[fieldName === 'left' ? 'right' : 'left'])
+  }
   function compatibleValue(value: FieldValue, expected: ParameterDataType, ownerId: string, depth = 0): boolean {
     if (depth > 8) return false
     if (isFieldReference(value)) {
@@ -580,5 +606,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
   function clearWorkspace(): void { blocks.value = []; activeFunctionId.value = null }
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key); activeFunctionId.value = null }
-  return { blocks, blockCount, activeFunctionId, functions, functionParameters, functionReturnType, matchingFunctions, matchingFunctionsForField, matchingParametersForField, matchingSymbolsForField, expectedValueType, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, symbolDeclarations, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, makeFunctionValue, setFunctionValue, togglePixel, clearGrid, clearWorkspace, loadExample }
+  return { blocks, blockCount, activeFunctionId, functions, functionParameters, functionReturnType, matchingFunctions, matchingFunctionsForField, matchingParametersForField, matchingSymbolsForField, expectedValueType, inputValueType, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, symbolDeclarations, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, makeFunctionValue, setFunctionValue, togglePixel, clearGrid, clearWorkspace, loadExample }
 })
