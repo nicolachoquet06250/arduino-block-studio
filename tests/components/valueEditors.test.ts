@@ -38,7 +38,13 @@ describe('type-aware value controls in Vue blocks', () => {
     expect(number.attributes('inputmode')).toBe('decimal')
     await number.setValue('12.25')
     expect(store.findBlock(id)?.fields.value).toBe(12.25)
+    // Strict type validation refuses int while a fractional value is still stored.
     await select.setValue('int')
+    expect(store.findBlock(id)?.fields.dataType).toBe('double')
+    expect(wrapper.find('input[type="number"][aria-label="value"]').attributes('step')).toBe('any')
+    await number.setValue('12')
+    await select.setValue('int')
+    expect(store.findBlock(id)?.fields.dataType).toBe('int')
     expect(wrapper.find('input[type="number"][aria-label="value"]').attributes('step')).toBe('1')
     wrapper.unmount()
   })
