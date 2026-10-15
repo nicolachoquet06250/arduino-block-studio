@@ -228,7 +228,13 @@ export function useBlockDnD() {
     if (!event.dataTransfer) return
     event.stopPropagation()
     event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'move', id } satisfies DragPayload))
-    event.dataTransfer.effectAllowed = 'move'
+    // Value-capable blocks must support both moving as statements and copying into
+    // an expression field. "move" alone rejects a target requesting dropEffect="copy".
+    const key = workspace.findBlock(id)?.key
+    const copyable = key === 'param' || key === 'variable' || key === 'constant' ||
+      key === 'op_add' || key === 'op_subtract' || key === 'op_multiply' ||
+      key === 'op_divide' || key === 'op_modulo'
+    event.dataTransfer.effectAllowed = copyable ? 'copyMove' : 'move'
     trash.start(id)
     if (workspace.findBlock(id)?.key === 'param') {
       window.addEventListener('dragover', onParamDragOver, true)
