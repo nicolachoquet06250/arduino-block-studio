@@ -324,7 +324,8 @@ test('E2E-D29: bool variables and constants use checkbox switches with preserved
 test('E2E-D30: typed comparison follows a boolean reference and toggles the literal', async ({ page }) => {
   await clearWorkspace(page)
   await addBlock(page,'variable')
-  const variable=cards(page).last()
+  // Keep a stable source locator: .last() would point to the new If card after insertion.
+  const variable=cards(page).first()
   await variable.locator('select[aria-label="dataType"]').selectOption('bool')
   await addBlock(page,'if')
   const comparison=cards(page).last()
