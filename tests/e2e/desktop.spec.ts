@@ -217,6 +217,8 @@ test('E2E-D22: function parameter declarations synchronize call arguments and ge
 
 test('E2E-D23: return and parameter value references are shown inside function tabs', async ({ page }) => {
   await page.getByRole('button',{name:'Nouvelle fonction'}).click()
+  // The parameter is int; a Return must explicitly declare int, not the legacy float default.
+  await page.locator('select[aria-label="returnType"]').first().selectOption('int')
   await addBlock(page,'param')
   await addBlock(page,'function_return')
   const fnCards=cards(page)
@@ -243,6 +245,8 @@ test('E2E-D24: parameter type selector drives Arduino signature and does not dup
 
 test('E2E-D25: palette parameter dropped onto return value becomes a scoped usage selector', async ({ page }) => {
   await page.getByRole('button',{name:'Nouvelle fonction'}).click()
+  // The parameter is int; a Return must explicitly declare int, not the legacy float default.
+  await page.locator('select[aria-label="returnType"]').first().selectOption('int')
   await addBlock(page,'param')
   await addBlock(page,'function_return')
   const target=page.locator('[data-expression-field="value"]').last()
