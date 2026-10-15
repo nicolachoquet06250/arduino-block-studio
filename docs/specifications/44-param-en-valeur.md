@@ -24,7 +24,7 @@ Le bloc Param peut être glissé depuis la palette, sa déclaration ou son bloc 
 
 ### Données et règles métier
 
-Le dépôt crée une référence structurée `{kind:'parameter',functionId,parameterId}` ; son mode Utilisation est verrouillé mais le paramètre sélectionné peut être changé via le menu déroulant. La portée est locale à sa fonction et le bloc source n'est jamais déplacé. La génération et la simulation résolvent la valeur de l'argument actif.
+Le dépôt crée une référence structurée `{kind:'parameter',functionId,parameterId}` ; son mode Utilisation est verrouillé mais le paramètre sélectionné peut être changé via le menu déroulant. La portée est locale à sa fonction et le bloc source n'est jamais déplacé. La génération convertit chaque référence interne en **nom du paramètre défini dans le blueprint**, y compris dans `return`, les calculs imbriqués, les conditions, les champs Arduino et les arguments d'appels ; la simulation résout la valeur de l'argument actif. Les noms peuvent donc changer sans reconstruire les références.
 
 ### Erreurs et cas limites
 

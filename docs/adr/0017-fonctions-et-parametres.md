@@ -24,11 +24,11 @@ Chaque fonction utilisateur est un conteneur racine `function_def` identifié pa
 
 ### Conséquences
 
-La signature de chaque appel est synchronisée avec la définition lors d'ajouts, renommages et suppressions de paramètres ; les paramètres supprimés n'exposent plus d'arguments. La génération Arduino produit prototypes, fonctions et appels C++ ; le simulateur empile des portées de paramètres et termine la fonction sur Return. L'imbrication est limitée à 16 appels pour éviter les boucles récursives incontrôlées dans le simulateur.
+La signature de chaque appel est synchronisée avec la définition lors d'ajouts, renommages et suppressions de paramètres ; les paramètres supprimés n'exposent plus d'arguments. La génération Arduino émet les noms de paramètres tels que définis dans le blueprint pour les prototypes, les corps et les expressions : l'identifiant stable (`parameterId`) sert uniquement à résoudre le nom au moment de générer le code. Les noms sont validés contre la syntaxe et les mots-clés C++/Arduino. Le simulateur empile des portées de paramètres et termine la fonction sur Return. L'imbrication est limitée à 16 appels pour éviter les boucles récursives incontrôlées dans le simulateur.
 
 ### Autres options
 
-Ne pas utiliser les noms de fonctions ni de paramètres comme identifiants relationnels, car ils peuvent être modifiés par l'utilisateur. Ne pas recopier le corps des fonctions à chaque appel.
+Ne pas utiliser les noms de fonctions ni de paramètres comme identifiants relationnels, car ils peuvent être modifiés par l'utilisateur : utiliser des IDs pour les relations, et les **noms métier lisibles** lors de la génération du C++. Ne pas recopier le corps des fonctions à chaque appel.
 
 ## Contraintes et limites
 

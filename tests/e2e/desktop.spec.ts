@@ -226,7 +226,7 @@ test('E2E-D23: return and parameter value references are shown inside function t
   await source.locator('.fa-grip-vertical').dragTo(target)
   await expect(page.locator('[data-parameter-reference="true"]')).toHaveCount(1)
   await openCodeTab(page)
-  await expect(page.locator('#code-output')).toContainText('return ab_param_')
+  await expect(page.locator('#code-output')).toContainText('return parametre;')
 })
 
 test('E2E-D24: parameter type selector drives Arduino signature and does not duplicate explicit return', async ({ page }) => {
@@ -237,7 +237,7 @@ test('E2E-D24: parameter type selector drives Arduino signature and does not dup
   await addBlock(page,'function_return')
   await openCodeTab(page)
   const text=await page.locator('#code-output').innerText()
-  expect(text).toContain('unsigned long ab_param_')
+  expect(text).toContain('unsigned long parametre')
   expect((text.match(/return 0;/g) ?? [])).toHaveLength(1)
 })
 
@@ -250,5 +250,22 @@ test('E2E-D25: palette parameter dropped onto return value becomes a scoped usag
   await expect(page.locator('[data-parameter-reference="true"]')).toHaveCount(1)
   await expect(page.locator('select[aria-label="Paramètre value"]')).toBeVisible()
   await openCodeTab(page)
-  await expect(page.locator('#code-output')).toContainText('return ab_param_')
+  await expect(page.locator('#code-output')).toContainText('return parametre;')
+})
+
+test('E2E-D26: renaming a blueprint parameter updates generated C++ signature and return expression', async ({ page }) => {
+  await page.getByRole('button',{name:'Nouvelle fonction'}).click()
+  await addBlock(page,'param')
+  const param = cards(page).last()
+  await param.locator('input[aria-label="name"]').fill('distance')
+  await param.locator('select[aria-label="dataType"]').selectOption('float')
+  await addBlock(page,'function_return')
+  const returned = cards(page).last()
+  await paletteBlock(page,'param').dragTo(returned.locator('[data-expression-field="value"]'))
+  await expect(returned.locator('select[aria-label="Paramètre value"]')).toBeVisible()
+  await openCodeTab(page)
+  const code=page.locator('#code-output')
+  await expect(code).toContainText('float ab_fn_fonction(float distance)')
+  await expect(code).toContainText('return distance;')
+  await expect(code).not.toContainText('ab_param_')
 })

@@ -11,16 +11,68 @@ beforeEach(() => { setActivePinia(createPinia()); vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 describe('user-defined functions and arguments', () => {
 
+  it('emits blueprint parameter names in function signatures and nested return expressions after rename', () => {
+    const store = useWorkspaceStore()
+    const fn = store.createFunction()
+    store.renameFunction(fn, 'calculer')
+    const param = store.addBlock('param', {name:'temperature',dataType:'float'}, fn)!
+    const returned = store.addBlock('function_return', {}, fn)!
+    expect(store.setOperationField(returned, 'value', [], 'op_add', 0, 2)).toBe(true)
+    expect(store.setParameterReference(returned, 'value', ['left'], param)).toBe(true)
+    const oldCode = generateArduinoCode(store.blocks)
+    expect(oldCode).toContain('float ab_fn_calculer(float temperature);')
+    expect(oldCode).toContain('float ab_fn_calculer(float temperature) {')
+    expect(oldCode).toContain('return ((temperature) + (2));')
+    expect(oldCode).not.toContain('ab_param_')
+    expect(store.updateField(param, 'name', 'mesure')).toBe(true)
+    const code = generateArduinoCode(store.blocks)
+    expect(code).toContain('float ab_fn_calculer(float mesure);')
+    expect(code).toContain('return ((mesure) + (2));')
+    expect(code).not.toContain('float ab_fn_calculer(float temperature)')
+    expect(store.findBlock(returned)?.fields.value).toMatchObject({left:{kind:'parameter',parameterId:param}})
+  })
+  it('keeps identically named parameters scoped to each generated C++ function', () => {
+    const store = useWorkspaceStore()
+    const first = store.createFunction()
+    store.renameFunction(first, 'firstFn')
+    const firstParam = store.addBlock('param', {name:'taille'}, first)!
+    const firstReturn = store.addBlock('function_return', {}, first)!
+    store.setParameterReference(firstReturn,'value',[],firstParam)
+    const second = store.createFunction()
+    store.renameFunction(second, 'secondFn')
+    const secondParam = store.addBlock('param', {name:'taille'}, second)!
+    const secondReturn = store.addBlock('function_return', {}, second)!
+    store.setParameterReference(secondReturn,'value',[],secondParam)
+    const code = generateArduinoCode(store.blocks)
+    expect(code).toContain('float ab_fn_firstFn(int taille) {\n  return taille;')
+    expect(code).toContain('float ab_fn_secondFn(int taille) {\n  return taille;')
+    expect(code).not.toContain('ab_param_')
+  })
+  it('rejects invalid C++ parameter identifiers and reserved Arduino or C++ names', () => {
+    const store = useWorkspaceStore()
+    const fn = store.createFunction()
+    const id = store.addBlock('param', {name:'correct'}, fn)!
+    for (const invalid of ['return','class','float','unsigned','HIGH','Serial','a b','2invalid','__reserved','_Upper','été']) {
+      expect(store.updateField(id,'name',invalid)).toBe(false)
+      expect(store.findBlock(id)?.fields.name).toBe('correct')
+    }
+    expect(store.updateField(id,'name','largeur_2')).toBe(true)
+    expect(generateArduinoCode(store.blocks)).toContain('int largeur_2')
+    const normalized = store.addBlock('param', {name:'return'}, fn)!
+    expect(store.findBlock(normalized)?.fields.name).toBe('parametre')
+  })
+
+
   it('supports expanded Arduino parameter types in generated function signatures', () => {
     const store = useWorkspaceStore()
     const fn = store.createFunction()
     const types = ['byte','char','short','unsigned short','int','unsigned int','long','unsigned long','float','double','bool'] as const
     for (const type of types) {
-      const id = store.addBlock('param',{name:type.replace(' ','_'),dataType:type},fn)!
+      const id = store.addBlock('param',{name:`arg_${type.replace(' ','_')}`,dataType:type},fn)!
       expect(store.findBlock(id)?.fields.dataType).toBe(type)
     }
     const code=generateArduinoCode(store.blocks)
-    for (const type of types) expect(code).toContain(`${type} ab_param_`)
+    for (const type of types) expect(code).toContain(`${type} arg_${type.replace(' ','_')}`)
     expect(store.functionParameters(fn).map(p=>p.dataType)).toEqual([...types])
   })
   it('rejects unsupported parameter types without changing declarations', () => {
@@ -58,7 +110,7 @@ describe('user-defined functions and arguments', () => {
     expect(store.findBlock(returned)?.fields.value).toMatchObject({parameterId:second})
     expect(applyReferenceDrop(store,{action:'move',id:declaration},returned,'value')).toBe(true)
     expect(store.findBlock(returned)?.fields.value).toMatchObject({parameterId:declaration})
-    expect(generateArduinoCode(store.blocks)).toContain(`return ab_param_${declaration.replaceAll('-','_')};`)
+    expect(generateArduinoCode(store.blocks)).toContain('return length;')
   })
   it('lets a usage parameter switch among declared parameters without manual mode selection', () => {
     const store=useWorkspaceStore()
@@ -231,9 +283,9 @@ describe('user-defined functions and arguments', () => {
     const call=store.addBlock('function_call',{functionId:fn})!
     store.updateField(call,`arg_${param}`,12)
     const code=generateArduinoCode(store.blocks)
-    expect(code).toContain('float ab_fn_calcul(float ab_param_')
+    expect(code).toContain('float ab_fn_calcul(float x)')
     expect(code).toContain('ab_fn_calcul(12);')
-    expect(code).toContain(`ab_param_${param.replaceAll('-','_')}`)
+    expect(code).toContain('return ((x) * (2));')
     expect(code).toContain('return ((')
     expect(code).not.toContain('void loop() {\n  ab_param')
   })
