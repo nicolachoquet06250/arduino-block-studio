@@ -163,6 +163,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (!canInsert(target, position, key)) return null
     const id = `b_${globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)}`
     const fields = defaultFields(key, initialValues)
+    // Constants historically start at 10; a new bool declaration must start at a valid 0.
+    if ((key === 'variable' || key === 'constant') && fields.dataType === 'bool' && initialValues.value === undefined) {
+      fields.value = 0
+    }
     if (key === 'function_call') {
       const functionId = String(initialValues.functionId ?? functions.value[0]?.id ?? '')
       if (!functions.value.some(fn => fn.id === functionId)) return null
