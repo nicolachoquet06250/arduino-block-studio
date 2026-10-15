@@ -316,7 +316,8 @@ test('E2E-D29: bool variables and constants use checkbox switches with preserved
   await expect(constantSwitch).toBeVisible()
   await constantSwitch.check()
   await openCodeTab(page)
-  await expect(page.locator('#code-output')).toContainText('bool ab_var_compteur = 1;')
+  await expect(page.locator('#code-output')).toContainText('bool ab_var_compteur = 0;')
+  await expect(page.locator('#code-output')).toContainText('ab_var_compteur = 1;')
   await expect(page.locator('#code-output')).toContainText('const bool ab_const_limite = 1;')
 })
 
