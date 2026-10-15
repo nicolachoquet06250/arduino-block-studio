@@ -184,11 +184,23 @@ export function useBlockDnD() {
     // Some browsers report (0,0) for source drag events; ignore those coordinates.
     if (event.clientX !== 0 || event.clientY !== 0) trash.move(event.clientX, event.clientY)
   }
-  // Capture a parameter's native drop before nested cards handle their own drop.
-  // This preserves reference-copy semantics instead of moving the parameter declaration.
+  // Capture a parameter drop before nested card handlers can move its declaration.
+  // Dragging over a numeric input may target the input itself rather than its wrapper.
+  function parameterSlotAt(event: DragEvent): HTMLElement | null {
+    const selector = '[data-expression-field][data-expression-owner]'
+    const direct = event.target instanceof Element
+      ? event.target.closest<HTMLElement>(selector) : null
+    if (direct) return direct
+    return document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(selector) ?? null
+  }
+  function onParamDragOver(event: DragEvent) {
+    if (!parameterSlotAt(event)) return
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+  }
   function onParamValueDrop(event: DragEvent) {
     if (!event.dataTransfer || !(event.target instanceof Element)) return
-    const slot = event.target.closest<HTMLElement>('[data-expression-field][data-expression-owner]')
+    const slot = parameterSlotAt(event)
     if (!slot) return
     const payload = readPayload(event)
     if (!payload || payload.action !== 'move' || workspace.findBlock(payload.id)?.key !== 'param') return
@@ -210,6 +222,7 @@ export function useBlockDnD() {
     window.removeEventListener('dragend', endMouseDrag)
     window.removeEventListener('drop', endMouseDrag)
     window.removeEventListener('drop', onParamValueDrop, true)
+    window.removeEventListener('dragover', onParamDragOver, true)
   }
   function startBlockDrag(event: DragEvent, id: string) {
     if (!event.dataTransfer) return
@@ -217,7 +230,10 @@ export function useBlockDnD() {
     event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'move', id } satisfies DragPayload))
     event.dataTransfer.effectAllowed = 'move'
     trash.start(id)
-    if (workspace.findBlock(id)?.key === 'param') window.addEventListener('drop', onParamValueDrop, true)
+    if (workspace.findBlock(id)?.key === 'param') {
+      window.addEventListener('dragover', onParamDragOver, true)
+      window.addEventListener('drop', onParamValueDrop, true)
+    }
     window.addEventListener('dragover', onMouseDragMove, true)
     window.addEventListener('drag', onMouseDragMove, true)
     window.addEventListener('dragend', endMouseDrag, { once: true })
