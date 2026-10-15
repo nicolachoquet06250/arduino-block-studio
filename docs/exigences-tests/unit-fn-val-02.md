@@ -24,8 +24,8 @@ Le scénario « copies an existing function call and preserves its argument valu
 
 ### Implémentation du test
 
-- Fichier associé : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
-- Test associé : `copies an existing function call and preserves its argument values`
+- Fichier de test : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- Nom / identification : `copies an existing function call and preserves its argument values`
 - Classification : unit
 - Précondition : arbre de fonctions et workspace configurés par le test.
 - Résultat attendu : toutes les assertions sont satisfaites.
