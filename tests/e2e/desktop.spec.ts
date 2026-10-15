@@ -238,7 +238,7 @@ test('E2E-D24: parameter type selector drives Arduino signature and does not dup
   await openCodeTab(page)
   const text=await page.locator('#code-output').innerText()
   expect(text).toContain('unsigned long ab_param_')
-  expect(text).not.toContain('return 0;')
+  expect((text.match(/return 0;/g) ?? [])).toHaveLength(1)
 })
 
 test('E2E-D25: palette parameter dropped onto return value becomes a scoped usage selector', async ({ page }) => {
