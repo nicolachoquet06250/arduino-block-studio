@@ -24,8 +24,8 @@ Le scénario « updates generated expression calls when a function or parameter 
 
 ### Implémentation du test
 
-- Fichier associé : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
-- Test associé : `updates generated expression calls when a function or parameter is renamed`
+- Fichier de test : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- Nom / identification : `updates generated expression calls when a function or parameter is renamed`
 - Classification : unit
 - Précondition : arbre de fonctions et workspace configurés par le test.
 - Résultat attendu : toutes les assertions sont satisfaites.
