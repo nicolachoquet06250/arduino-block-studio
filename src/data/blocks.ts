@@ -53,7 +53,7 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   ] },
   param: { category: 'structure', title: 'Param', color: 'variable', fields: [
     { name: 'name', type: 'text', default: 'parametre' },
-    { name: 'dataType', type: 'select', options: parameterTypes },
+    { name: 'dataType', type: 'select', options: parameterTypes, default: 'int' },
   ] },
   pin_mode: { category: 'io', title: 'Configurer Broche', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT'] },
