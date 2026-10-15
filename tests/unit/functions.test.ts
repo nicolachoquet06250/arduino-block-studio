@@ -10,6 +10,103 @@ import { applyReferenceDrop } from '@/services/fieldReferences'
 beforeEach(() => { setActivePinia(createPinia()); vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 describe('user-defined functions and arguments', () => {
+
+  it('supports expanded Arduino parameter types in generated function signatures', () => {
+    const store = useWorkspaceStore()
+    const fn = store.createFunction()
+    const types = ['byte','char','short','unsigned short','int','unsigned int','long','unsigned long','float','double','bool'] as const
+    for (const type of types) {
+      const id = store.addBlock('param',{name:type.replace(' ','_'),dataType:type},fn)!
+      expect(store.findBlock(id)?.fields.dataType).toBe(type)
+    }
+    const code=generateArduinoCode(store.blocks)
+    for (const type of types) expect(code).toContain(`${type} ab_param_`)
+    expect(store.functionParameters(fn).map(p=>p.dataType)).toEqual([...types])
+  })
+  it('rejects unsupported parameter types without changing declarations', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const id=store.addBlock('param',{name:'value',dataType:'int'},fn)!
+    expect(store.updateField(id,'dataType','String')).toBe(false)
+    expect(store.updateField(id,'dataType','double')).toBe(true)
+    expect(store.functionParameters(fn)[0]?.dataType).toBe('double')
+  })
+  it('uses implicit definition mode for direct parameter blocks and use mode in nested functions', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const definition=store.addBlock('param',{name:'target'},fn)!
+    const inner=store.addBlock('if',{},fn)!
+    const usage=store.addBlock('param',{},inner)!
+    expect(store.findBlock(definition)?.fields.usage).toBeUndefined()
+    expect(store.findBlock(usage)?.fields.usage).toBe('use')
+    expect(store.findBlock(usage)?.fields.parameterId).toBe(definition)
+    expect(store.functionParameters(fn)).toHaveLength(1)
+    expect(store.addBlock('param',{},store.createFunction())).not.toBeNull()
+    const emptyFn=store.createFunction()
+    const nested=store.addBlock('if',{},emptyFn)!
+    expect(store.addBlock('param',{},nested)).toBeNull()
+  })
+  it('accepts parameter references from palette and existing blocks in return values', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const declaration=store.addBlock('param',{name:'length'},fn)!
+    const returned=store.addBlock('function_return',{},fn)!
+    expect(applyReferenceDrop(store,{action:'add',key:'param'},returned,'value')).toBe(true)
+    expect(store.findBlock(returned)?.fields.value).toEqual({kind:'parameter',functionId:fn,parameterId:declaration})
+    const second=store.addBlock('param',{name:'width'},fn)!
+    expect(store.setCurrentParameterReference(returned,'value',[],second)).toBe(true)
+    expect(store.findBlock(returned)?.fields.value).toMatchObject({parameterId:second})
+    expect(applyReferenceDrop(store,{action:'move',id:declaration},returned,'value')).toBe(true)
+    expect(store.findBlock(returned)?.fields.value).toMatchObject({parameterId:declaration})
+    expect(generateArduinoCode(store.blocks)).toContain(`return ab_param_${declaration.replaceAll('-','_')};`)
+  })
+  it('lets a usage parameter switch among declared parameters without manual mode selection', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const first=store.addBlock('param',{name:'one'},fn)!
+    const second=store.addBlock('param',{name:'two'},fn)!
+    const branch=store.addBlock('if',{},fn)!
+    const usage=store.addBlock('param',{},branch)!
+    expect(store.updateField(usage,'parameterId',second)).toBe(true)
+    expect(store.findBlock(usage)?.fields.parameterId).toBe(second)
+    expect(store.updateField(usage,'parameterId','unknown')).toBe(false)
+    const returned=store.addBlock('function_return',{},fn)!
+    expect(applyReferenceDrop(store,{action:'move',id:usage},returned,'value')).toBe(true)
+    expect(store.findBlock(returned)?.fields.value).toEqual({kind:'parameter',functionId:fn,parameterId:second})
+    expect(store.functionParameters(fn).map(p=>p.id)).toEqual([first,second])
+  })
+  it('accepts variable and constant references as return values', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const ret=store.addBlock('function_return',{},fn)!
+    store.addBlock('variable',{name:'counter',mode:'init',value:4},fn)
+    store.addBlock('constant',{name:'limit',mode:'init',value:12},fn)
+    expect(applyReferenceDrop(store,{action:'add',key:'variable'},ret,'value')).toBe(true)
+    expect(store.findBlock(ret)?.fields.value).toMatchObject({kind:'reference',symbol:'variable',name:'counter',mode:'use'})
+    expect(applyReferenceDrop(store,{action:'add',key:'constant'},ret,'value')).toBe(true)
+    expect(store.findBlock(ret)?.fields.value).toMatchObject({kind:'reference',symbol:'constant',name:'limit',mode:'use'})
+  })
+  it('emits one explicit trailing return without a redundant fallback', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    store.addBlock('function_return',{value:42},fn)
+    const code=generateArduinoCode(store.blocks)
+    const chunk=code.slice(code.indexOf('float ab_fn_'),code.indexOf('void setup()'))
+    expect(chunk).toContain('return 42;')
+    expect(chunk).not.toContain('return 0;')
+    expect((chunk.match(/return 42;/g)??[])).toHaveLength(1)
+  })
+  it('keeps a fallback return when a conditional return can be skipped', () => {
+    const store=useWorkspaceStore()
+    const fn=store.createFunction()
+    const condition=store.addBlock('if',{},fn)!
+    store.addBlock('function_return',{value:10},condition)
+    const code=generateArduinoCode(store.blocks)
+    const chunk=code.slice(code.indexOf('float ab_fn_'),code.indexOf('void setup()'))
+    expect(chunk).toContain('return 10;')
+    expect(chunk).toContain('return 0;')
+  })
+
   it('refuses duplicate parameter names and invalid function selection', () => {
     const store=useWorkspaceStore()
     const fn=store.createFunction()

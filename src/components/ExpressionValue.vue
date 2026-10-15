@@ -17,10 +17,13 @@ const store = useWorkspaceStore()
 const reference = computed(() => isFieldReference(props.value) ? props.value : null)
 const operation = computed(() => isFieldOperation(props.value) ? props.value : null)
 const parameter = computed(() => isFieldParameterReference(props.value) ? props.value : null)
-const parameterName = computed(() => {
-  const p = parameter.value
-  return p ? store.functionParameters(p.functionId).find(x => x.id === p.parameterId)?.name ?? 'paramètre supprimé' : ''
-})
+const parameterOptions = computed(() => parameter.value
+  ? store.functionParameters(parameter.value.functionId) : [])
+const selectedParameterId = computed(() => parameter.value?.parameterId ?? '')
+function onParameter(event: Event) {
+  if (!parameter.value) return
+  set({ ...parameter.value, parameterId: (event.target as HTMLSelectElement).value })
+}
 const names = computed(() => reference.value ? store.declaredSymbols(reference.value.symbol) : [])
 const tokenPath = computed(() => props.path.join('.'))
 const referenceLabel = computed(() => props.path.length ? `Référence ${props.path.at(-1)}` : `Référence ${props.fieldName}`)
@@ -64,7 +67,14 @@ function sidePath(side: ExpressionSide): ExpressionSide[] { return [...props.pat
     </span>
     <span v-else-if="parameter" :class="$style.reference" data-parameter-reference="true">
       <i class="fa-solid fa-link" aria-hidden="true" />
-      <span>Param · {{ parameterName }}</span>
+      <span>Param · utilisation</span>
+      <select :aria-label="`Paramètre ${path.at(-1) ?? fieldName}`"
+        :value="parameterOptions.some(p => p.id === selectedParameterId) ? selectedParameterId : ''"
+        :disabled="parameterOptions.length === 0"
+        @change="onParameter" @click.stop @mousedown.stop @pointerdown.stop>
+        <option value="" disabled>{{ parameterOptions.length ? 'Choisir un paramètre' : 'Aucun paramètre' }}</option>
+        <option v-for="option in parameterOptions" :key="option.id" :value="option.id">{{ option.name }}</option>
+      </select>
       <button type="button" :aria-label="`Retirer le paramètre ${path.at(-1) ?? fieldName}`" @click.stop="reset">×</button>
     </span>
     <span v-else-if="operation" :class="$style.operation" data-arithmetic-expression>

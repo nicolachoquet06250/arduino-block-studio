@@ -54,6 +54,8 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [ADR-0010 — Instructions portables](adr/0010-consignes-portables-agents.md)
 - [ADR-0011 — Branche de build GitHub Pages](adr/0011-branche-build-github-pages.md)
 
+- [ADR-0017 — Fonctions et paramètres typés](adr/0017-fonctions-et-parametres.md)
+
 ### Spécifications fonctionnelles (un fichier par fonctionnalité)
 
 - [SPEC-01 — Démarrage et interface](specifications/01-demarrage-application.md)

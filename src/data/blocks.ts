@@ -1,3 +1,4 @@
+import { parameterTypes } from '@/types/blocks'
 import type { BlockDefinition, BlockKey, Category } from '@/types/blocks'
 
 export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
@@ -52,7 +53,7 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   ] },
   param: { category: 'structure', title: 'Param', color: 'variable', fields: [
     { name: 'name', type: 'text', default: 'parametre' },
-    { name: 'dataType', type: 'select', options: ['int', 'float', 'bool'] },
+    { name: 'dataType', type: 'select', options: parameterTypes },
   ] },
   pin_mode: { category: 'io', title: 'Configurer Broche', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT'] },

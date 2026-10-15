@@ -1,7 +1,8 @@
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
 import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { referencesIn } from '@/services/operations'
-import type { Block, FieldValue } from '@/types/blocks'
+import { parameterTypes } from '@/types/blocks'
+import type { Block, FieldValue, FunctionParameter } from '@/types/blocks'
 
 export function sanitizeIdentifier(value: string): string {
   const clean = (value || 'MonMotif').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -60,8 +61,9 @@ export function generateArduinoCode(blocks: Block[]): string {
   const functions = blocks.filter(block => block.key === 'function_def')
   const getFn = (id: string): Block | undefined => functions.find(fn => fn.id === id)
   const fnName = (fn: Block): string => `ab_fn_${sanitizeIdentifier(String(fn.fields.name ?? 'fonction'))}`
-  const fnParams = (fn: Block): Block[] => fn.children.filter(p => p.key === 'param')
-  const paramType = (p: Block): string => typeOfSymbol(p.fields.dataType)
+  const fnParams = (fn: Block): Block[] => fn.children.filter(p => p.key === 'param' && p.fields.usage !== 'use')
+  const paramType = (p: Block): string => parameterTypes.includes(p.fields.dataType as FunctionParameter['dataType'])
+    ? String(p.fields.dataType) : 'int'
   const paramName = (p: Block): string => `ab_param_${sanitizeIdentifier(p.id)}`
   const fnSignature = (fn: Block): string => `float ${fnName(fn)}(${fnParams(fn).map(p => `${paramType(p)} ${paramName(p)}`).join(', ')})`
   const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !(isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin)) && !isFieldOperation(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
@@ -204,12 +206,13 @@ export function generateArduinoCode(blocks: Block[]): string {
     ...staticServos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinExpression(b.fields.pin)});`),
   ]
-  const functionDefinitions = functions.map(fn => [
-    `${fnSignature(fn)} {`,
-    ...statementList(fn.children, 1),
-    '  return 0;',
-    '}',
-  ].join('\n'))
+  const functionDefinitions = functions.map(fn => {
+    const body = fn.children.filter(block => block.key !== 'param' || block.fields.usage === 'use')
+    const last = body[body.length - 1]
+    // The implicit fallback is unnecessary after an explicit final return.
+    const fallback = last?.key === 'function_return' ? [] : ['  return 0;']
+    return [`${fnSignature(fn)} {`, ...statementList(body, 1), ...fallback, '}'].join('\n')
+  })
   return [
     headers.join('\n'),
     globals.length ? globals.join('\n\n') : '',

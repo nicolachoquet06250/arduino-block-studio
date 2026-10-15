@@ -228,3 +228,27 @@ test('E2E-D23: return and parameter value references are shown inside function t
   await openCodeTab(page)
   await expect(page.locator('#code-output')).toContainText('return ab_param_')
 })
+
+test('E2E-D24: parameter type selector drives Arduino signature and does not duplicate explicit return', async ({ page }) => {
+  await page.getByRole('button',{name:'Nouvelle fonction'}).click()
+  await addBlock(page,'param')
+  const param=cards(page).last()
+  await param.locator('select[aria-label="dataType"]').selectOption('unsigned long')
+  await addBlock(page,'function_return')
+  await openCodeTab(page)
+  const text=await page.locator('#code-output').innerText()
+  expect(text).toContain('unsigned long ab_param_')
+  expect((text.match(/return 0;/g) ?? [])).toHaveLength(1)
+})
+
+test('E2E-D25: palette parameter dropped onto return value becomes a scoped usage selector', async ({ page }) => {
+  await page.getByRole('button',{name:'Nouvelle fonction'}).click()
+  await addBlock(page,'param')
+  await addBlock(page,'function_return')
+  const target=page.locator('[data-expression-field="value"]').last()
+  await paletteBlock(page,'param').dragTo(target)
+  await expect(page.locator('[data-parameter-reference="true"]')).toHaveCount(1)
+  await expect(page.locator('select[aria-label="Paramètre value"]')).toBeVisible()
+  await openCodeTab(page)
+  await expect(page.locator('#code-output')).toContainText('return ab_param_')
+})

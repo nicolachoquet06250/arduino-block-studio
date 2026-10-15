@@ -20,6 +20,41 @@ function mountApp() {
 }
 
 describe('Vue component interactions and handlers', () => {
+
+  it('component: parameter definition offers Arduino types and nested usage selects declared parameters', async () => {
+    const workspace=useWorkspaceStore()
+    const fn=workspace.createFunction()
+    const def=workspace.addBlock('param',{name:'distance'},fn)!
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(def)!}})
+    const types=wrapper.find('select[aria-label="dataType"]')
+    expect(types.findAll('option').map(o=>o.attributes('value'))).toContain('unsigned long')
+    await types.setValue('double')
+    expect(workspace.functionParameters(fn)[0]?.dataType).toBe('double')
+    const ifId=workspace.addBlock('if',{},fn)!
+    const usage=workspace.addBlock('param',{},ifId)!
+    const usageUI=mount(BlockFields,{props:{block:workspace.findBlock(usage)!}})
+    expect(usageUI.find('select[aria-label="Paramètre utilisé"]').exists()).toBe(true)
+    expect(usageUI.find('input[aria-label="name"]').exists()).toBe(false)
+    expect(usageUI.find('select[aria-label="dataType"]').exists()).toBe(false)
+    wrapper.unmount()
+    usageUI.unmount()
+  })
+  it('component: a return parameter reference uses a scoped selector', async () => {
+    const workspace=useWorkspaceStore()
+    const fn=workspace.createFunction()
+    const first=workspace.addBlock('param',{name:'x'},fn)!
+    const second=workspace.addBlock('param',{name:'y'},fn)!
+    const returned=workspace.addBlock('function_return',{},fn)!
+    expect(workspace.setCurrentParameterReference(returned,'value',[])).toBe(true)
+    const wrapper=mount(BlockFields,{props:{block:workspace.findBlock(returned)!}})
+    const selector=wrapper.find('select[aria-label="Paramètre value"]')
+    expect(selector.exists()).toBe(true)
+    expect(selector.findAll('option').map(o=>o.attributes('value'))).toEqual(['',first,second])
+    await selector.setValue(second)
+    expect(workspace.findBlock(returned)?.fields.value).toMatchObject({kind:'parameter',parameterId:second})
+    wrapper.unmount()
+  })
+
   it('component: function tabs preserve setup and rename or delete custom functions', async () => {
     const workspace=useWorkspaceStore()
     const wrapper=mount(WorkspaceCanvas)

@@ -20,11 +20,11 @@ Permettre bloc param utilisé en valeur de manière sûre et cohérente entre le
 
 ### Comportement
 
-Le bloc Param déjà déclaré peut être glissé dans un champ de valeur, clé ou index compatible à l'intérieur de sa fonction, y compris dans un opérande d'expression arithmétique.
+Le bloc Param peut être glissé depuis la palette, sa déclaration ou son bloc en mode Utilisation dans un champ de valeur, clé ou index compatible à l'intérieur de sa fonction, y compris dans un opérande d'expression arithmétique et la valeur du bloc Return. Le dépôt passe implicitement en Utilisation et affiche un `select` avec tous les paramètres déclarés de la fonction courante.
 
 ### Données et règles métier
 
-Le dépôt crée une référence immuable `{kind:'parameter',functionId,parameterId}`. La portée du paramètre est locale à sa fonction et le bloc source n'est jamais déplacé. La génération et la simulation résolvent la valeur de l'argument actif.
+Le dépôt crée une référence structurée `{kind:'parameter',functionId,parameterId}` ; son mode Utilisation est verrouillé mais le paramètre sélectionné peut être changé via le menu déroulant. La portée est locale à sa fonction et le bloc source n'est jamais déplacé. La génération et la simulation résolvent la valeur de l'argument actif.
 
 ### Erreurs et cas limites
 

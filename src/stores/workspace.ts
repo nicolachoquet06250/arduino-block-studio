@@ -4,6 +4,7 @@ import { blockDefinitions } from '@/data/blocks'
 import { createExample } from '@/data/examples'
 import { cloneExpression, expressionAt, replaceExpression, isOperationKey, newOperation } from '@/services/operations'
 import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { parameterTypes } from '@/types/blocks'
 import type { ExpressionSide, FunctionParameter } from '@/types/blocks'
 import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference } from '@/types/blocks'
 
@@ -65,10 +66,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function functionParameters(functionId: string): FunctionParameter[] {
     const fn = findBlock(functionId)
     if (fn?.key !== 'function_def') return []
-    return fn.children.filter(child => child.key === 'param').map(p => ({
+    return fn.children.filter(child => child.key === 'param' && child.fields.usage !== 'use').map(p => ({
       id: p.id,
       name: String(p.fields.name ?? 'parametre'),
-      dataType: (['int', 'float', 'bool'].includes(String(p.fields.dataType)) ? p.fields.dataType : 'int') as FunctionParameter['dataType'],
+      dataType: (parameterTypes.includes(p.fields.dataType as FunctionParameter['dataType']) ? p.fields.dataType : 'int') as FunctionParameter['dataType'],
     }))
   }
   function containingFunction(blockId: string): string | null {
@@ -125,7 +126,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function addBlock(key: BlockKey, initialValues: BlockFields = {}, parentId: string | null = null, index = -1): string | null {
     const target = getTarget(parentId)
     if (!target || !blockDefinitions[key] || (parentId !== null && (key === 'setup' || key === 'loop' || key === 'function_def'))) return null
-    if (key === 'param' && (!parentId || findBlock(parentId)?.key !== 'function_def')) return null
+    const paramParent = parentId ? findBlock(parentId) : undefined
+    const paramFunction = parentId ? containingFunction(parentId) : null
+    const paramDefinition = key === 'param' && paramParent?.key === 'function_def'
+    if (key === 'param' && (!paramFunction || (!paramDefinition && !functionParameters(paramFunction).length))) return null
     if (key === 'function_call' && !functions.value.length) return null
     if (key === 'function_return' && (!parentId || !containingFunction(parentId))) return null
     const position = index < 0 || index > target.length ? target.length : index
@@ -139,15 +143,25 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       for (const p of functionParameters(functionId)) fields[`arg_${p.id}`] = cloneValue(initialValues[`arg_${p.id}`] ?? 0)
     }
     if (key === 'param') {
-      const existing = new Set(functionParameters(parentId!).map(p => p.name))
-      const original = String(initialValues.name ?? 'parametre').trim() || 'parametre'
-      let name = original, n = 2
-      while (existing.has(name)) name = `${original}_${n++}`
-      fields.name = name
+      if (paramDefinition) {
+        const existing = new Set(functionParameters(parentId!).map(p => p.name))
+        const original = String(initialValues.name ?? 'parametre').trim() || 'parametre'
+        let name = original, n = 2
+        while (existing.has(name)) name = `${original}_${n++}`
+        fields.name = name
+        fields.dataType = parameterTypes.includes(fields.dataType as FunctionParameter['dataType']) ? String(fields.dataType) : 'int'
+      } else {
+        const available = functionParameters(paramFunction!)
+        fields.usage = 'use'
+        const chosen = String(initialValues.parameterId ?? '')
+        fields.parameterId = available.find(p => p.id === chosen)?.id ?? available[0]!.id
+        delete fields.name
+        delete fields.dataType
+      }
     }
     const block: Block = { id, key, parentId, fields, children: [] }
     target.splice(position, 0, block)
-    if (key === 'param' && parentId) syncCallArguments(parentId)
+    if (paramDefinition && parentId) syncCallArguments(parentId)
     return id
   }
 
@@ -162,7 +176,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
           if (list[i + total]?.key === 'else') total++
         }
         list.splice(i, total)
-        if (removed.key === 'param' && removed.parentId) syncCallArguments(removed.parentId)
+        if (removed.key === 'param' && removed.fields.usage !== 'use' && removed.parentId) syncCallArguments(removed.parentId)
         if (removed.key === 'function_def') {
           if (activeFunctionId.value === removed.id) activeFunctionId.value = null
           function eraseCalls(items: Block[]) {
@@ -223,8 +237,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
 
   function validExpression(value: FieldValue | undefined, depth = 0): boolean {
     if (depth > 8 || value === undefined) return false
-    if (isFieldParameterReference(value)) return findBlock(value.parameterId)?.key === 'param' &&
-      containingFunction(value.parameterId) === value.functionId
+    if (isFieldParameterReference(value)) return functionParameters(value.functionId)
+      .some(p => p.id === value.parameterId)
     if (isFieldReference(value)) return value.mode === 'use' &&
       (value.symbol === 'variable' || value.symbol === 'constant') &&
       declaredSymbols(value.symbol).includes(value.name)
@@ -270,10 +284,18 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function updateField(id: string, name: string, value: FieldValue): boolean {
     const block = findBlock(id)
     if (!block || !(blockDefinitions[block.key].fields?.some(field => field.name === name) ||
-      (block.key === 'function_call' && functionParameters(String(block.fields.functionId)).some(p => `arg_${p.id}` === name)))) return false
-    if (block.key === 'param' && (name === 'name' || name === 'dataType')) {
+      (block.key === 'function_call' && functionParameters(String(block.fields.functionId)).some(p => `arg_${p.id}` === name)) ||
+      (block.key === 'param' && block.fields.usage === 'use' && name === 'parameterId'))) return false
+    if (block.key === 'param' && block.fields.usage === 'use' && name === 'parameterId') {
+      const owner = containingFunction(id)
+      if (!owner || !functionParameters(owner).some(p => p.id === value)) return false
+      block.fields.parameterId = String(value)
+      return true
+    }
+    if (block.key === 'param' && block.fields.usage !== 'use' && (name === 'name' || name === 'dataType')) {
       const owner = containingFunction(id)
       if (!owner) return false
+      if (name === 'dataType' && !parameterTypes.includes(value as FunctionParameter['dataType'])) return false
       if (name === 'name') {
         const proposed = String(value).trim()
         if (!proposed || functionParameters(owner).some(p => p.id !== id && p.name === proposed)) return false
@@ -317,7 +339,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const param = findBlock(parameterId)
     const functionId = containingFunction(parameterId)
     if (!param || param.key !== 'param' || !functionId || containingFunction(id) !== functionId) return false
-    return setExpressionValue(id, name, path, {kind: 'parameter', functionId, parameterId})
+    const declarationId = param.fields.usage === 'use' ? String(param.fields.parameterId ?? '') : param.id
+    if (!functionParameters(functionId).some(p => p.id === declarationId)) return false
+    return setExpressionValue(id, name, path, {kind: 'parameter', functionId, parameterId: declarationId})
+  }
+  function setCurrentParameterReference(id: string, name: string, path: readonly ExpressionSide[], parameterId?: string): boolean {
+    const owner = containingFunction(id)
+    if (!owner) return false
+    const params = functionParameters(owner)
+    const chosen = params.find(p => p.id === parameterId) ?? params[0]
+    return chosen ? setExpressionValue(id, name, path,
+      {kind: 'parameter', functionId: owner, parameterId: chosen.id}) : false
   }
   /** Expression slots hold a copy of the identifier, never a movable statement block. */
   function setFieldReference(id: string, name: string, symbol: 'variable' | 'constant', identifier: string, path: readonly ExpressionSide[] = []): boolean {
@@ -345,5 +377,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
   function clearWorkspace(): void { blocks.value = []; activeFunctionId.value = null }
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key); activeFunctionId.value = null }
-  return { blocks, blockCount, activeFunctionId, functions, functionParameters, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setExpressionValue, setOperationField, togglePixel, clearGrid, clearWorkspace, loadExample }
+  return { blocks, blockCount, activeFunctionId, functions, functionParameters, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, togglePixel, clearGrid, clearWorkspace, loadExample }
 })

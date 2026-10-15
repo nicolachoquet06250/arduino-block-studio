@@ -20,11 +20,11 @@ Permettre bloc return de manière sûre et cohérente entre le store Pinia, les 
 
 ### Comportement
 
-Le bloc Return peut être inséré à l'intérieur d'une fonction, y compris sous une condition. Il termine l'exécution de la fonction en cours et possède un champ valeur acceptant les expressions.
+Le bloc Return peut être inséré à l'intérieur d'une fonction, y compris sous une condition. Il termine l'exécution de la fonction en cours et possède un champ valeur acceptant les nombres, les opérations imbriquées et les blocs Variable, Constante ou Param déposés en mode Utilisation.
 
 ### Données et règles métier
 
-Les fonctions sont traduites en `float` Arduino C++ et retournent 0 en fin d'exécution si aucun Return n'est atteint. Le moteur de simulation remonte jusqu'à la portée de fonction et libère les paramètres.
+Les fonctions sont traduites en `float` Arduino C++ et retournent 0 uniquement lorsqu’une sortie sans Return reste possible. Lorsque la dernière instruction directe est un Return explicite, le générateur supprime le `return 0;` implicite redondant. Le moteur de simulation remonte jusqu'à la portée de fonction et libère les paramètres.
 
 ### Erreurs et cas limites
 
