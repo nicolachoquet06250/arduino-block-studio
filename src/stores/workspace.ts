@@ -5,6 +5,7 @@ import { createExample } from '@/data/examples'
 import { cloneExpression, expressionAt, replaceExpression, isOperationKey, newOperation } from '@/services/operations'
 import { isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { parameterTypes } from '@/types/blocks'
+import { isValidCppParameterName } from '@/services/parameterIdentifiers'
 import type { ExpressionSide, FunctionParameter } from '@/types/blocks'
 import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference } from '@/types/blocks'
 
@@ -145,7 +146,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (key === 'param') {
       if (paramDefinition) {
         const existing = new Set(functionParameters(parentId!).map(p => p.name))
-        const original = String(initialValues.name ?? 'parametre').trim() || 'parametre'
+        const requested = String(initialValues.name ?? 'parametre').trim()
+        // A blueprint name must be a legal C++ identifier because codegen emits it verbatim.
+        const original = isValidCppParameterName(requested) ? requested : 'parametre'
         let name = original, n = 2
         while (existing.has(name)) name = `${original}_${n++}`
         fields.name = name
@@ -298,7 +301,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       if (name === 'dataType' && !parameterTypes.includes(value as FunctionParameter['dataType'])) return false
       if (name === 'name') {
         const proposed = String(value).trim()
-        if (!proposed || functionParameters(owner).some(p => p.id !== id && p.name === proposed)) return false
+        if (!isValidCppParameterName(proposed) ||
+          functionParameters(owner).some(p => p.id !== id && p.name === proposed)) return false
       }
       block.fields[name] = cloneValue(value)
       syncCallArguments(owner)

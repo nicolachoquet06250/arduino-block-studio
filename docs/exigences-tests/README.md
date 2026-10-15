@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **171 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **175 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -190,6 +190,11 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [COMP-FN-06 — component: a return parameter reference uses a scoped selector](comp-fn-06.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [E2E-D24 — parameter type selector drives Arduino signature and does not duplicate explicit return](e2e-d24.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D25 — palette parameter dropped onto return value becomes a scoped usage selector](e2e-d25.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+- [UNIT-FN-22 — emits blueprint parameter names in function signatures and nested return expressions after rename](unit-fn-22.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-23 — keeps identically named parameters scoped to each generated C++ function](unit-fn-23.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [UNIT-FN-24 — rejects invalid C++ parameter identifiers and reserved Arduino or C++ names](unit-fn-24.md) — [`tests/unit/functions.test.ts`](../../tests/unit/functions.test.ts)
+- [E2E-D26 — renaming a blueprint parameter updates generated C++ signature and return expression](e2e-d26.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 
 ## Contraintes et limites
 
