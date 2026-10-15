@@ -24,8 +24,8 @@ Le scénario « allows a function return value in nested operations and another 
 
 ### Implémentation du test
 
-- Fichier associé : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
-- Test associé : `allows a function return value in nested operations and another call argument`
+- Fichier de test : [`tests/unit/functionExpressions.test.ts`](../../tests/unit/functionExpressions.test.ts)
+- Nom / identification : `allows a function return value in nested operations and another call argument`
 - Classification : unit
 - Précondition : arbre de fonctions et workspace configurés par le test.
 - Résultat attendu : toutes les assertions sont satisfaites.
