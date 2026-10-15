@@ -190,11 +190,13 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
     const block: Block = { id, key, parentId, fields, children: [] }
     target.splice(position, 0, block)
+    // A new parameter extends every existing call signature before type validation.
+    if (paramDefinition && parentId) syncCallArguments(parentId)
     if (!allTypedValuesValid()) {
       target.splice(position, 1)
+      if (paramDefinition && parentId) syncCallArguments(parentId)
       return null
     }
-    if (paramDefinition && parentId) syncCallArguments(parentId)
     return id
   }
 

@@ -18,13 +18,13 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   variable: { category: 'structure', title: 'Variable', color: 'variable', fields: [
     { name: 'mode', type: 'select', options: ['init', 'use', 'assign'] },
     { name: 'name', type: 'text', default: 'compteur' },
-    { name: 'dataType', type: 'select', options: parameterTypes },
+    { name: 'dataType', type: 'select', options: parameterTypes, default: 'int' },
     { name: 'value', type: 'number', default: 0 },
   ] },
   constant: { category: 'structure', title: 'Constante', color: 'constant', fields: [
     { name: 'mode', type: 'select', options: ['init', 'use'] },
     { name: 'name', type: 'text', default: 'limite' },
-    { name: 'dataType', type: 'select', options: parameterTypes },
+    { name: 'dataType', type: 'select', options: parameterTypes, default: 'int' },
     { name: 'value', type: 'number', default: 10 },
   ] },
   op_add: { category: 'operations', title: 'Addition (+)', color: 'operation', fields: [
