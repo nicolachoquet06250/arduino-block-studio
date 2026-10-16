@@ -1,14 +1,16 @@
-export type BlockKey = 'setup' | 'loop' | 'if' | 'else_if' | 'else' | 'variable' | 'constant' | 'pin_mode' | 'digital_write' | 'analog_write' | 'delay' | 'serial_begin' | 'serial_print' | 'servo_write' | 'matrix_draw' | 'matrix_custom' | 'op_add' | 'op_subtract' | 'op_multiply' | 'op_divide' | 'op_modulo' | 'function_def' | 'function_call' | 'function_return' | 'param'
+export type BlockKey = 'setup' | 'loop' | 'if' | 'else_if' | 'else' | 'variable' | 'constant' | 'pin_mode' | 'digital_write' | 'analog_write' | 'delay' | 'serial_begin' | 'serial_print' | 'servo_write' | 'matrix_draw' | 'matrix_custom' | 'op_add' | 'op_subtract' | 'op_multiply' | 'op_divide' | 'op_modulo' | 'function_def' | 'function_call' | 'function_return' | 'param' | 'analog_read' | 'digital_read' | 'for_loop' | 'while_loop' | 'op_compare' | 'op_logic' | 'op_map' | 'time_millis' | 'serial_read' | 'buzzer'
 export type Category = 'all' | 'structure' | 'io' | 'display' | 'control' | 'serial' | 'operations'
 /** A variable/constant dropped on an expression field always becomes a locked usage. */
 export interface FieldReference { kind: 'reference'; symbol: 'variable' | 'constant'; mode: 'use'; name: string }
 export type OperationSymbol = '+' | '-' | '*' | '/' | '%'
 export type OperationKey = 'op_add' | 'op_subtract' | 'op_multiply' | 'op_divide' | 'op_modulo'
-export type ExpressionSide = 'left' | 'right' | `arg_${string}`
+export type ExpressionSide = 'left' | 'right' | `arg_${string}` | `builtin_${string}`
 export interface FieldParameterReference { kind: 'parameter'; functionId: string; parameterId: string }
 export interface FieldFunctionCall { kind: 'function'; functionId: string; args: Record<string, FieldValue> }
 export interface FieldOperation { kind: 'operation'; operator: OperationSymbol; left: FieldValue; right: FieldValue }
-export type FieldValue = string | number | number[] | FieldReference | FieldOperation | FieldParameterReference | FieldFunctionCall
+export type BuiltinKey = 'analog_read' | 'digital_read' | 'op_compare' | 'op_logic' | 'op_map' | 'time_millis' | 'serial_read' | 'for_counter'
+export interface FieldBuiltin { kind: 'builtin'; key: BuiltinKey; args: Record<string, FieldValue> }
+export type FieldValue = string | number | number[] | FieldReference | FieldOperation | FieldParameterReference | FieldFunctionCall | FieldBuiltin
 export const parameterTypes = ['bool', 'byte', 'char', 'short', 'unsigned short', 'int', 'unsigned int', 'long', 'unsigned long', 'float', 'double'] as const
 export type ParameterDataType = typeof parameterTypes[number]
 export type FunctionReturnType = ParameterDataType
@@ -34,4 +36,8 @@ export function isFieldParameterReference(value: FieldValue | undefined): value 
 
 export function isFieldFunctionCall(value: FieldValue | undefined): value is FieldFunctionCall {
   return typeof value === 'object' && value !== null && !Array.isArray(value) && value.kind === 'function'
+}
+
+export function isFieldBuiltin(value: FieldValue | undefined): value is FieldBuiltin {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) && value.kind === 'builtin'
 }
