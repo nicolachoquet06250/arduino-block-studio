@@ -108,6 +108,18 @@ describe('CSS Modules migration', () => {
     expect(read('src/components/WorkspaceBlock.vue')).toContain('row-gap: 6px;')
   })
 
+  it('styles digital, serial and buzzer as three separate cards', () => {
+    const simulator = read('src/components/ArduinoSimulator.vue')
+    const wrapper = simulator.slice(simulator.indexOf('.simInputControls {'), simulator.indexOf('\n}', simulator.indexOf('.simInputControls {')))
+    const card = simulator.slice(simulator.indexOf('.controlSection {'), simulator.indexOf('\n}', simulator.indexOf('.controlSection {')))
+    expect(wrapper).toContain('gap: 12px;')
+    expect(wrapper).not.toContain('border: 1px')
+    expect(wrapper).not.toContain('background:')
+    expect(card).toContain('border: 1px solid')
+    expect(card).toContain('background:')
+    expect(card).toContain('border-radius:')
+  })
+
   it('does not require Tailwind, PostCSS or Autoprefixer in the app package', () => {
     const pkg = JSON.parse(read('package.json')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> }
     for (const name of ['tailwindcss', 'postcss', 'autoprefixer']) {
