@@ -6,7 +6,7 @@ statut: implémenté
 mise_a_jour: 2026-10-16
 ---
 
-# COMP-LABEL-03 — function arguments and nested expression operands also have captions
+# Exigence de test — COMP-LABEL-03: function arguments and nested expression operands also have captions
 
 ## Contexte
 
@@ -24,8 +24,8 @@ Chaque libellé décrit sans ambiguïté le champ auquel il se rapporte. Les ét
 
 ### Implémentation du test
 
-- Fichier : [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
-- Test : `COMP-LABEL-03: function arguments and nested expression operands also have captions`
+- Fichier de test : [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
+- Nom / identification : `COMP-LABEL-03: function arguments and nested expression operands also have captions`
 
 ## Contraintes et limites
 
