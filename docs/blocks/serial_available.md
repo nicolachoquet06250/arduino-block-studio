@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `serial_available` proposé dans la catégorie **Moniteur** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Moniteur série  
+**Identifiant du bloc :** `serial_available`
+
 ## Objectifs
 
 Indique le nombre exact d'octets en attente dans le tampon de réception du port série Arduino.
@@ -22,15 +25,15 @@ Indique le nombre exact d'octets en attente dans le tampon de réception du port
 
 ![Bloc Octets série disponibles dans la palette](images/serial_available-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Compter les octets
 
 Consulte la quantité d'octets non lus sans les retirer du tampon.
 
-![Bloc Octets série disponibles, mode Compter les octets](images/serial_available-default.png)
+![Bloc Octets série disponibles en mode Compter les octets](images/serial_available-default.png)
 
-**Entrées**
+**Entrées :**
 
 Aucune entrée.
 
