@@ -36,7 +36,7 @@ watch(() => simulator.serialLines.length, async () => {
         <span id="sim-status-text"  :class="[$style.simStatusText, simulator.running ? $style.state5 : $style.state6]">{{ simulator.running ? 'En cours' : 'Inactif' }}</span>
       </div>
     </div>
-    <div  :class="$style.div20">
+    <div id="sim-connected-components" :class="$style.div20">
       <span  :class="$style.span3">
         <span><i class="fa-solid fa-network-wired"  :class="$style.i5" /> Composants Externes Connectés</span>
       </span>
@@ -667,6 +667,13 @@ opacity: 40%;
 }
 
 @keyframes ledGlow {0%,100%{filter:drop-shadow(0 0 2px rgba(239,68,68,.5))}50%{filter:drop-shadow(0 0 12px rgba(239,68,68,1))}}
+
+@media (max-width: 1024px) {
+  /* In the mobile drawer, the entire simulator scrolls; cards retain their natural height. */
+  .tabSim { min-height: 0; overflow-y: auto; }
+  .div20 { flex: none; overflow: visible; }
+  .div22, .div2 { flex-shrink: 0; }
+}
 
 .consoleMeta { color: var(--color-slate-600); font-style: italic; }
 .peripheralCaption {
