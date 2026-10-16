@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `eeprom` proposé dans la catégorie **Contrôle** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Contrôle  
+**Identifiant du bloc :** `eeprom`
+
 ## Objectifs
 
 Lit ou écrit un octet persistant dans l'EEPROM interne de l'Arduino Uno, aux adresses 0 à 1023.
@@ -22,15 +25,15 @@ Lit ou écrit un octet persistant dans l'EEPROM interne de l'Arduino Uno, aux ad
 
 ![Bloc Mémoire EEPROM dans la palette](images/eeprom-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Lecture
 
 Renvoie l'octet présent à l'adresse désignée.
 
-![Bloc Mémoire EEPROM, mode Lecture](images/eeprom-read.png)
+![Bloc Mémoire EEPROM en mode Lecture](images/eeprom-read.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -42,9 +45,9 @@ Renvoie l'octet présent à l'adresse désignée.
 
 Écrit toujours un octet à l'adresse fournie.
 
-![Bloc Mémoire EEPROM, mode Écriture](images/eeprom-write.png)
+![Bloc Mémoire EEPROM en mode Écriture](images/eeprom-write.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -57,9 +60,9 @@ Renvoie l'octet présent à l'adresse désignée.
 
 Écrit uniquement si l'octet diffère de la valeur déjà enregistrée, pour limiter l'usure.
 
-![Bloc Mémoire EEPROM, mode Mise à jour](images/eeprom-update.png)
+![Bloc Mémoire EEPROM en mode Mise à jour](images/eeprom-update.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
