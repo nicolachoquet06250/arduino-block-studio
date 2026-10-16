@@ -115,10 +115,13 @@ describe('CSS Modules migration', () => {
     expect(ioCard).toContain('border: 1px solid')
     expect(ioCard).toContain('background:')
     expect(ioCard).toContain('border-radius:')
-    expect(simulator).toContain('.controlIcon {')
-    for (const modifier of ['controlIconDigital', 'controlIconSerial', 'controlIconBuzzer'] as const) {
-      expect(simulator).toContain(`.${modifier} {`)
+    // Reuse the same unframed inline icon CSS as the peripheral headings below.
+    for (const [icon, style] of [
+      ['fa-toggle-on', 'i4'], ['fa-terminal', 'i1'], ['fa-volume-high', 'i3'],
+    ] as const) {
+      expect(simulator).toContain(`class="fa-solid ${icon}" :class="$style.${style}" aria-hidden="true"`)
     }
+    expect(simulator).not.toContain('.controlIcon {')
     expect(simulator).not.toContain('.controlIndex {')
   })
 
