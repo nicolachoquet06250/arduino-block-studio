@@ -1,4 +1,4 @@
-import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import type { ExpressionSide, FieldOperation, FieldReference, FieldValue, OperationKey, OperationSymbol } from '@/types/blocks'
 
 export const operationSymbols: Record<OperationKey, OperationSymbol> = {
@@ -11,6 +11,8 @@ export function isOperationKey(key: string): key is OperationKey {
 export function cloneExpression(value: FieldValue): FieldValue {
   if (Array.isArray(value)) return [...value]
   if (isFieldReference(value) || isFieldParameterReference(value)) return { ...value }
+  if (isFieldBuiltin(value)) return { kind: 'builtin', key: value.key,
+    args: Object.fromEntries(Object.entries(value.args).map(([key, arg]) => [key, cloneExpression(arg)])) }
   if (isFieldFunctionCall(value)) return { kind: 'function', functionId: value.functionId,
     args: Object.fromEntries(Object.entries(value.args).map(([key, arg]) => [key, cloneExpression(arg)])) }
   if (isFieldOperation(value)) return {
@@ -28,7 +30,7 @@ export function referencesIn(value: FieldValue | undefined, depth = 0): FieldRef
   if (isFieldOperation(value)) return [
     ...referencesIn(value.left, depth + 1), ...referencesIn(value.right, depth + 1),
   ]
-  if (isFieldFunctionCall(value)) return Object.values(value.args).flatMap(arg => referencesIn(arg, depth + 1))
+  if (isFieldFunctionCall(value) || isFieldBuiltin(value)) return Object.values(value.args).flatMap(arg => referencesIn(arg, depth + 1))
   return []
 }
 export function expressionAt(root: FieldValue | undefined, path: readonly ExpressionSide[]): FieldValue | undefined {
@@ -36,6 +38,7 @@ export function expressionAt(root: FieldValue | undefined, path: readonly Expres
   for (const side of path) {
     if (isFieldOperation(current) && (side === 'left' || side === 'right')) current = current[side]
     else if (isFieldFunctionCall(current) && side.startsWith('arg_')) current = current.args[side]
+    else if (isFieldBuiltin(current) && side.startsWith('builtin_')) current = current.args[side.slice(8)]
     else return undefined
   }
   return current
@@ -49,6 +52,10 @@ export function replaceExpression(root: FieldValue, path: readonly ExpressionSid
   }
   if (isFieldFunctionCall(root) && first.startsWith('arg_') && first in root.args) {
     return { ...root, args: { ...root.args, [first]: replaceExpression(root.args[first]!, rest, next) } }
+  }
+  if (isFieldBuiltin(root) && first.startsWith('builtin_') && first.slice(8) in root.args) {
+    const name = first.slice(8)
+    return { ...root, args: { ...root.args, [name]: replaceExpression(root.args[name]!, rest, next) } }
   }
   return cloneExpression(root)
 }
