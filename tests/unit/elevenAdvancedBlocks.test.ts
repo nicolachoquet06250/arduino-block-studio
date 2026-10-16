@@ -110,4 +110,113 @@ describe('eleven advanced Arduino block features', () => {
     expect(sim.irqCounts[2]).toBe(0)
     expect(sim.shiftValue).toBe(0)
   })
+  it('advanced blocks: all hardware command modes emit guarded AVR statements', () => {
+    const modes = [
+      ['external_interrupt','attach','attachInterrupt('], ['external_interrupt','detach','detachInterrupt('],
+      ['external_interrupt','count','void ab_irq2'], ['spi_bus','begin','ab_spiBegin();'],
+      ['spi_bus','configure','ab_spiMode('], ['spi_bus','transfer','ab_spiTransfer('], ['spi_bus','end','ab_spiEnd();'],
+      ['lcd_i2c','begin','ab_lcdBegin('], ['lcd_i2c','print','ab_lcdPrint('], ['lcd_i2c','cursor','ab_lcdCursor('],
+      ['lcd_i2c','clear','ab_lcdCommand(0x01)'], ['lcd_i2c','backlight','ab_lcdBacklight('],
+      ['dc_motor','forward','digitalWrite('], ['dc_motor','reverse','digitalWrite('],
+      ['dc_motor','coast','analogWrite('], ['dc_motor','brake','analogWrite('], ['dc_motor','speed','analogWrite('],
+      ['shift_register','write','ab_shiftWrite('], ['shift_register','set','ab_shiftWrite('],
+      ['shift_register','clear','ab_shiftWrite('], ['shift_register','reset','ab_shiftWrite('],
+      ['nonblocking_timer','every','millis() -'], ['nonblocking_timer','after','_fired = true'],
+    ] as const
+    for (const [key, mode, expected] of modes) {
+      const w = useWorkspaceStore()
+      w.clearWorkspace()
+      const id = w.addBlock(key, { mode })!
+      expect(id, key + '/' + mode).toBeTruthy()
+      const code = generateArduinoCode(w.blocks)
+      expect(code, key + '/' + mode).toContain(expected)
+      if (key !== 'nonblocking_timer') useSimulatorStore().execute(w.findBlock(id)!)
+    }
+    const w=useWorkspaceStore()
+    w.clearWorkspace()
+    const every=w.addBlock('nonblocking_timer',{mode:'every',interval:20})!
+    w.addBlock('nonblocking_timer',{mode:'reset'})
+    expect(generateArduinoCode(w.blocks)).toContain('ab_timer_')
+    expect(w.findBlock(every)?.key).toBe('nonblocking_timer')
+  })
+
+  it('advanced blocks: all bit manipulation and sensor value modes execute and compile', () => {
+    const w = useWorkspaceStore()
+    const sim = useSimulatorStore()
+    sim.ultrasonicDistance = 20
+    const cases = [
+      ['bit_manipulation', {mode:'read',value:5,index:0}, 1],
+      ['bit_manipulation', {mode:'set',value:5,index:1}, 7],
+      ['bit_manipulation', {mode:'clear',value:5,index:0}, 4],
+      ['bit_manipulation', {mode:'toggle',value:5,index:1}, 7],
+      ['bit_manipulation', {mode:'shl',value:5,index:1}, 10],
+      ['bit_manipulation', {mode:'shr',value:5,index:1}, 2],
+      ['bitwise_logic', {mode:'or',left:5,right:3}, 7],
+      ['bitwise_logic', {mode:'and',left:5,right:3}, 1],
+      ['ultrasonic_distance', {mode:'cm',trig:2,echo:3}, 20],
+      ['ultrasonic_distance', {mode:'mm',trig:2,echo:3}, 200],
+      ['ultrasonic_distance', {mode:'inches',trig:2,echo:3}, 8],
+      ['spi_bus', {mode:'transfer',value:33}, 255],
+      ['external_interrupt', {mode:'count',pin:2}, 0],
+    ] as const
+    for (const [key,args,expected] of cases) {
+      w.clearWorkspace()
+      const b = makeBuiltin(key, { ...args })
+      const id = w.addBlock('variable',{mode:'init',name:'out',dataType:builtinType(b),value:0})!
+      expect(w.updateField(id,'value',b),key+JSON.stringify(args)).toBe(true)
+      expect(sim.readNumber(w.findBlock(id)!.fields.value),key+JSON.stringify(args)).toBe(expected)
+      const cpp = generateArduinoCode(w.blocks)
+      expect(cpp).toContain('ab_var_out =')
+      if (key === 'ultrasonic_distance') expect(cpp).toContain('pulseIn(echo, HIGH, timeout)')
+      if (key === 'bitwise_logic') expect(cpp).toContain('(unsigned long)')
+      if (key === 'external_interrupt') expect(cpp).toContain('ab_irqRead')
+    }
+  })
+
+  it('advanced blocks: simulation covers interrupt edges motor stops and LCD resets', () => {
+    const w=useWorkspaceStore(),sim=useSimulatorStore()
+    const irq=w.addBlock('external_interrupt',{mode:'attach',pin:3,edge:'CHANGE'})!
+    sim.execute(w.findBlock(irq)!)
+    sim.setDigitalInput(3,true)
+    sim.setDigitalInput(3,false)
+    expect(sim.irqCounts[3]).toBe(2)
+    w.updateField(irq,'edge','FALLING')
+    sim.execute(w.findBlock(irq)!)
+    sim.setDigitalInput(3,true)
+    sim.setDigitalInput(3,false)
+    expect(sim.irqCounts[3]).toBe(3)
+    w.updateField(irq,'edge','LOW')
+    sim.execute(w.findBlock(irq)!)
+    sim.setDigitalInput(3,true)
+    sim.setDigitalInput(3,false)
+    expect(sim.irqCounts[3]).toBe(4)
+    w.updateField(irq,'mode','detach')
+    sim.execute(w.findBlock(irq)!)
+    sim.setDigitalInput(3,true)
+    expect(sim.irqCounts[3]).toBe(4)
+    const motor=w.addBlock('dc_motor',{mode:'forward',speed:160})!
+    for(const [mode,speed] of [['forward',160],['reverse',160],['speed',160],['brake',0],['coast',0]] as const){
+      w.updateField(motor,'mode',mode)
+      sim.execute(w.findBlock(motor)!)
+      expect(sim.motorSpeed).toBe(speed)
+    }
+    const lcd=w.addBlock('lcd_i2c',{mode:'print',message:'HELLO'})!
+    sim.execute(w.findBlock(lcd)!)
+    expect(sim.lcdText).toBe('HELLO')
+    w.updateField(lcd,'mode','backlight')
+    w.updateField(lcd,'state','off')
+    sim.execute(w.findBlock(lcd)!)
+    expect(sim.lcdBacklight).toBe(false)
+    w.updateField(lcd,'mode','clear')
+    sim.execute(w.findBlock(lcd)!)
+    expect(sim.lcdText).toBe('')
+    const shift=w.addBlock('shift_register',{mode:'write',value:7,index:1})!
+    sim.execute(w.findBlock(shift)!)
+    for(const [mode,expected] of [['clear',5],['set',7],['reset',0]] as const){
+      w.updateField(shift,'mode',mode)
+      sim.execute(w.findBlock(shift)!)
+      expect(sim.shiftValue).toBe(expected)
+    }
+  })
+
 })

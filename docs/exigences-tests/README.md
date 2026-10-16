@@ -231,6 +231,10 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [ADV3-U05 — advanced blocks: interrupts sensors and register operations have deterministic simulation](adv3-u05-advanced-blocks.md)
 - [ADV3-E01 — browser compiles eleven advanced blocks into a real Uno firmware](adv3-e01-advanced-blocks.md)
 
+- [ADV3-U06 — all hardware command modes emit guarded AVR statements](adv3-u06-advanced-modes.md)
+- [ADV3-U07 — all bit manipulation and sensor value modes execute and compile](adv3-u07-advanced-modes.md)
+- [ADV3-U08 — simulation covers interrupt edges motor stops and LCD resets](adv3-u08-advanced-modes.md)
+
 ## Contraintes et limites
 
 Le registre est lié au code source ; exécuter les tests pour établir les résultats réels.
