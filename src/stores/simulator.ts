@@ -17,8 +17,15 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const buzzerFrequency = ref(0)
   const buzzerPin = ref(8)
   const forCounters = ref<Record<string, number>>({})
+  const arrays = ref<Record<string, number[]>>({})
+  // Virtual EEPROM is nonvolatile across simulation resets, like the physical peripheral.
+  const eepromBytes = ref<number[]>(Array(1024).fill(255))
+  const i2cBuffers = ref<Record<number, number[]>>({})
+  const i2cReadQueue = ref<number[]>([])
+  const buttonStates: Record<string, {raw: boolean; stable: boolean; changed: number}> = {}
   let epoch = Date.now()
   const simulatedMillis = (): number => (Date.now() - epoch) >>> 0
+  const simulatedMicros = (): number => (Math.max(0, Date.now() - epoch) * 1000) >>> 0
   function setDigitalInput(pin: number, high: boolean) {
     digitalInputs.value = { ...digitalInputs.value, [pin]: high }
   }
@@ -45,6 +52,10 @@ export const useSimulatorStore = defineStore('simulator', () => {
     epoch = Date.now()
     serialQueue.value = []
     forCounters.value = {}
+    arrays.value = {}
+    i2cReadQueue.value = []
+    i2cBuffers.value = {}
+    for (const pin of Object.keys(buttonStates)) delete buttonStates[pin]
     buzzerFrequency.value = 0
     led13.value = false
     led9.value = 0
@@ -109,6 +120,53 @@ export const useSimulatorStore = defineStore('simulator', () => {
       }
       case 'time_millis': return f.mode === 'elapsed' ? (simulatedMillis() - number('from')) >>> 0 : simulatedMillis()
       case 'serial_read': return f.mode === 'read' ? (serialQueue.value.shift() ?? -1) : serialQueue.value.length > 0 ? 1 : 0
+      case 'random_number': {
+        const min = f.mode === 'interval' ? Math.trunc(number('min')) : 0
+        const max = Math.trunc(number('max'))
+        return min < max ? Math.floor(Math.random() * (max - min)) + min : min
+      }
+      case 'math_function': {
+        const a = number('value'), b = number('other')
+        switch (f.mode) {
+          case 'min': return Math.min(a, b)
+          case 'max': return Math.max(a, b)
+          case 'sqrt': return a < 0 ? 0 : Math.sqrt(a)
+          case 'pow': return Number.isFinite(Math.pow(a, b)) ? Math.pow(a, b) : 0
+          case 'round': return Math.round(a)
+          default: return Math.abs(a)
+        }
+      }
+      case 'constrain_value': return Math.min(Math.max(number('value'), number('min')), number('max'))
+      case 'array': {
+        const items = arrays.value[String(f.name ?? 'valeurs')] ?? []
+        const index = Math.trunc(number('index'))
+        return index >= 0 && index < items.length ? items[index]! : 0
+      }
+      case 'time_micros': return f.mode === 'elapsed' ? (simulatedMicros() - number('from')) >>> 0 : simulatedMicros()
+      // Simulation has no physical pulse edges or interrupt sampling; timeout is represented as 0.
+      case 'pulse_in': return 0
+      case 'serial_available': return serialQueue.value.length
+      case 'button_debounce': {
+        const pin = Math.trunc(number('pin'))
+        const active = (f.active === 'LOW' ? 0 : 1)
+        const raw = (pin === 13 ? Number(led13.value) : pin === 9 ? Number(led9.value > 0) :
+          Number(digitalInputs.value[pin] ?? false)) === active
+        const now = simulatedMillis()
+        const key = String(pin)
+        const state = buttonStates[key]
+        if (!state) {
+          buttonStates[key] = {raw, stable: raw, changed: now}
+          return f.mode === 'pressed' && raw ? 1 : 0
+        }
+        if (raw !== state.raw) { state.raw = raw; state.changed = now }
+        let pressed = false, released = false
+        if (raw !== state.stable && now - state.changed >= number('debounce')) {
+          pressed = raw; released = !raw; state.stable = raw
+        }
+        return (f.mode === 'just_pressed' ? pressed : f.mode === 'just_released' ? released : state.stable) ? 1 : 0
+      }
+      case 'eeprom': return eepromBytes.value[Math.max(0, Math.min(1023, Math.trunc(number('address'))))] ?? 255
+      case 'i2c': return i2cReadQueue.value.shift() ?? -1
       case 'for_counter': return forCounters.value[String(f.loopId ?? '')] ?? 0
     }
   }
@@ -230,6 +288,37 @@ export const useSimulatorStore = defineStore('simulator', () => {
   function execute(block: Block) {
     const f = block.fields
     switch (block.key) {
+      case 'array': {
+        const name = String(f.name ?? 'valeurs')
+        if (f.mode === 'declare') arrays.value[name] = Array(Math.max(1, Math.min(64, Math.trunc(readNumber(f.size))))).fill(readNumber(f.value))
+        if (f.mode === 'write') {
+          const index = Math.trunc(readNumber(f.index))
+          const existing = arrays.value[name] ?? Array(8).fill(0)
+          if (index >= 0 && index < existing.length) {
+            existing[index] = readNumber(f.value)
+            arrays.value[name] = [...existing]
+          }
+        }
+        break
+      }
+      case 'eeprom': {
+        if (f.mode === 'read') break
+        const address = Math.max(0, Math.min(1023, Math.trunc(readNumber(f.address))))
+        const data = Math.max(0, Math.min(255, Math.trunc(readNumber(f.value))))
+        if (f.mode !== 'update' || eepromBytes.value[address] !== data) eepromBytes.value[address] = data
+        break
+      }
+      case 'i2c': {
+        const address = Math.max(0, Math.min(127, Math.trunc(readNumber(f.address))))
+        if (f.mode === 'write') {
+          i2cBuffers.value[address] = [...(i2cBuffers.value[address] ?? []), Math.trunc(readNumber(f.value)) & 255]
+          appendSerial('[I²C simulé : octet envoyé vers ' + address + ']')
+        } else if (f.mode === 'request') {
+          i2cReadQueue.value = (i2cBuffers.value[address] ?? []).slice(0, Math.max(1, Math.min(32, readNumber(f.quantity))))
+          appendSerial('[I²C simulé : réponse virtuelle (aucun capteur physique)]')
+        }
+        break
+      }
       case 'variable':
         if (f.mode === 'init' || f.mode === 'assign') variables.value[String(f.name ?? '')] = readNumber(f.value)
         break
@@ -267,7 +356,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
         break
     }
   }
-  return { executeValueCall, readBuiltin, simulatedMillis, digitalInputs, setDigitalInput,
+  return { executeValueCall, readBuiltin, simulatedMillis, simulatedMicros, arrays, eepromBytes, i2cReadQueue, digitalInputs, setDigitalInput,
     serialInput, serialQueue, sendSerial, buzzerFrequency, buzzerPin, forCounters,
     setForCounter, clearForCounter, running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, pushParams, popParams, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
 })
