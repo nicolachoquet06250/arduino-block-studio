@@ -20,7 +20,7 @@ Décrire le comportement implémenté, les règles, les échecs observables et l
 
 ### Comportement
 
-Le menu « Exemples » propose Blink, Gradateur Potentiomètre, Animation Matrice LED 8×8, Servomoteur & Position et Moniteur Série & Compteur. Sélectionner un exemple arrête la simulation, remplace tous les blocs et affiche une notification.
+Le menu « Exemples » propose Blink, Gradateur Potentiomètre, Animation Matrice LED 8×8, Servomoteur & Position et Moniteur Série & Compteur. Sélectionner un exemple arrête la simulation, remplace tous les blocs et affiche une notification. Le menu s'ouvre exclusivement par un clic sur le bouton « Exemples » et reste ouvert au déplacement du pointeur, au survol ou aux clics internes (y compris sur le bouton d'ouverture). Il se ferme uniquement lors d'un clic en dehors du menu ou après la sélection d'un exemple. Les gestionnaires globaux sont désabonnés lorsque le composant est démonté.
 
 ### Données et règles métier
 
