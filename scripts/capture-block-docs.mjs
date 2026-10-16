@@ -49,7 +49,7 @@ try {
   const createFunction = async () => page.getByRole('button', { name: '+ Nouvelle fonction' }).click()
   const navigate = async () => {
     await page.goto(base, { waitUntil: 'networkidle' })
-    await page.getByRole('button', { name: 'Effacer', exact: true }).click()
+    await page.locator('[data-trash-trigger]').click()
   }
   const createBlock = async (key, mode) => {
     if (key === 'function_def') {
