@@ -10,7 +10,7 @@ const open = (path: string) => readFileSync(resolve(root, path), 'utf8')
 describe('documentation exhaustive des blocs', () => {
   it('UNIT-BLOCKDOC-01: every block has a navigable Markdown page with valid real screenshots and I/O', () => {
     const keys = Object.keys(blockDefinitions)
-    expect(keys).toHaveLength(45)
+    expect(keys).toHaveLength(57)
     const pages = readdirSync(docFolder).filter(file => file.endsWith('.md') && file !== 'README.md')
     expect(pages.sort()).toEqual(keys.map(key => key + '.md').sort())
     const mainIndex = open('docs/README.md')
@@ -40,7 +40,7 @@ describe('documentation exhaustive des blocs', () => {
         referenced.add(relativeImage!)
       }
     }
-    expect(referenced.size).toBe(127)
-    expect(readdirSync(resolve(docFolder, 'images')).filter(file => file.endsWith('.png'))).toHaveLength(127)
+    expect(referenced.size).toBe(179)
+    expect(readdirSync(resolve(docFolder, 'images')).filter(file => file.endsWith('.png'))).toHaveLength(179)
   })
 })

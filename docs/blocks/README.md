@@ -16,9 +16,9 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-Ce répertoire contient **une fiche détaillée pour chacun des 45 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
+Ce répertoire contient **une fiche détaillée pour chacun des 57 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
 
-Les **127 captures PNG** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
+Les **179 captures PNG** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
 
 ## Description
 
@@ -88,6 +88,21 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 - [Lire port série](./serial_read.md)
 - [Initialiser Moniteur Série](./serial_begin.md)
 - [Afficher sur Moniteur Série](./serial_print.md)
+
+### Nouveaux blocs avancés
+
+- [Sélection multiple (switch)](./switch_control.md)
+- [Cas (case / default)](./switch_branch.md)
+- [Contrôle de boucle](./loop_control.md)
+- [Temporisateur non bloquant](./nonblocking_timer.md)
+- [Interruption externe](./external_interrupt.md)
+- [Distance ultrason HC-SR04](./ultrasonic_distance.md)
+- [Manipulation de bits](./bit_manipulation.md)
+- [Bus SPI](./spi_bus.md)
+- [Écran LCD I²C](./lcd_i2c.md)
+- [Moteur DC (pont en H)](./dc_motor.md)
+- [Registre 74HC595](./shift_register.md)
+- [Logique bit à bit (| et &)](./bitwise_logic.md)
 
 ## Utilisation
 

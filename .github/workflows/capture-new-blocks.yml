@@ -1,0 +1,29 @@
+name: Capturer les nouveaux blocs (temporaire)
+on:
+  push:
+    branches: [feature/eleven-advanced-arduino-blocks]
+    paths:
+      - 'docs/blocks/*.md'
+permissions:
+  contents: write
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: node scripts/capture-block-docs.mjs
+      - name: Commit real PNG screenshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/blocks/images/
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: capture 179 authentic block UI screenshots"
+            git push origin HEAD:feature/eleven-advanced-arduino-blocks
+          fi

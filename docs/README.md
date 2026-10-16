@@ -60,7 +60,23 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 
 - [SPEC-45 — Fonctions utilisables comme valeurs](specifications/45-fonctions-en-valeurs.md)
 
-### Documentation des blocs (45 fiches)
+### Documentation des blocs (57 fiches)
+
+**Nouveautés Arduino avancées**
+
+- [Sélection multiple (switch)](blocks/switch_control.md)
+- [Cas (case / default)](blocks/switch_branch.md)
+- [Contrôle de boucle](blocks/loop_control.md)
+- [Temporisateur non bloquant](blocks/nonblocking_timer.md)
+- [Interruption externe](blocks/external_interrupt.md)
+- [Distance ultrason HC-SR04](blocks/ultrasonic_distance.md)
+- [Manipulation de bits](blocks/bit_manipulation.md)
+- [Bus SPI](blocks/spi_bus.md)
+- [Écran LCD I²C](blocks/lcd_i2c.md)
+- [Moteur DC (pont en H)](blocks/dc_motor.md)
+- [Registre 74HC595](blocks/shift_register.md)
+- [Logique bit à bit (| et &)](blocks/bitwise_logic.md)
+
 
 Chaque fiche contient les captures réelles de la palette et du bloc utilisé dans ses différents modes, les entrées avec unités et les sorties. [Voir le sommaire complet](blocks/README.md).
 

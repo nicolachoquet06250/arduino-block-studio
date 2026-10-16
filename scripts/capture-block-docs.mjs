@@ -109,7 +109,7 @@ try {
     }
   }
   const expected = blockSpecs.length + blockSpecs.reduce((total, spec) => total + spec.variants.length, 0)
-  if (captured !== expected || blockSpecs.length !== 45) throw new Error('Screenshot coverage mismatch')
+  if (captured !== expected || blockSpecs.length !== 57) throw new Error('Screenshot coverage mismatch')
   for (const { key, variants } of blockSpecs) {
     for (const file of [key + '-palette.png', ...variants.map(variant => variant.file)]) {
       if (!existsSync(join(imageDir, file))) throw new Error('Missing screenshot ' + file)

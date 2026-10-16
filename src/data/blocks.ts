@@ -206,7 +206,7 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   ultrasonic_distance: { category: 'io', title: 'Distance ultrason HC-SR04', color: 'io', fields: [
     { name: 'mode', type: 'select', options: ["cm","mm","inches"] },
     { name: 'trig', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
-    { name: 'echo', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
+    { name: 'echo', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 3 },
     { name: 'timeout', type: 'number', default: 30000, min: 1, unit: 'µs' }
   ] },
   bit_manipulation: { category: 'operations', title: 'Manipulation de bits', color: 'operation', fields: [
@@ -230,8 +230,8 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   ] },
   dc_motor: { category: 'io', title: 'Moteur DC (pont en H)', color: 'servo', fields: [
     { name: 'mode', type: 'select', options: ["forward","reverse","coast","brake","speed"] },
-    { name: 'in1', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
-    { name: 'in2', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
+    { name: 'in1', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 7 },
+    { name: 'in2', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 8 },
     { name: 'pwm', type: 'select', options: [3,5,6,9,10,11], default: 9 },
     { name: 'speed', type: 'number', default: 180 }
   ] },
