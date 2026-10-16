@@ -105,7 +105,7 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
     { name: 'duration', type: 'number', default: 500, min: 0 },
   ] },
   pin_mode: { category: 'io', title: 'Configurer Broche', color: 'io', fields: [
-    { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT'] },
+    { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT', 'INPUT_PULLUP'] },
   ] },
   digital_write: { category: 'io', title: 'Ecrire Broche Numérique', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [13, 9, 2] }, { name: 'state', type: 'select', options: ['HIGH', 'LOW'] },
