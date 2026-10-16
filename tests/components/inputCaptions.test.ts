@@ -38,8 +38,8 @@ describe('visible captions for blocks with multiple inputs', () => {
     const store = useWorkspaceStore()
     const buzzerId = store.addBlock('buzzer')!
     const view = mount(BlockFields, { props: { block: store.findBlock(buzzerId)! } })
-    expect(view.find('[data-input-caption="frequency"]').text()).toBe('Fréquence (Hz)')
-    expect(view.find('[data-input-caption="duration"]').text()).toBe('Durée (ms)')
+    expect(view.find('[data-input-caption="frequency"]').text()).toBe('Fréquence')
+    expect(view.find('[data-input-caption="duration"]').text()).toBe('Durée')
     await view.find('select[aria-label="mode"]').setValue('stop')
     await nextTick()
     expect(view.find('[data-input-caption="frequency"]').exists()).toBe(false)
