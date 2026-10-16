@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `constrain_value` proposé dans la catégorie **Opérations** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Opérations  
+**Identifiant du bloc :** `constrain_value`
+
 ## Objectifs
 
 Ramène une valeur dans un intervalle numérique défini par deux bornes, pratique pour protéger un angle ou une consigne.
@@ -22,15 +25,15 @@ Ramène une valeur dans un intervalle numérique défini par deux bornes, pratiq
 
 ![Bloc Limiter une valeur dans la palette](images/constrain_value-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Limiter
 
 Évalue la valeur et la borne entre Minimum et Maximum.
 
-![Bloc Limiter une valeur, mode Limiter](images/constrain_value-default.png)
+![Bloc Limiter une valeur en mode Limiter](images/constrain_value-default.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
