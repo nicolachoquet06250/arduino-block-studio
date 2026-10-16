@@ -42,7 +42,7 @@ watch(() => simulator.serialLines.length, async () => {
       </span>
 
       <div :class="$style.simInputControls" aria-label="Commandes et diagnostics des composants virtuels">
-        <section :class="$style.controlSection" aria-labelledby="digital-inputs-title">
+        <section data-sim-io-section="digital" :class="$style.controlSection" aria-labelledby="digital-inputs-title">
           <div :class="$style.controlHeader">
             <div :class="$style.controlIdentity">
               <span :class="$style.controlIndex" aria-hidden="true">01</span>
@@ -67,7 +67,7 @@ watch(() => simulator.serialLines.length, async () => {
           </div>
         </section>
 
-        <section :class="$style.controlSection" aria-labelledby="serial-input-title">
+        <section data-sim-io-section="serial" :class="$style.controlSection" aria-labelledby="serial-input-title">
           <div :class="$style.controlHeader">
             <div :class="$style.controlIdentity">
               <span :class="$style.controlIndex" aria-hidden="true">02</span>
@@ -94,7 +94,7 @@ watch(() => simulator.serialLines.length, async () => {
           </div>
         </section>
 
-        <section :class="$style.controlSection" aria-labelledby="buzzer-monitor-title">
+        <section data-sim-io-section="buzzer" :class="$style.controlSection" aria-labelledby="buzzer-monitor-title">
           <div :class="$style.controlHeader">
             <div :class="$style.controlIdentity">
               <span :class="$style.controlIndex" aria-hidden="true">03</span>
