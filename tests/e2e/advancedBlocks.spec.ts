@@ -74,7 +74,7 @@ test('E2E-ADV02: new blocks are visible and their conditional modes and units ar
     'pulse_in', 'serial_available', 'button_debounce', 'eeprom', 'i2c',
   ]) await expect(page.locator(`[data-palette-key="${key}"]`)).toHaveCount(1)
 
-  await page.getByRole('button', { name: 'Effacer' }).click()
+  await page.locator('[data-trash-trigger]').click()
   await page.locator('[data-palette-key="random_number"]').click()
   let card = page.locator('[data-block-id]').last()
   await expect(card.locator('[aria-label="min"]')).toHaveCount(0)
