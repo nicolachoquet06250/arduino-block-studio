@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `time_micros` proposé dans la catégorie **Contrôle** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Contrôle  
+**Identifiant du bloc :** `time_micros`
+
 ## Objectifs
 
 Mesure le temps depuis le démarrage de l'Arduino en microsecondes avec le compteur matériel micros().
@@ -22,15 +25,15 @@ Mesure le temps depuis le démarrage de l'Arduino en microsecondes avec le compt
 
 ![Bloc Chronomètre (micros) dans la palette](images/time_micros-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Temps actuel
 
 Lit le compteur micros courant.
 
-![Bloc Chronomètre (micros), mode Temps actuel](images/time_micros-now.png)
+![Bloc Chronomètre (micros) en mode Temps actuel](images/time_micros-now.png)
 
-**Entrées**
+**Entrées :**
 
 Aucune entrée.
 
@@ -40,9 +43,9 @@ Aucune entrée.
 
 Soustrait une référence au compteur courant en tenant compte du débordement unsigned.
 
-![Bloc Chronomètre (micros), mode Temps écoulé](images/time_micros-elapsed.png)
+![Bloc Chronomètre (micros) en mode Temps écoulé](images/time_micros-elapsed.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
