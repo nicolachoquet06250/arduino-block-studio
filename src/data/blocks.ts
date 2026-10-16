@@ -56,8 +56,56 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
     { name: 'name', type: 'text', default: 'parametre' },
     { name: 'dataType', type: 'select', options: parameterTypes, default: 'int' },
   ] },
+  analog_read: { category: 'io', title: 'Lire entrée analogique', color: 'io', fields: [
+    { name: 'pin', type: 'select', options: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'] },
+  ] },
+  digital_read: { category: 'io', title: 'Lire entrée numérique', color: 'io', fields: [
+    { name: 'pin', type: 'select', options: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] },
+    { name: 'mode', type: 'select', options: ['normal', 'inverse'] },
+  ] },
+  for_loop: { category: 'structure', title: 'Boucle Pour (for)', color: 'loop', type: 'container', fields: [
+    { name: 'start', type: 'number', default: 0 },
+    { name: 'end', type: 'number', default: 10 },
+    { name: 'step', type: 'number', default: 1 },
+    { name: 'mode', type: 'select', options: ['croissant', 'decroissant', 'personnalise'] },
+  ] },
+  while_loop: { category: 'structure', title: 'Boucle Tant que', color: 'logic', type: 'container', fields: [
+    { name: 'mode', type: 'select', options: ['while', 'do_while'] },
+    { name: 'condition', type: 'number', default: 1 },
+  ] },
+  op_compare: { category: 'operations', title: 'Comparaison', color: 'operation', fields: [
+    { name: 'left', type: 'number', default: 0 },
+    { name: 'operator', type: 'select', options: ['==', '!=', '>', '>=', '<', '<='] },
+    { name: 'right', type: 'number', default: 1 },
+  ] },
+  op_logic: { category: 'operations', title: 'Logique ET/OU/NON', color: 'operation', fields: [
+    { name: 'mode', type: 'select', options: ['and', 'or', 'not'] },
+    { name: 'left', type: 'number', default: 0 },
+    { name: 'right', type: 'number', default: 0 },
+  ] },
+  op_map: { category: 'operations', title: 'Convertir plage (Map)', color: 'operation', fields: [
+    { name: 'mode', type: 'select', options: ['long', 'float', 'double'] },
+    { name: 'value', type: 'number', default: 512 },
+    { name: 'inMin', type: 'number', default: 0 },
+    { name: 'inMax', type: 'number', default: 1023 },
+    { name: 'outMin', type: 'number', default: 0 },
+    { name: 'outMax', type: 'number', default: 255 },
+  ] },
+  time_millis: { category: 'control', title: 'Chronomètre (millis)', color: 'delay', fields: [
+    { name: 'mode', type: 'select', options: ['now', 'elapsed'] },
+    { name: 'from', type: 'number', default: 0 },
+  ] },
+  serial_read: { category: 'serial', title: 'Lire port série', color: 'serial', fields: [
+    { name: 'mode', type: 'select', options: ['available', 'read'] },
+  ] },
+  buzzer: { category: 'io', title: 'Buzzer (tone)', color: 'io', fields: [
+    { name: 'pin', type: 'select', options: [8, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13] },
+    { name: 'mode', type: 'select', options: ['timed', 'continuous', 'stop'] },
+    { name: 'frequency', type: 'number', default: 440, min: 1 },
+    { name: 'duration', type: 'number', default: 500, min: 0 },
+  ] },
   pin_mode: { category: 'io', title: 'Configurer Broche', color: 'io', fields: [
-    { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT'] },
+    { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT', 'INPUT_PULLUP'] },
   ] },
   digital_write: { category: 'io', title: 'Ecrire Broche Numérique', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [13, 9, 2] }, { name: 'state', type: 'select', options: ['HIGH', 'LOW'] },
@@ -96,4 +144,4 @@ export const categories: { key: Category; label: string; icon: string; color: st
   { key: 'serial', label: 'Moniteur', icon: 'desktop', color: 'iconSerial' },
 ]
 
-export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write']
+export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer']

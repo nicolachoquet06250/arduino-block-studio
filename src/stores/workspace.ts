@@ -3,12 +3,13 @@ import { defineStore } from 'pinia'
 import { blockDefinitions } from '@/data/blocks'
 import { createExample } from '@/data/examples'
 import { cloneExpression, expressionAt, replaceExpression, isOperationKey, newOperation } from '@/services/operations'
-import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { parameterTypes } from '@/types/blocks'
 import { isValidCppParameterName } from '@/services/parameterIdentifiers'
+import { builtinType, isValueBlockKey } from '@/services/builtins'
 import { acceptsLiteralForType, isArithmeticType, normalizeValueType } from '@/services/valueTypes'
 import type { ExpressionSide, FunctionParameter, ParameterDataType } from '@/types/blocks'
-import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference, FieldFunctionCall } from '@/types/blocks'
+import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference, FieldFunctionCall, FieldBuiltin } from '@/types/blocks'
 
 function findInTree(tree: Block[], id: string): Block | undefined {
   for (const block of tree) {
@@ -126,6 +127,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       if (isFieldOperation(value)) return {
         ...value, left: syncValue(value.left), right: syncValue(value.right),
       }
+      if (isFieldBuiltin(value)) return { ...value, args: Object.fromEntries(
+        Object.entries(value.args).map(([key, arg]) => [key, syncValue(arg)])) }
       if (isFieldFunctionCall(value)) {
         const matches = value.functionId === functionId
         const keys = matches ? parameters.map(p => `arg_${p.id}`) : Object.keys(value.args)
@@ -228,6 +231,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
           function clearDeletedCalls(value: FieldValue): FieldValue {
             if (isFieldOperation(value)) return { ...value,
               left: clearDeletedCalls(value.left), right: clearDeletedCalls(value.right) }
+            if (isFieldBuiltin(value)) return { ...value, args: Object.fromEntries(
+              Object.entries(value.args).map(([key, arg]) => [key, clearDeletedCalls(arg)])) }
             if (isFieldFunctionCall(value)) {
               if (value.functionId === removed.id) return 0
               return { ...value, args: Object.fromEntries(Object.entries(value.args)
@@ -309,6 +314,12 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       type = owner ? functionReturnType(owner) : null
     } else if (block.key === 'function_call' && fieldName.startsWith('arg_')) {
       type = parameterType(String(block.fields.functionId ?? ''), fieldName.slice(4))
+    } else if (block.key === 'while_loop' && fieldName === 'condition') {
+      type = 'bool'
+    } else if (block.key === 'op_logic' && (fieldName === 'left' || fieldName === 'right')) {
+      type = 'bool'
+    } else if (block.key === 'time_millis' && fieldName === 'from') {
+      type = 'unsigned long'
     }
     let value: FieldValue | undefined = block.fields[fieldName]
     for (const side of path) {
@@ -317,6 +328,11 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       } else if (isFieldFunctionCall(value) && side.startsWith('arg_')) {
         type = parameterType(value.functionId, side.slice(4))
         value = value.args[side]
+      } else if (isFieldBuiltin(value) && side.startsWith('builtin_')) {
+        const name = side.slice(8)
+        type = value.key === 'op_logic' && (name === 'left' || name === 'right') ? 'bool'
+          : value.key === 'time_millis' && name === 'from' ? 'unsigned long' : null
+        value = value.args[name]
       } else {
         return null
       }
@@ -331,6 +347,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     }
     if (isFieldParameterReference(value)) return parameterType(value.functionId, value.parameterId)
     if (isFieldFunctionCall(value)) return functionReturnType(value.functionId)
+    if (isFieldBuiltin(value)) return builtinType(value)
     if (isFieldOperation(value)) {
       const left = expressionSourceType(value.left, depth + 1)
       const right = expressionSourceType(value.right, depth + 1)
@@ -345,7 +362,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const declared = expectedValueType(id, fieldName, path)
     if (declared) return declared
     const block = findBlock(id)
-    if (!block || (block.key !== 'if' && block.key !== 'else_if' && !isOperationKey(block.key)) ||
+    if (!block || (block.key !== 'if' && block.key !== 'else_if' && block.key !== 'op_compare' && !isOperationKey(block.key)) ||
       (fieldName !== 'left' && fieldName !== 'right')) return null
     return expressionSourceType(block.fields[fieldName === 'left' ? 'right' : 'left'])
   }
@@ -361,6 +378,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (isFieldFunctionCall(value)) {
       return functionReturnType(value.functionId) === expected && validExpression(value, depth + 1, ownerId)
     }
+    if (isFieldBuiltin(value)) return builtinType(value) === expected && validExpression(value, depth + 1, ownerId)
     if (isFieldOperation(value)) {
       return isArithmeticType(expected) &&
         compatibleValue(value.left, expected, ownerId, depth + 1) &&
@@ -373,7 +391,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     function inspect(items: Block[]): boolean {
       for (const block of items) {
         for (const [fieldName, value] of Object.entries(block.fields)) {
-          if (['name','mode','dataType','returnType','parameterId','functionId','operator','grid'].includes(fieldName)) continue
+          if (['name','mode','dataType','returnType','parameterId','functionId','operator','grid','pin','loopId'].includes(fieldName)) continue
           const type = expectedValueType(block.id, fieldName)
           if (!validExpression(value, 0, block.id)) return false
           if (type && !compatibleValue(value, type, block.id)) return false
@@ -426,6 +444,42 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (isFieldReference(value)) return value.mode === 'use' &&
       (value.symbol === 'variable' || value.symbol === 'constant') &&
       declaredSymbols(value.symbol).includes(value.name)
+    if (isFieldBuiltin(value)) {
+      if (value.key === 'for_counter') {
+        const loop = findBlock(String(value.args.loopId ?? ''))
+        if (!loop || loop.key !== 'for_loop' || !ownerId) return false
+        let cursor = findBlock(ownerId)
+        while (cursor?.parentId) {
+          if (cursor.parentId === loop.id) return true
+          cursor = findBlock(cursor.parentId)
+        }
+        return false
+      }
+      if (!isValueBlockKey(value.key)) return false
+      const definitions = blockDefinitions[value.key].fields ?? []
+      if (Object.keys(value.args).some(name => !definitions.some(f => f.name === name))) return false
+      for (const field of definitions) {
+        const arg = value.args[field.name]
+        if (arg === undefined) return false
+        if (field.type === 'select') {
+          if (!field.options?.includes(arg as string & number)) return false
+        } else if (!validExpression(arg, depth + 1, ownerId)) return false
+      }
+      if (value.key === 'op_logic') {
+        const inputs = value.args.mode === 'not' ? ['left'] : ['left', 'right']
+        for (const field of inputs) {
+          if (!compatibleValue(value.args[field]!, 'bool', ownerId ?? '', depth + 1)) return false
+        }
+      }
+      if (value.key === 'time_millis' && value.args.mode === 'elapsed' &&
+        !compatibleValue(value.args.from!, 'unsigned long', ownerId ?? '', depth + 1)) return false
+      if (value.key === 'op_compare') {
+        const a = expressionSourceType(value.args.left)
+        const b = expressionSourceType(value.args.right)
+        if (a && b && a !== b) return false
+      }
+      return true
+    }
     if (isFieldOperation(value)) return ['+', '-', '*', '/', '%'].includes(value.operator) &&
       validExpression(value.left, depth + 1, ownerId) && validExpression(value.right, depth + 1, ownerId)
     if (isFieldFunctionCall(value)) {
@@ -464,6 +518,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     function validScope(value: FieldValue): boolean {
       if (isFieldParameterReference(value)) return containingFunction(id) === value.functionId
       if (isFieldOperation(value)) return validScope(value.left) && validScope(value.right)
+      if (isFieldBuiltin(value)) return Object.values(value.args).every(validScope)
       if (isFieldFunctionCall(value)) return Object.values(value.args).every(validScope)
       return true
     }
@@ -472,6 +527,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     return true
   }
 
+  function setBuiltinField(id: string, fieldName: string, path: readonly ExpressionSide[],
+    value: FieldBuiltin): boolean {
+    return setExpressionValue(id, fieldName, path, value)
+  }
   function setOperationField(
     id: string, fieldName: string, path: readonly ExpressionSide[],
     key: string, left: FieldValue = 0, right: FieldValue = 1,
@@ -558,10 +617,17 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (name === 'value' || (block.key === 'function_call' && name.startsWith('arg_'))) {
       return setExpressionValue(id, name, [], value)
     }
-    if (isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) || isFieldFunctionCall(value)) {
+    if (isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) || isFieldFunctionCall(value) || isFieldBuiltin(value)) {
       if (!validExpression(value, 0, id)) return false
     }
+    if (name === 'step' && block.key === 'for_loop' && typeof value === 'number' && value === 0) return false
+    if (name === 'inMax' && block.key === 'op_map' && typeof value === 'number' &&
+      value === block.fields.inMin) return false
+    if (name === 'inMin' && block.key === 'op_map' && typeof value === 'number' &&
+      value === block.fields.inMax) return false
+    const previous = block.fields[name]
     block.fields[name] = cloneValue(value)
+    if (!allTypedValuesValid()) { block.fields[name] = previous!; return false }
     return true
   }
   function setParameterReference(id: string, name: string, path: readonly ExpressionSide[], parameterId: string): boolean {
@@ -606,5 +672,5 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function clearGrid(id: string): boolean { return updateField(id, 'grid', Array(64).fill(0)) }
   function clearWorkspace(): void { blocks.value = []; activeFunctionId.value = null }
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key); activeFunctionId.value = null }
-  return { blocks, blockCount, activeFunctionId, functions, functionParameters, functionReturnType, matchingFunctions, matchingFunctionsForField, matchingParametersForField, matchingSymbolsForField, expectedValueType, inputValueType, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, symbolDeclarations, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, makeFunctionValue, setFunctionValue, togglePixel, clearGrid, clearWorkspace, loadExample }
+  return { setBuiltinField, blocks, blockCount, activeFunctionId, functions, functionParameters, functionReturnType, matchingFunctions, matchingFunctionsForField, matchingParametersForField, matchingSymbolsForField, expectedValueType, inputValueType, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, symbolDeclarations, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, makeFunctionValue, setFunctionValue, togglePixel, clearGrid, clearWorkspace, loadExample }
 })

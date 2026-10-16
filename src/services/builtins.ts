@@ -1,0 +1,40 @@
+import { blockDefinitions } from '@/data/blocks'
+import type { BlockFields, BlockKey, BuiltinKey, FieldBuiltin, FieldValue, ParameterDataType } from '@/types/blocks'
+
+export const valueBlockKeys = [
+  'analog_read', 'digital_read', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read',
+] as const
+
+export function isValueBlockKey(key: string): key is (typeof valueBlockKeys)[number] {
+  return (valueBlockKeys as readonly string[]).includes(key)
+}
+
+export function builtinType(value: FieldBuiltin): ParameterDataType {
+  switch (value.key) {
+    case 'analog_read': return 'int'
+    case 'digital_read': case 'op_compare': case 'op_logic': return 'bool'
+    case 'op_map': return value.args.mode === 'float' ? 'float' : value.args.mode === 'double' ? 'double' : 'long'
+    case 'time_millis': return 'unsigned long'
+    case 'serial_read': return value.args.mode === 'read' ? 'int' : 'bool'
+    case 'for_counter': return 'long'
+  }
+}
+
+export function makeBuiltin(key: BuiltinKey, initial: BlockFields = {}): FieldBuiltin {
+  if (key === 'for_counter') return { kind: 'builtin', key, args: { loopId: String(initial.loopId ?? '') } }
+  const args: Record<string, FieldValue> = {}
+  for (const field of blockDefinitions[key as BlockKey].fields ?? []) {
+    const raw = initial[field.name] ?? field.default ?? field.options?.[0] ?? 0
+    args[field.name] = Array.isArray(raw) ? [...raw] : raw
+  }
+  return { kind: 'builtin', key, args }
+}
+
+export function isBuiltinOption(key: BuiltinKey, name: string): boolean {
+  return name === 'mode' || name === 'operator' || name === 'pin' || (key === 'for_counter' && name === 'loopId')
+}
+
+export function builtinNumericFields(value: FieldBuiltin): string[] {
+  if (value.key === 'for_counter') return []
+  return (blockDefinitions[value.key].fields ?? []).filter(f => f.type === 'number').map(f => f.name)
+}

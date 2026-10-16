@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { blockDefinitions } from '@/data/blocks'
+import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { applyReferenceDrop, parseReferencePayload } from '@/services/fieldReferences'
 import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '@/services/valueEditors'
-import type { ExpressionSide, FieldValue } from '@/types/blocks'
+import type { ExpressionSide, FieldValue, FieldDefinition } from '@/types/blocks'
 
 defineOptions({ name: 'ExpressionValue' })
 const props = withDefaults(defineProps<{
@@ -17,6 +18,21 @@ const props = withDefaults(defineProps<{
 const store = useWorkspaceStore()
 const reference = computed(() => isFieldReference(props.value) ? props.value : null)
 const operation = computed(() => isFieldOperation(props.value) ? props.value : null)
+const builtin = computed(() => isFieldBuiltin(props.value) ? props.value : null)
+const builtinFields = computed((): FieldDefinition[] => builtin.value && builtin.value.key !== 'for_counter'
+  ? [...(blockDefinitions[builtin.value.key].fields ?? [])] : [])
+function showBuiltinField(field: FieldDefinition): boolean {
+  if (!builtin.value) return false
+  if (builtin.value.key === 'op_logic' && field.name === 'right' && builtin.value.args.mode === 'not') return false
+  if (builtin.value.key === 'time_millis' && field.name === 'from' && builtin.value.args.mode !== 'elapsed') return false
+  return true
+}
+function changeBuiltinOption(field: FieldDefinition, event: Event) {
+  if (!builtin.value) return
+  const raw = (event.target as HTMLSelectElement).value
+  const next = typeof field.options?.[0] === 'number' ? Number(raw) : raw
+  set({ ...builtin.value, args: { ...builtin.value.args, [field.name]: next } })
+}
 const functionCall = computed(() => isFieldFunctionCall(props.value) ? props.value : null)
 const selectedFunction = computed(() => store.functions.find(fn => fn.id === functionCall.value?.functionId))
 const compatibleFunctions = computed(() => store.matchingFunctionsForField(props.blockId, props.fieldName, props.path))
@@ -107,6 +123,23 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
           :path="argumentPath(arg.id)" :value="functionCall.args[`arg_${arg.id}`] ?? 0" />
       </span>
       <button type="button" :class="$style.clear" :aria-label="`Retirer l'appel de fonction ${fieldName}`"
+        @click.stop="reset">×</button>
+    </span>
+    <span v-else-if="builtin" :class="$style.operation" data-builtin-expression>
+      <span :class="$style.operator">{{ builtin.key === 'for_counter' ? 'Compteur for' : blockDefinitions[builtin.key].title }}</span>
+      <span v-for="field in builtinFields" v-show="showBuiltinField(field)" :key="field.name"
+        :class="$style.argument">
+        <span>{{ field.name }}</span>
+        <ExpressionValue v-if="field.type === 'number'" :block-id="blockId"
+          :field-name="fieldName" :path="sidePath(`builtin_${field.name}`)"
+          :value="builtin.args[field.name] ?? 0" />
+        <select v-else :aria-label="`Paramètre ${field.name}`"
+          :value="builtin.args[field.name]" @change="changeBuiltinOption(field, $event)"
+          @click.stop @mousedown.stop @pointerdown.stop>
+          <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+        </select>
+      </span>
+      <button type="button" :class="$style.clear" :aria-label="`Retirer l'expression ${fieldName}`"
         @click.stop="reset">×</button>
     </span>
     <span v-else-if="operation" :class="$style.operation" data-arithmetic-expression>

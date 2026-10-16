@@ -347,7 +347,7 @@ describe('Vue component interactions and handlers', () => {
     expect(ui.notices.length).toBeGreaterThan(0)
     useSimulatorStore().appendSerial('test')
     await nextTick()
-    await wrapper.find('#tab-sim button').trigger('click')
+    await wrapper.find('#serial-clear').trigger('click')
     expect(useSimulatorStore().serialLines).toHaveLength(0)
     wrapper.unmount()
   })

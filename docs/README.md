@@ -154,3 +154,5 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 
 - [SPEC-49 — Téléversement Arduino Uno par USB](specifications/49-televersement-usb-arduino-uno.md)
 - [ADR-0020 — Programmation Web Serial et Optiboot](adr/0020-webserial-optiboot-uno.md)
+
+- [SPEC-50 — Blocs de lecture et contrôle Arduino](specifications/50-blocs-avances-arduino.md)

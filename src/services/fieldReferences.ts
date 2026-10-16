@@ -1,5 +1,6 @@
 import { blockDefinitions } from '@/data/blocks'
 import { isOperationKey } from '@/services/operations'
+import { isValueBlockKey, makeBuiltin } from '@/services/builtins'
 import type { ExpressionSide, DragPayload } from '@/types/blocks'
 import type { useWorkspaceStore } from '@/stores/workspace'
 
@@ -16,6 +17,14 @@ export function applyReferenceDrop(workspace: Workspace, payload: DragPayload | 
   }
   if (source?.key === 'param') {
     return workspace.setParameterReference(targetId, fieldName, path, source.id)
+  }
+  if (operationKey === 'for_loop' && source?.key === 'for_loop') {
+    return workspace.setBuiltinField(targetId, fieldName, path,
+      makeBuiltin('for_counter', { loopId: source.id }))
+  }
+  if (operationKey && isValueBlockKey(operationKey)) {
+    return workspace.setBuiltinField(targetId, fieldName, path,
+      makeBuiltin(operationKey, source?.fields))
   }
   if (operationKey === 'function_call') {
     const functionId = payload.action === 'move' && source?.key === 'function_call'
@@ -52,12 +61,12 @@ export function applyReferenceDrop(workspace: Workspace, payload: DragPayload | 
 /** Decode the normal native DnD payload without trusting arbitrary JSON keys. */
 export function parseReferencePayload(raw: string): DragPayload | null {
   if (!raw) return null
-  if (raw === 'variable' || raw === 'constant' || raw === 'param' || raw === 'function_call' || isOperationKey(raw)) return { action: 'add', key: raw }
+  if (raw === 'variable' || raw === 'constant' || raw === 'param' || raw === 'function_call' || isOperationKey(raw) || isValueBlockKey(raw)) return { action: 'add', key: raw }
   try {
     const data: unknown = JSON.parse(raw)
     if (!data || typeof data !== 'object') return null
     const p = data as Record<string, unknown>
-    if (p.action === 'add' && (p.key === 'variable' || p.key === 'constant' || p.key === 'param' || p.key === 'function_call' || (typeof p.key === 'string' && isOperationKey(p.key)))) return { action: 'add', key: p.key }
+    if (p.action === 'add' && (p.key === 'variable' || p.key === 'constant' || p.key === 'param' || p.key === 'function_call' || (typeof p.key === 'string' && (isOperationKey(p.key) || isValueBlockKey(p.key))))) return { action: 'add', key: p.key }
     if (p.action === 'move' && typeof p.id === 'string') return { action: 'move', id: p.id }
   } catch { /* Not an expression payload. */ }
   return null
