@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **303 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **304 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -358,3 +358,5 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [ADV-B01 — ten block definitions and modes](adv-b01.md) — [`tests/unit/advancedArduinoBlocks.test.ts`](../../tests/unit/advancedArduinoBlocks.test.ts)
 - [ADV-B02 — advanced Arduino C++ generation](adv-b02.md) — [`tests/unit/advancedArduinoBlocks.test.ts`](../../tests/unit/advancedArduinoBlocks.test.ts)
 - [ADV-B03 — virtual peripherals and expressions](adv-b03.md) — [`tests/unit/advancedArduinoBlocks.test.ts`](../../tests/unit/advancedArduinoBlocks.test.ts)
+
+- [E2E-ADV02 — ten new blocks and conditional mode fields](e2e-adv02.md) — [`tests/e2e/advancedBlocks.spec.ts`](../../tests/e2e/advancedBlocks.spec.ts)
