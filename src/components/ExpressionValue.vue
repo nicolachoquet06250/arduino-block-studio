@@ -137,14 +137,17 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
         :class="[$style.argument, hasMultipleBuiltinFields ? $style.stackedArgument : '']">
         <span :class="hasMultipleBuiltinFields ? $style.inputCaption : ''"
           :data-input-caption="hasMultipleBuiltinFields ? field.name : undefined">{{ fieldCaption(field.name) }}</span>
-        <ExpressionValue v-if="field.type === 'number'" :block-id="blockId"
-          :field-name="fieldName" :path="sidePath(`builtin_${field.name}`)"
-          :value="builtin.args[field.name] ?? 0" />
-        <select v-else :aria-label="`Paramètre ${field.name}`"
-          :value="builtin.args[field.name]" @change="changeBuiltinOption(field, $event)"
-          @click.stop @mousedown.stop @pointerdown.stop>
-          <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
-        </select>
+        <span :class="$style.valueWithUnit">
+          <ExpressionValue v-if="field.type === 'number'" :block-id="blockId"
+            :field-name="fieldName" :path="sidePath(`builtin_${field.name}`)"
+            :value="builtin.args[field.name] ?? 0" />
+          <select v-else :aria-label="`Paramètre ${field.name}`"
+            :value="builtin.args[field.name]" @change="changeBuiltinOption(field, $event)"
+            @click.stop @mousedown.stop @pointerdown.stop>
+            <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+          </select>
+          <span v-if="field.unit" :class="$style.unitSuffix" :data-field-unit="field.name" aria-hidden="true">{{ field.unit }}</span>
+        </span>
       </span>
       <button type="button" :class="$style.clear" :aria-label="`Retirer l'expression ${fieldName}`"
         @click.stop="reset">×</button>
@@ -185,6 +188,8 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
 .argument { display:inline-flex;align-items:center;gap:4px; }
 .stackedArgument { flex-direction:column; align-items:flex-start; gap:3px; }
 .inputCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; letter-spacing:.01em; white-space:nowrap; }
+.valueWithUnit { display:inline-flex; align-items:center; gap:4px; max-width:100%; min-width:0; }
+.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; white-space:nowrap; }
 .operation select { background:#0f172a;color:#cffafe;border:1px solid #0891b2;border-radius:3px;padding:3px;max-width:145px; }
 .operator { font-weight:700; font-size:14px; color:#67e8f9; padding:0 2px; }
 .reference { display:inline-flex; gap:4px; align-items:center; background:#0f3b3a; color:#99f6e4; border:1px solid #14b8a6; border-radius:5px; padding:3px; font-size:10px; }

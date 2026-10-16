@@ -17,7 +17,7 @@ export type FunctionReturnType = ParameterDataType
 export interface FunctionParameter { id: string; name: string; dataType: ParameterDataType }
 export type BlockFields = Record<string, FieldValue>
 export interface Block { id: string; key: BlockKey; parentId: string | null; fields: BlockFields; children: Block[] }
-export interface FieldDefinition { name: string; type: 'select' | 'text' | 'number' | 'matrix_grid'; options?: readonly (string | number)[]; default?: FieldValue; min?: number; max?: number }
+export interface FieldDefinition { name: string; type: 'select' | 'text' | 'number' | 'matrix_grid'; options?: readonly (string | number)[]; default?: FieldValue; min?: number; max?: number; unit?: string }
 export type BlockColor = 'setup' | 'loop' | 'logic' | 'variable' | 'constant' | 'operation' | 'io' | 'delay' | 'serial' | 'servo' | 'matrix'
 export interface BlockDefinition { category: Exclude<Category, 'all'>; title: string; color: BlockColor; type?: 'container'; fields?: FieldDefinition[] }
 export type ExampleKey = 'blink' | 'potentiometer' | 'matrix' | 'buzzer' | 'serial'

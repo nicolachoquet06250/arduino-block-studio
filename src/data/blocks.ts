@@ -93,7 +93,7 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   ] },
   time_millis: { category: 'control', title: 'Chronomètre (millis)', color: 'delay', fields: [
     { name: 'mode', type: 'select', options: ['now', 'elapsed'] },
-    { name: 'from', type: 'number', default: 0 },
+    { name: 'from', type: 'number', default: 0, unit: 'ms' },
   ] },
   serial_read: { category: 'serial', title: 'Lire port série', color: 'serial', fields: [
     { name: 'mode', type: 'select', options: ['available', 'read'] },
@@ -101,8 +101,8 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   buzzer: { category: 'io', title: 'Buzzer (tone)', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [8, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13] },
     { name: 'mode', type: 'select', options: ['timed', 'continuous', 'stop'] },
-    { name: 'frequency', type: 'number', default: 440, min: 1 },
-    { name: 'duration', type: 'number', default: 500, min: 0 },
+    { name: 'frequency', type: 'number', default: 440, min: 1, unit: 'Hz' },
+    { name: 'duration', type: 'number', default: 500, min: 0, unit: 'ms' },
   ] },
   pin_mode: { category: 'io', title: 'Configurer Broche', color: 'io', fields: [
     { name: 'pin', type: 'select', options: [13, 9, 6, 3, 2] }, { name: 'mode', type: 'select', options: ['OUTPUT', 'INPUT', 'INPUT_PULLUP'] },
@@ -114,16 +114,16 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
     { name: 'pin', type: 'select', options: [9, 6, 5, 3] }, { name: 'val', type: 'number', default: 128, min: 0, max: 255 },
   ] },
   delay: { category: 'control', title: 'Attendre (Pause)', color: 'delay', fields: [
-    { name: 'ms', type: 'number', default: 1000, min: 0 },
+    { name: 'ms', type: 'number', default: 1000, min: 0, unit: 'ms' },
   ] },
   serial_begin: { category: 'serial', title: 'Initialiser Moniteur Série', color: 'serial', fields: [
-    { name: 'baud', type: 'select', options: [9600, 115200] },
+    { name: 'baud', type: 'select', options: [9600, 115200], unit: 'bauds' },
   ] },
   serial_print: { category: 'serial', title: 'Afficher sur Moniteur Série', color: 'serial', fields: [
     { name: 'msg', type: 'text', default: 'Bonjour Arduino!' },
   ] },
   servo_write: { category: 'io', title: 'Pivoter Servomoteur', color: 'servo', fields: [
-    { name: 'pin', type: 'select', options: [6, 9] }, { name: 'angle', type: 'number', default: 90, min: 0, max: 180 },
+    { name: 'pin', type: 'select', options: [6, 9] }, { name: 'angle', type: 'number', default: 90, min: 0, max: 180, unit: '°' },
   ] },
   matrix_draw: { category: 'display', title: 'Matrice LED 8x8', color: 'matrix', fields: [
     { name: 'pattern', type: 'select', options: ['Coeur', 'Sourire', 'Triste', 'Croix', 'Flèche', 'Plein', 'Vide'] },
