@@ -408,9 +408,10 @@ describe('Vue component interactions and handlers', () => {
     for (const [section, icon] of [
       ['digital', 'fa-toggle-on'], ['serial', 'fa-terminal'], ['buzzer', 'fa-volume-high'],
     ] as const) {
-      const pictogram = wrapper.find(`[data-sim-io-section="${section}"] i.fa-solid.${icon}`)
+      const pictogram = wrapper.find(`[data-sim-io-section="${section}"] h3 > i.fa-solid.${icon}`)
       expect(pictogram.exists()).toBe(true)
-      expect(pictogram.element.parentElement?.getAttribute('aria-hidden')).toBe('true')
+      expect(pictogram.attributes('aria-hidden')).toBe('true')
+      expect(pictogram.element.parentElement?.tagName).toBe('H3')
     }
     expect(wrapper.findAll('[data-sim-io-section] .controlIndex')).toHaveLength(0)
 
