@@ -44,12 +44,9 @@ watch(() => simulator.serialLines.length, async () => {
       <div :class="$style.simInputControls" aria-label="Commandes et diagnostics des composants virtuels">
         <section data-sim-io-section="digital" :class="$style.controlSection" aria-labelledby="digital-inputs-title">
           <div :class="$style.controlHeader">
-            <div :class="$style.controlIdentity">
-              <span :class="[$style.controlIcon, $style.controlIconDigital]" aria-hidden="true"><i class="fa-solid fa-toggle-on" /></span>
-              <div :class="$style.controlName">
-                <h3 id="digital-inputs-title">Entrées numériques</h3>
-                <p>États logiques simulés</p>
-              </div>
+            <div :class="$style.controlName">
+              <h3 id="digital-inputs-title"><i class="fa-solid fa-toggle-on" :class="$style.i4" aria-hidden="true" /> Entrées numériques</h3>
+              <p>États logiques simulés</p>
             </div>
             <span :class="$style.controlProtocol">GPIO / INPUT</span>
           </div>
@@ -69,12 +66,9 @@ watch(() => simulator.serialLines.length, async () => {
 
         <section data-sim-io-section="serial" :class="$style.controlSection" aria-labelledby="serial-input-title">
           <div :class="$style.controlHeader">
-            <div :class="$style.controlIdentity">
-              <span :class="[$style.controlIcon, $style.controlIconSerial]" aria-hidden="true"><i class="fa-solid fa-terminal" /></span>
-              <div :class="$style.controlName">
-                <h3 id="serial-input-title">Port série entrant</h3>
-                <p>Envoyer une commande à la simulation</p>
-              </div>
+            <div :class="$style.controlName">
+              <h3 id="serial-input-title"><i class="fa-solid fa-terminal" :class="$style.i1" aria-hidden="true" /> Port série entrant</h3>
+              <p>Envoyer une commande à la simulation</p>
             </div>
             <span :class="$style.controlProtocol">SERIAL / RX</span>
           </div>
@@ -96,12 +90,9 @@ watch(() => simulator.serialLines.length, async () => {
 
         <section data-sim-io-section="buzzer" :class="$style.controlSection" aria-labelledby="buzzer-monitor-title">
           <div :class="$style.controlHeader">
-            <div :class="$style.controlIdentity">
-              <span :class="[$style.controlIcon, $style.controlIconBuzzer]" aria-hidden="true"><i class="fa-solid fa-volume-high" /></span>
-              <div :class="$style.controlName">
-                <h3 id="buzzer-monitor-title">Buzzer</h3>
-                <p>Signal de sortie simulé</p>
-              </div>
+            <div :class="$style.controlName">
+              <h3 id="buzzer-monitor-title"><i class="fa-solid fa-volume-high" :class="$style.i3" aria-hidden="true" /> Buzzer</h3>
+              <p>Signal de sortie simulé</p>
             </div>
             <span :class="$style.controlProtocol">TONE / OUT</span>
           </div>
@@ -777,27 +768,6 @@ opacity: 40%;
   gap: 6px 10px;
   margin-bottom: 12px;
 }
-.controlIdentity {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-}
-.controlIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  border: 1px solid #344358;
-  border-radius: 4px;
-  background: #172536;
-  font-size: 13px;
-}
-.controlIconDigital { color: var(--color-teal-400); }
-.controlIconSerial { color: var(--color-green-400); }
-.controlIconBuzzer { color: var(--color-amber-400); }
 .controlName { min-width: 0; }
 .controlName h3 {
   margin: 0;
