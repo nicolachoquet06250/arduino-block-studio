@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { exampleMenu } from '@/data/examples'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useSimulatorStore } from '@/stores/simulator'
@@ -23,6 +23,17 @@ function trashDrop(event: DragEvent) {
   if (dropOnTrash(event.clientX, event.clientY)) showToast('Bloc supprimé.', 'success')
 }
 const examplesOpen = ref(false)
+const examplesDropdown = ref<HTMLElement | null>(null)
+
+function onDocumentPointerDown(event: PointerEvent) {
+  if (examplesOpen.value && !examplesDropdown.value?.contains(event.target as Node)) {
+    examplesOpen.value = false
+  }
+}
+
+onMounted(() => document.addEventListener('pointerdown', onDocumentPointerDown))
+onUnmounted(() => document.removeEventListener('pointerdown', onDocumentPointerDown))
+
 function loadExample(key: ExampleKey) {
   stop()
   workspace.loadExample(key)
@@ -45,8 +56,8 @@ function clear() {
       <span  :class="$style.span2">Studio v2.5</span>
     </div>
     <div  :class="$style.headerActions">
-      <div  @mouseleave="examplesOpen = false" :class="$style.examplesDropdown">
-        <button  aria-haspopup="menu" aria-label="Exemples" :aria-expanded="examplesOpen" @click="examplesOpen = !examplesOpen" :class="$style.examplesTrigger">
+      <div ref="examplesDropdown" :class="$style.examplesDropdown">
+        <button  aria-haspopup="menu" aria-label="Exemples" :aria-expanded="examplesOpen" @click="examplesOpen = true" :class="$style.examplesTrigger">
           <i class="fa-solid fa-folder-open"  :class="$style.i5" /><span>Exemples</span><i class="fa-solid fa-chevron-down"  :class="$style.i4" />
         </button>
         <div role="menu"  :class="[$style.examplesMenu, examplesOpen ? $style.state3 : $style.state4]">
@@ -370,7 +381,6 @@ display: none;
 
 }
 
-@media (hover:hover) { .examplesDropdown:hover .examplesMenu { display:block; } }
 
 .iconBlink { color:#facc15; }
 .iconPotentiometer { color:#2dd4bf; }
