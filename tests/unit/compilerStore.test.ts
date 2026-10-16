@@ -24,7 +24,7 @@ beforeEach(() => {
   downloadMock.mockReset()
 })
 describe('compiler Pinia state and diagnostics', () => {
-  it('compiler store: compiles the actual generated sketch and automatically downloads HEX on success', async () => {
+  it('compiler store: compiles the actual generated sketch without automatic downloads', async () => {
     const workspace = useWorkspaceStore()
     workspace.loadExample('blink')
     compileMock.mockResolvedValue(firmware)
@@ -33,7 +33,7 @@ describe('compiler Pinia state and diagnostics', () => {
     expect(compileMock).toHaveBeenCalledWith(expect.stringContaining('void setup()'), expect.any(Function))
     expect(compiler.status).toBe('success')
     expect(compiler.open).toBe(true)
-    expect(downloadMock).toHaveBeenCalledWith(firmware, 'hex')
+    expect(downloadMock).not.toHaveBeenCalled()
     expect(compiler.logs.some(line => line.includes('Flash : 1 / 32256'))).toBe(true)
     expect(useUiStore().notices.some(n => n.type === 'success')).toBe(true)
   })
@@ -67,12 +67,14 @@ describe('compiler Pinia state and diagnostics', () => {
     expect(compiler.download('hex')).toBe(false)
     expect(downloadMock).not.toHaveBeenCalled()
   })
-  it('compiler store: keeps manual downloads available after an automatic download exception', async () => {
+  it('compiler store: keeps manual downloads available and handles download errors', async () => {
     compileMock.mockResolvedValue(firmware)
-    downloadMock.mockImplementationOnce(() => { throw new Error('Download permission denied') })
     const compiler = useCompilerStore()
     await compiler.compile()
     expect(compiler.status).toBe('success')
+    expect(downloadMock).not.toHaveBeenCalled()
+    downloadMock.mockImplementationOnce(() => { throw new Error('Download permission denied') })
+    expect(compiler.download('hex')).toBe(false)
     expect(compiler.logs.join('\n')).toContain('Download permission denied')
     expect(compiler.download('bin')).toBe(true)
     expect(downloadMock).toHaveBeenLastCalledWith(firmware, 'bin')
