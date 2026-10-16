@@ -60,6 +60,63 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 
 - [SPEC-45 — Fonctions utilisables comme valeurs](specifications/45-fonctions-en-valeurs.md)
 
+### Documentation des blocs (35 fiches)
+
+Chaque fiche contient les captures réelles de la palette et du bloc utilisé dans ses différents modes, les entrées avec unités et les sorties. [Voir le sommaire complet](blocks/README.md).
+
+**Structure**
+
+- [Initialisation (Setup)](blocks/setup.md)
+- [Boucle Infinie (Loop)](blocks/loop.md)
+- [Si (if)](blocks/if.md)
+- [Sinon Si (else if)](blocks/else_if.md)
+- [Sinon (else)](blocks/else.md)
+- [Variable](blocks/variable.md)
+- [Constante](blocks/constant.md)
+- [Définition de fonction](blocks/function_def.md)
+- [Fonction](blocks/function_call.md)
+- [Return](blocks/function_return.md)
+- [Param](blocks/param.md)
+- [Boucle Pour (for)](blocks/for_loop.md)
+- [Boucle Tant que](blocks/while_loop.md)
+
+**Broches E/S**
+
+- [Lire entrée analogique](blocks/analog_read.md)
+- [Lire entrée numérique](blocks/digital_read.md)
+- [Buzzer (tone)](blocks/buzzer.md)
+- [Configurer Broche](blocks/pin_mode.md)
+- [Ecrire Broche Numérique](blocks/digital_write.md)
+- [Ecrire PWM / Gradation](blocks/analog_write.md)
+- [Pivoter Servomoteur](blocks/servo_write.md)
+
+**Matrice LED**
+
+- [Matrice LED 8x8](blocks/matrix_draw.md)
+- [Matrice LED 8x8 Custom](blocks/matrix_custom.md)
+
+**Contrôle**
+
+- [Chronomètre (millis)](blocks/time_millis.md)
+- [Attendre (Pause)](blocks/delay.md)
+
+**Opérations**
+
+- [Addition (+)](blocks/op_add.md)
+- [Soustraction (−)](blocks/op_subtract.md)
+- [Multiplication (×)](blocks/op_multiply.md)
+- [Division (÷)](blocks/op_divide.md)
+- [Modulo (%)](blocks/op_modulo.md)
+- [Comparaison](blocks/op_compare.md)
+- [Logique ET/OU/NON](blocks/op_logic.md)
+- [Convertir plage (Map)](blocks/op_map.md)
+
+**Moniteur série**
+
+- [Lire port série](blocks/serial_read.md)
+- [Initialiser Moniteur Série](blocks/serial_begin.md)
+- [Afficher sur Moniteur Série](blocks/serial_print.md)
+
 ### Spécifications fonctionnelles (un fichier par fonctionnalité)
 
 - [SPEC-01 — Démarrage et interface](specifications/01-demarrage-application.md)
