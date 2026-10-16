@@ -48,6 +48,7 @@ describe('visible captions for blocks with multiple inputs', () => {
     expect(view.find('[data-input-caption="mode"]').isVisible()).toBe(true)
     await view.find('select[aria-label="mode"]').setValue('continuous')
     await nextTick()
+    expect(store.findBlock(buzzerId)?.fields.mode).toBe('continuous')
     expect(view.find('[data-input-caption="frequency"]').isVisible()).toBe(true)
     expect(view.find('[data-input-caption="duration"]').isVisible()).toBe(false)
     view.unmount()
