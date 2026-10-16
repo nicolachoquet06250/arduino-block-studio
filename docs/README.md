@@ -78,6 +78,7 @@ Chaque fiche contient les captures réelles de la palette et du bloc utilisé da
 - [Return](blocks/function_return.md)
 - [Param](blocks/param.md)
 - [Boucle Pour (for)](blocks/for_loop.md)
+- [Tableau](blocks/array.md)
 - [Boucle Tant que](blocks/while_loop.md)
 
 **Broches E/S**
@@ -85,6 +86,9 @@ Chaque fiche contient les captures réelles de la palette et du bloc utilisé da
 - [Lire entrée analogique](blocks/analog_read.md)
 - [Lire entrée numérique](blocks/digital_read.md)
 - [Buzzer (tone)](blocks/buzzer.md)
+- [Mesurer une impulsion](blocks/pulse_in.md)
+- [Bouton anti-rebond](blocks/button_debounce.md)
+- [Communication I²C](blocks/i2c.md)
 - [Configurer Broche](blocks/pin_mode.md)
 - [Ecrire Broche Numérique](blocks/digital_write.md)
 - [Ecrire PWM / Gradation](blocks/analog_write.md)
@@ -98,6 +102,8 @@ Chaque fiche contient les captures réelles de la palette et du bloc utilisé da
 **Contrôle**
 
 - [Chronomètre (millis)](blocks/time_millis.md)
+- [Chronomètre (micros)](blocks/time_micros.md)
+- [Mémoire EEPROM](blocks/eeprom.md)
 - [Attendre (Pause)](blocks/delay.md)
 
 **Opérations**
@@ -110,10 +116,14 @@ Chaque fiche contient les captures réelles de la palette et du bloc utilisé da
 - [Comparaison](blocks/op_compare.md)
 - [Logique ET/OU/NON](blocks/op_logic.md)
 - [Convertir plage (Map)](blocks/op_map.md)
+- [Nombre aléatoire](blocks/random_number.md)
+- [Fonctions mathématiques](blocks/math_function.md)
+- [Limiter une valeur](blocks/constrain_value.md)
 
 **Moniteur série**
 
 - [Lire port série](blocks/serial_read.md)
+- [Octets série disponibles](blocks/serial_available.md)
 - [Initialiser Moniteur Série](blocks/serial_begin.md)
 - [Afficher sur Moniteur Série](blocks/serial_print.md)
 
