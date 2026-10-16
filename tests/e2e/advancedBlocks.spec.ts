@@ -24,6 +24,13 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
     await page.getByRole('button', { name: 'Afficher le simulateur et le code' }).click()
   }
   await expect(page.locator('#tab-sim')).toBeVisible()
+  const rootCards = page.locator('#tab-sim > div')
+  await expect(rootCards).toHaveCount(3)
+  await expect(page.locator('#tab-sim')).toHaveCSS('row-gap', '12px')
+  const rootSpacing = await rootCards.evaluateAll(cards =>
+    cards.slice(1).map((card, index) =>
+      Math.round(card.getBoundingClientRect().top - cards[index]!.getBoundingClientRect().bottom)))
+  expect(rootSpacing).toEqual([12, 12])
   await expect(page.locator('[data-sim-io-section]')).toHaveCount(3)
   for (const [section, icon] of [
     ['digital', 'fa-toggle-on'], ['serial', 'fa-terminal'], ['buzzer', 'fa-volume-high'],
