@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
+import { fieldCaption } from '@/services/fieldCaptions'
 import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { applyReferenceDrop, parseReferencePayload } from '@/services/fieldReferences'
@@ -27,6 +28,8 @@ function showBuiltinField(field: FieldDefinition): boolean {
   if (builtin.value.key === 'time_millis' && field.name === 'from' && builtin.value.args.mode !== 'elapsed') return false
   return true
 }
+const hasMultipleBuiltinFields = computed(() => builtinFields.value.filter(showBuiltinField).length > 1)
+
 function changeBuiltinOption(field: FieldDefinition, event: Event) {
   if (!builtin.value) return
   const raw = (event.target as HTMLSelectElement).value
@@ -113,12 +116,15 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
     </span>
     <span v-else-if="functionCall" :class="$style.operation" data-function-expression>
       <span :class="$style.operator">ƒ</span>
-      <select aria-label="Fonction utilisée en valeur" :value="functionCall.functionId"
-        @change="changeFunction" @click.stop @mousedown.stop @pointerdown.stop>
-        <option v-for="fn in compatibleFunctions" :key="fn.id" :value="fn.id">{{ fn.fields.name || fn.id }}</option>
-      </select>
-      <span v-for="arg in functionParameters" :key="arg.id" :class="$style.argument">
-        <span>{{ arg.name }}</span>
+      <span :class="[$style.argument, functionParameters.length ? $style.stackedArgument : '']">
+        <span v-if="functionParameters.length" :class="$style.inputCaption" data-input-caption="functionId">Fonction</span>
+        <select aria-label="Fonction utilisée en valeur" :value="functionCall.functionId"
+          @change="changeFunction" @click.stop @mousedown.stop @pointerdown.stop>
+          <option v-for="fn in compatibleFunctions" :key="fn.id" :value="fn.id">{{ fn.fields.name || fn.id }}</option>
+        </select>
+      </span>
+      <span v-for="arg in functionParameters" :key="arg.id" :class="[$style.argument, $style.stackedArgument]">
+        <span :class="$style.inputCaption" :data-input-caption="`arg_${arg.id}`">{{ arg.name }}</span>
         <ExpressionValue :block-id="blockId" :field-name="fieldName"
           :path="argumentPath(arg.id)" :value="functionCall.args[`arg_${arg.id}`] ?? 0" />
       </span>
@@ -128,8 +134,9 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
     <span v-else-if="builtin" :class="$style.operation" data-builtin-expression>
       <span :class="$style.operator">{{ builtin.key === 'for_counter' ? 'Compteur for' : blockDefinitions[builtin.key].title }}</span>
       <span v-for="field in builtinFields" v-show="showBuiltinField(field)" :key="field.name"
-        :class="$style.argument">
-        <span>{{ field.name }}</span>
+        :class="[$style.argument, hasMultipleBuiltinFields ? $style.stackedArgument : '']">
+        <span :class="hasMultipleBuiltinFields ? $style.inputCaption : ''"
+          :data-input-caption="hasMultipleBuiltinFields ? field.name : undefined">{{ fieldCaption(field.name) }}</span>
         <ExpressionValue v-if="field.type === 'number'" :block-id="blockId"
           :field-name="fieldName" :path="sidePath(`builtin_${field.name}`)"
           :value="builtin.args[field.name] ?? 0" />
@@ -143,11 +150,17 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
         @click.stop="reset">×</button>
     </span>
     <span v-else-if="operation" :class="$style.operation" data-arithmetic-expression>
-      <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('left')"
-        :value="operation.left" />
+      <span :class="[$style.argument, $style.stackedArgument]">
+        <span :class="$style.inputCaption" data-input-caption="left">Entrée gauche</span>
+        <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('left')"
+          :value="operation.left" />
+      </span>
       <span :class="$style.operator" :aria-label="`Opérateur ${operation.operator}`">{{ operation.operator }}</span>
-      <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('right')"
-        :value="operation.right" />
+      <span :class="[$style.argument, $style.stackedArgument]">
+        <span :class="$style.inputCaption" data-input-caption="right">Entrée droite</span>
+        <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('right')"
+          :value="operation.right" />
+      </span>
       <button type="button" :class="$style.clear" :aria-label="`Retirer l'opération ${fieldName}`"
         @click.stop="reset">×</button>
     </span>
@@ -170,6 +183,8 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
 .expression:has(> .operation) { max-width:100%; }
 .operation { display:inline-flex; align-items:center; gap:4px; max-width:100%; flex-wrap:wrap; border:1px solid #22d3ee; background:#083344; color:#cffafe; border-radius:5px; padding:3px 5px; font-size:11px; }
 .argument { display:inline-flex;align-items:center;gap:4px; }
+.stackedArgument { flex-direction:column; align-items:flex-start; gap:3px; }
+.inputCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; letter-spacing:.01em; white-space:nowrap; }
 .operation select { background:#0f172a;color:#cffafe;border:1px solid #0891b2;border-radius:3px;padding:3px;max-width:145px; }
 .operator { font-weight:700; font-size:14px; color:#67e8f9; padding:0 2px; }
 .reference { display:inline-flex; gap:4px; align-items:center; background:#0f3b3a; color:#99f6e4; border:1px solid #14b8a6; border-radius:5px; padding:3px; font-size:10px; }
