@@ -341,7 +341,7 @@ export function generateArduinoCode(blocks: Block[]): string {
       case 'eeprom': {
         if (f.mode === 'read') return []
         const op = f.mode === 'update' ? 'update' : 'write'
-        return [`${pad}EEPROM.${op}((int)constrain((long)(${expression(f.address)}), 0L, 1023L), (byte)(${expression(f.value)}));`]
+        return [`${pad}EEPROM.${op}((int)constrain((long)(${expression(f.address)}), 0L, 1023L), (byte)constrain((long)(${expression(f.value)}), 0L, 255L));`]
       }
       case 'i2c': {
         if (f.mode === 'init') return [`${pad}Wire.begin();`]
@@ -412,9 +412,9 @@ export function generateArduinoCode(blocks: Block[]): string {
   static bool lastRaw[20] = {};
   static unsigned long changed[20] = {};
   if (pin >= 20) return false;
+  if (!initialized[pin]) pinMode(pin, activeLow ? INPUT_PULLUP : INPUT);
   const bool raw = digitalRead(pin) == (activeLow ? LOW : HIGH);
   if (!initialized[pin]) {
-    pinMode(pin, activeLow ? INPUT_PULLUP : INPUT);
     initialized[pin] = true;
     stable[pin] = raw;
     lastRaw[pin] = raw;
