@@ -55,7 +55,10 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
 
   function handleConnect() { void refresh() }
   function handleDisconnect() {
-    if (!uploading.value) selected.value = null
+    if (!uploading.value && selected.value) {
+      connectionError.value = 'La connexion USB a été débranchée ou son autorisation retirée.'
+      selected.value = null
+    }
     void refresh()
   }
 
