@@ -75,5 +75,5 @@ export function parseReferencePayload(raw: string): DragPayload | null {
 export function isBindableField(key: keyof typeof blockDefinitions, fieldName: string): boolean {
   const definition = blockDefinitions[key].fields?.find(f => f.name === fieldName)
   return !!definition && definition.type !== 'matrix_grid' &&
-    !['name', 'mode', 'dataType', 'operator', 'functionId'].includes(fieldName)
+    !['name', 'mode', 'dataType', 'operator', 'functionId', 'edge', 'clockMode'].includes(fieldName)
 }

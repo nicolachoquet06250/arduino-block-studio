@@ -60,6 +60,18 @@ function shown(field: FieldDefinition): boolean {
   if (props.block.key === 'time_micros' && field.name === 'from' && props.block.fields.mode !== 'elapsed') return false
   if (props.block.key === 'eeprom_memory' && field.name === 'value' && props.block.fields.mode === 'read') return false
   if (props.block.key === 'i2c_bus' && ((props.block.fields.mode === 'begin' && ['address','value'].includes(field.name)) || (field.name === 'value' && props.block.fields.mode === 'read'))) return false
+  if (props.block.key === 'switch_branch' && field.name === 'value' && props.block.fields.mode === 'default') return false
+  if (props.block.key === 'nonblocking_timer' && field.name === 'interval' && props.block.fields.mode === 'reset') return false
+  if (props.block.key === 'external_interrupt' && field.name === 'edge' && props.block.fields.mode !== 'attach') return false
+  if (props.block.key === 'spi_bus' && ((field.name === 'value' && props.block.fields.mode !== 'transfer') || (field.name === 'clockMode' && props.block.fields.mode !== 'configure'))) return false
+  if (props.block.key === 'lcd_i2c' && (
+    (field.name === 'columns' && props.block.fields.mode !== 'begin') ||
+    (field.name === 'message' && props.block.fields.mode !== 'print') ||
+    (['column','row'].includes(field.name) && props.block.fields.mode !== 'cursor') ||
+    (field.name === 'state' && props.block.fields.mode !== 'backlight')
+  )) return false
+  if (props.block.key === 'dc_motor' && field.name === 'speed' && !['forward','reverse','speed'].includes(String(props.block.fields.mode))) return false
+  if (props.block.key === 'shift_register' && ((field.name === 'value' && props.block.fields.mode !== 'write') || (field.name === 'index' && !['set','clear'].includes(String(props.block.fields.mode))))) return false
   if (props.block.key === 'op_logic' && field.name === 'right' && props.block.fields.mode === 'not') return false
   if (props.block.key === 'time_millis' && field.name === 'from' && props.block.fields.mode !== 'elapsed') return false
   if (props.block.key === 'buzzer') {

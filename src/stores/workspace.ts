@@ -316,6 +316,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       type = parameterType(String(block.fields.functionId ?? ''), fieldName.slice(4))
     } else if (block.key === 'while_loop' && fieldName === 'condition') {
       type = 'bool'
+    } else if (block.key === 'bitwise_logic' && (fieldName === 'left' || fieldName === 'right')) {
+      type = 'unsigned long'
+    } else if (block.key === 'bit_manipulation' && fieldName === 'value') {
+      type = 'unsigned long'
     } else if (block.key === 'op_logic' && (fieldName === 'left' || fieldName === 'right')) {
       type = 'bool'
     } else if ((block.key === 'time_millis' || block.key === 'time_micros') && fieldName === 'from') {
@@ -330,7 +334,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
         value = value.args[side]
       } else if (isFieldBuiltin(value) && side.startsWith('builtin_')) {
         const name = side.slice(8)
-        type = value.key === 'op_logic' && (name === 'left' || name === 'right') ? 'bool'
+        type = value.key === 'bitwise_logic' && (name === 'left' || name === 'right') || value.key === 'bit_manipulation' && name === 'value'
+          ? 'unsigned long' : value.key === 'op_logic' && (name === 'left' || name === 'right') ? 'bool'
           : (value.key === 'time_millis' || value.key === 'time_micros') && name === 'from' ? 'unsigned long' : null
         value = value.args[name]
       } else {
