@@ -36,6 +36,10 @@ function showBuiltinField(field: FieldDefinition): boolean {
 }
 const hasMultipleBuiltinFields = computed(() => builtinFields.value.filter(showBuiltinField).length > 1)
 
+function changeBuiltinText(field: FieldDefinition, event: Event) {
+  if (!builtin.value) return
+  set({ ...builtin.value, args: { ...builtin.value.args, [field.name]: (event.target as HTMLInputElement).value } })
+}
 function changeBuiltinOption(field: FieldDefinition, event: Event) {
   if (!builtin.value) return
   const raw = (event.target as HTMLSelectElement).value
@@ -147,6 +151,9 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
           <ExpressionValue v-if="field.type === 'number'" :block-id="blockId"
             :field-name="fieldName" :path="sidePath(`builtin_${field.name}`)"
             :value="builtin.args[field.name] ?? 0" />
+          <input v-else-if="field.type === 'text'" type="text" :aria-label="`Paramètre ${field.name}`"
+            :value="builtin.args[field.name]" @input="changeBuiltinText(field, $event)"
+            @click.stop @mousedown.stop @pointerdown.stop />
           <select v-else :aria-label="`Paramètre ${field.name}`"
             :value="builtin.args[field.name]" @change="changeBuiltinOption(field, $event)"
             @click.stop @mousedown.stop @pointerdown.stop>
