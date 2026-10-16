@@ -391,7 +391,19 @@ export function generateArduinoCode(blocks: Block[]): string {
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
   if (hasServo) headers.push('#include <Servo.h>')
   if (hasMatrix) headers.push('#include <LedControl.h>')
-  if (needsEEPROM) headers.push('#include <EEPROM.h>')
+  if (needsEEPROM) headers.push(`#if __has_include(<EEPROM.h>)
+#include <EEPROM.h>
+#else
+#include <avr/eeprom.h>
+// AVR WebAssembly assets do not ship Arduino's EEPROM.h; avr-libc provides identical byte operations.
+class ABEEPROMCompat {
+public:
+  byte read(int address) const { return eeprom_read_byte((const uint8_t*)(uintptr_t)address); }
+  void write(int address, byte value) const { eeprom_write_byte((uint8_t*)(uintptr_t)address, value); }
+  void update(int address, byte value) const { eeprom_update_byte((uint8_t*)(uintptr_t)address, value); }
+};
+static ABEEPROMCompat EEPROM;
+#endif`)
   if (needsWire) headers.push('#include <Wire.h>')
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
   for (const [name, def] of variables) globals.push(`${def.type} ${symbolName('variable', name)} = 0;`)
