@@ -275,10 +275,10 @@ export function generateArduinoCode(blocks: Block[]): string {
         pendingChain = true
       } else if (block.key === 'else_if') {
         // An orphan else-if becomes an ordinary if, so the generated sketch stays compilable.
-        lines.push(`${pad}${pendingChain ? 'else if' : 'if'} (${condition(block)}) {`, ...statementList(block.children, depth + 1), `${pad}}`)
+        lines.push(`${pad}${pendingChain ? 'else if' : 'if'} (${condition(block)}) {`, ...statementList(block.children, depth + 1, insideLoop), `${pad}}`)
         pendingChain = true
       } else if (block.key === 'else') {
-        if (pendingChain) lines.push(`${pad}else {`, ...statementList(block.children, depth + 1), `${pad}}`)
+        if (pendingChain) lines.push(`${pad}else {`, ...statementList(block.children, depth + 1, insideLoop), `${pad}}`)
         else lines.push(`${pad}// Sinon sans Si précédent : branche ignorée`)
         pendingChain = false
       } else {
