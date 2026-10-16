@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `i2c` proposé dans la catégorie **Broches E/S** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Broches E/S  
+**Identifiant du bloc :** `i2c`
+
 ## Objectifs
 
 Permet les échanges d'octets avec un périphérique I²C maître depuis l'Arduino Uno via la bibliothèque Wire.
@@ -22,15 +25,15 @@ Permet les échanges d'octets avec un périphérique I²C maître depuis l'Ardui
 
 ![Bloc Communication I²C dans la palette](images/i2c-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Initialisation
 
 Initialise le bus I²C maître (aussi préparé automatiquement quand un bloc I²C est présent).
 
-![Bloc Communication I²C, mode Initialisation](images/i2c-init.png)
+![Bloc Communication I²C en mode Initialisation](images/i2c-init.png)
 
-**Entrées**
+**Entrées :**
 
 Aucune entrée.
 
@@ -40,9 +43,9 @@ Aucune entrée.
 
 Transmet un octet à un périphérique identifié par son adresse I²C 7 bits.
 
-![Bloc Communication I²C, mode Écriture](images/i2c-write.png)
+![Bloc Communication I²C en mode Écriture](images/i2c-write.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -55,9 +58,9 @@ Transmet un octet à un périphérique identifié par son adresse I²C 7 bits.
 
 Demande au périphérique jusqu'à 32 octets ; le mode Lecture récupère ensuite chaque octet.
 
-![Bloc Communication I²C, mode Demande de lecture](images/i2c-request.png)
+![Bloc Communication I²C en mode Demande de lecture](images/i2c-request.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -70,9 +73,9 @@ Demande au périphérique jusqu'à 32 octets ; le mode Lecture récupère ensuit
 
 Lit l'octet suivant du tampon de réception Wire s'il est disponible.
 
-![Bloc Communication I²C, mode Lecture d'un octet](images/i2c-read.png)
+![Bloc Communication I²C en mode Lecture d'un octet](images/i2c-read.png)
 
-**Entrées**
+**Entrées :**
 
 Aucune entrée.
 
