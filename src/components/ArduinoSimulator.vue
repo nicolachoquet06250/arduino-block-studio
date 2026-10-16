@@ -41,18 +41,83 @@ watch(() => simulator.serialLines.length, async () => {
         <span><i class="fa-solid fa-network-wired"  :class="$style.i5" /> Composants Externes Connectés</span>
       </span>
 
-      <div :class="$style.simInputControls">
-        <span>Entrées numériques (simulation)</span>
-        <button v-for="pin in [2, 3]" :key="pin" type="button"
-          :aria-label="`Basculer entrée D${pin}`"
-          @click="simulator.setDigitalInput(pin, !simulator.digitalInputs[pin])">
-          D{{ pin }} : {{ simulator.digitalInputs[pin] ? 'HIGH' : 'LOW' }}
-        </button>
-        <span>Port série entrant</span>
-        <input v-model="simulator.serialInput" aria-label="Message série entrant"
-          @keydown.enter="simulator.sendSerial" />
-        <button type="button" aria-label="Envoyer sur le port série" @click="simulator.sendSerial">Envoyer</button>
-        <span aria-live="polite">Buzzer : {{ simulator.buzzerFrequency ? `${simulator.buzzerFrequency} Hz (D${simulator.buzzerPin})` : 'arrêté' }}</span>
+      <div :class="$style.simInputControls" aria-label="Commandes et diagnostics des composants virtuels">
+        <section data-sim-io-section="digital" :class="$style.controlSection" aria-labelledby="digital-inputs-title">
+          <div :class="$style.controlHeader">
+            <div :class="$style.controlIdentity">
+              <span :class="$style.controlIndex" aria-hidden="true">01</span>
+              <div :class="$style.controlName">
+                <h3 id="digital-inputs-title">Entrées numériques</h3>
+                <p>États logiques simulés</p>
+              </div>
+            </div>
+            <span :class="$style.controlProtocol">GPIO / INPUT</span>
+          </div>
+          <div :class="$style.digitalInputs" role="group" aria-label="États des entrées numériques simulées">
+            <button v-for="pin in [2, 3]" :key="pin" type="button"
+              :class="[$style.digitalInputButton, simulator.digitalInputs[pin] ? $style.digitalInputHigh : '']"
+              :aria-label="`Basculer entrée D${pin}`"
+              :aria-pressed="simulator.digitalInputs[pin] ?? false"
+              :data-pin="`D${pin}`"
+              @click="simulator.setDigitalInput(pin, !simulator.digitalInputs[pin])">
+              <span :class="$style.digitalPin">D{{ pin }}</span>
+              <span :class="$style.digitalSwitch" aria-hidden="true"><span :class="$style.digitalSwitchThumb" /></span>
+              <span :class="$style.digitalState">{{ simulator.digitalInputs[pin] ? 'HIGH' : 'LOW' }}</span>
+            </button>
+          </div>
+        </section>
+
+        <section data-sim-io-section="serial" :class="$style.controlSection" aria-labelledby="serial-input-title">
+          <div :class="$style.controlHeader">
+            <div :class="$style.controlIdentity">
+              <span :class="$style.controlIndex" aria-hidden="true">02</span>
+              <div :class="$style.controlName">
+                <h3 id="serial-input-title">Port série entrant</h3>
+                <p>Envoyer une commande à la simulation</p>
+              </div>
+            </div>
+            <span :class="$style.controlProtocol">SERIAL / RX</span>
+          </div>
+          <form :class="$style.serialCommand" @submit.prevent="simulator.sendSerial">
+            <input v-model="simulator.serialInput"
+              aria-label="Message série entrant" type="text"
+              placeholder="Saisir une commande…"
+              autocomplete="off" />
+            <button type="submit" aria-label="Envoyer sur le port série">
+              <span>Envoyer</span><i class="fa-solid fa-arrow-right" aria-hidden="true" />
+            </button>
+          </form>
+          <div :class="$style.serialHint">
+            <span :class="$style.serialHintDot" aria-hidden="true" />
+            <span>Tampon de réception simulé</span>
+            <kbd aria-hidden="true">↵</kbd>
+          </div>
+        </section>
+
+        <section data-sim-io-section="buzzer" :class="$style.controlSection" aria-labelledby="buzzer-monitor-title">
+          <div :class="$style.controlHeader">
+            <div :class="$style.controlIdentity">
+              <span :class="$style.controlIndex" aria-hidden="true">03</span>
+              <div :class="$style.controlName">
+                <h3 id="buzzer-monitor-title">Buzzer</h3>
+                <p>Signal de sortie simulé</p>
+              </div>
+            </div>
+            <span :class="$style.controlProtocol">TONE / OUT</span>
+          </div>
+          <div :class="[$style.buzzerMonitor, simulator.buzzerFrequency > 0 ? $style.buzzerActive : '']"
+            aria-label="État du buzzer">
+            <div :class="$style.buzzerSignal" aria-hidden="true">
+              <span v-for="(height, index) in [9, 17, 24, 14, 20]" :key="index"
+                :style="{ height: `${height}px` }" />
+            </div>
+            <div :class="$style.buzzerReadout">
+              <strong aria-live="polite">{{ simulator.buzzerFrequency > 0 ? `${simulator.buzzerFrequency} Hz` : 'Silencieux' }}</strong>
+              <span>{{ simulator.buzzerFrequency > 0 ? `Broche D${simulator.buzzerPin}` : 'Aucune tonalité active' }}</span>
+            </div>
+            <span :class="$style.buzzerStatus">{{ simulator.buzzerFrequency > 0 ? 'ACTIF' : 'ARRÊT' }}</span>
+          </div>
+        </section>
       </div>
       <div  :class="$style.div19">
         <div  :class="$style.div18">
@@ -689,15 +754,235 @@ opacity: 40%;
   .div22, .div2 { flex-shrink: 0; }
 }
 
+/* A compact instrument panel for the three interactive simulation I/O sections. */
 .simInputControls {
-display:flex;flex-wrap:wrap;align-items:center;gap:8px;
-font-size:var(--text-xs);color:var(--color-slate-300);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex-shrink: 0;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #263548;
+  border-radius: 5px;
+  background: #111c2a;
 }
-.simInputControls button,.simInputControls input {
-border:1px solid var(--color-slate-700);border-radius:4px;
-background:var(--color-slate-800);padding:4px 6px;color:var(--color-slate-100);
+.controlSection {
+  min-width: 0;
+  padding: 12px;
+  border-bottom: 1px solid #263548;
 }
-.simInputControls input { min-width:0; width:120px; }
+.controlSection:last-child {
+  border-bottom: 0;
+}
+.controlHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 12px;
+}
+.controlIdentity {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.controlIndex {
+  padding-top: 2px;
+  font: 600 10px/1.4 var(--font-mono);
+  color: #64748b;
+}
+.controlName { min-width: 0; }
+.controlName h3 {
+  margin: 0;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.controlName p {
+  margin: 3px 0 0;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #8293a9;
+}
+.controlProtocol {
+  font: 600 9px/1.4 var(--font-mono);
+  letter-spacing: .06em;
+  color: #708397;
+  white-space: nowrap;
+}
+.digitalInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.digitalInputButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 8px;
+  border: 1px solid #344358;
+  border-radius: 4px;
+  background: #172536;
+  color: #9aabc0;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.digitalInputButton:hover { background: #1b3041; }
+.digitalInputButton:focus-visible,
+.serialCommand input:focus-visible,
+.serialCommand button:focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 2px;
+}
+.digitalInputHigh {
+  border-color: #247f78;
+  background: #102e32;
+}
+.digitalInputHigh:hover { background: #13383d; }
+.digitalPin { font: 700 11px/1 var(--font-mono); color: #e2e8f0; }
+.digitalState { font: 600 10px/1 var(--font-mono); }
+.digitalInputHigh .digitalState { color: #5eead4; }
+.digitalSwitch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 26px;
+  height: 15px;
+  flex-shrink: 0;
+  padding: 2px;
+  border-radius: 9px;
+  background: #405168;
+  transition: background .15s ease;
+}
+.digitalSwitchThumb {
+  display: block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #d1d9e4;
+  transition: transform .15s ease;
+}
+.digitalInputHigh .digitalSwitch { background: #0d9488; }
+.digitalInputHigh .digitalSwitchThumb { transform: translateX(11px); background: #ecfffb; }
+.serialCommand {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #344358;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0a1422;
+}
+.serialCommand input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 9px 10px;
+  color: #f1f5f9;
+  font: 12px/1.3 var(--font-mono);
+}
+.serialCommand input::placeholder { color: #64748b; }
+.serialCommand button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border: 0;
+  border-left: 1px solid #247f78;
+  background: #123b3a;
+  color: #81f5e4;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.serialCommand button:hover { background: #18524c; }
+.serialHint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: #71859a;
+  font-size: 10px;
+}
+.serialHintDot {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #2dd4bf;
+}
+.serialHint kbd {
+  margin-left: auto;
+  padding: 1px 4px;
+  border: 1px solid #344358;
+  border-radius: 3px;
+  font: 10px/1.2 var(--font-mono);
+  color: #9aaac0;
+}
+.buzzerMonitor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #344358;
+  border-radius: 4px;
+  background: #172536;
+}
+.buzzerSignal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 42px;
+  height: 36px;
+  flex-shrink: 0;
+  border: 1px solid #364458;
+  border-radius: 3px;
+  background: #101a27;
+}
+.buzzerSignal span {
+  width: 3px;
+  border-radius: 2px;
+  background: #526176;
+  transition: background .2s ease;
+}
+.buzzerActive .buzzerSignal span { background: #f59e0b; }
+.buzzerActive .buzzerSignal { border-color: #876522; background: #292315; }
+.buzzerReadout {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.buzzerReadout strong {
+  font: 600 14px/1.2 var(--font-mono);
+  color: #e2e8f0;
+}
+.buzzerReadout > span {
+  font-size: 10px;
+  color: #8293a9;
+}
+.buzzerActive .buzzerReadout strong { color: #fbbf24; }
+.buzzerStatus {
+  padding: 4px 6px;
+  background: #263446;
+  border-radius: 3px;
+  color: #a9b7c8;
+  font: 700 9px/1.1 var(--font-mono);
+  white-space: nowrap;
+}
+.buzzerActive .buzzerStatus { color: #fbbf24; background: #422e11; }
 .consoleMeta { color: var(--color-slate-600); font-style: italic; }
 .peripheralCaption {
 display: flex;

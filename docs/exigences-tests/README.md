@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **291 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **292 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -340,3 +340,5 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [E2E-C05 — authorized mock Arduino Uno is detected and Blink is programmed and verified using STK500v1](e2e-c05-webserial-uno-optiboot.md)
 - [E2E-C06 — stale firmware cannot be uploaded after editing the workspace](e2e-c06-webserial-uno-optiboot.md)
 - [E2E-C07 — wrong MCU signature is rejected without claiming a successful flash](e2e-c07-webserial-uno-optiboot.md)
+
+- [IO-C01 — component: simulated I/O controls present digital, serial and buzzer states](io-c01-simulator-controls-visual.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)

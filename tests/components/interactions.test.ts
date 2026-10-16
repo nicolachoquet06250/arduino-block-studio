@@ -397,6 +397,38 @@ describe('Vue component interactions and handlers', () => {
     expect(store.findBlock(id)?.fields.pin).not.toBeUndefined()
     wrapper.unmount()
   })
+  it('component: simulated I/O controls present digital, serial and buzzer states', async () => {
+    const wrapper = mount(ArduinoSimulator)
+    const sim = useSimulatorStore()
+    expect(wrapper.findAll('[data-sim-io-section]')).toHaveLength(3)
+    expect(wrapper.find('[data-sim-io-section="digital"]').exists()).toBe(true)
+    expect(wrapper.find('[data-sim-io-section="serial"]').exists()).toBe(true)
+    expect(wrapper.find('[data-sim-io-section="buzzer"]').exists()).toBe(true)
+
+    const digital = wrapper.find('[aria-label="Basculer entrée D2"]')
+    expect(digital.attributes('aria-pressed')).toBe('false')
+    expect(digital.text()).toContain('LOW')
+    await digital.trigger('click')
+    expect(sim.digitalInputs[2]).toBe(true)
+    expect(digital.attributes('aria-pressed')).toBe('true')
+    expect(digital.text()).toContain('HIGH')
+
+    const input = wrapper.find('input[aria-label="Message série entrant"]')
+    await input.setValue('OK')
+    await wrapper.find('[data-sim-io-section="serial"] form').trigger('submit')
+    expect(sim.serialQueue).toEqual([79, 75])
+    expect(input.element).toHaveProperty('value', '')
+
+    const buzzer = wrapper.find('[data-sim-io-section="buzzer"]')
+    expect(buzzer.text()).toContain('Silencieux')
+    sim.buzzerPin = 8
+    sim.buzzerFrequency = 523
+    await nextTick()
+    expect(buzzer.text()).toContain('523 Hz')
+    expect(buzzer.text()).toContain('Broche D8')
+    expect(buzzer.text()).toContain('ACTIF')
+    wrapper.unmount()
+  })
   it('component: serial console scrolls to latest line after reactive update', async () => {
     const wrapper=mount(ArduinoSimulator)
     const sim=useSimulatorStore()
