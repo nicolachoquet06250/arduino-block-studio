@@ -27,6 +27,10 @@ Chaque libellé décrit sans ambiguïté le champ auquel il se rapporte. Les ét
 - Fichier : [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
 - Test : `COMP-LABEL-01: names every field on multi-input blocks while keeping single-input blocks compact`
 
+## Contraintes et limites
+
+Le libellé reste purement visuel : aucune modification des valeurs de champ, des chemins d'expression ou du code C++ n'est autorisée.
+
 ## Validation
 
 Exécuter `npm run test:components` et `npm run test:e2e`.
