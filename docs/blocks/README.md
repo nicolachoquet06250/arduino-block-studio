@@ -1,0 +1,77 @@
+---
+id: "GUIDE-BLOCKS"
+titre: "Référence des blocs ArduinoBlock Studio"
+type: guide
+statut: implémenté
+mise_a_jour: 2026-10-16
+---
+
+# Référence des blocs
+
+Ce répertoire contient **une fiche détaillée pour chacun des 35 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
+
+Les captures présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
+
+## Navigation
+
+### Structure
+
+- [Initialisation (Setup)](./setup.md)
+- [Boucle Infinie (Loop)](./loop.md)
+- [Si (if)](./if.md)
+- [Sinon Si (else if)](./else_if.md)
+- [Sinon (else)](./else.md)
+- [Variable](./variable.md)
+- [Constante](./constant.md)
+- [Définition de fonction](./function_def.md)
+- [Fonction](./function_call.md)
+- [Return](./function_return.md)
+- [Param](./param.md)
+- [Boucle Pour (for)](./for_loop.md)
+- [Boucle Tant que](./while_loop.md)
+
+### Broches E/S
+
+- [Lire entrée analogique](./analog_read.md)
+- [Lire entrée numérique](./digital_read.md)
+- [Buzzer (tone)](./buzzer.md)
+- [Configurer Broche](./pin_mode.md)
+- [Ecrire Broche Numérique](./digital_write.md)
+- [Ecrire PWM / Gradation](./analog_write.md)
+- [Pivoter Servomoteur](./servo_write.md)
+
+### Matrice LED
+
+- [Matrice LED 8x8](./matrix_draw.md)
+- [Matrice LED 8x8 Custom](./matrix_custom.md)
+
+### Contrôle
+
+- [Chronomètre (millis)](./time_millis.md)
+- [Attendre (Pause)](./delay.md)
+
+### Opérations
+
+- [Addition (+)](./op_add.md)
+- [Soustraction (−)](./op_subtract.md)
+- [Multiplication (×)](./op_multiply.md)
+- [Division (÷)](./op_divide.md)
+- [Modulo (%)](./op_modulo.md)
+- [Comparaison](./op_compare.md)
+- [Logique ET/OU/NON](./op_logic.md)
+- [Convertir plage (Map)](./op_map.md)
+
+### Moniteur série
+
+- [Lire port série](./serial_read.md)
+- [Initialiser Moniteur Série](./serial_begin.md)
+- [Afficher sur Moniteur Série](./serial_print.md)
+
+## Utilisation
+
+Choisis le bloc souhaité dans le sommaire. Chaque fiche montre le bloc dans la palette, puis une section distincte par mode lorsqu'il existe plusieurs usages. Les unités sont indiquées uniquement pour les entrées concernées ; « Aucune sortie » signifie qu'il s'agit d'une instruction, d'un conteneur ou d'une déclaration.
+
+## Références
+
+- [Sommaire général de la documentation](../README.md)
+- [Définitions de blocs (source de vérité)](../../src/data/blocks.ts)
