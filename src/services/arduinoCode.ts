@@ -1,10 +1,10 @@
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
-import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { referencesIn } from '@/services/operations'
 import { parameterTypes } from '@/types/blocks'
 import { isValidCppParameterName } from '@/services/parameterIdentifiers'
 import { normalizeValueType } from '@/services/valueTypes'
-import type { Block, FieldValue, FunctionParameter, FieldFunctionCall } from '@/types/blocks'
+import type { Block, FieldValue, FunctionParameter, FieldFunctionCall, FieldBuiltin } from '@/types/blocks'
 
 export function sanitizeIdentifier(value: string): string {
   const clean = (value || 'MonMotif').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -36,14 +36,16 @@ function symbolName(kind: 'variable' | 'constant', name: string): string {
 function valueExpression(
   value: FieldValue | undefined, depth = 0, parameterNames?: ReadonlyMap<string, string>,
   renderCall?: (call: FieldFunctionCall, depth: number) => string,
+  renderBuiltin?: (builtin: FieldBuiltin, depth: number) => string,
 ): string {
   if (depth > 8) return '0'
   if (isFieldReference(value)) return symbolName(value.symbol, value.name)
   if (isFieldParameterReference(value)) return parameterNames?.get(value.parameterId) ?? '0'
   if (isFieldFunctionCall(value)) return renderCall?.(value, depth + 1) ?? '0'
+  if (isFieldBuiltin(value)) return renderBuiltin?.(value, depth + 1) ?? '0'
   if (isFieldOperation(value)) {
-    const a = valueExpression(value.left, depth + 1, parameterNames, renderCall)
-    const b = valueExpression(value.right, depth + 1, parameterNames, renderCall)
+    const a = valueExpression(value.left, depth + 1, parameterNames, renderCall, renderBuiltin)
+    const b = valueExpression(value.right, depth + 1, parameterNames, renderCall, renderBuiltin)
     if (value.operator === '/') return `((${b}) == 0 ? 0 : ((float)(${a}) / (${b})))`
     if (value.operator === '%') return `((long)(${b}) == 0 ? 0 : ((long)(${a}) % (long)(${b})))`
     return `((${a}) ${value.operator} (${b}))`
@@ -54,14 +56,16 @@ function valueExpression(
 function numericExpression(
   value: FieldValue | undefined, min: number, max: number, parameterNames: ReadonlyMap<string,string>,
   renderCall: (call: FieldFunctionCall, depth: number) => string,
+  renderBuiltin: (builtin: FieldBuiltin, depth: number) => string,
 ): string {
-  return isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) || isFieldFunctionCall(value)
-    ? `constrain(${valueExpression(value, 0, parameterNames, renderCall)}, ${min}, ${max})` : String(integer(value, min, max))
+  return isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) || isFieldFunctionCall(value) || isFieldBuiltin(value)
+    ? `constrain(${valueExpression(value, 0, parameterNames, renderCall, renderBuiltin)}, ${min}, ${max})` : String(integer(value, min, max))
 }
 function pinExpression(value: FieldValue | undefined, parameterNames: ReadonlyMap<string,string>,
-  renderCall: (call: FieldFunctionCall, depth: number) => string): string {
-  return isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) || isFieldFunctionCall(value)
-    ? valueExpression(value, 0, parameterNames, renderCall) : String(pin(value))
+  renderCall: (call: FieldFunctionCall, depth: number) => string,
+  renderBuiltin: (builtin: FieldBuiltin, depth: number) => string): string {
+  return isFieldReference(value) || isFieldOperation(value) || isFieldParameterReference(value) || isFieldFunctionCall(value) || isFieldBuiltin(value)
+    ? valueExpression(value, 0, parameterNames, renderCall, renderBuiltin) : String(pin(value))
 }
 function typeOfSymbol(value: FieldValue | undefined): string {
   return normalizeValueType(value)
@@ -83,24 +87,69 @@ export function generateArduinoCode(blocks: Block[]): string {
   const parameterNames = new Map<string, string>(
     functions.flatMap(fn => fnParams(fn).map(p => [p.id, paramName(p)] as const)),
   )
+  const counter = (id: string): string => `ab_i_${sanitizeIdentifier(id)}`
+  function renderBuiltin(builtin: FieldBuiltin, depth: number): string {
+    if (depth > 8) return '0'
+    const f = builtin.args
+    const expr = (name: string) => valueExpression(f[name], depth + 1, parameterNames, renderCall, renderBuiltin)
+    switch (builtin.key) {
+      case 'analog_read': return `analogRead(${String(f.pin ?? 'A0')})`
+      case 'digital_read': return `(digitalRead(${integer(f.pin, 0, 13)}) == ${f.mode === 'inverse' ? 'LOW' : 'HIGH'})`
+      case 'op_compare': {
+        const op = String(f.operator)
+        return `(${expr('left')} ${['==','!=','>','>=','<','<='].includes(op) ? op : '=='} ${expr('right')})`
+      }
+      case 'op_logic':
+        return f.mode === 'not' ? `(!(${expr('left')}))` :
+          `((${expr('left')}) ${f.mode === 'or' ? '||' : '&&'} (${expr('right')}))`
+      case 'op_map': {
+        const args = ['value','inMin','inMax','outMin','outMax'].map(expr).join(', ')
+        return f.mode === 'float' ? `ab_mapFloat(${args})` :
+          f.mode === 'double' ? `ab_mapDouble(${args})` : `map(${args})`
+      }
+      case 'time_millis':
+        return f.mode === 'elapsed' ? `(millis() - (unsigned long)(${expr('from')}))` : 'millis()'
+      case 'serial_read': return f.mode === 'read' ? 'Serial.read()' : '(Serial.available() > 0)'
+      case 'for_counter': return counter(String(f.loopId ?? ''))
+    }
+  }
   function renderCall(call: FieldFunctionCall, depth: number): string {
     const fn = getFn(call.functionId)
     if (!fn || depth > 8) return '0'
     const args = fnParams(fn).map(p =>
-      valueExpression(call.args[`arg_${p.id}`] ?? 0, depth + 1, parameterNames, renderCall))
+      valueExpression(call.args[`arg_${p.id}`] ?? 0, depth + 1, parameterNames, renderCall, renderBuiltin))
     return `${fnName(fn)}(${args.join(', ')})`
   }
   const expression = (value: FieldValue | undefined): string =>
-    valueExpression(value, 0, parameterNames, renderCall)
+    valueExpression(value, 0, parameterNames, renderCall, renderBuiltin)
   const numberExpression = (value: FieldValue | undefined, min: number, max: number): string =>
-    numericExpression(value, min, max, parameterNames, renderCall)
-  const pinValue = (value: FieldValue | undefined): string => pinExpression(value, parameterNames, renderCall)
+    numericExpression(value, min, max, parameterNames, renderCall, renderBuiltin)
+  const pinValue = (value: FieldValue | undefined): string => pinExpression(value, parameterNames, renderCall, renderBuiltin)
   const fnSignature = (fn: Block): string => `${normalizeValueType(fn.fields.returnType, 'float')} ${fnName(fn)}(${fnParams(fn).map(p => `${paramType(p)} ${paramName(p)}`).join(', ')})`
   const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !(isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin)) && !isFieldOperation(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
   const dynamicServos = all.filter(b => b.key === 'servo_write' && ((isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin)) || isFieldOperation(b.fields.pin)))
   const hasServo = staticServos.length > 0 || dynamicServos.length > 0
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
   const matrixHelpers: string[] = []
+  function hasBuiltin(key: string, value: FieldValue | undefined): boolean {
+    if (isFieldBuiltin(value)) return value.key === key || Object.values(value.args).some(v => hasBuiltin(key, v))
+    if (isFieldOperation(value)) return hasBuiltin(key, value.left) || hasBuiltin(key, value.right)
+    if (isFieldFunctionCall(value)) return Object.values(value.args).some(v => hasBuiltin(key, v))
+    return false
+  }
+  const needsMap = (mode: string) => all.some(block => block.key === 'op_map' && block.fields.mode === mode ||
+    Object.values(block.fields).some(value => hasBuiltin('op_map', value) && nestedMapMode(value, mode)))
+  function nestedMapMode(value: FieldValue | undefined, mode: string): boolean {
+    if (isFieldBuiltin(value)) return value.key === 'op_map' && value.args.mode === mode ||
+      Object.values(value.args).some(v => nestedMapMode(v, mode))
+    if (isFieldOperation(value)) return nestedMapMode(value.left, mode) || nestedMapMode(value.right, mode)
+    if (isFieldFunctionCall(value)) return Object.values(value.args).some(v => nestedMapMode(v, mode))
+    return false
+  }
+  const mapHelper = (type: 'float' | 'double') => `${type} ab_map${type === 'float' ? 'Float' : 'Double'}(${type} x, ${type} inMin, ${type} inMax, ${type} outMin, ${type} outMax) {
+  if (inMin == inMax) return outMin;
+  return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin;
+}`
   const helperNames = new Map<string, string>()
   let helperIndex = 0
 
@@ -191,12 +240,42 @@ export function generateArduinoCode(blocks: Block[]): string {
         if (f.mode === 'init' || f.mode === 'assign') return [`${pad}${symbolName('variable', String(f.name ?? ''))} = ${expression(f.value)};`]
         return []
       case 'constant': return []
-      case 'pin_mode': return [`${pad}pinMode(${pinValue(f.pin)}, ${isFieldReference(f.mode) ? expression(f.mode) : f.mode === 'INPUT' ? 'INPUT' : 'OUTPUT'});`]
-      case 'digital_write': return [`${pad}digitalWrite(${pinValue(f.pin)}, ${isFieldReference(f.state) || isFieldOperation(f.state) || isFieldParameterReference(f.state) || isFieldFunctionCall(f.state) ? expression(f.state) : f.state === 'HIGH' ? 'HIGH' : 'LOW'});`]
+      case 'for_loop': {
+        const index = counter(block.id)
+        const from = expression(f.start)
+        const end = expression(f.end)
+        const rawStep = expression(f.step)
+        const mode = String(f.mode ?? 'croissant')
+        const step = mode === 'decroissant' ? `-abs((long)(${rawStep}))` :
+          mode === 'croissant' ? `abs((long)(${rawStep}))` : `(long)(${rawStep})`
+        const direction = mode === 'decroissant' ? `${index} > (${end})` :
+          mode === 'croissant' ? `${index} < (${end})` :
+          `((${step}) > 0 ? ${index} < (${end}) : ${index} > (${end}))`
+        // Evaluate the step only once so a nested expression cannot change its direction mid-loop.
+        const stepName = `ab_step_${sanitizeIdentifier(block.id)}`
+        return [`${pad}{`, `${pad}  const long ${stepName} = ${step};`,
+          `${pad}  if (${stepName} != 0) {`,
+          `${pad}    for (long ${index} = ${from}; ${direction.replaceAll(step, stepName)}; ${index} += ${stepName}) {`,
+          ...statementList(block.children, depth + 3), `${pad}    }`, `${pad}  }`, `${pad}}`]
+      }
+      case 'while_loop': {
+        const check = expression(f.condition)
+        const body = statementList(block.children, depth + 1)
+        if (f.mode === 'do_while') return [`${pad}do {`, ...body, `${pad}} while (${check});`]
+        return [`${pad}while (${check}) {`, ...body, `${pad}}`]
+      }
+      case 'buzzer': {
+        if (f.mode === 'stop') return [`${pad}noTone(${pinValue(f.pin)});`]
+        const frequency = numberExpression(f.frequency, 1, 20000)
+        return f.mode === 'continuous' ? [`${pad}tone(${pinValue(f.pin)}, ${frequency});`] :
+          [`${pad}tone(${pinValue(f.pin)}, ${frequency}, ${numberExpression(f.duration, 0, 60000)});`]
+      }
+      case 'pin_mode': return [`${pad}pinMode(${pinValue(f.pin)}, ${isFieldReference(f.mode) ? expression(f.mode) : f.mode === 'INPUT_PULLUP' ? 'INPUT_PULLUP' : f.mode === 'INPUT' ? 'INPUT' : 'OUTPUT'});`]
+      case 'digital_write': return [`${pad}digitalWrite(${pinValue(f.pin)}, ${isFieldReference(f.state) || isFieldOperation(f.state) || isFieldParameterReference(f.state) || isFieldFunctionCall(f.state) || isFieldBuiltin(f.state) ? expression(f.state) : f.state === 'HIGH' ? 'HIGH' : 'LOW'});`]
       case 'analog_write': return [`${pad}analogWrite(${pinValue(f.pin)}, ${numberExpression(f.val, 0, 255)});`]
       case 'delay': return [`${pad}delay(${numberExpression(f.ms, 0, 60000)});`]
       case 'serial_begin': return [`${pad}Serial.begin(${numberExpression(f.baud, 300, 2000000)});`]
-      case 'serial_print': return [`${pad}Serial.println(${isFieldReference(f.msg) || isFieldOperation(f.msg) || isFieldParameterReference(f.msg) || isFieldFunctionCall(f.msg) ? expression(f.msg) : serialExpression(f.msg)});`]
+      case 'serial_print': return [`${pad}Serial.println(${isFieldReference(f.msg) || isFieldOperation(f.msg) || isFieldParameterReference(f.msg) || isFieldFunctionCall(f.msg) || isFieldBuiltin(f.msg) ? expression(f.msg) : serialExpression(f.msg)});`]
       case 'servo_write': {
         const servo = isFieldReference(f.pin) || isFieldOperation(f.pin) || isFieldParameterReference(f.pin) || isFieldFunctionCall(f.pin) ? `servoBlock_${sanitizeIdentifier(block.id)}` : `servoPin${pin(f.pin)}`
         return [`${pad}${servo}.write(${numberExpression(f.angle, 0, 180)});`]
@@ -246,6 +325,8 @@ export function generateArduinoCode(blocks: Block[]): string {
   return [
     headers.join('\n'),
     globals.length ? globals.join('\n\n') : '',
+    ...(needsMap('float') ? [mapHelper('float')] : []),
+    ...(needsMap('double') ? [mapHelper('double')] : []),
     ...functionDefinitions,
     'void setup() {',
     ...(preSetup.length || setupStatements.length ? [...preSetup, ...setupStatements] : ['  // Vos configurations ici']),
