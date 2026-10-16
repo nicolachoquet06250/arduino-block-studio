@@ -28,6 +28,9 @@ describe('advanced Arduino blocks', () => {
     sim.setDigitalInput(2,false)
     expect(sim.readNumber(w.findBlock(id)!.fields.value)).toBe(0)
     expect(generateArduinoCode(w.blocks)).toContain('digitalRead(2) == HIGH')
+    expect(w.updateField(id,'value',makeBuiltin('digital_read',{pin:2,mode:'inverse'}))).toBe(true)
+    expect(sim.readNumber(w.findBlock(id)!.fields.value)).toBe(1)
+    expect(generateArduinoCode(w.blocks)).toContain('digitalRead(2) == LOW')
     const pin = w.addBlock('pin_mode', {pin:2,mode:'INPUT_PULLUP'})!
     expect(generateArduinoCode(w.blocks)).toContain('pinMode(2, INPUT_PULLUP);')
     expect(w.findBlock(pin)?.fields.mode).toBe('INPUT_PULLUP')
@@ -43,6 +46,15 @@ describe('advanced Arduino blocks', () => {
     expect(code).toContain('Serial.println(ab_i_')
     expect(code).toContain('+= ab_step_')
     expect(code).toContain('if (ab_step_')
+    const fn = w.addBlock('function_def',{name:'counterFn',returnType:'int'})!
+    const repeated = w.addBlock('for_loop',{start:0,end:3,step:1,mode:'croissant'},fn)!
+    const output = w.addBlock('serial_print',{msg:'none'},repeated)!
+    expect(w.setBuiltinField(output,'msg',[],makeBuiltin('for_counter',{loopId:repeated}))).toBe(true)
+    const sim = useSimulatorStore()
+    sim.executeValueCall({kind:'function',functionId:fn,args:{}})
+    expect(sim.serialLines.slice(-3)).toEqual(['0','1','2'])
+    expect(w.updateField(repeated,'mode','decroissant')).toBe(true)
+    expect(generateArduinoCode(w.blocks)).toContain('-abs((long)(1))')
   })
   it('advanced blocks: while and do while generate nested statement blocks', () => {
     const w = useWorkspaceStore()
@@ -54,6 +66,18 @@ describe('advanced Arduino blocks', () => {
     expect(code).toContain('do {')
     expect(code).toContain('} while (1);')
     expect(code).toContain('digitalWrite(13, HIGH);')
+    const fn=w.addBlock('function_def',{name:'whileFn',returnType:'int'})!
+    w.addBlock('variable',{mode:'init',name:'running',dataType:'bool',value:1},fn)
+    const inner=w.addBlock('while_loop',{mode:'while',condition:1},fn)!
+    expect(w.setFieldReference(inner,'condition','variable','running')).toBe(true)
+    w.addBlock('serial_print',{msg:'once'},inner)
+    w.addBlock('variable',{mode:'assign',name:'running',value:0},inner)
+    const sim=useSimulatorStore()
+    sim.executeValueCall({kind:'function',functionId:fn,args:{}})
+    expect(sim.serialLines.filter(x=>x==='once')).toHaveLength(1)
+    expect(w.updateField(inner,'mode','do_while')).toBe(true)
+    sim.executeValueCall({kind:'function',functionId:fn,args:{}})
+    expect(sim.serialLines.filter(x=>x==='once')).toHaveLength(2)
   })
   it('advanced blocks: comparison expressions preserve boolean return type', () => {
     const w = useWorkspaceStore()
@@ -88,6 +112,9 @@ describe('advanced Arduino blocks', () => {
     expect(generateArduinoCode(w.blocks)).toContain('ab_mapFloat(2.5, 0, 5, 0, 100)')
     expect(generateArduinoCode(w.blocks).match(/float ab_mapFloat\(/g)).toHaveLength(1)
     expect(useSimulatorStore().readNumber(w.findBlock(dec)!.fields.value)).toBe(50)
+    const dbl=w.addBlock('variable',{mode:'init',name:'precision',dataType:'double',value:0})!
+    expect(w.setBuiltinField(dbl,'value',[],makeBuiltin('op_map',{mode:'double'}))).toBe(true)
+    expect(generateArduinoCode(w.blocks)).toContain('double ab_mapDouble(')
   })
   it('advanced blocks: millis returns unsigned long elapsed and current time', () => {
     const w=useWorkspaceStore()
