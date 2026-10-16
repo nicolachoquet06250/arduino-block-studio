@@ -64,3 +64,41 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
   await page.getByRole('button', { name: 'Envoyer sur le port série' }).click()
   await expect(page.getByRole('textbox', { name: 'Message série entrant' })).toHaveValue('')
 })
+
+
+test('E2E-ADV02: new blocks are visible and their conditional modes and units are editable', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'The reference palette is inspected on desktop')
+  await page.goto('/')
+  for (const key of [
+    'random_number', 'math_function', 'constrain_value', 'array', 'time_micros',
+    'pulse_in', 'serial_available', 'button_debounce', 'eeprom', 'i2c',
+  ]) await expect(page.locator(`[data-palette-key="${key}"]`)).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Effacer' }).click()
+  await page.locator('[data-palette-key="random_number"]').click()
+  let card = page.locator('[data-block-id]').last()
+  await expect(card.locator('[aria-label="min"]')).toHaveCount(0)
+  await card.locator('select[aria-label="mode"]').selectOption('interval')
+  await expect(card.locator('[aria-label="min"]')).toHaveCount(1)
+
+  await page.locator('[data-palette-key="time_micros"]').click()
+  card = page.locator('[data-block-id]').last()
+  await expect(card.locator('[data-field-unit="from"]')).toHaveCount(0)
+  await card.locator('select[aria-label="mode"]').selectOption('elapsed')
+  await expect(card.locator('[data-field-unit="from"]')).toHaveText('µs')
+
+  await page.locator('[data-palette-key="eeprom"]').click()
+  card = page.locator('[data-block-id]').last()
+  await expect(card.locator('[aria-label="value"]')).toHaveCount(0)
+  await card.locator('select[aria-label="mode"]').selectOption('write')
+  await expect(card.locator('[aria-label="value"]')).toHaveCount(1)
+  await card.locator('select[aria-label="mode"]').selectOption('update')
+  await expect(card.locator('[aria-label="value"]')).toHaveCount(1)
+
+  await page.locator('[data-palette-key="i2c"]').click()
+  card = page.locator('[data-block-id]').last()
+  await card.locator('select[aria-label="mode"]').selectOption('request')
+  await expect(card.locator('[aria-label="quantity"]')).toHaveCount(1)
+  await card.locator('select[aria-label="mode"]').selectOption('read')
+  await expect(card.locator('[aria-label="quantity"]')).toHaveCount(0)
+})
