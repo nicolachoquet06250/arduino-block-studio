@@ -26,6 +26,13 @@ function showBuiltinField(field: FieldDefinition): boolean {
   if (!builtin.value) return false
   if (builtin.value.key === 'op_logic' && field.name === 'right' && builtin.value.args.mode === 'not') return false
   if (builtin.value.key === 'time_millis' && field.name === 'from' && builtin.value.args.mode !== 'elapsed') return false
+  if (builtin.value.key === 'time_micros' && field.name === 'from' && builtin.value.args.mode !== 'elapsed') return false
+  if (builtin.value.key === 'random_number' && field.name === 'min' && builtin.value.args.mode !== 'interval') return false
+  if (builtin.value.key === 'math_function' && field.name === 'other' &&
+      !['min', 'max', 'pow'].includes(String(builtin.value.args.mode))) return false
+  if (builtin.value.key === 'array' && ['size', 'dataType', 'value'].includes(field.name)) return false
+  if (builtin.value.key === 'eeprom' && field.name === 'value') return false
+  if (builtin.value.key === 'i2c' && ['address', 'value', 'quantity'].includes(field.name)) return false
   return true
 }
 const hasMultipleBuiltinFields = computed(() => builtinFields.value.filter(showBuiltinField).length > 1)
