@@ -1,12 +1,12 @@
 ---
 id: "TEST-U242"
-titre: "Exigence de test — compiler store: keeps manual downloads available after an automatic download exception"
+titre: "Exigence de test — compiler store: keeps manual downloads available and handles download errors"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-10-16
 ---
 
-# Exigence de test — compiler store: keeps manual downloads available after an automatic download exception
+# Exigence de test — compiler store: keeps manual downloads available and handles download errors
 
 ## Contexte
 
@@ -14,22 +14,22 @@ Le firmware Arduino Uno doit être compilé depuis le C++ généré, via le pack
 
 ## Objectifs
 
-Le succès de la compilation est indépendant d'un téléchargement automatique bloqué.
+Après compilation réussie, aucun fichier n'est téléchargé automatiquement ; les téléchargements manuels HEX et BIN restent disponibles, avec gestion des erreurs.
 
 ## Description
 
 ### Exigence et résultat attendu
 
-Le succès de la compilation est indépendant d'un téléchargement automatique bloqué.
+Après compilation réussie, aucun fichier n'est téléchargé automatiquement ; les téléchargements manuels HEX et BIN restent disponibles, avec gestion des erreurs.
 
 ### Réalisation automatisée
 
 - Fichier de test : [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
-- Nom / identification : `compiler store: keeps manual downloads available after an automatic download exception`
+- Nom / identification : `compiler store: keeps manual downloads available and handles download errors`
 - Identifiant : `TEST-U242`
 - Niveau : unitaire / Vitest
 - Préconditions : dépendances et/ou stores isolés dans Vitest ; navigateur Chromium avec distribution Vite pour E2E.
-- Résultat attendu : Le succès de la compilation est indépendant d'un téléchargement automatique bloqué.
+- Résultat attendu : Après compilation réussie, aucun fichier n'est téléchargé automatiquement ; les téléchargements manuels HEX et BIN restent disponibles, avec gestion des erreurs.
 
 ### Traçabilité
 
