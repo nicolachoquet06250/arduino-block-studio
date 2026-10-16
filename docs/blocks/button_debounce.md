@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `button_debounce` proposé dans la catégorie **Broches E/S** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Broches E/S  
+**Identifiant du bloc :** `button_debounce`
+
 ## Objectifs
 
 Filtre les rebonds électriques d'un bouton numérique et permet de détecter son état stable ou un événement de transition.
@@ -22,15 +25,15 @@ Filtre les rebonds électriques d'un bouton numérique et permet de détecter so
 
 ![Bloc Bouton anti-rebond dans la palette](images/button_debounce-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Est appuyé
 
 Retourne vrai si l'état du bouton est stabilisé dans le niveau actif.
 
-![Bloc Bouton anti-rebond, mode Est appuyé](images/button_debounce-pressed.png)
+![Bloc Bouton anti-rebond en mode Est appuyé](images/button_debounce-pressed.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -44,9 +47,9 @@ Retourne vrai si l'état du bouton est stabilisé dans le niveau actif.
 
 Produit une impulsion logique lors d'un front d'appui validé par l'anti-rebond.
 
-![Bloc Bouton anti-rebond, mode Vient d'être appuyé](images/button_debounce-just_pressed.png)
+![Bloc Bouton anti-rebond en mode Vient d'être appuyé](images/button_debounce-just_pressed.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -60,9 +63,9 @@ Produit une impulsion logique lors d'un front d'appui validé par l'anti-rebond.
 
 Produit une impulsion logique lors d'un front de relâchement validé par l'anti-rebond.
 
-![Bloc Bouton anti-rebond, mode Vient d'être relâché](images/button_debounce-just_released.png)
+![Bloc Bouton anti-rebond en mode Vient d'être relâché](images/button_debounce-just_released.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
