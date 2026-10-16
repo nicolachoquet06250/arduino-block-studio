@@ -19,6 +19,7 @@ export function useSimulationClock() {
   let loopBlocks: Block[] = []
   let stack: Frame[] = []
   let callDepth = 0
+  const timers = new Map<string, { last: number; fired: boolean }>()
 
   function stop() {
     if (timer !== undefined) clearTimeout(timer)
@@ -30,6 +31,7 @@ export function useSimulationClock() {
     simulator.reset()
     callDepth = 0
     stack = []
+    timers.clear()
   }
   function schedule(ms: number) { timer = setTimeout(next, ms) }
   function push(blocks: Block[], functionScope = false) {
@@ -75,6 +77,26 @@ export function useSimulationClock() {
     return chain.find(branch => branch.key === 'else' || simulator.matchesCondition(branch))
   }
 
+  function selectSwitch(block: Block): Block | undefined {
+    const chosen = simulator.readNumber(block.fields.value)
+    return block.children.find(b => b.key === 'switch_branch' && b.fields.mode === 'case' && simulator.readNumber(b.fields.value) === chosen)
+      ?? block.children.find(b => b.key === 'switch_branch' && b.fields.mode === 'default')
+  }
+  function timerReady(block: Block): boolean {
+    if (block.fields.mode === 'reset') { timers.clear(); return false }
+    const now = simulator.simulatedMillis()
+    const previous = timers.get(block.id)
+    if (!previous) {
+      timers.set(block.id, { last: now, fired: false })
+      return false
+    }
+    if (block.fields.mode === 'after' && previous.fired) return false
+    const interval = Math.max(1, simulator.readNumber(block.fields.interval))
+    if (((now - previous.last) >>> 0) < interval) return false
+    previous.last = now
+    previous.fired = true
+    return true
+  }
   function enterRepeat(block: Block) {
     if (block.key === 'for_loop') {
       const from = simulator.readNumber(block.fields.start)
@@ -119,6 +141,29 @@ export function useSimulationClock() {
         leaveFrame(); continue
       }
       const block = frame.blocks[frame.position++]!
+      if (block.key === 'switch_control') {
+        const selected = selectSwitch(block)
+        if (selected) push(selected.children)
+        continue
+      }
+      if (block.key === 'switch_branch') continue
+      if (block.key === 'loop_control') {
+        let i = stack.length - 1
+        while (i >= 0 && !stack[i]?.repeat) {
+          if (stack[i]?.functionScope) break
+          i--
+        }
+        if (i >= 0 && stack[i]?.repeat) {
+          while (stack.length - 1 > i) leaveFrame()
+          if (block.fields.mode === 'continue') stack[i]!.position = stack[i]!.blocks.length
+          else leaveFrame()
+        }
+        continue
+      }
+      if (block.key === 'nonblocking_timer') {
+        if (timerReady(block)) push(block.children)
+        continue
+      }
       if (block.key === 'if') {
         const chosen = selectBranch(block, frame)
         if (chosen) push(chosen.children)
@@ -140,15 +185,27 @@ export function useSimulationClock() {
     }
     schedule(100)
   }
-  // Setup retains immediate execution. Function calls here also execute synchronously.
-  function executeImmediate(blocks: Block[], depth = 0): boolean {
-    if (depth > 16) return false
+  // Setup executes synchronously without blocking; control flow is propagated through nested containers.
+  type Signal = 'none' | 'return' | 'break' | 'continue'
+  function executeImmediate(blocks: Block[], depth = 0): Signal {
+    if (depth > 16) return 'none'
     const frame: Frame = { blocks, position: 0 }
     while (frame.position < blocks.length) {
       const block = blocks[frame.position++]!
       if (block.key === 'if') {
         const branch = selectBranch(block, frame)
-        if (branch && executeImmediate(branch.children, depth + 1)) return true
+        if (branch) {
+          const result = executeImmediate(branch.children, depth + 1)
+          if (result !== 'none') return result
+        }
+      } else if (block.key === 'switch_control') {
+        const branch = selectSwitch(block)
+        if (branch) {
+          const result = executeImmediate(branch.children, depth + 1)
+          if (result !== 'none') return result
+        }
+      } else if (block.key === 'loop_control') {
+        return block.fields.mode === 'continue' ? 'continue' : 'break'
       } else if (block.key === 'for_loop' || block.key === 'while_loop') {
         const raw = Math.trunc(simulator.readNumber(block.fields.step))
         const step = block.fields.mode === 'croissant' ? Math.abs(raw) :
@@ -160,23 +217,26 @@ export function useSimulationClock() {
           if (!step) continue
           for (let i = start; (step > 0 ? i < end : i > end) && count++ < 1000; i += step) {
             simulator.setForCounter(block.id, i)
-            if (executeImmediate(block.children, depth + 1)) {
-              simulator.clearForCounter(block.id)
-              return true
-            }
+            const returned = executeImmediate(block.children, depth + 1)
+            if (returned === 'return') { simulator.clearForCounter(block.id); return 'return' }
+            if (returned === 'break') break
           }
           simulator.clearForCounter(block.id)
         } else if (block.fields.mode === 'do_while') {
           do {
-            if (executeImmediate(block.children, depth + 1)) return true
+            const returned = executeImmediate(block.children, depth + 1)
+            if (returned === 'return') return 'return'
+            if (returned === 'break') break
           } while (simulator.readNumber(block.fields.condition) !== 0 && ++count < 1000)
         } else {
           while (simulator.readNumber(block.fields.condition) !== 0 && count++ < 1000) {
-            if (executeImmediate(block.children, depth + 1)) return true
+            const returned = executeImmediate(block.children, depth + 1)
+            if (returned === 'return') return 'return'
+            if (returned === 'break') break
           }
         }
       } else if (block.key === 'function_return') {
-        return true
+        return 'return'
       } else if (block.key === 'function_call') {
         const fn = workspace.functions.find(item => item.id === String(block.fields.functionId))
         if (!fn || depth >= 16) continue
@@ -188,13 +248,16 @@ export function useSimulationClock() {
         executeImmediate(fn.children.filter(b => b.key !== 'param'), depth + 1)
         simulator.popParams()
       } else if (block.key === 'setup' || block.key === 'loop') {
-        if (executeImmediate(block.children, depth + 1)) return true
-      } else if (block.key !== 'else_if' && block.key !== 'else' &&
+        const returned = executeImmediate(block.children, depth + 1)
+        if (returned !== 'none') return returned
+      } else if (block.key === 'nonblocking_timer') {
+        if (block.fields.mode === 'reset') timers.clear()
+      } else if (block.key !== 'switch_branch' && block.key !== 'else_if' && block.key !== 'else' &&
         block.key !== 'delay' && block.key !== 'param' && block.key !== 'function_def') {
         simulator.execute(block)
       }
     }
-    return false
+    return 'none'
   }
   function executeSetup(blocks: Block[]) { executeImmediate(blocks) }
   function start() {
