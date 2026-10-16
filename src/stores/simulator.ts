@@ -244,7 +244,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
         if (readNumber(f.pin) === 9) led9.value = Math.max(0, Math.min(255, readNumber(f.val)))
         break
       case 'serial_print':
-        appendSerial(isFieldReference(f.msg) || isFieldOperation(f.msg) || isFieldParameterReference(f.msg) || isFieldFunctionCall(f.msg) ? String(readValue(f.msg)) : String(f.msg ?? '').replaceAll('{A0}', String(potValue.value)))
+        appendSerial(isFieldReference(f.msg) || isFieldOperation(f.msg) || isFieldParameterReference(f.msg) || isFieldFunctionCall(f.msg) || isFieldBuiltin(f.msg) ? String(readValue(f.msg)) : String(f.msg ?? '').replaceAll('{A0}', String(potValue.value)))
         break
       case 'servo_write':
         servoMoved.value = true
@@ -253,7 +253,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
       case 'matrix_draw': {
         const patterns = Object.keys(matrixPatterns)
         const index = Math.max(0, Math.min(patterns.length - 1, Math.trunc(readNumber(f.pattern))))
-        matrixName.value = isFieldReference(f.pattern) || isFieldOperation(f.pattern) || isFieldParameterReference(f.pattern) || isFieldFunctionCall(f.pattern) ? (patterns[index] ?? 'Vide') : String(f.pattern ?? 'Vide')
+        matrixName.value = isFieldReference(f.pattern) || isFieldOperation(f.pattern) || isFieldParameterReference(f.pattern) || isFieldFunctionCall(f.pattern) || isFieldBuiltin(f.pattern) ? (patterns[index] ?? 'Vide') : String(f.pattern ?? 'Vide')
         matrix.value = [...(matrixPatterns[matrixName.value] ?? matrixPatterns.Vide!)]
         break
       }
