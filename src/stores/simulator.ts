@@ -17,6 +17,21 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const buzzerFrequency = ref(0)
   const buzzerPin = ref(8)
   const forCounters = ref<Record<string, number>>({})
+  const arrays = ref<Record<string, number[]>>({})
+  const eeprom = ref<number[]>(Array(1024).fill(255))
+  const i2cMemory = ref<Record<number, number>>({})
+  const debounceStates = new Map<number, { raw: boolean; stable: boolean; changed: number }>()
+  const simulatedMicros = (): number => (Date.now() - epoch) * 1000 >>> 0
+  function getArray(name: string): number[] | undefined {
+    const declared = workspace.blocks.flatMap(function walk(block): typeof workspace.blocks {
+      return [block, ...block.children.flatMap(walk)]
+    }).find(block => block.key === 'array_data' && block.fields.mode === 'declare' && block.fields.name === name)
+    if (!declared) return undefined
+    const size = Math.max(1, Math.min(64, Math.trunc(Number(declared.fields.size) || 1)))
+    if (!arrays.value[name] || arrays.value[name]!.length !== size) arrays.value[name] = Array(size).fill(0)
+    return arrays.value[name]
+  }
+  const boundedIndex = (index: number, length: number) => Math.max(0, Math.min(length - 1, Math.trunc(index)))
   let epoch = Date.now()
   const simulatedMillis = (): number => (Date.now() - epoch) >>> 0
   function setDigitalInput(pin: number, high: boolean) {
@@ -45,6 +60,9 @@ export const useSimulatorStore = defineStore('simulator', () => {
     epoch = Date.now()
     serialQueue.value = []
     forCounters.value = {}
+    arrays.value = {}
+    i2cMemory.value = {}
+    debounceStates.clear()
     buzzerFrequency.value = 0
     led13.value = false
     led9.value = 0
@@ -109,6 +127,53 @@ export const useSimulatorStore = defineStore('simulator', () => {
       }
       case 'time_millis': return f.mode === 'elapsed' ? (simulatedMillis() - number('from')) >>> 0 : simulatedMillis()
       case 'serial_read': return f.mode === 'read' ? (serialQueue.value.shift() ?? -1) : serialQueue.value.length > 0 ? 1 : 0
+      case 'random_number': {
+        const min = f.mode === 'range' ? Math.trunc(number('min')) : 0
+        const max = Math.trunc(number('max'))
+        return max > min ? min + Math.floor(Math.random() * (max - min)) : min
+      }
+      case 'math_function': {
+        const a = number('value'), b = number('other')
+        switch (f.mode) {
+          case 'abs': return Math.abs(a)
+          case 'min': return Math.min(a, b)
+          case 'max': return Math.max(a, b)
+          case 'sqrt': return Math.sqrt(a)
+          case 'pow': return Math.pow(a, b)
+          case 'round': return Math.round(a)
+          default: return 0
+        }
+      }
+      case 'constrain_value': {
+        const n = f.mode === 'float' ? number('value') : Math.trunc(number('value'))
+        const min = number('min'), max = number('max')
+        return Math.min(Math.max(n, min), max)
+      }
+      case 'array_data': {
+        const values = getArray(String(f.name ?? ''))
+        return values ? values[boundedIndex(number('index'), values.length)] ?? 0 : 0
+      }
+      case 'time_micros': return f.mode === 'elapsed' ? (simulatedMicros() - number('from')) >>> 0 : simulatedMicros()
+      case 'pulse_measure': return 0 // An unchanging simulated input contains no complete pulse.
+      case 'serial_available': return f.mode === 'boolean' ? (serialQueue.value.length > 0 ? 1 : 0) : serialQueue.value.length
+      case 'button_debounce': {
+        const pin = Math.trunc(number('pin'))
+        const activeHigh = f.activeLevel === 'HIGH'
+        const input = (digitalInputs.value[pin] ?? false) === activeHigh
+        const now = simulatedMillis()
+        const before = debounceStates.get(pin)
+        if (!before) { debounceStates.set(pin, { raw: input, stable: input, changed: now }); return f.mode === 'state' && input ? 1 : 0 }
+        if (input !== before.raw) { before.raw = input; before.changed = now }
+        const old = before.stable
+        if (((now - before.changed) >>> 0) >= Math.max(1, number('interval'))) before.stable = before.raw
+        return f.mode === 'pressed' ? (!old && before.stable ? 1 : 0) :
+          f.mode === 'released' ? (old && !before.stable ? 1 : 0) : before.stable ? 1 : 0
+      }
+      case 'eeprom_memory': {
+        const addr = boundedIndex(number('address'), 1024)
+        return eeprom.value[addr] ?? 255
+      }
+      case 'i2c_bus': return i2cMemory.value[Math.trunc(number('address'))] ?? -1
       case 'for_counter': return forCounters.value[String(f.loopId ?? '')] ?? 0
     }
   }
@@ -257,6 +322,18 @@ export const useSimulatorStore = defineStore('simulator', () => {
         matrix.value = [...(matrixPatterns[matrixName.value] ?? matrixPatterns.Vide!)]
         break
       }
+      case 'array_data':
+        if (f.mode === 'set') {
+          const values = getArray(String(f.name ?? ''))
+          if (values) values[boundedIndex(readNumber(f.index), values.length)] = Math.trunc(readNumber(f.value))
+        } else if (f.mode === 'declare') getArray(String(f.name ?? ''))
+        break
+      case 'eeprom_memory':
+        if (f.mode !== 'read') eeprom.value[boundedIndex(readNumber(f.address), 1024)] = Math.trunc(readNumber(f.value)) & 255
+        break
+      case 'i2c_bus':
+        if (f.mode === 'write') i2cMemory.value[Math.trunc(readNumber(f.address))] = Math.trunc(readNumber(f.value)) & 255
+        break
       case 'buzzer':
         buzzerPin.value = readNumber(f.pin)
         buzzerFrequency.value = f.mode === 'stop' ? 0 : Math.max(0, readNumber(f.frequency))
@@ -267,7 +344,8 @@ export const useSimulatorStore = defineStore('simulator', () => {
         break
     }
   }
-  return { executeValueCall, readBuiltin, simulatedMillis, digitalInputs, setDigitalInput,
+  return { executeValueCall, readBuiltin, simulatedMillis, simulatedMicros, digitalInputs, setDigitalInput,
+    arrays, eeprom, i2cMemory,
     serialInput, serialQueue, sendSerial, buzzerFrequency, buzzerPin, forCounters,
     setForCounter, clearForCounter, running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, pushParams, popParams, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
 })

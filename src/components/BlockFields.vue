@@ -54,6 +54,12 @@ function shown(field: FieldDefinition): boolean {
     if (field.name === 'value' && mode === 'use') return false
     if (field.name === 'dataType' && mode !== 'init') return false
   }
+  if (props.block.key === 'random_number' && field.name === 'min' && props.block.fields.mode !== 'range') return false
+  if (props.block.key === 'math_function' && field.name === 'other' && !['min','max','pow'].includes(String(props.block.fields.mode))) return false
+  if (props.block.key === 'array_data' && ((field.name === 'size' && props.block.fields.mode !== 'declare') || (field.name === 'index' && props.block.fields.mode === 'declare') || (field.name === 'value' && props.block.fields.mode !== 'set'))) return false
+  if (props.block.key === 'time_micros' && field.name === 'from' && props.block.fields.mode !== 'elapsed') return false
+  if (props.block.key === 'eeprom_memory' && field.name === 'value' && props.block.fields.mode === 'read') return false
+  if (props.block.key === 'i2c_bus' && ((props.block.fields.mode === 'begin' && ['address','value'].includes(field.name)) || (field.name === 'value' && props.block.fields.mode === 'read'))) return false
   if (props.block.key === 'op_logic' && field.name === 'right' && props.block.fields.mode === 'not') return false
   if (props.block.key === 'time_millis' && field.name === 'from' && props.block.fields.mode !== 'elapsed') return false
   if (props.block.key === 'buzzer') {

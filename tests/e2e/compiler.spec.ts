@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
+// Real AVR WASM compilations consume significant worker memory; never run concurrently.
+test.describe.configure({ mode: 'serial' })
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
@@ -66,4 +69,30 @@ test('E2E-C04: a blocked Worker script reports a browser-level failure without i
   await expect(page.locator('#compilation-logs')).toContainText('Étape signalée par le Worker : worker-start')
   await expect(page.locator('#compilation-logs')).not.toContainText('cc1plus failed')
   await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toHaveCount(0)
+})
+
+test('E2E-C08: browser compiles new EEPROM I2C array and math blocks for Uno', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'A single real AVR WASM advanced sketch compilation')
+  test.setTimeout(180_000)
+  await page.locator('[data-trash-trigger]').click()
+  await page.locator('[data-palette-key="array_data"]').click()
+  await page.locator('[data-palette-key="array_data"]').click()
+  await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('set')
+  await page.locator('[data-palette-key="eeprom_memory"]').click()
+  await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('update')
+  await page.locator('[data-palette-key="i2c_bus"]').click()
+  await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('write')
+  await page.locator('[data-palette-key="button_debounce"]').click()
+  await page.locator('[data-palette-key="serial_print"]').click()
+  await page.locator('[data-palette-key="math_function"]').dragTo(
+    page.locator('[data-block-id]').last().locator('[data-expression-field="msg"]'),
+  )
+  await expect(page.locator('[data-builtin-expression]')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Compiler', exact: true }).click()
+  const status = page.locator('#compilation-status')
+  await expect(status).toContainText(/Compilation terminée|Échec/, { timeout: 170_000 })
+  if (!(await status.innerText()).includes('Compilation terminée')) {
+    throw new Error('AVR compiler diagnostics: ' + await page.locator('#compilation-logs').innerText())
+  }
+  await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toBeVisible()
 })

@@ -3,6 +3,7 @@ import type { BlockFields, BlockKey, BuiltinKey, FieldBuiltin, FieldValue, Param
 
 export const valueBlockKeys = [
   'analog_read', 'digital_read', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read',
+  'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus',
 ] as const
 
 export function isValueBlockKey(key: string): key is (typeof valueBlockKeys)[number] {
@@ -16,6 +17,14 @@ export function builtinType(value: FieldBuiltin): ParameterDataType {
     case 'op_map': return value.args.mode === 'float' ? 'float' : value.args.mode === 'double' ? 'double' : 'long'
     case 'time_millis': return 'unsigned long'
     case 'serial_read': return value.args.mode === 'read' ? 'int' : 'bool'
+    case 'random_number': return 'long'
+    case 'math_function': return 'float'
+    case 'constrain_value': return value.args.mode === 'float' ? 'float' : 'long'
+    case 'array_data': return 'int'
+    case 'time_micros': case 'pulse_measure': return 'unsigned long'
+    case 'serial_available': return value.args.mode === 'boolean' ? 'bool' : 'int'
+    case 'button_debounce': return 'bool'
+    case 'eeprom_memory': case 'i2c_bus': return 'int'
     case 'for_counter': return 'long'
   }
 }
@@ -27,11 +36,13 @@ export function makeBuiltin(key: BuiltinKey, initial: BlockFields = {}): FieldBu
     const raw = initial[field.name] ?? field.default ?? field.options?.[0] ?? 0
     args[field.name] = Array.isArray(raw) ? [...raw] : raw
   }
+  if (key === 'array_data') args.mode = 'get'
+  if (key === 'eeprom_memory' || key === 'i2c_bus') args.mode = 'read'
   return { kind: 'builtin', key, args }
 }
 
 export function isBuiltinOption(key: BuiltinKey, name: string): boolean {
-  return name === 'mode' || name === 'operator' || name === 'pin' || (key === 'for_counter' && name === 'loopId')
+  return name === 'mode' || name === 'operator' || name === 'pin' || name === 'activeLevel' || name === 'name' || (key === 'for_counter' && name === 'loopId')
 }
 
 export function builtinNumericFields(value: FieldBuiltin): string[] {

@@ -24,6 +24,12 @@ const builtinFields = computed((): FieldDefinition[] => builtin.value && builtin
   ? [...(blockDefinitions[builtin.value.key].fields ?? [])] : [])
 function showBuiltinField(field: FieldDefinition): boolean {
   if (!builtin.value) return false
+  if (builtin.value.key === 'random_number' && field.name === 'min' && builtin.value.args.mode !== 'range') return false
+  if (builtin.value.key === 'math_function' && field.name === 'other' && !['min','max','pow'].includes(String(builtin.value.args.mode))) return false
+  if (builtin.value.key === 'time_micros' && field.name === 'from' && builtin.value.args.mode !== 'elapsed') return false
+  if (builtin.value.key === 'array_data' && ['size', 'value'].includes(field.name)) return false
+  if (builtin.value.key === 'eeprom_memory' && field.name === 'value') return false
+  if (builtin.value.key === 'i2c_bus' && field.name === 'value') return false
   if (builtin.value.key === 'op_logic' && field.name === 'right' && builtin.value.args.mode === 'not') return false
   if (builtin.value.key === 'time_millis' && field.name === 'from' && builtin.value.args.mode !== 'elapsed') return false
   return true
@@ -141,6 +147,9 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
           <ExpressionValue v-if="field.type === 'number'" :block-id="blockId"
             :field-name="fieldName" :path="sidePath(`builtin_${field.name}`)"
             :value="builtin.args[field.name] ?? 0" />
+          <input v-else-if="field.type === 'text'" type="text" :aria-label="`Paramètre ${field.name}`"
+            :value="builtin.args[field.name]" @input="set({ ...builtin, args: { ...builtin.args, [field.name]: ($event.target as HTMLInputElement).value } })"
+            @click.stop @mousedown.stop @pointerdown.stop />
           <select v-else :aria-label="`Paramètre ${field.name}`"
             :value="builtin.args[field.name]" @change="changeBuiltinOption(field, $event)"
             @click.stop @mousedown.stop @pointerdown.stop>

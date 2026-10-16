@@ -16,9 +16,9 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-Ce répertoire contient **une fiche détaillée pour chacun des 35 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
+Ce répertoire contient **une fiche détaillée pour chacun des 45 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
 
-Les **89 captures PNG** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
+Les **127 captures PNG** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
 
 ## Description
 
@@ -28,6 +28,7 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 
 ### Structure
 
+- [Tableau](./array_data.md)
 - [Initialisation (Setup)](./setup.md)
 - [Boucle Infinie (Loop)](./loop.md)
 - [Si (if)](./if.md)
@@ -44,6 +45,10 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 
 ### Broches E/S
 
+- [Communication I²C](./i2c_bus.md)
+- [Mémoire EEPROM](./eeprom_memory.md)
+- [Bouton avec anti-rebond](./button_debounce.md)
+- [Mesurer une impulsion](./pulse_measure.md)
 - [Lire entrée analogique](./analog_read.md)
 - [Lire entrée numérique](./digital_read.md)
 - [Buzzer (tone)](./buzzer.md)
@@ -59,11 +64,15 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 
 ### Contrôle
 
+- [Chronomètre (micros)](./time_micros.md)
 - [Chronomètre (millis)](./time_millis.md)
 - [Attendre (Pause)](./delay.md)
 
 ### Opérations
 
+- [Limiter une valeur](./constrain_value.md)
+- [Fonctions mathématiques](./math_function.md)
+- [Nombre aléatoire](./random_number.md)
 - [Addition (+)](./op_add.md)
 - [Soustraction (−)](./op_subtract.md)
 - [Multiplication (×)](./op_multiply.md)
@@ -75,6 +84,7 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 
 ### Moniteur série
 
+- [Données série disponibles](./serial_available.md)
 - [Lire port série](./serial_read.md)
 - [Initialiser Moniteur Série](./serial_begin.md)
 - [Afficher sur Moniteur Série](./serial_print.md)
