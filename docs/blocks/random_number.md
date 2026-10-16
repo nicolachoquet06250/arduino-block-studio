@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `random_number` proposé dans la catégorie **Opérations** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Opérations  
+**Identifiant du bloc :** `random_number`
+
 ## Objectifs
 
 Produit un entier pseudo-aléatoire au moment de l'évaluation. La borne supérieure est toujours exclue.
@@ -22,15 +25,15 @@ Produit un entier pseudo-aléatoire au moment de l'évaluation. La borne supéri
 
 ![Bloc Nombre aléatoire dans la palette](images/random_number-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Maximum
 
 Génère un entier compris entre 0 inclus et Maximum exclu.
 
-![Bloc Nombre aléatoire, mode Maximum](images/random_number-maximum.png)
+![Bloc Nombre aléatoire en mode Maximum](images/random_number-maximum.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -42,9 +45,9 @@ Génère un entier compris entre 0 inclus et Maximum exclu.
 
 Génère un entier entre Minimum inclus et Maximum exclu.
 
-![Bloc Nombre aléatoire, mode Intervalle](images/random_number-interval.png)
+![Bloc Nombre aléatoire en mode Intervalle](images/random_number-interval.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
