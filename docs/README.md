@@ -223,3 +223,4 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 - [ADR-0020 — Programmation Web Serial et Optiboot](adr/0020-webserial-optiboot-uno.md)
 
 - [SPEC-50 — Blocs de lecture et contrôle Arduino](specifications/50-blocs-avances-arduino.md)
+- [SPEC-51 — Dix blocs Arduino supplémentaires](specifications/51-dix-nouveaux-blocs-arduino.md)
