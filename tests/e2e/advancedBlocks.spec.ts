@@ -15,6 +15,18 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
   }
   await expect(page.locator('#tab-sim')).toBeVisible()
   await expect(page.locator('[data-sim-io-section]')).toHaveCount(3)
+  const cards = page.locator('[data-sim-io-section]')
+  for (const card of await cards.all()) {
+    await expect(card).toHaveCSS('border-top-width', '1px')
+    await expect(card).toHaveCSS('border-radius', /[1-9]/)
+  }
+  const cardsLayout = await cards.evaluateAll(elements => ({
+    gap: getComputedStyle(elements[0]!.parentElement!).rowGap,
+    backgrounds: elements.map(element => getComputedStyle(element).backgroundColor),
+    parentBackground: getComputedStyle(elements[0]!.parentElement!).backgroundColor,
+  }))
+  expect(cardsLayout.gap).toBe('12px')
+  expect(cardsLayout.backgrounds.every(bg => bg !== cardsLayout.parentBackground)).toBe(true)
   await expect(page.locator('[data-sim-io-section="buzzer"]')).toContainText('Silencieux')
   await expect(page.locator('[data-sim-io-section="serial"]')).toContainText('Port série entrant')
   await expect(page.locator('[data-sim-io-section="digital"]')).toContainText('Entrées numériques')
