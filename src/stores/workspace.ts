@@ -6,7 +6,7 @@ import { cloneExpression, expressionAt, replaceExpression, isOperationKey, newOp
 import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { parameterTypes } from '@/types/blocks'
 import { isValidCppParameterName } from '@/services/parameterIdentifiers'
-import { builtinType, isValueBlockKey, makeBuiltin } from '@/services/builtins'
+import { builtinType, isValueBlockKey } from '@/services/builtins'
 import { acceptsLiteralForType, isArithmeticType, normalizeValueType } from '@/services/valueTypes'
 import type { ExpressionSide, FunctionParameter, ParameterDataType } from '@/types/blocks'
 import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference, FieldFunctionCall, FieldBuiltin } from '@/types/blocks'
