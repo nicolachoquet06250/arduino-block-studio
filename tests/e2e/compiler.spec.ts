@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 
+// Real AVR WASM compilations consume significant worker memory; never run concurrently.
+test.describe.configure({ mode: 'serial' })
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
@@ -86,6 +89,10 @@ test('E2E-C08: browser compiles new EEPROM I2C array and math blocks for Uno', a
   )
   await expect(page.locator('[data-builtin-expression]')).toHaveCount(1)
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
-  await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 170_000 })
+  const status = page.locator('#compilation-status')
+  await expect(status).toContainText(/Compilation terminée|Échec/, { timeout: 170_000 })
+  if (!(await status.innerText()).includes('Compilation terminée')) {
+    throw new Error('AVR compiler diagnostics: ' + await page.locator('#compilation-logs').innerText())
+  }
   await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toBeVisible()
 })
