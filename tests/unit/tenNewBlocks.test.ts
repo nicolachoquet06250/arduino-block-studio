@@ -90,7 +90,7 @@ describe('new Arduino blocks', () => {
     expect(sim.readNumber(w.findBlock(rx)!.fields.value)).toBe(10)
     const sketch = generateArduinoCode(w.blocks)
     expect(sketch).toContain('#include <EEPROM.h>')
-    expect(sketch).toContain('EEPROM.update(21, (uint8_t)(85));')
+    expect(sketch).toContain('EEPROM.update(constrain((int)(21), 0, 1023), (uint8_t)(85));')
     expect(sketch).toContain('#include <Wire.h>')
     expect(sketch).toContain('Wire.begin();')
     expect(sketch).toContain('Wire.beginTransmission((uint8_t)(constrain((int)(72), 1, 127)));')
