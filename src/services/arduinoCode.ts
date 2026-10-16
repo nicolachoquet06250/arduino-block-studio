@@ -126,8 +126,8 @@ export function generateArduinoCode(blocks: Block[]): string {
     numericExpression(value, min, max, parameterNames, renderCall, renderBuiltin)
   const pinValue = (value: FieldValue | undefined): string => pinExpression(value, parameterNames, renderCall, renderBuiltin)
   const fnSignature = (fn: Block): string => `${normalizeValueType(fn.fields.returnType, 'float')} ${fnName(fn)}(${fnParams(fn).map(p => `${paramType(p)} ${paramName(p)}`).join(', ')})`
-  const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !(isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin)) && !isFieldOperation(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
-  const dynamicServos = all.filter(b => b.key === 'servo_write' && ((isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin)) || isFieldOperation(b.fields.pin)))
+  const staticServos = [...new Set(all.filter(b => b.key === 'servo_write' && !(isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin) || isFieldBuiltin(b.fields.pin)) && !isFieldOperation(b.fields.pin)).map(b => pin(b.fields.pin)))].sort((a,b) => a-b)
+  const dynamicServos = all.filter(b => b.key === 'servo_write' && ((isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin) || isFieldBuiltin(b.fields.pin)) || isFieldOperation(b.fields.pin)))
   const hasServo = staticServos.length > 0 || dynamicServos.length > 0
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
   const matrixHelpers: string[] = []
@@ -155,7 +155,7 @@ export function generateArduinoCode(blocks: Block[]): string {
 
   for (const block of all) {
     if (block.key !== 'matrix_draw' && block.key !== 'matrix_custom') continue
-    const dynamicPattern = block.key === 'matrix_draw' && ((isFieldReference(block.fields.pattern) || isFieldParameterReference(block.fields.pattern) || isFieldFunctionCall(block.fields.pattern)) || isFieldOperation(block.fields.pattern))
+    const dynamicPattern = block.key === 'matrix_draw' && ((isFieldReference(block.fields.pattern) || isFieldParameterReference(block.fields.pattern) || isFieldFunctionCall(block.fields.pattern) || isFieldBuiltin(block.fields.pattern)) || isFieldOperation(block.fields.pattern))
     const name = dynamicPattern ? 'Selection' : block.key === 'matrix_draw' ? String(block.fields.pattern ?? 'Vide') : String(block.fields.name ?? 'MonMotif')
     const grid = block.key === 'matrix_draw' ? (matrixPatterns[name] ?? matrixPatterns.Vide!) : normalizeGrid(block.fields.grid)
     const identifier = `matrix_${sanitizeIdentifier(name)}_${++helperIndex}`
@@ -277,7 +277,7 @@ export function generateArduinoCode(blocks: Block[]): string {
       case 'serial_begin': return [`${pad}Serial.begin(${numberExpression(f.baud, 300, 2000000)});`]
       case 'serial_print': return [`${pad}Serial.println(${isFieldReference(f.msg) || isFieldOperation(f.msg) || isFieldParameterReference(f.msg) || isFieldFunctionCall(f.msg) || isFieldBuiltin(f.msg) ? expression(f.msg) : serialExpression(f.msg)});`]
       case 'servo_write': {
-        const servo = isFieldReference(f.pin) || isFieldOperation(f.pin) || isFieldParameterReference(f.pin) || isFieldFunctionCall(f.pin) ? `servoBlock_${sanitizeIdentifier(block.id)}` : `servoPin${pin(f.pin)}`
+        const servo = isFieldReference(f.pin) || isFieldOperation(f.pin) || isFieldParameterReference(f.pin) || isFieldFunctionCall(f.pin) || isFieldBuiltin(f.pin) ? `servoBlock_${sanitizeIdentifier(block.id)}` : `servoPin${pin(f.pin)}`
         return [`${pad}${servo}.write(${numberExpression(f.angle, 0, 180)});`]
       }
       case 'matrix_draw':
@@ -285,7 +285,7 @@ export function generateArduinoCode(blocks: Block[]): string {
         const identifier = helperNames.get(block.id)
         if (!identifier) return []
         const brightness = block.key === 'matrix_draw' ? numberExpression(f.brightness, 1, 15) : '8'
-        const row = block.key === 'matrix_draw' && (isFieldReference(f.pattern) || isFieldOperation(f.pattern) || isFieldParameterReference(f.pattern) || isFieldFunctionCall(f.pattern)) ? `${identifier}[constrain(${expression(f.pattern)}, 0, 6)][row]` : `${identifier}[row]`
+        const row = block.key === 'matrix_draw' && (isFieldReference(f.pattern) || isFieldOperation(f.pattern) || isFieldParameterReference(f.pattern) || isFieldFunctionCall(f.pattern) || isFieldBuiltin(f.pattern)) ? `${identifier}[constrain(${expression(f.pattern)}, 0, 6)][row]` : `${identifier}[row]`
         return [`${pad}lc.setIntensity(0, ${brightness});`, `${pad}for (int row = 0; row < 8; ++row) {`, `${pad}  lc.setRow(0, row, ${row});`, `${pad}}`]
       }
       case 'setup':
