@@ -60,7 +60,7 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 
 - [SPEC-45 — Fonctions utilisables comme valeurs](specifications/45-fonctions-en-valeurs.md)
 
-### Documentation des blocs (35 fiches)
+### Documentation des blocs (45 fiches)
 
 Chaque fiche contient les captures réelles de la palette et du bloc utilisé dans ses différents modes, les entrées avec unités et les sorties. [Voir le sommaire complet](blocks/README.md).
 
