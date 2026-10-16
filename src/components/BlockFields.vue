@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
+import { fieldCaption } from '@/services/fieldCaptions'
 import { applyReferenceDrop, isBindableField, parseReferencePayload } from '@/services/fieldReferences'
 import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '@/services/valueEditors'
-import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import ExpressionValue from './ExpressionValue.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { Block, FieldDefinition, FieldValue } from '@/types/blocks'
@@ -29,6 +30,13 @@ function argumentLabel(field: FieldDefinition): string {
     .find(p => `arg_${p.id}` === field.name)
   return param?.name ?? field.name
 }
+const hasMultipleVisibleFields = computed(() =>
+  definitions.value.filter(field => shown(field) && field.type !== 'matrix_grid').length > 1)
+
+function inputCaption(field: FieldDefinition): string {
+  return field.name.startsWith('arg_') ? argumentLabel(field) : fieldCaption(field.name)
+}
+
 function update(field: FieldDefinition, value: FieldValue) {
   workspace.updateField(props.block.id, field.name, value)
 }
@@ -93,12 +101,14 @@ function charValue(field: FieldDefinition, event: Event) {
 </script>
 
 <template>
-  <span v-for="field in definitions" v-show="shown(field)" :key="field.name"
+  <template v-for="field in definitions" :key="field.name">
+  <span v-if="shown(field)"
     :data-expression-field="bindable(field) ? field.name : undefined"
     :data-expression-owner="bindable(field) ? block.id : undefined"
-    :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '']"
+     :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '', hasMultipleVisibleFields && field.type !== 'matrix_grid' ? $style.labeledField : '']"
     @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
-    <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name]) || isFieldFunctionCall(block.fields[field.name])">
+    <span v-if="hasMultipleVisibleFields && field.type !== 'matrix_grid'" :class="$style.fieldCaption" :data-input-caption="field.name">{{ inputCaption(field) }}</span>
+    <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name]) || isFieldFunctionCall(block.fields[field.name]) || isFieldBuiltin(block.fields[field.name])">
       <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
     </template>
     <select v-else-if="block.key === 'param' && field.name === 'parameterId'"
@@ -115,7 +125,7 @@ function charValue(field: FieldDefinition, event: Event) {
       <option v-for="fn in workspace.functions" :key="fn.id" :value="fn.id">{{ fn.fields.name || fn.id }}</option>
     </select>
     <span v-else-if="field.name.startsWith('arg_') && block.key === 'function_call'" :class="$style.argument">
-      <span>{{ argumentLabel(field) }}</span>
+      <span v-if="!hasMultipleVisibleFields">{{ argumentLabel(field) }}</span>
       <input v-if="valueEditor(field).kind === 'checkbox'" type="checkbox" role="switch"
         :aria-label="`Argument ${argumentLabel(field)}`" :checked="block.fields[field.name] === 1"
         @change="checkboxValue(field, $event)" @click.stop @mousedown.stop :class="$style.switchInput" />
@@ -155,6 +165,7 @@ function charValue(field: FieldDefinition, event: Event) {
       :step="valueEditor(field).step" :inputmode="valueEditor(field).inputMode"
       @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
   </span>
+  </template>
 </template>
 
 <style module>
@@ -226,7 +237,9 @@ color: var(--color-emerald-400);
 
 }
 .switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--color-brand-500); cursor:pointer; }
-.fieldSlot { display:inline-flex; align-items:center; max-width:100%; }
+ .fieldSlot { display:inline-flex; align-items:center; max-width:100%; }
+.labeledField { flex-direction:column; align-items:flex-start; gap:4px; }
+.fieldCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; letter-spacing:.01em; white-space:nowrap; }
 .dropSlot { border-radius:5px; outline:1px dashed transparent; min-height:26px; }
 .dropSlot:hover { outline-color:rgba(45,212,191,.35); }
 .dropSlot:has(> .referenceChip) { outline:none; }

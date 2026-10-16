@@ -10,6 +10,10 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
     await expect(page.locator(`[data-palette-key="${key}"]`)).toHaveCount(1)
   }
   await page.locator('[data-palette-key="buzzer"]').click()
+  const buzzerCaption = page.locator('[data-input-caption="frequency"]').first()
+  await expect(buzzerCaption).toHaveText('Fréquence (Hz)')
+  await expect(buzzerCaption).toHaveCSS('font-size', '10px')
+  await expect(buzzerCaption.locator('..')).toHaveCSS('flex-direction', 'column')
   if (testInfo.project.name !== 'desktop-chromium') {
     await page.getByRole('button', { name: 'Afficher le simulateur et le code' }).click()
   }
