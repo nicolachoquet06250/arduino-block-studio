@@ -1,0 +1,43 @@
+name: Générer captures des blocs Arduino
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'docs/blocks/**'
+      - 'scripts/capture-block-docs.mjs'
+      - '.github/workflows/capture-block-docs.yml'
+jobs:
+  screenshots:
+    if: github.head_ref == 'feat/ten-advanced-arduino-blocks'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Récupérer la branche de documentation
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Installer Chromium Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Construire l'application
+        run: npm run build
+      - name: Capturer les blocs depuis la véritable interface Vue
+        run: node scripts/capture-block-docs.mjs
+        env:
+          BLOCK_DOC_KEYS: random_number,math_function,constrain_value,array,time_micros,pulse_in,serial_available,button_debounce,eeprom,i2c
+      - name: Ajouter les captures PNG à la Pull Request
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/blocks/images/
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: actual Playwright screenshots for ten new Arduino blocks"
+            git push origin HEAD:${{ github.head_ref }}
+          fi
