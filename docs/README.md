@@ -148,3 +148,6 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 - [SPEC-46 — Validation stricte des types de valeurs](specifications/46-validation-stricte-types-valeurs.md)
 
 - [SPEC-47 — Éditeurs de valeurs adaptés aux types Arduino](specifications/47-editeurs-valeurs-types.md)
+
+- [SPEC-48 — Compilation Arduino Uno WebAssembly](specifications/48-compilation-arduino-wasm.md)
+- [ADR-0014 — Distribution locale du compilateur AVR WASM](adr/0014-compilateur-avr-wasm-local.md)

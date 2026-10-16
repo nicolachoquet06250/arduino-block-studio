@@ -28,7 +28,7 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 - **Composants** : `tests/components/`, avec `npm run test:components` (Vue Test Utils et assertions CSS Modules).
 - **E2E** : `tests/e2e/`, avec `npm run test:e2e` (Playwright desktop, tablette et mobile).
 
-Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 101 exigences vers leurs cas et fichiers respectifs.
+Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 241 exigences vers leurs cas et fichiers respectifs.
 
 ### Suites disponibles
 
@@ -56,6 +56,10 @@ npm run test:requirements:check
 ```
 
 `npm run build` exécute `vue-tsc --noEmit && vite build`. `test:coverage` invoque `vitest run --coverage` et le fournisseur `@vitest/coverage-v8`. `test:coverage:watch` relance les tests et la mesure de couverture en continu. Les rapports sont générés sous `coverage/` : `index.html` (HTML), `lcov.info` (LCOV), `coverage-summary.json` (JSON) ; `text` s'affiche dans le terminal. Le dossier est ignoré par Git.
+
+### Compilation Arduino WebAssembly
+
+`src/services/firmwareCompiler.ts` et `src/stores/compiler.ts` sont couverts par des tests Vitest isolant le backend. `tests/e2e/compiler.spec.ts` réalise en complément une véritable compilation d'un sketch Blink dans Chromium, vérifie le téléchargement HEX, simule l'absence des assets et contrôle le bouton responsive. `npm run build` prépare automatiquement les ressources du moteur externe via `npm run prepare:compiler` et la CI refuse le build si les modules WASM et le manifeste ne sont pas copiés. Cette validation ne certifie pas le fonctionnement de bibliothèques non incluses par le backend.
 
 ### Contrôle CI avant publication
 

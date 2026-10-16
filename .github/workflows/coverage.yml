@@ -35,6 +35,11 @@ jobs:
         run: npm run test:coverage
       - name: Construire l'application
         run: npm run build
+      - name: Vérifier les ressources du compilateur AVR WASM
+        run: |
+          test -s dist/arduino-toolchain/tools/cc1plus.wasm
+          test -s dist/arduino-toolchain/tools/avr-as.wasm
+          test -s dist/arduino-toolchain/assets/manifest.json
       - name: Archiver la distribution Vite
         uses: actions/upload-artifact@v4
         with:

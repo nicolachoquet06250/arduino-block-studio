@@ -1,0 +1,25 @@
+{
+  "name": "cpp-compiler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Arduino WASM compiler adapter from the user-supplied arduino-wasm-compiler dist",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@horang-corp/avr-gcc-wasm": "0.2.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

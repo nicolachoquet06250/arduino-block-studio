@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **224 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **241 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -263,3 +263,23 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [TEST-U232 — component: function bool arguments and nested function calls use switches matching parameter types](test-u232-editeur-types-valeurs.md) — [`tests/components/valueEditors.test.ts`](../../tests/components/valueEditors.test.ts)
 - [E2E-D29 — bool variables and constants use checkbox switches with preserved values](e2e-d29-editeur-types-valeurs.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D30 — typed comparison follows a boolean reference and toggles the literal](e2e-d30-editeur-types-valeurs.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+### Compilation Arduino Uno via WebAssembly (SPEC-48)
+
+- [TEST-U233 — compiler: invokes the local cpp-compiler package with a resolved GitHub Pages asset URL](test-u233-compilation-avr-wasm.md) — [`tests/unit/firmwareCompiler.test.ts`](../../tests/unit/firmwareCompiler.test.ts)
+- [TEST-U234 — compiler: rejects missing firmware data rather than downloading a simulated result](test-u234-compilation-avr-wasm.md) — [`tests/unit/firmwareCompiler.test.ts`](../../tests/unit/firmwareCompiler.test.ts)
+- [TEST-U235 — compiler: rejects oversized output even when Intel HEX exists](test-u235-compilation-avr-wasm.md) — [`tests/unit/firmwareCompiler.test.ts`](../../tests/unit/firmwareCompiler.test.ts)
+- [TEST-U236 — compiler: downloads a valid Intel HEX firmware with the Uno-specific filename](test-u236-compilation-avr-wasm.md) — [`tests/unit/firmwareCompiler.test.ts`](../../tests/unit/firmwareCompiler.test.ts)
+- [TEST-U237 — compiler: offers a contiguous bin image but never bypasses a failed firmware check](test-u237-compilation-avr-wasm.md) — [`tests/unit/firmwareCompiler.test.ts`](../../tests/unit/firmwareCompiler.test.ts)
+- [TEST-U238 — compiler store: compiles the actual generated sketch and automatically downloads HEX on success](test-u238-compilation-avr-wasm.md) — [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
+- [TEST-U239 — compiler store: shows backend diagnostics and does not download when compilation fails](test-u239-compilation-avr-wasm.md) — [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
+- [TEST-U240 — compiler store: ignores a duplicate compile action while a Worker is running](test-u240-compilation-avr-wasm.md) — [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
+- [TEST-U241 — compiler store: refuses oversized output and preserves a safe, non-downloadable state](test-u241-compilation-avr-wasm.md) — [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
+- [TEST-U242 — compiler store: keeps manual downloads available after an automatic download exception](test-u242-compilation-avr-wasm.md) — [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
+- [TEST-U243 — component: compile button sits immediately beside Simuler without changing the desktop header](test-u243-compilation-avr-wasm.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
+- [TEST-U244 — component: clicking Compiler opens the dialog, renders build logs and displays HEX and BIN actions](test-u244-compilation-avr-wasm.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
+- [TEST-U245 — component: active compilation disables the button and shows a progress state](test-u245-compilation-avr-wasm.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
+- [TEST-U246 — component: compilation errors expose backend diagnostics and forbid firmware downloads](test-u246-compilation-avr-wasm.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
+- [E2E-C01 — browser compiles Blink for Uno and downloads actual Intel HEX firmware](e2e-c01-compilation-avr-wasm.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
+- [E2E-C02 — missing compiler assets display an error instead of a fake downloadable firmware](e2e-c02-compilation-avr-wasm.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
+- [E2E-C03 — mobile and tablet headers expose the Compiler action next to Simuler](e2e-c03-compilation-avr-wasm.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)

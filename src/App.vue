@@ -7,6 +7,7 @@ import WorkspaceCanvas from '@/components/WorkspaceCanvas.vue'
 import RightSidebar from '@/components/RightSidebar.vue'
 import AddChildModal from '@/components/AddChildModal.vue'
 import ToastArea from '@/components/ToastArea.vue'
+import CompilationModal from '@/components/CompilationModal.vue'
 
 const workspace = useWorkspaceStore()
 const leftOpen = ref(false)
@@ -44,7 +45,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       <WorkspaceCanvas />
       <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, rightOpen ? $style.drawerVisible : '']" />
     </div>
-    <AddChildModal /><ToastArea />
+    <AddChildModal /><CompilationModal /><ToastArea />
   </div>
 </template>
 

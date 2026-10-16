@@ -6,9 +6,11 @@ import { useSimulatorStore } from '@/stores/simulator'
 import { useSimulationClock } from '@/composables/useSimulationClock'
 import { useToast } from '@/composables/useToast'
 import { useDragTrash } from '@/composables/useDragTrash'
+import { useCompilerStore } from '@/stores/compiler'
 import type { ExampleKey } from '@/types/blocks'
 
 const workspace = useWorkspaceStore()
+const compiler = useCompilerStore()
 const simulator = useSimulatorStore()
 const { toggle, stop } = useSimulationClock()
 const { showToast } = useToast()
@@ -54,6 +56,12 @@ function clear() {
       <button id="btn-run" :aria-label="simulator.running ? 'Arrêter' : 'Simuler'"
         :class="[$style.simulateButton, simulator.running ? $style.state1 : $style.state2]" @click="toggle">
         <i class="fa-solid" :class="[$style.i2, simulator.running ? 'fa-stop' : 'fa-play']" /><span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
+      </button>
+      <button id="btn-compile" type="button" :aria-label="compiler.status === 'running' ? 'Compilation en cours' : 'Compiler'"
+        :disabled="compiler.status === 'running'" :aria-busy="compiler.status === 'running'"
+        :class="[$style.simulateButton, $style.compileButton]" @click="compiler.compile()">
+        <i class="fa-solid" :class="compiler.status === 'running' ? 'fa-spinner fa-spin' : 'fa-gears'" aria-hidden="true" />
+        <span>{{ compiler.status === 'running' ? 'Compilation…' : 'Compiler' }}</span>
       </button>
       <button data-trash-trigger aria-label="Effacer" @click="clear" :class="$style.clearButton">
         <i class="fa-solid fa-trash-can"  :class="$style.i1" /><span  :class="$style.span1">Effacer</span>
@@ -266,6 +274,12 @@ line-height: var(--ui-leading, var(--text-xs--line-height));
 
 }
 
+.compileButton {
+  background-color: var(--color-brand-600);
+  --ui-shadow-color: rgb(0 151 157 / .2);
+}
+.compileButton:disabled { opacity: .7; cursor: progress; }
+.compileButton:not(:disabled):hover { background-color: var(--color-brand-500); }
 .clearButton {
 display: flex;
 align-items: center;

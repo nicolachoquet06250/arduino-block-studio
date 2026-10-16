@@ -1,0 +1,63 @@
+---
+id: "SPEC-48"
+titre: "SPEC-48 — Compilation Arduino Uno WebAssembly"
+type: specification
+statut: implémenté
+mise_a_jour: 2026-10-16
+---
+
+# SPEC-48 — Compilation Arduino Uno WebAssembly
+
+## Contexte
+
+ArduinoBlock Studio pouvait générer et exporter le C++ mais ne compilait aucun firmware sur le navigateur. Le package fourni `arduino-wasm-compiler.zip` contient une façade TypeScript compilée dans `dist/` ; il requiert `@horang-corp/avr-gcc-wasm@0.2.0` et ses ressources WASM/Arduino à charger par HTTP.
+
+## Objectifs
+
+Ajouter un bouton **Compiler** à côté de **Simuler** sans refondre l'en-tête ; compiler réellement le sketch C++ depuis le navigateur, télécharger le firmware Intel HEX si la compilation réussit et présenter les logs ou erreurs dans une modale.
+
+## Description
+
+### Installation
+
+- `vendor/cpp-compiler/` contient le `dist` fourni ainsi que son package npm local, renommé `cpp-compiler`.
+- `package.json` résout `cpp-compiler` avec `file:vendor/cpp-compiler`. Son backend externe est fixé à `@horang-corp/avr-gcc-wasm@0.2.0`.
+- `npm run prepare:compiler` copie les ressources `tools/` et `assets/` depuis le package npm installé dans `public/arduino-toolchain/`, exclu de Git.
+- `npm run dev` et `npm run build` déclenchent cette préparation ; le build Vite inclut ensuite `dist/arduino-toolchain/` (y compris son `manifest.json` et les modules `.wasm`).
+- `src/services/firmwareCompiler.ts` charge dynamiquement `cpp-compiler`, construit une URL absolue à partir de `import.meta.env.BASE_URL` et compile uniquement `arduino:avr:uno`.
+
+### Interface
+
+- `src/components/AppHeader.vue` contient le bouton `#btn-compile` immédiatement après `#btn-run`; il est désactivé durant la compilation.
+- `src/stores/compiler.ts` capture le code généré, l'état, les messages et le résultat, en évitant toute exécution concurrente.
+- `src/components/CompilationModal.vue` montre les étapes, le résultat, les erreurs du backend et les boutons de téléchargement lorsque le firmware est valide.
+- Une compilation réussie déclenche automatiquement un téléchargement `arduino-uno-firmware.hex`. Le dialogue permet aussi de télécharger le `.hex` et le `.bin` manuellement.
+- Si le navigateur bloque le téléchargement automatique, la compilation reste réussie et l'utilisateur peut déclencher le téléchargement manuel.
+
+### Validation du firmware
+
+La façade parse et vérifie les enregistrements Intel HEX ; l'application refuse un résultat vide ou hors budget de flash. Elle ne construit pas d'artefact de remplacement lorsque le backend échoue. Le code est généré par `generateArduinoCode(workspace.blocks)`, sans serveur ni stockage du sketch.
+
+### Tests
+
+- `tests/unit/firmwareCompiler.test.ts` : API, URL des ressources, validité et formats.
+- `tests/unit/compilerStore.test.ts` : états, logs, erreurs, doublons et téléchargements.
+- `tests/components/compiler.test.ts` : ordre du bouton, modale, progression et erreurs.
+- `tests/e2e/compiler.spec.ts` : véritable compilation et téléchargement du firmware HEX dans Chromium, cas de ressources manquantes et bouton responsive.
+
+## Contraintes et limites
+
+- **Cible exclusive : Arduino Uno R3 (ATmega328P).** Ni Mega, Nano, ESP32 ni compilation universelle ne sont annoncés compatibles.
+- La façade du ZIP ne fournit pas de flux de logs détaillés de succès : la modale affiche les étapes et métriques connues ; les erreurs du backend contiennent éventuellement son stderr. Aucun message de sortie du compilateur n'est inventé.
+- Le moteur tiers utilise des objets Arduino précompilés et des bibliothèques limitées. Les sketches nécessitant une bibliothèque absente (p. ex. LedControl) peuvent échouer, et l'erreur est montrée.
+- Le firmware `.hex` est prévu pour un outil de flash AVR compatible. Le `.bin` représente une image mémoire contiguë et **n'est pas un protocole de téléversement USB**.
+- Le backend embarque des composants GCC/binutils sous GPL et des objets tiers. Examiner les [notices du fournisseur](https://github.com/horang-corp/avr-gcc-wasm/blob/main/THIRD_PARTY_NOTICES.md) et les obligations de mise à disposition des sources correspondantes avant distribution publique/commerciale.
+- Le poids des fichiers externes est de l'ordre de 55 Mo ; le premier chargement navigateur peut être plus long.
+
+## Validation
+
+Exécuter `npm install`, `npm run typecheck`, `npm run test:unit`, `npm run test:components`, `npm run test:requirements:check`, `npm run test:coverage`, `npm run build`, `npm run test:e2e`. La CI vérifie la présence des ressources `dist/arduino-toolchain/` avant publication.
+
+## Références
+
+[Package local](../../vendor/cpp-compiler/package.json) · [Service](../../src/services/firmwareCompiler.ts) · [Store](../../src/stores/compiler.ts) · [Modal](../../src/components/CompilationModal.vue) · [Upstream](https://github.com/horang-corp/avr-gcc-wasm) · [Exigences](../exigences-tests/README.md)
