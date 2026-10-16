@@ -57,8 +57,7 @@ export const useCompilerStore = defineStore('compiler', () => {
       write(`Flash : ${firmware.usedBytes} / ${firmware.flashLimitBytes} octets`)
       write(`Durée : ${Math.round(firmware.durationMs)} ms`)
       // The supplied facade does not expose compiler stdout on successful builds.
-      if (download('hex')) showToast('Firmware Arduino Uno compilé et téléchargé.', 'success')
-      else showToast('Firmware compilé : téléchargement manuel disponible.', 'info')
+      showToast('Firmware Arduino Uno compilé. Téléchargement manuel disponible.', 'success')
     } catch (error) {
       status.value = 'error'
       for (const line of formatCompilationFailure(error, source)) write(line)
