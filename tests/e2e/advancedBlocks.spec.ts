@@ -15,6 +15,13 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
   }
   await expect(page.locator('#tab-sim')).toBeVisible()
   await expect(page.locator('[data-sim-io-section]')).toHaveCount(3)
+  for (const [section, icon] of [
+    ['digital', 'fa-toggle-on'], ['serial', 'fa-terminal'], ['buzzer', 'fa-volume-high'],
+  ] as const) {
+    const pictogram = page.locator(`[data-sim-io-section="${section}"] .fa-solid.${icon}`)
+    await expect(pictogram).toHaveCount(1)
+    await expect(pictogram.locator('..')).toHaveAttribute('aria-hidden', 'true')
+  }
   const cards = page.locator('[data-sim-io-section]')
   for (const card of await cards.all()) {
     await expect(card).toHaveCSS('border-top-width', '1px')

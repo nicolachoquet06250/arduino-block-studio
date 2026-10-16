@@ -115,6 +115,11 @@ describe('CSS Modules migration', () => {
     expect(ioCard).toContain('border: 1px solid')
     expect(ioCard).toContain('background:')
     expect(ioCard).toContain('border-radius:')
+    expect(simulator).toContain('.controlIcon {')
+    for (const modifier of ['controlIconDigital', 'controlIconSerial', 'controlIconBuzzer'] as const) {
+      expect(simulator).toContain(`.${modifier} {`)
+    }
+    expect(simulator).not.toContain('.controlIndex {')
   })
 
   it('does not require Tailwind, PostCSS or Autoprefixer in the app package', () => {

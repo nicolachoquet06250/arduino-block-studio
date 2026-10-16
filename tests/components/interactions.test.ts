@@ -405,6 +405,15 @@ describe('Vue component interactions and handlers', () => {
     expect(wrapper.find('[data-sim-io-section="serial"]').exists()).toBe(true)
     expect(wrapper.find('[data-sim-io-section="buzzer"]').exists()).toBe(true)
 
+    for (const [section, icon] of [
+      ['digital', 'fa-toggle-on'], ['serial', 'fa-terminal'], ['buzzer', 'fa-volume-high'],
+    ] as const) {
+      const pictogram = wrapper.find(`[data-sim-io-section="${section}"] i.fa-solid.${icon}`)
+      expect(pictogram.exists()).toBe(true)
+      expect(pictogram.element.parentElement?.getAttribute('aria-hidden')).toBe('true')
+    }
+    expect(wrapper.findAll('[data-sim-io-section] .controlIndex')).toHaveLength(0)
+
     const digital = wrapper.find('[aria-label="Basculer entrée D2"]')
     expect(digital.attributes('aria-pressed')).toBe('false')
     expect(digital.text()).toContain('LOW')
