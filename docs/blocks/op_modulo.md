@@ -8,6 +8,14 @@ mise_a_jour: 2026-10-16
 
 # Modulo (%)
 
+## Contexte
+
+Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les définitions et les composants réels de l’application.
+
+## Objectifs
+
+Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
+
 **Catégorie :** Opérations  
 **Identifiant du bloc :** `op_modulo`
 
@@ -37,6 +45,14 @@ Calcule le reste d'une division entière, avec protection contre un diviseur nul
 | Entrée droite (`right`) | Nombre | — | — |
 
 **Sortie :** Nombre entier correspondant au reste de division.
+
+## Contraintes et limites
+
+Les captures représentent l’interface Vue à la date de mise à jour ; les règles de compilation et de simulation sont celles de la version du code source suivie par cette documentation.
+
+## Validation
+
+Contrôler les correspondances avec le catalogue, la présence des captures PNG et les vérifications de documentation du projet.
 
 ## Références
 

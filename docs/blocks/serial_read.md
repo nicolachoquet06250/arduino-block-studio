@@ -8,6 +8,14 @@ mise_a_jour: 2026-10-16
 
 # Lire port série
 
+## Contexte
+
+Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les définitions et les composants réels de l’application.
+
+## Objectifs
+
+Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
+
 **Catégorie :** Moniteur série  
 **Identifiant du bloc :** `serial_read`
 
@@ -50,6 +58,14 @@ Consomme un octet du tampon et renvoie son code numérique ou -1 si vide.
 | Mode (`mode`) | Sélection | — | available, read |
 
 **Sortie :** Entier représentant l'octet lu ; -1 si aucun octet.
+
+## Contraintes et limites
+
+Les captures représentent l’interface Vue à la date de mise à jour ; les règles de compilation et de simulation sont celles de la version du code source suivie par cette documentation.
+
+## Validation
+
+Contrôler les correspondances avec le catalogue, la présence des captures PNG et les vérifications de documentation du projet.
 
 ## Références
 

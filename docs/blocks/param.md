@@ -8,6 +8,14 @@ mise_a_jour: 2026-10-16
 
 # Param
 
+## Contexte
+
+Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les définitions et les composants réels de l’application.
+
+## Objectifs
+
+Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
+
 **Catégorie :** Structure  
 **Identifiant du bloc :** `param`
 
@@ -51,6 +59,14 @@ Insère une référence à un paramètre déjà défini dans la fonction courant
 | Paramètre (`parameterId`) | Sélection | — | Paramètres déclarés de la fonction courante |
 
 **Sortie :** Valeur du paramètre sélectionné, avec son type déclaré.
+
+## Contraintes et limites
+
+Les captures représentent l’interface Vue à la date de mise à jour ; les règles de compilation et de simulation sont celles de la version du code source suivie par cette documentation.
+
+## Validation
+
+Contrôler les correspondances avec le catalogue, la présence des captures PNG et les vérifications de documentation du projet.
 
 ## Références
 

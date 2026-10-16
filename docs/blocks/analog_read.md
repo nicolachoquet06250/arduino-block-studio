@@ -8,6 +8,14 @@ mise_a_jour: 2026-10-16
 
 # Lire entrée analogique
 
+## Contexte
+
+Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les définitions et les composants réels de l’application.
+
+## Objectifs
+
+Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
+
 **Catégorie :** Broches E/S  
 **Identifiant du bloc :** `analog_read`
 
@@ -36,6 +44,14 @@ Lit la valeur analogique d'une entrée A0 à A5 de l'Arduino Uno, normalement co
 | Broche (`pin`) | Sélection | — | A0, A1, A2, A3, A4, A5 |
 
 **Sortie :** Entier : niveau analogique lu, généralement de 0 à 1023.
+
+## Contraintes et limites
+
+Les captures représentent l’interface Vue à la date de mise à jour ; les règles de compilation et de simulation sont celles de la version du code source suivie par cette documentation.
+
+## Validation
+
+Contrôler les correspondances avec le catalogue, la présence des captures PNG et les vérifications de documentation du projet.
 
 ## Références
 

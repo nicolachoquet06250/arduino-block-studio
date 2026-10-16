@@ -8,6 +8,14 @@ mise_a_jour: 2026-10-16
 
 # Soustraction (−)
 
+## Contexte
+
+Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les définitions et les composants réels de l’application.
+
+## Objectifs
+
+Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
+
 **Catégorie :** Opérations  
 **Identifiant du bloc :** `op_subtract`
 
@@ -37,6 +45,14 @@ Calcule la différence entre une valeur de gauche et une valeur de droite.
 | Entrée droite (`right`) | Nombre | — | — |
 
 **Sortie :** Nombre correspondant à la différence.
+
+## Contraintes et limites
+
+Les captures représentent l’interface Vue à la date de mise à jour ; les règles de compilation et de simulation sont celles de la version du code source suivie par cette documentation.
+
+## Validation
+
+Contrôler les correspondances avec le catalogue, la présence des captures PNG et les vérifications de documentation du projet.
 
 ## Références
 

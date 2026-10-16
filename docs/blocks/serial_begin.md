@@ -8,6 +8,14 @@ mise_a_jour: 2026-10-16
 
 # Initialiser Moniteur Série
 
+## Contexte
+
+Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les définitions et les composants réels de l’application.
+
+## Objectifs
+
+Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
+
 **Catégorie :** Moniteur série  
 **Identifiant du bloc :** `serial_begin`
 
@@ -36,6 +44,14 @@ Démarre le port série Arduino à la vitesse sélectionnée.
 | Débit (`baud`) | Sélection | bauds | 9600, 115200 |
 
 **Sortie :** Aucune sortie.
+
+## Contraintes et limites
+
+Les captures représentent l’interface Vue à la date de mise à jour ; les règles de compilation et de simulation sont celles de la version du code source suivie par cette documentation.
+
+## Validation
+
+Contrôler les correspondances avec le catalogue, la présence des captures PNG et les vérifications de documentation du projet.
 
 ## Références
 

@@ -8,9 +8,21 @@ mise_a_jour: 2026-10-16
 
 # Référence des blocs
 
+## Contexte
+
+Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les définitions et les composants réels de l’application.
+
+## Objectifs
+
+Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
+
 Ce répertoire contient **une fiche détaillée pour chacun des 35 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
 
 Les captures présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
+
+## Description
+
+Cette documentation regroupe les blocs par catégorie et explique leur utilisation.
 
 ## Navigation
 
@@ -70,6 +82,14 @@ Les captures présentées sont réalisées dans l'application Vue réelle à l'a
 ## Utilisation
 
 Choisis le bloc souhaité dans le sommaire. Chaque fiche montre le bloc dans la palette, puis une section distincte par mode lorsqu'il existe plusieurs usages. Les unités sont indiquées uniquement pour les entrées concernées ; « Aucune sortie » signifie qu'il s'agit d'une instruction, d'un conteneur ou d'une déclaration.
+
+## Contraintes et limites
+
+Les captures représentent l’interface Vue à la date de mise à jour ; les règles de compilation et de simulation sont celles de la version du code source suivie par cette documentation.
+
+## Validation
+
+Contrôler les correspondances avec le catalogue, la présence des captures PNG et les vérifications de documentation du projet.
 
 ## Références
 
