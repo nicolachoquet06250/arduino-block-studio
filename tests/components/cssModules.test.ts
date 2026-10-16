@@ -106,6 +106,15 @@ describe('CSS Modules migration', () => {
     expect(read('src/components/ArduinoSimulator.vue').match(/\$style\.peripheralCaption/g)).toHaveLength(3)
     expect(read('src/components/WorkspaceBlock.vue')).toContain('column-gap: 8px;')
     expect(read('src/components/WorkspaceBlock.vue')).toContain('row-gap: 6px;')
+    const simulator = read('src/components/ArduinoSimulator.vue')
+    const ioWrapper = simulator.slice(simulator.indexOf('.simInputControls {'), simulator.indexOf('\n}', simulator.indexOf('.simInputControls {')))
+    const ioCard = simulator.slice(simulator.indexOf('.controlSection {'), simulator.indexOf('\n}', simulator.indexOf('.controlSection {')))
+    expect(ioWrapper).toContain('gap: 12px;')
+    expect(ioWrapper).not.toContain('border: 1px')
+    expect(ioWrapper).not.toContain('background:')
+    expect(ioCard).toContain('border: 1px solid')
+    expect(ioCard).toContain('background:')
+    expect(ioCard).toContain('border-radius:')
   })
 
   it('does not require Tailwind, PostCSS or Autoprefixer in the app package', () => {
