@@ -164,11 +164,7 @@ watch(() => simulator.serialLines.length, async () => {
 display: flex;
 flex: 1;
 flex-direction: column;
-:where(& > :not(:last-child)) {
-    --ui-space-y-reverse: 0;
-    margin-block-start: calc(calc(var(--spacing) * 3) * var(--ui-space-y-reverse));
-    margin-block-end: calc(calc(var(--spacing) * 3) * calc(1 - var(--ui-space-y-reverse)));
-  }
+gap: 12px;
 overflow: hidden;
 padding: calc(var(--spacing) * 3);
 
