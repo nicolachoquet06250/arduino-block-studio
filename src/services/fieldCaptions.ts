@@ -30,6 +30,15 @@ const labels: Record<string, string> = {
   msg: 'Message',
   pattern: 'Motif',
   brightness: 'Luminosité',
+  minimum: 'Minimum',
+  maximum: 'Maximum',
+  operand: 'Second opérande',
+  size: 'Taille',
+  index: 'Index',
+  timeout: 'Délai maximal',
+  debounce: 'Anti-rebond',
+  address: 'Adresse',
+  count: 'Nombre d’octets',
 }
 
 export function fieldCaption(name: string): string {
