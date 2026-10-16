@@ -60,12 +60,13 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 
 - [SPEC-45 — Fonctions utilisables comme valeurs](specifications/45-fonctions-en-valeurs.md)
 
-### Documentation des blocs (35 fiches)
+### Documentation des blocs (45 fiches)
 
 Chaque fiche contient les captures réelles de la palette et du bloc utilisé dans ses différents modes, les entrées avec unités et les sorties. [Voir le sommaire complet](blocks/README.md).
 
 **Structure**
 
+- [Tableau](blocks/array_data.md)
 - [Initialisation (Setup)](blocks/setup.md)
 - [Boucle Infinie (Loop)](blocks/loop.md)
 - [Si (if)](blocks/if.md)
@@ -82,6 +83,10 @@ Chaque fiche contient les captures réelles de la palette et du bloc utilisé da
 
 **Broches E/S**
 
+- [Communication I²C](blocks/i2c_bus.md)
+- [Mémoire EEPROM](blocks/eeprom_memory.md)
+- [Bouton avec anti-rebond](blocks/button_debounce.md)
+- [Mesurer une impulsion](blocks/pulse_measure.md)
 - [Lire entrée analogique](blocks/analog_read.md)
 - [Lire entrée numérique](blocks/digital_read.md)
 - [Buzzer (tone)](blocks/buzzer.md)
@@ -97,11 +102,15 @@ Chaque fiche contient les captures réelles de la palette et du bloc utilisé da
 
 **Contrôle**
 
+- [Chronomètre (micros)](blocks/time_micros.md)
 - [Chronomètre (millis)](blocks/time_millis.md)
 - [Attendre (Pause)](blocks/delay.md)
 
 **Opérations**
 
+- [Limiter une valeur](blocks/constrain_value.md)
+- [Fonctions mathématiques](blocks/math_function.md)
+- [Nombre aléatoire](blocks/random_number.md)
 - [Addition (+)](blocks/op_add.md)
 - [Soustraction (−)](blocks/op_subtract.md)
 - [Multiplication (×)](blocks/op_multiply.md)
@@ -113,6 +122,7 @@ Chaque fiche contient les captures réelles de la palette et du bloc utilisé da
 
 **Moniteur série**
 
+- [Données série disponibles](blocks/serial_available.md)
 - [Lire port série](blocks/serial_read.md)
 - [Initialiser Moniteur Série](blocks/serial_begin.md)
 - [Afficher sur Moniteur Série](blocks/serial_print.md)

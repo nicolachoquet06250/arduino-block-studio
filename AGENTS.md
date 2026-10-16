@@ -57,6 +57,15 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 7. Aucune modification de `node_modules/`, `dist/`, `coverage/`, ni de retour au HTML `legacy/` : ce dernier n’existe pas sur `main`.
 8. Toute documentation Markdown suit le frontmatter et les six sections de `docs/TEMPLATE.md`. Un fichier `docs/specifications/*.md` = une fonctionnalité ; justifier les décisions structurantes dans `docs/adr/`.
 
+### Procédure GitHub obligatoire pour toute évolution
+
+1. Créer une branche dédiée à la fonctionnalité ou au correctif (jamais développer directement sur `main`).
+2. **Ouvrir immédiatement une Pull Request vers `main` après la création de la branche**, idéalement en brouillon pendant le développement.
+3. Modifier le code, les tests pertinents et les exigences de test associées. Corriger toute erreur jusqu'à ce que les pipelines soient verts.
+4. Auditer et synchroniser la documentation. Pour chaque nouveau bloc, créer sa fiche dans `docs/blocks/` et capturer des screenshots réels pour la palette et chaque mode. Pour un bloc existant, actualiser sa fiche et ses captures si nécessaire.
+5. Attendre la fin de **tous** les pipelines obligatoires sur la PR et s'assurer qu'ils sont réussis.
+6. Seulement lorsque tout est vert, retirer le mode brouillon puis fusionner la PR sur `main`. En cas d'erreur, corriger dans la branche et revérifier.
+
 ### Méthode de réalisation
 
 1. Lire les specs concernées et les ADR existantes **avant** de coder. Repérer tests et appels pour mesurer l’impact.
