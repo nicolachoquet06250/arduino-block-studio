@@ -330,9 +330,9 @@ export function generateArduinoCode(blocks: Block[]): string {
       case 'external_interrupt': {
         const pinNumber = integer(f.pin, 2, 3)
         if (f.mode === 'count') return []
-        if (f.mode === 'detach') return [`${pad}detachInterrupt(digitalPinToInterrupt(${pinNumber}));`]
-        const edge = ['RISING', 'FALLING', 'CHANGE', 'LOW'].includes(String(f.edge)) ? String(f.edge) : 'RISING'
-        return [`${pad}attachInterrupt(digitalPinToInterrupt(${pinNumber}), ab_irq${pinNumber}, ${edge});`]
+        if (f.mode === 'detach') return [`${pad}ab_irqDetach(${pinNumber});`]
+        const edge = f.edge === 'LOW' ? 0 : f.edge === 'CHANGE' ? 1 : f.edge === 'FALLING' ? 2 : 3
+        return [`${pad}ab_irqAttach(${pinNumber}, ${edge});`]
       }
       case 'ultrasonic_distance': return []
       case 'bit_manipulation':
@@ -476,15 +476,43 @@ export function generateArduinoCode(blocks: Block[]): string {
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
   const supportHelpers: string[] = []
-  if (hasIRQ) supportHelpers.push(`static volatile unsigned long ab_irqCounts[2] = {};
-void ab_irq2() { ++ab_irqCounts[0]; }
-void ab_irq3() { ++ab_irqCounts[1]; }
+  if (hasIRQ) supportHelpers.push(`// INT0/D2 and INT1/D3: use ATmega328P registers because the WASM AVR linker lacks attachInterrupt().
+static volatile unsigned long ab_irqCounts[2] = {};
+ISR(INT0_vect) { ++ab_irqCounts[0]; }
+ISR(INT1_vect) { ++ab_irqCounts[1]; }
+void ab_irqAttach(uint8_t pin, uint8_t edgeMode) {
+  if (pin != 2 && pin != 3) return;
+  edgeMode &= 3;
+  const uint8_t saved = SREG;
+  cli();
+  if (pin == 2) {
+    EIMSK &= (uint8_t)~_BV(INT0);
+    EICRA = (EICRA & (uint8_t)~(_BV(ISC01) | _BV(ISC00)))
+      | ((edgeMode & 2) ? _BV(ISC01) : 0) | ((edgeMode & 1) ? _BV(ISC00) : 0);
+    EIFR = _BV(INTF0);
+    EIMSK |= _BV(INT0);
+  } else {
+    EIMSK &= (uint8_t)~_BV(INT1);
+    EICRA = (EICRA & (uint8_t)~(_BV(ISC11) | _BV(ISC10)))
+      | ((edgeMode & 2) ? _BV(ISC11) : 0) | ((edgeMode & 1) ? _BV(ISC10) : 0);
+    EIFR = _BV(INTF1);
+    EIMSK |= _BV(INT1);
+  }
+  SREG = saved;
+}
+void ab_irqDetach(uint8_t pin) {
+  const uint8_t saved = SREG;
+  cli();
+  if (pin == 2) EIMSK &= (uint8_t)~_BV(INT0);
+  if (pin == 3) EIMSK &= (uint8_t)~_BV(INT1);
+  SREG = saved;
+}
 unsigned long ab_irqRead(uint8_t pin) {
   if (pin != 2 && pin != 3) return 0;
-  const uint8_t old = SREG;
+  const uint8_t saved = SREG;
   cli();
   const unsigned long value = ab_irqCounts[pin - 2];
-  SREG = old;
+  SREG = saved;
   return value;
 }`)
   if (hasUltrasonic) supportHelpers.push(`long ab_ultrasonic(uint8_t trig, uint8_t echo, unsigned long timeout, uint8_t unit) {

@@ -69,7 +69,7 @@ describe('eleven advanced Arduino block features', () => {
     w.addBlock('dc_motor', { mode: 'forward', in1: 7, in2: 8, pwm: 9, speed: 180 })
     w.addBlock('shift_register', { mode: 'set', dataPin: 8, clockPin: 12, latchPin: 11, index: 3 })
     const code = generateArduinoCode(w.blocks)
-    for (const required of ['attachInterrupt(digitalPinToInterrupt(2), ab_irq2, FALLING)',
+    for (const required of ['ab_irqAttach(2, 2)',
       'pulseIn(echo, HIGH, timeout)', 'SPCR =', 'SPDR = value', 'ab_spiMode(3);',
       '#include <Wire.h>', 'void ab_lcdBegin(', 'ab_lcdPrint("HELLO");',
       'analogWrite(9, 180)', 'shiftOut(dataPin, clockPin, MSBFIRST, value)']) {
@@ -112,7 +112,7 @@ describe('eleven advanced Arduino block features', () => {
   })
   it('advanced blocks: all hardware command modes emit guarded AVR statements', () => {
     const modes = [
-      ['external_interrupt','attach','attachInterrupt('], ['external_interrupt','detach','detachInterrupt('],
+      ['external_interrupt','attach','ab_irqAttach('], ['external_interrupt','detach','ab_irqDetach('],
       ['external_interrupt','count','void ab_irq2'], ['spi_bus','begin','ab_spiBegin();'],
       ['spi_bus','configure','ab_spiMode('], ['spi_bus','transfer','ab_spiTransfer('], ['spi_bus','end','ab_spiEnd();'],
       ['lcd_i2c','begin','ab_lcdBegin('], ['lcd_i2c','print','ab_lcdPrint('], ['lcd_i2c','cursor','ab_lcdCursor('],
