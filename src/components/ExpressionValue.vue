@@ -107,7 +107,7 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
         :disabled="parameterOptions.length === 0"
         @change="onParameter" @click.stop @mousedown.stop @pointerdown.stop>
         <option value="" disabled>{{ parameterOptions.length ? 'Choisir un paramètre' : 'Aucun paramètre' }}</option>
-        <option v-for="option in parameterOptions" :key="option.id" :value="option.id">{{ option.name }}</option>
+        <option v-for="option in parameterOptions" :key="option.id" :value="option.id">{{ option.name || option.id }}</option>
       </select>
       <button type="button" :aria-label="`Retirer le paramètre ${path.at(-1) ?? fieldName}`" @click.stop="reset">×</button>
     </span>
@@ -115,7 +115,7 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
       <span :class="$style.operator">ƒ</span>
       <select aria-label="Fonction utilisée en valeur" :value="functionCall.functionId"
         @change="changeFunction" @click.stop @mousedown.stop @pointerdown.stop>
-        <option v-for="fn in compatibleFunctions" :key="fn.id" :value="fn.id">{{ fn.fields.name }}</option>
+        <option v-for="fn in compatibleFunctions" :key="fn.id" :value="fn.id">{{ fn.fields.name || fn.id }}</option>
       </select>
       <span v-for="arg in functionParameters" :key="arg.id" :class="$style.argument">
         <span>{{ arg.name }}</span>
