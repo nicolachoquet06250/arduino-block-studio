@@ -1,12 +1,12 @@
 ---
 id: "TEST-U238"
-titre: "Exigence de test — compiler store: compiles the actual generated sketch and automatically downloads HEX on success"
+titre: "Exigence de test — compiler store: compiles the actual generated sketch without automatic downloads"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-10-16
 ---
 
-# Exigence de test — compiler store: compiles the actual generated sketch and automatically downloads HEX on success
+# Exigence de test — compiler store: compiles the actual generated sketch without automatic downloads
 
 ## Contexte
 
@@ -14,22 +14,22 @@ Le firmware Arduino Uno doit être compilé depuis le C++ généré, via le pack
 
 ## Objectifs
 
-Le store transmet le C++ généré, montre un succès réel et déclenche le téléchargement HEX.
+Le store transmet le C++ généré, confirme le succès réel et ne déclenche aucun téléchargement sans action explicite.
 
 ## Description
 
 ### Exigence et résultat attendu
 
-Le store transmet le C++ généré, montre un succès réel et déclenche le téléchargement HEX.
+Le store transmet le C++ généré, confirme le succès réel et ne déclenche aucun téléchargement sans action explicite.
 
 ### Réalisation automatisée
 
 - Fichier de test : [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
-- Nom / identification : `compiler store: compiles the actual generated sketch and automatically downloads HEX on success`
+- Nom / identification : `compiler store: compiles the actual generated sketch without automatic downloads`
 - Identifiant : `TEST-U238`
 - Niveau : unitaire / Vitest
 - Préconditions : dépendances et/ou stores isolés dans Vitest ; navigateur Chromium avec distribution Vite pour E2E.
-- Résultat attendu : Le store transmet le C++ généré, montre un succès réel et déclenche le téléchargement HEX.
+- Résultat attendu : Le store transmet le C++ généré, confirme le succès réel et ne déclenche aucun téléchargement sans action explicite.
 
 ### Traçabilité
 
