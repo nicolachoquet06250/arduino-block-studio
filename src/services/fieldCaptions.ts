@@ -31,7 +31,7 @@ const labels: Record<string, string> = {
   pattern: 'Motif',
   brightness: 'Luminosité',
   min: 'Minimum',
-  max: 'Maximum (exclu)',
+  max: 'Maximum',
   other: 'Seconde valeur',
   size: 'Taille',
   index: 'Indice',
