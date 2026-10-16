@@ -6,6 +6,7 @@ import { useToast } from '@/composables/useToast'
 import { generateArduinoCode } from '@/services/arduinoCode'
 import { compileFirmware, downloadFirmware, verifyFirmware } from '@/services/firmwareCompiler'
 import type { FirmwareFormat } from '@/services/firmwareCompiler'
+import { formatCompilationFailure } from '@/services/compilerDiagnostics'
 
 export type CompilationStatus = 'idle' | 'running' | 'success' | 'error'
 
@@ -43,7 +44,7 @@ export const useCompilerStore = defineStore('compiler', () => {
     write('Compilateur : avr-gcc WebAssembly (navigateur)')
     write(`Code C++ transmis : ${source.length} caractères`)
     try {
-      const firmware = await compileFirmware(source)
+      const firmware = await compileFirmware(source, write)
       verifyFirmware(firmware)
       result.value = firmware
       status.value = 'success'
@@ -55,8 +56,7 @@ export const useCompilerStore = defineStore('compiler', () => {
       else showToast('Firmware compilé : téléchargement manuel disponible.', 'info')
     } catch (error) {
       status.value = 'error'
-      const message = error instanceof Error ? error.message : String(error)
-      write(`Erreur de compilation : ${message}`)
+      for (const line of formatCompilationFailure(error, source)) write(line)
       showToast('Compilation Arduino échouée. Consulte les logs.', 'error')
     }
   }

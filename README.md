@@ -51,7 +51,7 @@ npm run preview
 
 `npm test` exécute les **deux** suites Vitest ; `npm run test:coverage` collecte leur couverture V8 sans inclure Playwright. Les suites peuvent aussi être surveillées avec `npm run test:unit:watch` et `npm run test:components:watch`, ou mesurer leur couverture séparément via `npm run test:unit:coverage` et `npm run test:components:coverage`.
 
-Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **241 exigences** reliées aux suites.
+Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **256 exigences** reliées aux suites.
 
 ### Compatibilité stricte des types C++
 
@@ -62,6 +62,8 @@ Variables, constantes, paramètres et types de retour des fonctions acceptent le
 Le bouton **Compiler**, à côté de **Simuler**, utilise une dépendance npm locale `cpp-compiler` (le `dist` fourni par l'utilisateur, rangé dans `vendor/cpp-compiler/`). Après génération du sketch C++, il compile réellement pour **Arduino Uno R3** au moyen du compilateur AVR WebAssembly `@horang-corp/avr-gcc-wasm@0.2.0`. Une modale affiche le statut, les messages et les éventuelles erreurs ; si la compilation réussit, un firmware `.hex` est téléchargé automatiquement et les versions `.hex` et `.bin` restent téléchargeables depuis la modale.
 
 Les assets du compilateur (environ 55 Mo) sont copiés depuis `node_modules` vers `public/arduino-toolchain/` par `npm run prepare:compiler`, exécuté automatiquement avant `npm run dev` et `npm run build`. Leur poids n'est pas inclus dans Git. Le build les embarque dans `dist/` pour GitHub Pages. Cette implémentation ne prend pas en charge toutes les cartes ou bibliothèques : seul **`arduino:avr:uno`** est prévu. Le `.hex` doit être téléversé avec un outil compatible avec le bootloader AVR ; le téléchargement ne programme pas la carte USB.
+
+Les erreurs du compilateur sont maintenant transmises par un **Worker de diagnostic** : étapes d'exécution, stderr GCC, erreurs de téléchargement de ressources et pile JavaScript lorsqu'elle est disponible. Les erreurs C++ comprenant une ligne de `HorangFirmware.cpp` montrent aussi le contexte dans le sketch généré ; un problème de chargement du Worker n'est plus présenté comme une erreur C++.
 
 **Attention à la distribution du moteur :** les composants GCC/binutils et certaines ressources relèvent de licences GPL/tiers. Vérifier les obligations de mise à disposition des sources correspondantes avant mise en production. Voir [SPEC-48](docs/specifications/48-compilation-arduino-wasm.md) et [ADR-0019](docs/adr/0019-compilateur-avr-wasm-local.md).
 

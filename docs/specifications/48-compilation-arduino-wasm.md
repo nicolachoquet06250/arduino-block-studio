@@ -34,11 +34,22 @@ Ajouter un bouton **Compiler** à côté de **Simuler** sans refondre l'en-tête
 - Une compilation réussie déclenche automatiquement un téléchargement `arduino-uno-firmware.hex`. Le dialogue permet aussi de télécharger le `.hex` et le `.bin` manuellement.
 - Si le navigateur bloque le téléchargement automatique, la compilation reste réussie et l'utilisateur peut déclencher le téléchargement manuel.
 
+### Diagnostics détaillés du Worker
+
+Le backend tiers `@horang-corp/avr-gcc-wasm@0.2.0` pouvait remplacer une exception du Worker par le seul libellé `Firmware worker failed` lorsque le navigateur transmettait un événement sans `message`. Le package local `cpp-compiler` utilise maintenant son propre Worker (`vendor/cpp-compiler/dist/worker.js`) qui charge dynamiquement la chaîne `buildFirmware()` dans un bloc `try/catch` et émet des messages structurés `progress`, `success` et `error`.
+
+Le client restitue l'étape réellement connue (`module-import`, `avr-toolchain`, `worker-start`), le message d'exception et la pile Worker lorsqu'ils existent. Les réponses `stderr` du compilateur sont relayées. Pour une erreur GCC mentionnant `/build/HorangFirmware.cpp:ligne[:colonne]`, les diagnostics affichent les lignes correspondantes du sketch C++ généré. Les erreurs de chargement des ressources incluent l'URL lorsqu'elle peut être construite à partir du message de fetch. Le client traite séparément les erreurs JavaScript `error`, `messageerror`, création de Worker, transmission de message et dépassement de temps.
+
+**Limitation fondamentale :** lorsqu'un `ErrorEvent` est masqué par le navigateur, sa cause exacte demeure inconnue. La modale le précise et indique d'examiner le réseau/la console au lieu d'imputer artificiellement l'échec au code C++.
+
 ### Validation du firmware
 
 La façade parse et vérifie les enregistrements Intel HEX ; l'application refuse un résultat vide ou hors budget de flash. Elle ne construit pas d'artefact de remplacement lorsque le backend échoue. Le code est généré par `generateArduinoCode(workspace.blocks)`, sans serveur ni stockage du sketch.
 
 ### Tests
+
+- `tests/unit/compilerWorkerDiagnostics.test.ts` et `tests/unit/compilerDiagnostics.test.ts` : diagnostic complet, erreurs Worker et extrait de source C++.
+- `tests/e2e/compiler.spec.ts` : capture de l'erreur réseau et panne du chargement du Worker dans Chromium.
 
 - `tests/unit/firmwareCompiler.test.ts` : API, URL des ressources, validité et formats.
 - `tests/unit/compilerStore.test.ts` : états, logs, erreurs, doublons et téléchargements.

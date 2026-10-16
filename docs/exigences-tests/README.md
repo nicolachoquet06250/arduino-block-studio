@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **241 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **256 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -283,3 +283,21 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [E2E-C01 — browser compiles Blink for Uno and downloads actual Intel HEX firmware](e2e-c01-compilation-avr-wasm.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
 - [E2E-C02 — missing compiler assets display an error instead of a fake downloadable firmware](e2e-c02-compilation-avr-wasm.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
 - [E2E-C03 — mobile and tablet headers expose the Compiler action next to Simuler](e2e-c03-compilation-avr-wasm.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
+
+### Diagnostics détaillés du compilateur WebAssembly (SPEC-48)
+
+- [TEST-U247 — compiler worker: forwards stage messages before returning the actual firmware result](test-u247-diagnostics-compilateur.md) — [`tests/unit/compilerWorkerDiagnostics.test.ts`](../../tests/unit/compilerWorkerDiagnostics.test.ts)
+- [TEST-U248 — compiler worker: preserves real C++ error output, stage and upstream stack](test-u248-diagnostics-compilateur.md) — [`tests/unit/compilerWorkerDiagnostics.test.ts`](../../tests/unit/compilerWorkerDiagnostics.test.ts)
+- [TEST-U249 — compiler worker: exposes browser script and location on an ErrorEvent](test-u249-diagnostics-compilateur.md) — [`tests/unit/compilerWorkerDiagnostics.test.ts`](../../tests/unit/compilerWorkerDiagnostics.test.ts)
+- [TEST-U250 — compiler worker: reports when browser hides a Worker error rather than claiming a C++ error](test-u250-diagnostics-compilateur.md) — [`tests/unit/compilerWorkerDiagnostics.test.ts`](../../tests/unit/compilerWorkerDiagnostics.test.ts)
+- [TEST-U251 — compiler worker: reports structured-clone errors explicitly](test-u251-diagnostics-compilateur.md) — [`tests/unit/compilerWorkerDiagnostics.test.ts`](../../tests/unit/compilerWorkerDiagnostics.test.ts)
+- [TEST-U252 — compiler worker: rejects a Worker startup failure with its real exception](test-u252-diagnostics-compilateur.md) — [`tests/unit/compilerWorkerDiagnostics.test.ts`](../../tests/unit/compilerWorkerDiagnostics.test.ts)
+- [TEST-U253 — compiler worker: terminates a hung Worker and reports the timeout accurately](test-u253-diagnostics-compilateur.md) — [`tests/unit/compilerWorkerDiagnostics.test.ts`](../../tests/unit/compilerWorkerDiagnostics.test.ts)
+- [TEST-U254 — compiler diagnostics: displays AVR-GCC filename, line and the actual generated C++ context](test-u254-diagnostics-compilateur.md) — [`tests/unit/compilerDiagnostics.test.ts`](../../tests/unit/compilerDiagnostics.test.ts)
+- [TEST-U255 — compiler diagnostics: includes precise resource URL, browser script and Worker stack](test-u255-diagnostics-compilateur.md) — [`tests/unit/compilerDiagnostics.test.ts`](../../tests/unit/compilerDiagnostics.test.ts)
+- [TEST-U256 — compiler diagnostics: handles opaque failures without fabricating a compiler location](test-u256-diagnostics-compilateur.md) — [`tests/unit/compilerDiagnostics.test.ts`](../../tests/unit/compilerDiagnostics.test.ts)
+- [TEST-U257 — compiler diagnostics: never prints a C++ excerpt for an invalid reported line number](test-u257-diagnostics-compilateur.md) — [`tests/unit/compilerDiagnostics.test.ts`](../../tests/unit/compilerDiagnostics.test.ts)
+- [TEST-U258 — compiler diagnostics: accepts unexpected non-Error throws and preserves the message](test-u258-diagnostics-compilateur.md) — [`tests/unit/compilerDiagnostics.test.ts`](../../tests/unit/compilerDiagnostics.test.ts)
+- [TEST-U259 — compiler: forwards a progress callback to the local diagnostic Worker adapter](test-u259-diagnostics-compilateur.md) — [`tests/unit/firmwareCompiler.test.ts`](../../tests/unit/firmwareCompiler.test.ts)
+- [TEST-U260 — component: the modal shows the real Worker phase, failed resource URL and stack](test-u260-diagnostics-compilateur.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
+- [E2E-C04 — a blocked Worker script reports a browser-level failure without inventing GCC output](e2e-c04-diagnostics-compilateur.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)

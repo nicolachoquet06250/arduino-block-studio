@@ -28,7 +28,7 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 - **Composants** : `tests/components/`, avec `npm run test:components` (Vue Test Utils et assertions CSS Modules).
 - **E2E** : `tests/e2e/`, avec `npm run test:e2e` (Playwright desktop, tablette et mobile).
 
-Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 241 exigences vers leurs cas et fichiers respectifs.
+Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 256 exigences vers leurs cas et fichiers respectifs.
 
 ### Suites disponibles
 

@@ -25,6 +25,15 @@ describe('real Arduino compiler adapter', () => {
     expect(new URL(String(options?.assetsBaseUrl)).origin).toBe(window.location.origin)
   })
 
+  it('compiler: forwards a progress callback to the local diagnostic Worker adapter', async () => {
+    const compile = vi.fn().mockResolvedValue(firmware)
+    mockFactory.mockReturnValue({ compile })
+    const onLog = vi.fn()
+    await compileFirmware('void setup() {}', onLog)
+    expect(mockFactory).toHaveBeenCalledWith(expect.objectContaining({ onLog }))
+    expect(compile).toHaveBeenCalledWith({ board: 'arduino:avr:uno', source: 'void setup() {}' })
+  })
+
   it('compiler: rejects missing firmware data rather than downloading a simulated result', () => {
     expect(() => verifyFirmware({ ...firmware, hex: '', bin: new Uint8Array() })).toThrow('Intel HEX')
     expect(() => verifyFirmware({ ...firmware, usedBytes: 0 })).toThrow('Intel HEX')

@@ -30,7 +30,7 @@ describe('compiler Pinia state and diagnostics', () => {
     compileMock.mockResolvedValue(firmware)
     const compiler = useCompilerStore()
     await compiler.compile()
-    expect(compileMock).toHaveBeenCalledWith(expect.stringContaining('void setup()'))
+    expect(compileMock).toHaveBeenCalledWith(expect.stringContaining('void setup()'), expect.any(Function))
     expect(compiler.status).toBe('success')
     expect(compiler.open).toBe(true)
     expect(downloadMock).toHaveBeenCalledWith(firmware, 'hex')

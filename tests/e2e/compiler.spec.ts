@@ -30,7 +30,9 @@ test('E2E-C02: missing compiler assets display an error instead of a fake downlo
     route.fulfill({ status: 404, contentType: 'text/plain', body: 'Missing compiler assets' }))
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
   await expect(page.locator('#compilation-status')).toContainText('Échec', { timeout: 80_000 })
-  await expect(page.locator('#compilation-logs')).toContainText('Erreur de compilation')
+  await expect(page.locator('#compilation-logs')).toContainText('Failed to fetch manifest: 404')
+  await expect(page.locator('#compilation-logs')).toContainText('Étape signalée par le Worker : avr-toolchain')
+  await expect(page.locator('#compilation-logs')).toContainText('Ressource demandée :')
   await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toHaveCount(0)
 })
 
@@ -43,4 +45,20 @@ test('E2E-C03: mobile and tablet headers expose the Compiler action next to Simu
   await expect(compile).toBeVisible()
   await expect(compile).toHaveAttribute('aria-label', 'Compiler')
   expect(await simulate.evaluate(element => element.nextElementSibling?.id)).toBe('btn-compile')
+})
+
+test('E2E-C04: a blocked Worker script reports a browser-level failure without inventing GCC output', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Worker startup error tested once')
+  test.setTimeout(90_000)
+  let intercepted = false
+  await page.route(/\/assets\/worker-[^/]+\.js(?:\?.*)?$/, route => {
+    intercepted = true
+    return route.fulfill({ status: 503, contentType: 'text/plain', body: 'Worker script temporarily unavailable' })
+  })
+  await page.getByRole('button', { name: 'Compiler', exact: true }).click()
+  await expect(page.locator('#compilation-status')).toContainText('Échec', { timeout: 80_000 })
+  expect(intercepted).toBe(true)
+  await expect(page.locator('#compilation-logs')).toContainText('Étape signalée par le Worker : worker-start')
+  await expect(page.locator('#compilation-logs')).not.toContainText('cc1plus failed')
+  await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toHaveCount(0)
 })

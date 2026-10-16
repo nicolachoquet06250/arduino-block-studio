@@ -52,6 +52,29 @@ describe('Arduino compile button and diagnostics modal', () => {
     expect(downloadMock).toHaveBeenCalledWith(firmware, 'hex')
     header.unmount(); modal.unmount()
   })
+  it('component: the modal shows the real Worker phase, failed resource URL and stack', async () => {
+    compileMock.mockImplementation(async (_source, onLog) => {
+      onLog?.('Chargement des modules AVR…')
+      throw Object.assign(new Error('Failed to fetch manifest: 404'), {
+        stage: 'avr-toolchain',
+        workerStack: 'Error: manifest download failed\\n at getManifest',
+        diagnostics: ['Ressource demandée : https://example.test/arduino-toolchain/assets/manifest.json'],
+      })
+    })
+    const { header, modal } = setup()
+    await header.find('#btn-compile').trigger('click')
+    await flushPromises()
+    const logs = modal.find('#compilation-logs').text()
+    expect(logs).toContain('Chargement des modules AVR')
+    expect(logs).toContain('Failed to fetch manifest: 404')
+    expect(logs).toContain('Étape signalée par le Worker : avr-toolchain')
+    expect(logs).toContain('Ressource demandée : https://example.test/arduino-toolchain/assets/manifest.json')
+    expect(logs).toContain('Pile d’erreur du Worker')
+    expect(modal.find('[role="status"]').text()).toContain('Échec')
+    expect(downloadMock).not.toHaveBeenCalled()
+    header.unmount(); modal.unmount()
+  })
+
   it('component: active compilation disables the button and shows a progress state', async () => {
     let complete!: (value: CompileOutput) => void
     compileMock.mockImplementation(() => new Promise(resolve => { complete = resolve }))

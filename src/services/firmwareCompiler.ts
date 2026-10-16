@@ -3,11 +3,11 @@ import type { CompileOutput } from 'cpp-compiler'
 export type FirmwareFormat = 'hex' | 'bin'
 
 /** Use the local package's real AVR-GCC WASM backend (no synthetic firmware). */
-export async function compileFirmware(source: string): Promise<CompileOutput> {
+export async function compileFirmware(source: string, onLog?: (message: string) => void): Promise<CompileOutput> {
   const { createArduinoCompiler } = await import('cpp-compiler')
   const root = new URL(import.meta.env.BASE_URL, window.location.origin)
   const assetsBaseUrl = new URL('arduino-toolchain/', root).href
-  return createArduinoCompiler({ assetsBaseUrl }).compile({
+  return createArduinoCompiler({ assetsBaseUrl, onLog }).compile({
     board: 'arduino:avr:uno',
     source,
   })
