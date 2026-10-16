@@ -22,13 +22,19 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 
 `vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/components/setup.ts']`, `clearMocks: true` et `coverage` activée à la demande (`--coverage`), avec `provider: 'v8'`, `all: true`, `include: ['src/**/*.{ts,vue}']`, exclusions ciblées et rapports au format terminal, HTML, LCOV et JSON résumé.
 
+### Programmation USB et tests matériels
+
+Les échanges série du bootloader Uno (STK500v1 / Optiboot) sont validés en mémoire par `tests/unit/unoSerial.test.ts` : contrôle préalable de l'image HEX, signature ATmega328P, écriture de pages, lecture comparative, synchronisation et déconnexion. `tests/unit/usbUploader.test.ts` et `tests/components/usbUploader.test.ts` vérifient les autorisations et le comportement de l'interface. `tests/e2e/usbUpload.spec.ts` compile un vrai Blink dans Chromium et simule le port Web Serial sans jamais reprogrammer de matériel en CI.
+
+Ces tests **ne prouvent pas** une connexion USB physique : une validation manuelle sur Arduino Uno R3 et les clones ciblés est requise avant toute promesse de compatibilité matérielle totale.
+
 ### Trois niveaux de vérification
 
 - **Unitaires** : `tests/unit/`, avec `npm run test:unit` (stores Pinia et génération Arduino).
 - **Composants** : `tests/components/`, avec `npm run test:components` (Vue Test Utils et assertions CSS Modules).
 - **E2E** : `tests/e2e/`, avec `npm run test:e2e` (Playwright desktop, tablette et mobile).
 
-Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 256 exigences vers leurs cas et fichiers respectifs.
+Vitest ne collecte que les deux premiers répertoires. Les suites unitaires et de composants peuvent être exécutées et couvertes séparément, mais `npm test` et `npm run test:coverage` restent les commandes Vitest agrégées. Playwright utilise `testDir: './tests/e2e'`. Le contrôle `npm run test:requirements:check` vérifie les liens des 280 exigences vers leurs cas et fichiers respectifs.
 
 ### Suites disponibles
 

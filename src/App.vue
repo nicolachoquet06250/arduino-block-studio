@@ -8,8 +8,10 @@ import RightSidebar from '@/components/RightSidebar.vue'
 import AddChildModal from '@/components/AddChildModal.vue'
 import ToastArea from '@/components/ToastArea.vue'
 import CompilationModal from '@/components/CompilationModal.vue'
+import { useUsbUploaderStore } from '@/stores/usbUploader'
 
 const workspace = useWorkspaceStore()
+const usb = useUsbUploaderStore()
 const leftOpen = ref(false)
 const rightOpen = ref(false)
 function closeDrawers() { leftOpen.value = false; rightOpen.value = false }
@@ -19,8 +21,12 @@ function onKeydown(event: KeyboardEvent) { if (event.key === 'Escape') closeDraw
 onMounted(() => {
   if (workspace.blocks.length === 0) workspace.loadExample('blink')
   window.addEventListener('keydown', onKeydown)
+  void usb.startWatching()
 })
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+  usb.stopWatching()
+})
 </script>
 
 <template>

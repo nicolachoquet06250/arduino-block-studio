@@ -151,3 +151,6 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 
 - [SPEC-48 — Compilation Arduino Uno WebAssembly](specifications/48-compilation-arduino-wasm.md)
 - [ADR-0019 — Distribution locale du compilateur AVR WASM](adr/0019-compilateur-avr-wasm-local.md)
+
+- [SPEC-49 — Téléversement Arduino Uno par USB](specifications/49-televersement-usb-arduino-uno.md)
+- [ADR-0020 — Programmation Web Serial et Optiboot](adr/0020-webserial-optiboot-uno.md)

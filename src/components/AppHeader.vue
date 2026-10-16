@@ -7,10 +7,12 @@ import { useSimulationClock } from '@/composables/useSimulationClock'
 import { useToast } from '@/composables/useToast'
 import { useDragTrash } from '@/composables/useDragTrash'
 import { useCompilerStore } from '@/stores/compiler'
+import { useUsbUploaderStore } from '@/stores/usbUploader'
 import type { ExampleKey } from '@/types/blocks'
 
 const workspace = useWorkspaceStore()
 const compiler = useCompilerStore()
+const usb = useUsbUploaderStore()
 const simulator = useSimulatorStore()
 const { toggle, stop } = useSimulationClock()
 const { showToast } = useToast()
@@ -58,10 +60,18 @@ function clear() {
         <i class="fa-solid" :class="[$style.i2, simulator.running ? 'fa-stop' : 'fa-play']" /><span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
       </button>
       <button id="btn-compile" type="button" :aria-label="compiler.status === 'running' ? 'Compilation en cours' : 'Compiler'"
-        :disabled="compiler.status === 'running'" :aria-busy="compiler.status === 'running'"
+        :disabled="compiler.status === 'running' || usb.uploading" :aria-busy="compiler.status === 'running'"
         :class="[$style.simulateButton, $style.compileButton]" @click="compiler.compile()">
         <i class="fa-solid" :class="compiler.status === 'running' ? 'fa-spinner fa-spin' : 'fa-gears'" aria-hidden="true" />
         <span>{{ compiler.status === 'running' ? 'Compilation…' : 'Compiler' }}</span>
+      </button>
+      <button id="btn-usb" type="button"
+        :aria-label="usb.selected ? 'Arduino USB connecté' : 'Connecter un Arduino USB'"
+        :title="usb.selected ? usb.portLabel : 'Connexion USB Arduino Uno'"
+        :class="[$style.clearButton, $style.usbButton, usb.selected ? $style.usbConnected : '']"
+        @click="compiler.open = true">
+        <i class="fa-solid fa-usb" aria-hidden="true" />
+        <span>{{ usb.selected ? 'Arduino connecté' : 'Arduino USB' }}</span>
       </button>
       <button data-trash-trigger aria-label="Effacer" @click="clear" :class="$style.clearButton">
         <i class="fa-solid fa-trash-can"  :class="$style.i1" /><span  :class="$style.span1">Effacer</span>
@@ -279,6 +289,8 @@ line-height: var(--ui-leading, var(--text-xs--line-height));
   --ui-shadow-color: rgb(0 151 157 / .2);
 }
 .compileButton:disabled { opacity: .7; cursor: progress; }
+.usbButton { color: var(--color-slate-300); }
+.usbConnected { color: var(--color-emerald-400); border-color: var(--color-brand-500); }
 .compileButton:not(:disabled):hover { background-color: var(--color-brand-500); }
 .clearButton {
 display: flex;
@@ -393,6 +405,7 @@ display: none;
   .headerActions { gap:5px; }
   .examplesTrigger, .simulateButton, .clearButton { padding-inline:8px; min-height:32px; gap:5px; }
   .examplesTrigger > span, .simulateButton > span, .clearButton > span { display:none; }
+  .usbButton > span { display:none; }
   .examplesMenu { width:min(256px, calc(100vw - 12px)); }
 }
 </style>

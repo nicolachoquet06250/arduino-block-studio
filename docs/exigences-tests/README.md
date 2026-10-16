@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **256 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **280 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -301,3 +301,30 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [TEST-U259 — compiler: forwards a progress callback to the local diagnostic Worker adapter](test-u259-diagnostics-compilateur.md) — [`tests/unit/firmwareCompiler.test.ts`](../../tests/unit/firmwareCompiler.test.ts)
 - [TEST-U260 — component: the modal shows the real Worker phase, failed resource URL and stack](test-u260-diagnostics-compilateur.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
 - [E2E-C04 — a blocked Worker script reports a browser-level failure without inventing GCC output](e2e-c04-diagnostics-compilateur.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
+
+### Téléversement USB Arduino Uno (SPEC-49)
+
+- [USB-U01 — USB-U01: valid firmware is divided into 128-byte pages padded with FF and never exceeds app flash](usb-u01-webserial-uno-optiboot.md)
+- [USB-U02 — USB-U02: malformed, inconsistent and non-Uno binaries are rejected before opening USB](usb-u02-webserial-uno-optiboot.md)
+- [USB-U03 — USB-U03: Uno Optiboot sync, ATmega328P signature, write and read-back verification all succeed](usb-u03-webserial-uno-optiboot.md)
+- [USB-U04 — USB-U04: wrong chip signature aborts BEFORE any flash write and closes the port](usb-u04-webserial-uno-optiboot.md)
+- [USB-U05 — USB-U05: read-back mismatch is reported with its flash address and never marked successful](usb-u05-webserial-uno-optiboot.md)
+- [USB-U06 — USB-U06: bootloader synchronization failure reports STK500v1 and closes USB port](usb-u06-webserial-uno-optiboot.md)
+- [USB-U07 — USB-U07: serial disconnect during verification causes a diagnostic failure](usb-u07-webserial-uno-optiboot.md)
+- [USB-U08 — USB-U08: recognized board identifiers and generic serial adapters are described without false certainty](usb-u08-webserial-uno-optiboot.md)
+- [USB-U09 — USB-U09: browser without Web Serial is reported as unsupported without requesting a port](usb-u09-webserial-uno-optiboot.md)
+- [USB-U10 — USB-U10: detects already authorized Uno ports without requiring a new permission prompt](usb-u10-webserial-uno-optiboot.md)
+- [USB-U11 — USB-U11: user gesture requests a USB port only on explicit selection](usb-u11-webserial-uno-optiboot.md)
+- [USB-U12 — USB-U12: hot-plug and unplug update the selected device and permission state](usb-u12-webserial-uno-optiboot.md)
+- [USB-U13 — USB-U13: upload is forbidden before compilation and when the workspace changed afterwards](usb-u13-webserial-uno-optiboot.md)
+- [USB-U14 — USB-U14: uploaded and verified firmware reports progress and a successful installation](usb-u14-webserial-uno-optiboot.md)
+- [USB-U15 — USB-U15: serial and verification failures display diagnostics, without reporting success](usb-u15-webserial-uno-optiboot.md)
+- [USB-U16 — USB-U16: repeat uploads are blocked while the first transaction owns the port](usb-u16-webserial-uno-optiboot.md)
+- [USB-C01 — component: USB-C01: header USB indicator opens the existing compilation modal](usb-c01-webserial-uno-optiboot.md)
+- [USB-C02 — component: USB-C02: no upload without a compiled firmware and an explicitly authorized serial port](usb-c02-webserial-uno-optiboot.md)
+- [USB-C03 — component: USB-C03: clicking Téléverser displays progress, logs and successful verification](usb-c03-webserial-uno-optiboot.md)
+- [USB-C04 — component: USB-C04: stale firmware disables flashing and warns to recompile](usb-c04-webserial-uno-optiboot.md)
+- [USB-C05 — component: USB-C05: unsupported Web Serial is explained without a fake connection](usb-c05-webserial-uno-optiboot.md)
+- [E2E-C05 — authorized mock Arduino Uno is detected and Blink is programmed and verified using STK500v1](e2e-c05-webserial-uno-optiboot.md)
+- [E2E-C06 — stale firmware cannot be uploaded after editing the workspace](e2e-c06-webserial-uno-optiboot.md)
+- [E2E-C07 — wrong MCU signature is rejected without claiming a successful flash](e2e-c07-webserial-uno-optiboot.md)

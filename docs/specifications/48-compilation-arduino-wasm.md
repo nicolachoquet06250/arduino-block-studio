@@ -61,7 +61,7 @@ La façade parse et vérifie les enregistrements Intel HEX ; l'application refus
 - **Cible exclusive : Arduino Uno R3 (ATmega328P).** Ni Mega, Nano, ESP32 ni compilation universelle ne sont annoncés compatibles.
 - La façade du ZIP ne fournit pas de flux de logs détaillés de succès : la modale affiche les étapes et métriques connues ; les erreurs du backend contiennent éventuellement son stderr. Aucun message de sortie du compilateur n'est inventé.
 - Le moteur tiers utilise des objets Arduino précompilés et des bibliothèques limitées. Les sketches nécessitant une bibliothèque absente (p. ex. LedControl) peuvent échouer, et l'erreur est montrée.
-- Le firmware `.hex` est prévu pour un outil de flash AVR compatible. Le `.bin` représente une image mémoire contiguë et **n'est pas un protocole de téléversement USB**.
+- Le firmware `.hex` reste exportable comme solution de repli ; le téléversement direct sur Uno R3 est disponible via [SPEC-49](49-televersement-usb-arduino-uno.md). Le firmware `.hex` est prévu pour un outil de flash AVR compatible. Le `.bin` représente une image mémoire contiguë et **n'est pas un protocole de téléversement USB**.
 - Le backend embarque des composants GCC/binutils sous GPL et des objets tiers. Examiner les [notices du fournisseur](https://github.com/horang-corp/avr-gcc-wasm/blob/main/THIRD_PARTY_NOTICES.md) et les obligations de mise à disposition des sources correspondantes avant distribution publique/commerciale.
 - Le poids des fichiers externes est de l'ordre de 55 Mo ; le premier chargement navigateur peut être plus long.
 

@@ -1,4 +1,4 @@
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import type { CompileOutput } from 'cpp-compiler'
 import { useWorkspaceStore } from '@/stores/workspace'
@@ -17,6 +17,9 @@ export const useCompilerStore = defineStore('compiler', () => {
   const status = ref<CompilationStatus>('idle')
   const logs = ref<string[]>([])
   const result = shallowRef<CompileOutput | null>(null)
+  const compiledSource = ref<string | null>(null)
+  const firmwareCurrent = computed(() => status.value === 'success' && result.value !== null &&
+    compiledSource.value === generateArduinoCode(workspace.blocks))
 
   function write(message: string) { logs.value.push(message) }
   function close() { open.value = false }
@@ -38,6 +41,7 @@ export const useCompilerStore = defineStore('compiler', () => {
     open.value = true
     status.value = 'running'
     result.value = null
+    compiledSource.value = null
     logs.value = []
     const source = generateArduinoCode(workspace.blocks)
     write('Cible : Arduino Uno R3 (ATmega328P / 16 MHz)')
@@ -47,6 +51,7 @@ export const useCompilerStore = defineStore('compiler', () => {
       const firmware = await compileFirmware(source, write)
       verifyFirmware(firmware)
       result.value = firmware
+      compiledSource.value = source
       status.value = 'success'
       write('Compilation AVR terminée avec succès.')
       write(`Flash : ${firmware.usedBytes} / ${firmware.flashLimitBytes} octets`)
@@ -61,5 +66,5 @@ export const useCompilerStore = defineStore('compiler', () => {
     }
   }
 
-  return { open, status, logs, result, close, compile, download }
+  return { open, status, logs, result, compiledSource, firmwareCurrent, close, compile, download }
 })

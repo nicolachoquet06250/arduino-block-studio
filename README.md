@@ -51,11 +51,17 @@ npm run preview
 
 `npm test` exécute les **deux** suites Vitest ; `npm run test:coverage` collecte leur couverture V8 sans inclure Playwright. Les suites peuvent aussi être surveillées avec `npm run test:unit:watch` et `npm run test:components:watch`, ou mesurer leur couverture séparément via `npm run test:unit:coverage` et `npm run test:components:coverage`.
 
-Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **256 exigences** reliées aux suites.
+Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **280 exigences** reliées aux suites.
 
 ### Compatibilité stricte des types C++
 
 Variables, constantes, paramètres et types de retour des fonctions acceptent les onze types Arduino. Pour les valeurs déclarées `T`, seuls les symboles, paramètres et appels dont le type correspond **exactement à `T`** sont proposés et acceptés. Les mutations Pinia et drops incompatibles sont refusés, y compris dans les expressions imbriquées. Le générateur conserve les types choisis dans le C++. Voir [SPEC-46](docs/specifications/46-validation-stricte-types-valeurs.md).
+
+### Programmation directe de l'Arduino Uno par USB
+
+Depuis la modale **Compiler**, le bouton **Connecter un Arduino** demande l'autorisation Web Serial puis **Téléverser sur l’Arduino** transfère le firmware compilé par USB, sans téléchargement local obligatoire. Le programme est écrit via Optiboot/STK500v1 à 115200 bauds puis relu et vérifié page par page. L'en-tête indique la présence d'une carte autorisée et déjà branchée. Le transfert doit être lancé explicitement ; une connexion seule ne programme jamais la carte. Un firmware périmé ou incohérent et une carte qui ne répond pas comme ATmega328P sont refusés.
+
+**Compatibilité :** Arduino Uno R3 / ATmega328P, bootloader Optiboot 115200, Chrome ou Edge sur ordinateur, HTTPS ou localhost. Les clones avec adaptateur USB-série peuvent être sélectionnés, mais leur compatibilité doit être confirmée par le bootloader. Les ports USB inconnus ne sont pas inspectables avant permission du navigateur. Il faut libérer le port (Arduino IDE fermé) avant le transfert. Les tests automatisés émulent l'USB et **ne remplacent pas un test matériel**. Voir [SPEC-49](docs/specifications/49-televersement-usb-arduino-uno.md) et [ADR-0020](docs/adr/0020-webserial-optiboot-uno.md).
 
 ### Compilation du firmware Arduino Uno dans le navigateur
 

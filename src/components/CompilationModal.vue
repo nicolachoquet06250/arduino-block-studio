@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useCompilerStore } from '@/stores/compiler'
+import { useUsbUploaderStore } from '@/stores/usbUploader'
 
 const compiler = useCompilerStore()
+const usb = useUsbUploaderStore()
 </script>
 
 <template>
@@ -18,10 +20,60 @@ const compiler = useCompilerStore()
       </div>
       <p id="compilation-status" role="status" :class="$style.status">
         <i class="fa-solid" :class="compiler.status === 'running' ? 'fa-spinner fa-spin' : compiler.status === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation'" aria-hidden="true" />
-        {{ compiler.status === 'running' ? 'Compilation en cours…' : compiler.status === 'success' ? 'Compilation terminée' : 'Échec de la compilation' }}
+        {{ compiler.status === 'running' ? 'Compilation en cours…' : compiler.status === 'success' ? 'Compilation terminée' : compiler.status === 'idle' ? 'Prêt à compiler' : 'Échec de la compilation' }}
       </p>
       <pre id="compilation-logs" :class="$style.logs" aria-label="Journaux de compilation">{{ compiler.logs.join('\n') }}</pre>
       <p :class="$style.hint">Cible : Arduino Uno R3 uniquement. Le fichier .hex est destiné à un outil de téléversement AVR, pas à une copie directe sur le port USB.</p>
+      <section id="arduino-usb-panel" :class="$style.usbPanel" aria-labelledby="arduino-usb-title">
+        <div :class="$style.usbHeading">
+          <h4 id="arduino-usb-title"><i class="fa-solid fa-usb" aria-hidden="true" /> Arduino Uno par USB</h4>
+          <span :class="$style.usbHint">Web Serial · Optiboot</span>
+        </div>
+        <p v-if="!usb.supported" id="usb-device-status" role="status" :class="$style.hint">
+          Web Serial indisponible : utilise Chrome ou Edge sur ordinateur, en HTTPS ou localhost.
+          Le téléchargement du firmware reste possible.
+        </p>
+        <template v-else>
+          <p id="usb-device-status" role="status" :class="$style.usbStatus">
+            <i class="fa-solid" :class="usb.selected ? 'fa-circle-check' : 'fa-circle-info'" aria-hidden="true" />
+            {{ usb.selected ? usb.portLabel : 'Aucune carte USB autorisée sélectionnée.' }}
+          </p>
+          <p v-if="usb.connectionError" id="usb-connection-error" :class="$style.warning">{{ usb.connectionError }}</p>
+          <p v-if="usb.ports.length > 0 && !usb.selected" :class="$style.hint">
+            Port(s) autorisé(s) détecté(s) : {{ usb.ports.length }}. Sélectionne ton Arduino Uno pour confirmer le périphérique.
+          </p>
+          <p v-if="compiler.status === 'success' && !compiler.firmwareCurrent" :class="$style.warning">
+            Le programme a changé depuis la dernière compilation. Recompile-le avant de téléverser.
+          </p>
+          <p v-else-if="compiler.status !== 'success'" :class="$style.hint">
+            Compile le programme avant le téléversement. L'installation remplace le programme actuellement présent sur la carte.
+          </p>
+          <p :class="$style.hint">
+            Le port doit être libre : ferme le moniteur série Arduino IDE avant de téléverser. Seule l'Arduino Uno R3 (ATmega328P) avec bootloader Optiboot est prise en charge.
+          </p>
+          <div :class="$style.usbActions">
+            <button id="usb-select-port" type="button" :disabled="usb.uploading" :class="$style.secondary" @click="usb.choosePort()">
+              <i class="fa-solid fa-plug" aria-hidden="true" />
+              {{ usb.selected ? 'Changer de port' : 'Connecter un Arduino' }}
+            </button>
+            <button id="btn-upload" type="button" :disabled="!usb.canUpload"
+              :class="$style.download" @click="usb.upload()">
+              <i class="fa-solid" :class="usb.uploading ? 'fa-spinner fa-spin' : 'fa-upload'" aria-hidden="true" />
+              {{ usb.uploading ? 'Téléversement…' : 'Téléverser sur l’Arduino' }}
+            </button>
+          </div>
+          <div v-if="usb.uploading || usb.status === 'success' || usb.status === 'error'" :class="$style.usbProgress">
+            <label for="usb-upload-progress">
+              {{ usb.status === 'success' ? 'Installation et vérification terminées' :
+                 usb.status === 'error' ? 'Téléversement échoué' : 'Transfert et vérification en cours' }}
+              <strong>{{ usb.progress }} %</strong>
+            </label>
+            <progress id="usb-upload-progress" :value="usb.progress" max="100" />
+          </div>
+          <pre v-if="usb.logs.length" id="usb-upload-logs" :class="$style.logs"
+            aria-label="Journaux du téléversement USB">{{ usb.logs.join('\n') }}</pre>
+        </template>
+      </section>
       <div :class="$style.footer">
         <button v-if="compiler.status === 'success'" type="button" :class="$style.download" @click="compiler.download('hex')">
           <i class="fa-solid fa-download" aria-hidden="true" /> Télécharger .hex
@@ -42,7 +94,7 @@ const compiler = useCompilerStore()
   background-color: rgb(2 6 23 / .8); backdrop-filter: blur(4px);
 }
 .dialog {
-  width: 100%; max-width: 600px; max-height: calc(100dvh - 32px);
+  width: 100%; max-width: 600px; max-height: calc(100dvh - 32px); overflow-y: auto;
   display: flex; flex-direction: column; gap: 14px;
   border: 1px solid var(--color-slate-800); border-radius: var(--radius-xl);
   background-color: var(--color-slate-900); padding: 20px;
@@ -63,6 +115,23 @@ const compiler = useCompilerStore()
   line-height: var(--leading-relaxed);
 }
 .hint { font-size: var(--text-xs); color: var(--color-slate-400); }
+.usbPanel {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  border: 1px solid var(--color-slate-700); border-radius: var(--radius-lg);
+  background-color: var(--color-slate-950);
+}
+.usbHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.usbHeading h4 { display: inline-flex; align-items: center; gap: 7px; font-size: var(--text-sm); font-weight: var(--font-weight-bold); }
+.usbHeading h4 i { color: var(--color-brand-500); }
+.usbHint { font-size: var(--text-xs); color: var(--color-slate-400); }
+.usbStatus { display: flex; align-items: center; gap: 7px; font-size: var(--text-xs); color: var(--color-slate-300); }
+.usbStatus i { color: var(--color-brand-500); }
+.warning { font-size: var(--text-xs); color: var(--color-amber-400); }
+.usbActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.usbActions button:disabled { opacity: .5; cursor: not-allowed; }
+.usbProgress { display: flex; flex-direction: column; gap: 6px; }
+.usbProgress label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--text-xs); color: var(--color-slate-300); }
+.usbProgress progress { width: 100%; height: 9px; accent-color: var(--color-brand-500); }
 .footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .secondary, .download {
   display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px;
