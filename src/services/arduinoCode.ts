@@ -88,6 +88,12 @@ export function generateArduinoCode(blocks: Block[]): string {
     functions.flatMap(fn => fnParams(fn).map(p => [p.id, paramName(p)] as const)),
   )
   const counter = (id: string): string => `ab_i_${sanitizeIdentifier(id)}`
+  const arraySizes = new Map<string, number>()
+  for (const block of all) if (block.key === 'array') {
+    const name = `ab_array_${sanitizeIdentifier(String(block.fields.name ?? 'mesValeurs'))}`
+    if (block.fields.mode === 'init') arraySizes.set(name, integer(block.fields.size, 1, 64))
+    else if (!arraySizes.has(name)) arraySizes.set(name, 8)
+  }
   function renderBuiltin(builtin: FieldBuiltin, depth: number): string {
     if (depth > 8) return '0'
     const f = builtin.args
@@ -110,6 +116,31 @@ export function generateArduinoCode(blocks: Block[]): string {
       case 'time_millis':
         return f.mode === 'elapsed' ? `(millis() - (unsigned long)(${expr('from')}))` : 'millis()'
       case 'serial_read': return f.mode === 'read' ? 'Serial.read()' : '(Serial.available() > 0)'
+      case 'random_number': return f.mode === 'range' ? `random((long)(${expr('minimum')}), (long)(${expr('maximum')}))` : `random((long)(${expr('maximum')}))`
+      case 'math_function': {
+        const a = expr('value'), b = expr('operand')
+        switch (f.mode) {
+          case 'abs': return `fabsf((float)(${a}))`
+          case 'min': return `fminf((float)(${a}), (float)(${b}))`
+          case 'max': return `fmaxf((float)(${a}), (float)(${b}))`
+          case 'sqrt': return `sqrtf((float)(${a}))`
+          case 'pow': return `powf((float)(${a}), (float)(${b}))`
+          case 'round': return `roundf((float)(${a}))`
+          default: return a
+        }
+      }
+      case 'constrain_value': return `constrain((float)(${expr('value')}), (float)(${expr('minimum')}), (float)(${expr('maximum')}))`
+      case 'array': {
+        const name = `ab_array_${sanitizeIdentifier(String(f.name ?? 'mesValeurs'))}`
+        const size = arraySizes.get(name) ?? 8
+        return `${name}[constrain((long)(${expr('index')}), 0L, ${size - 1}L)]`
+      }
+      case 'time_micros': return f.mode === 'elapsed' ? `(micros() - (unsigned long)(${expr('from')}))` : 'micros()'
+      case 'pulse_in': return `pulseIn(${integer(f.pin, 2, 13)}, ${f.mode === 'LOW' ? 'LOW' : 'HIGH'}, (unsigned long)(${expr('timeout')}))`
+      case 'serial_available': return 'Serial.available()'
+      case 'button_debounce': return `ab_buttonDebounce(${integer(f.pin, 2, 13)}, ${f.mode === 'just_pressed' ? 1 : f.mode === 'just_released' ? 2 : 0}, (unsigned long)(${expr('debounce')}))`
+      case 'eeprom': return `EEPROM.read(constrain((int)(${expr('address')}), 0, 1023))`
+      case 'i2c': return 'Wire.read()'
       case 'for_counter': return counter(String(f.loopId ?? ''))
     }
   }
@@ -227,6 +258,31 @@ export function generateArduinoCode(blocks: Block[]): string {
     const pad = '  '.repeat(depth)
     const f = block.fields
     switch (block.key) {
+      case 'array': {
+        if (f.mode !== 'write') return []
+        const name = `ab_array_${sanitizeIdentifier(String(f.name ?? 'mesValeurs'))}`
+        const size = arraySizes.get(name) ?? 8
+        return [`${pad}${name}[constrain((long)(${expression(f.index)}), 0L, ${size - 1}L)] = (long)(${expression(f.value)});`]
+      }
+      case 'eeprom': {
+        const addr = `constrain((int)(${expression(f.address)}), 0, 1023)`
+        const val = `(uint8_t)(constrain((long)(${expression(f.value)}), 0L, 255L))`
+        return f.mode === 'read' ? [] : [`${pad}EEPROM.${f.mode === 'update' ? 'update' : 'write'}(${addr}, ${val});`]
+      }
+      case 'i2c': {
+        const addr = `(uint8_t)(constrain((int)(${expression(f.address)}), 8, 119))`
+        if (f.mode === 'init') return [`${pad}Wire.begin();`]
+        if (f.mode === 'write') return [`${pad}Wire.beginTransmission(${addr});`, `${pad}Wire.write((uint8_t)(${expression(f.value)}));`, `${pad}Wire.endTransmission();`]
+        if (f.mode === 'request') return [`${pad}Wire.requestFrom(${addr}, (uint8_t)(constrain((int)(${expression(f.count)}), 1, 32)));`]
+        return []
+      }
+      case 'random_number':
+      case 'math_function':
+      case 'constrain_value':
+      case 'time_micros':
+      case 'pulse_in':
+      case 'serial_available':
+      case 'button_debounce': return []
       case 'param':
       case 'function_def': return []
       case 'function_return': return [`${pad}return ${expression(f.value)};`]
@@ -302,6 +358,10 @@ export function generateArduinoCode(blocks: Block[]): string {
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
   if (hasServo) headers.push('#include <Servo.h>')
   if (hasMatrix) headers.push('#include <LedControl.h>')
+  if (all.some(b => b.key === 'eeprom' || Object.values(b.fields).some(v => hasBuiltin('eeprom', v)))) headers.push('#include <EEPROM.h>')
+  const hasI2c = all.some(b => b.key === 'i2c' || Object.values(b.fields).some(v => hasBuiltin('i2c', v)))
+  if (hasI2c) headers.push('#include <Wire.h>')
+  const hasButton = all.some(b => b.key === 'button_debounce' || Object.values(b.fields).some(v => hasBuiltin('button_debounce', v)))
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
   for (const [name, def] of variables) globals.push(`${def.type} ${symbolName('variable', name)} = 0;`)
   for (const [name, def] of constants) globals.push(`const ${def.type} ${symbolName('constant', name)} = ${expression(def.value)};`)
@@ -309,9 +369,11 @@ export function generateArduinoCode(blocks: Block[]): string {
   for (const dynamic of dynamicServos) globals.push(`Servo servoBlock_${sanitizeIdentifier(dynamic.id)};`)
   if (hasMatrix) globals.push('LedControl lc = LedControl(12, 11, 10, 1); // DIN, CLK, CS, devices')
   globals.push(...matrixHelpers)
+  for (const [name, size] of arraySizes) globals.push(`long ${name}[${size}] = {0};`)
   // Prototypes are emitted before globals so a value initializer may call a function.
   const preSetup = [
     ...(hasMatrix ? ['  lc.shutdown(0, false);', '  lc.setIntensity(0, 8);', '  lc.clearDisplay(0);'] : []),
+    ...(hasI2c && !all.some(b => b.key === 'i2c' && b.fields.mode === 'init') ? ['  Wire.begin();'] : []),
     ...staticServos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
@@ -322,8 +384,32 @@ export function generateArduinoCode(blocks: Block[]): string {
     const fallback = last?.key === 'function_return' ? [] : ['  return 0;']
     return [`${fnSignature(fn)} {`, ...statementList(body, 1), ...fallback, '}'].join('\n')
   })
+  const buttonHelper = `bool ab_buttonDebounce(uint8_t pin, uint8_t mode, unsigned long intervalMs) {
+  static bool started[14] = {false}, stable[14] = {false}, previous[14] = {false};
+  static unsigned long lastChange[14] = {0};
+  if (pin > 13) return false;
+  bool raw = digitalRead(pin) == LOW;
+  unsigned long now = millis();
+  if (!started[pin]) {
+    pinMode(pin, INPUT_PULLUP);
+    raw = digitalRead(pin) == LOW;
+    previous[pin] = stable[pin] = raw;
+    started[pin] = true;
+    lastChange[pin] = now;
+  }
+  if (raw != previous[pin]) lastChange[pin] = now;
+  previous[pin] = raw;
+  bool pressed = false, released = false;
+  if (now - lastChange[pin] >= intervalMs && raw != stable[pin]) {
+    stable[pin] = raw;
+    pressed = raw;
+    released = !raw;
+  }
+  return mode == 1 ? pressed : mode == 2 ? released : stable[pin];
+}`
   return [
     headers.join('\n'),
+    ...(hasButton ? [buttonHelper] : []),
     ...(needsMap('float') ? [mapHelper('float')] : []),
     ...(needsMap('double') ? [mapHelper('double')] : []),
     globals.length ? globals.join('\n\n') : '',
