@@ -24,7 +24,7 @@ Chaque bloc d’instruction affiche les champs définis dans le catalogue : `<se
 
 ### Données et règles métier
 
-`BlockFields` convertit les options numériques en `number`; les inputs numériques sont bornés par `min`/`max` quand fournis. Le store ne modifie que les champs déclarés pour le type de bloc. Les tableaux sont clonés.
+`BlockFields` convertit les options numériques en `number`; les inputs numériques sont bornés par `min`/`max` quand fournis. Toute option de sélection portant une valeur non vide doit présenter un libellé lisible : les libellés métier existants sont conservés (par exemple « Initialisation »), mais lorsqu'aucun texte spécifique n'est défini, le texte affiché est identique à la valeur de l'option. Cette règle s'applique aussi aux listes dynamiques des expressions. Le store ne modifie que les champs déclarés pour le type de bloc. Les tableaux sont clonés.
 
 ### Erreurs et cas limites
 

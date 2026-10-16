@@ -396,6 +396,29 @@ describe('Vue component interactions and handlers', () => {
     await select.setValue(options[1]!.attributes('value')!)
     expect(store.findBlock(id)?.fields.pin).not.toBeUndefined()
     wrapper.unmount()
+
+    // Every defined mode must display an actual label, even when it has no translation.
+    const modeKeys = [
+      'variable', 'constant', 'digital_read', 'for_loop', 'while_loop',
+      'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer', 'pin_mode',
+    ] as const
+    for (const key of modeKeys) {
+      const blockId = store.addBlock(key)
+      expect(blockId, `Cannot create ${key}`).not.toBeNull()
+      const view = mount(BlockFields, { props: { block: store.findBlock(blockId!)! } })
+      const mode = view.find('select[aria-label="mode"]')
+      expect(mode.exists(), key).toBe(true)
+      for (const option of mode.findAll('option')) {
+        const value = option.attributes('value')
+        expect(value, `${key} option value`).toBeDefined()
+        const text = option.text().trim()
+        expect(text, `${key} option ${value}`).not.toBe('')
+        if (!['init', 'use', 'assign'].includes(value!)) {
+          expect(text, `${key} option ${value}`).toBe(value)
+        }
+      }
+      view.unmount()
+    }
   })
   it('component: simulated I/O controls present digital, serial and buzzer states', async () => {
     const wrapper = mount(ArduinoSimulator)
