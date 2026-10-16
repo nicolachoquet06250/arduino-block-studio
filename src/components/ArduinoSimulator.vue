@@ -45,7 +45,7 @@ watch(() => simulator.serialLines.length, async () => {
         <section data-sim-io-section="digital" :class="$style.controlSection" aria-labelledby="digital-inputs-title">
           <div :class="$style.controlHeader">
             <div :class="$style.controlIdentity">
-              <span :class="$style.controlIndex" aria-hidden="true">01</span>
+              <span :class="[$style.controlIcon, $style.controlIconDigital]" aria-hidden="true"><i class="fa-solid fa-toggle-on" /></span>
               <div :class="$style.controlName">
                 <h3 id="digital-inputs-title">Entrées numériques</h3>
                 <p>États logiques simulés</p>
@@ -70,7 +70,7 @@ watch(() => simulator.serialLines.length, async () => {
         <section data-sim-io-section="serial" :class="$style.controlSection" aria-labelledby="serial-input-title">
           <div :class="$style.controlHeader">
             <div :class="$style.controlIdentity">
-              <span :class="$style.controlIndex" aria-hidden="true">02</span>
+              <span :class="[$style.controlIcon, $style.controlIconSerial]" aria-hidden="true"><i class="fa-solid fa-terminal" /></span>
               <div :class="$style.controlName">
                 <h3 id="serial-input-title">Port série entrant</h3>
                 <p>Envoyer une commande à la simulation</p>
@@ -97,7 +97,7 @@ watch(() => simulator.serialLines.length, async () => {
         <section data-sim-io-section="buzzer" :class="$style.controlSection" aria-labelledby="buzzer-monitor-title">
           <div :class="$style.controlHeader">
             <div :class="$style.controlIdentity">
-              <span :class="$style.controlIndex" aria-hidden="true">03</span>
+              <span :class="[$style.controlIcon, $style.controlIconBuzzer]" aria-hidden="true"><i class="fa-solid fa-volume-high" /></span>
               <div :class="$style.controlName">
                 <h3 id="buzzer-monitor-title">Buzzer</h3>
                 <p>Signal de sortie simulé</p>
@@ -783,11 +783,21 @@ opacity: 40%;
   gap: 10px;
   min-width: 0;
 }
-.controlIndex {
-  padding-top: 2px;
-  font: 600 10px/1.4 var(--font-mono);
-  color: #64748b;
+.controlIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 1px solid #344358;
+  border-radius: 4px;
+  background: #172536;
+  font-size: 13px;
 }
+.controlIconDigital { color: var(--color-teal-400); }
+.controlIconSerial { color: var(--color-green-400); }
+.controlIconBuzzer { color: var(--color-amber-400); }
 .controlName { min-width: 0; }
 .controlName h3 {
   margin: 0;
