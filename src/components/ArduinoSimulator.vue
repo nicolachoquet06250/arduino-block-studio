@@ -94,7 +94,7 @@ watch(() => simulator.serialLines.length, async () => {
     <div  :class="$style.div2">
       <div  :class="$style.div1">
         <span  :class="$style.span1"><i class="fa-solid fa-terminal"  :class="$style.i1" /> Moniteur Série (9600 Baud)</span>
-        <button  @click="simulator.clearSerial" :class="$style.button1"><i class="fa-solid fa-eraser" /> Effacer</button>
+        <button id="serial-clear" @click="simulator.clearSerial" :class="$style.button1"><i class="fa-solid fa-eraser" /> Effacer</button>
       </div>
       <div id="serial-output" ref="consoleElement"  aria-live="polite" :class="$style.serialOutput">
         <div v-for="(line, index) in simulator.serialLines" :key="index" :class="line.startsWith('[') ? $style.consoleMeta : undefined">{{ line }}</div>
