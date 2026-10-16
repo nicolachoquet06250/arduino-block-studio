@@ -56,6 +56,20 @@ function shown(field: FieldDefinition): boolean {
   }
   if (props.block.key === 'op_logic' && field.name === 'right' && props.block.fields.mode === 'not') return false
   if (props.block.key === 'time_millis' && field.name === 'from' && props.block.fields.mode !== 'elapsed') return false
+  if (props.block.key === 'random_number' && field.name === 'minimum' && props.block.fields.mode !== 'range') return false
+  if (props.block.key === 'math_function' && field.name === 'operand' && !['min', 'max', 'pow'].includes(String(props.block.fields.mode))) return false
+  if (props.block.key === 'array') {
+    if (field.name === 'size' && props.block.fields.mode !== 'init') return false
+    if (field.name === 'index' && props.block.fields.mode === 'init') return false
+    if (field.name === 'value' && props.block.fields.mode !== 'write') return false
+  }
+  if (props.block.key === 'time_micros' && field.name === 'from' && props.block.fields.mode !== 'elapsed') return false
+  if (props.block.key === 'eeprom' && field.name === 'value' && props.block.fields.mode === 'read') return false
+  if (props.block.key === 'i2c') {
+    if (field.name === 'address' && ['init', 'read'].includes(String(props.block.fields.mode))) return false
+    if (field.name === 'value' && props.block.fields.mode !== 'write') return false
+    if (field.name === 'count' && props.block.fields.mode !== 'request') return false
+  }
   if (props.block.key === 'buzzer') {
     if (field.name === 'frequency' && props.block.fields.mode === 'stop') return false
     if (field.name === 'duration' && props.block.fields.mode !== 'timed') return false
