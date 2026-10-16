@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **298 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **299 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -350,3 +350,5 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [UNIT-C01 — measured fields show units to the right of their controls](unit-c01.md) — [`tests/components/inputUnits.test.ts`](../../tests/components/inputUnits.test.ts)
 - [UNIT-C02 — units follow conditional modes and never appear on dimensionless values](unit-c02.md) — [`tests/components/inputUnits.test.ts`](../../tests/components/inputUnits.test.ts)
 - [UNIT-C03 — numeric edits and nested expressions retain units](unit-c03.md) — [`tests/components/inputUnits.test.ts`](../../tests/components/inputUnits.test.ts)
+
+- [COMP-EXAMPLES-01 — examples dropdown remains open until outside click or selection](comp-examples-01.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
