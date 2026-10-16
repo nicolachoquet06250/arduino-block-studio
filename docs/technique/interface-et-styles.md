@@ -31,7 +31,7 @@ Documenter le rendu, les styles et la composition des contrôles.
 - `global.css` contient le reset, les tokens (nombreuses variables `--color-*`), des polices et quelques styles partagés.
 - Font Awesome vient de `@fortawesome/fontawesome-free` importé dans `src/main.ts`; Inter/Fira Code sont chargées via Google Fonts dans `global.css`.
 
-La palette gauche est prévue sur 288 px, la sidebar droite sur 384 px dans les styles des composants. Les couleurs et espacements sont définis localement plutôt que par Tailwind. L’interface utilise le drag-and-drop natif HTML5 et des attributs `aria-*` sur plusieurs contrôles.
+La palette gauche est prévue sur 288 px, la sidebar droite sur 384 px dans les styles des composants. Dans l'onglet Simulateur, les trois cartes racines (carte Arduino Uno, composants externes connectés et moniteur série) sont séparées par un `gap` vertical de 12 px directement sur `.tabSim`, sans marges cumulées entre enfants. Les couleurs et espacements sont définis localement plutôt que par Tailwind. L’interface utilise le drag-and-drop natif HTML5 et des attributs `aria-*` sur plusieurs contrôles.
 
 ## Contraintes et limites
 
