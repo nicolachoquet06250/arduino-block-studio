@@ -18,7 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **280 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **291 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -209,6 +209,18 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [COMP-FN-VAL-02 — component: function value switches between signatures without a manual mode](comp-fn-val-02.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [COMP-FN-VAL-03 — component: function value can be nested inside arithmetic operand](comp-fn-val-03.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 - [E2E-D27 — function block dropped on a value field exposes editable parameters and C++ result](e2e-d27.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+
+- [ADV-U01 — Bloc avancé 1](adv-u01-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U02 — Bloc avancé 2](adv-u02-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U03 — Bloc avancé 3](adv-u03-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U04 — Bloc avancé 4](adv-u04-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U05 — Bloc avancé 5](adv-u05-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U06 — Bloc avancé 6](adv-u06-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U07 — Bloc avancé 7](adv-u07-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U08 — Bloc avancé 8](adv-u08-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U09 — Bloc avancé 9](adv-u09-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [ADV-U10 — Bloc avancé 10](adv-u10-advanced-blocks.md) — [`tests/unit/extraBlocks.test.ts`](../../tests/unit/extraBlocks.test.ts)
+- [E2E-ADV01 — Palette des nouveaux blocs et entrées virtuelles](e2e-adv01-advanced-blocks.md) — [`tests/e2e/advancedBlocks.spec.ts`](../../tests/e2e/advancedBlocks.spec.ts)
 
 ## Contraintes et limites
 
