@@ -14,7 +14,7 @@ ArduinoBlock Studio pouvait générer et exporter le C++ mais ne compilait aucun
 
 ## Objectifs
 
-Ajouter un bouton **Compiler** à côté de **Simuler** sans refondre l'en-tête ; compiler réellement le sketch C++ depuis le navigateur, télécharger le firmware Intel HEX si la compilation réussit et présenter les logs ou erreurs dans une modale.
+Ajouter un bouton **Compiler** à côté de **Simuler** sans refondre l'en-tête ; compiler réellement le sketch C++ depuis le navigateur, proposer les firmwares Intel HEX et BIN au téléchargement manuel après compilation réussie, et présenter les logs ou erreurs dans une modale.
 
 ## Description
 
@@ -31,8 +31,8 @@ Ajouter un bouton **Compiler** à côté de **Simuler** sans refondre l'en-tête
 - `src/components/AppHeader.vue` contient le bouton `#btn-compile` immédiatement après `#btn-run`; il est désactivé durant la compilation.
 - `src/stores/compiler.ts` capture le code généré, l'état, les messages et le résultat, en évitant toute exécution concurrente.
 - `src/components/CompilationModal.vue` montre les étapes, le résultat, les erreurs du backend et les boutons de téléchargement lorsque le firmware est valide.
-- Une compilation réussie déclenche automatiquement un téléchargement `arduino-uno-firmware.hex`. Le dialogue permet aussi de télécharger le `.hex` et le `.bin` manuellement.
-- Si le navigateur bloque le téléchargement automatique, la compilation reste réussie et l'utilisateur peut déclencher le téléchargement manuel.
+- Une compilation réussie ne déclenche aucun téléchargement. Le dialogue propose les boutons de téléchargement manuel `arduino-uno-firmware.hex` et `arduino-uno-firmware.bin`.
+- Le téléchargement est une action explicite et indépendante du succès de la compilation ; une erreur de téléchargement n'invalide pas le firmware compilé.
 
 ### Diagnostics détaillés du Worker
 
@@ -54,7 +54,7 @@ La façade parse et vérifie les enregistrements Intel HEX ; l'application refus
 - `tests/unit/firmwareCompiler.test.ts` : API, URL des ressources, validité et formats.
 - `tests/unit/compilerStore.test.ts` : états, logs, erreurs, doublons et téléchargements.
 - `tests/components/compiler.test.ts` : ordre du bouton, modale, progression et erreurs.
-- `tests/e2e/compiler.spec.ts` : véritable compilation et téléchargement du firmware HEX dans Chromium, cas de ressources manquantes et bouton responsive.
+- `tests/e2e/compiler.spec.ts` : véritable compilation et téléchargement manuel du firmware HEX dans Chromium, cas de ressources manquantes et bouton responsive.
 
 ## Contraintes et limites
 
