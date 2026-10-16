@@ -1,16 +1,34 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
-import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { evaluateOperation } from '@/services/operations'
 import { useWorkspaceStore } from '@/stores/workspace'
-import type { Block, FieldValue, FieldFunctionCall } from '@/types/blocks'
+import type { Block, FieldValue, FieldFunctionCall, FieldBuiltin } from '@/types/blocks'
 
 export const useSimulatorStore = defineStore('simulator', () => {
   const workspace = useWorkspaceStore()
   const running = ref(false)
   let evaluatingCalls = 0
   const potValue = ref(512)
+  const digitalInputs = ref<Record<number, boolean>>({ 2: false, 3: false })
+  const serialInput = ref('')
+  const serialQueue = ref<number[]>([])
+  const buzzerFrequency = ref(0)
+  const buzzerPin = ref(8)
+  const forCounters = ref<Record<string, number>>({})
+  let epoch = Date.now()
+  const simulatedMillis = (): number => (Date.now() - epoch) >>> 0
+  function setDigitalInput(pin: number, high: boolean) {
+    digitalInputs.value = { ...digitalInputs.value, [pin]: high }
+  }
+  function sendSerial() {
+    serialQueue.value.push(...Array.from(serialInput.value).map(char => char.charCodeAt(0) & 255))
+    serialInput.value = ''
+  }
+  function setForCounter(id: string, value: number) { forCounters.value[id] = value }
+  function clearForCounter(id: string) { delete forCounters.value[id] }
+
   const led13 = ref(false)
   const led9 = ref(0)
   const servoAngle = ref(0)
@@ -24,6 +42,10 @@ export const useSimulatorStore = defineStore('simulator', () => {
   function pushParams(values: Record<string, number>) { paramScopes.push(values) }
   function popParams() { paramScopes.pop() }
   function reset() {
+    epoch = Date.now()
+    serialQueue.value = []
+    forCounters.value = {}
+    buzzerFrequency.value = 0
     led13.value = false
     led9.value = 0
     servoAngle.value = 0
@@ -38,6 +60,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
     if (depth > 8) return 0
     if (isFieldParameterReference(value)) return paramScopes.at(-1)?.[value.parameterId] ?? 0
     if (isFieldFunctionCall(value)) return executeValueCall(value)
+    if (isFieldBuiltin(value)) return readBuiltin(value, depth + 1)
     if (isFieldReference(value)) {
       return value.symbol === 'variable' ? (variables.value[value.name] ?? 0) : (constants.value[value.name] ?? 0)
     }
@@ -48,6 +71,46 @@ export const useSimulatorStore = defineStore('simulator', () => {
       }, depth)
     }
     return Array.isArray(value) ? 0 : value ?? 0
+  }
+  function readBuiltin(value: FieldBuiltin, depth = 0): number {
+    if (depth > 8) return 0
+    const f = value.args
+    const number = (name: string) => readNumber(f[name])
+    switch (value.key) {
+      case 'analog_read': return f.pin === 'A0' ? potValue.value : 0
+      case 'digital_read': {
+        const pin = Number(f.pin ?? 2)
+        const state = pin === 13 ? led13.value : pin === 9 ? led9.value > 0 : digitalInputs.value[pin] ?? false
+        return (f.mode === 'inverse' ? !state : state) ? 1 : 0
+      }
+      case 'op_compare': {
+        const a = number('left'), b = number('right')
+        switch (f.operator) {
+          case '==': return a === b ? 1 : 0
+          case '!=': return a !== b ? 1 : 0
+          case '>': return a > b ? 1 : 0
+          case '>=': return a >= b ? 1 : 0
+          case '<': return a < b ? 1 : 0
+          case '<=': return a <= b ? 1 : 0
+          default: return 0
+        }
+      }
+      case 'op_logic': {
+        const left = number('left') !== 0
+        if (f.mode === 'not') return left ? 0 : 1
+        if (f.mode === 'and') return left && number('right') !== 0 ? 1 : 0
+        return left || number('right') !== 0 ? 1 : 0
+      }
+      case 'op_map': {
+        const min = number('inMin'), max = number('inMax')
+        if (min === max) return number('outMin')
+        const result = (number('value') - min) * (number('outMax') - number('outMin')) / (max - min) + number('outMin')
+        return f.mode === 'long' ? Math.trunc(result) : result
+      }
+      case 'time_millis': return f.mode === 'elapsed' ? (simulatedMillis() - number('from')) >>> 0 : simulatedMillis()
+      case 'serial_read': return f.mode === 'read' ? (serialQueue.value.shift() ?? -1) : serialQueue.value.length > 0 ? 1 : 0
+      case 'for_counter': return forCounters.value[String(f.loopId ?? '')] ?? 0
+    }
   }
   function executeValueCall(call: FieldFunctionCall): number {
     if (evaluatingCalls >= 16) return 0
@@ -97,6 +160,38 @@ export const useSimulatorStore = defineStore('simulator', () => {
         continue
       }
       chainTaken = false
+      if (block.key === 'for_loop') {
+        const from = readNumber(block.fields.start), end = readNumber(block.fields.end)
+        const raw = readNumber(block.fields.step)
+        const mode = block.fields.mode
+        const step = mode === 'croissant' ? Math.abs(Math.trunc(raw)) :
+          mode === 'decroissant' ? -Math.abs(Math.trunc(raw)) : Math.trunc(raw)
+        if (step !== 0) {
+          let count = 0
+          for (let i = from; (step > 0 ? i < end : i > end) && count++ < 1000; i += step) {
+            setForCounter(block.id, i)
+            const returned = executeFunctionBody(block.children)
+            if (returned !== undefined) { clearForCounter(block.id); return returned }
+          }
+        }
+        clearForCounter(block.id)
+        continue
+      }
+      if (block.key === 'while_loop') {
+        let count = 0
+        if (block.fields.mode === 'do_while') {
+          do {
+            const returned = executeFunctionBody(block.children)
+            if (returned !== undefined) return returned
+          } while (readNumber(block.fields.condition) !== 0 && ++count < 1000)
+        } else {
+          while (readNumber(block.fields.condition) !== 0 && count++ < 1000) {
+            const returned = executeFunctionBody(block.children)
+            if (returned !== undefined) return returned
+          }
+        }
+        continue
+      }
       if (block.key === 'function_return') return readNumber(block.fields.value)
       if (block.key === 'function_call') {
         const args = Object.fromEntries(Object.entries(block.fields).filter(([k]) => k.startsWith('arg_')))
@@ -162,11 +257,17 @@ export const useSimulatorStore = defineStore('simulator', () => {
         matrix.value = [...(matrixPatterns[matrixName.value] ?? matrixPatterns.Vide!)]
         break
       }
+      case 'buzzer':
+        buzzerPin.value = readNumber(f.pin)
+        buzzerFrequency.value = f.mode === 'stop' ? 0 : Math.max(0, readNumber(f.frequency))
+        break
       case 'matrix_custom':
         matrixName.value = String(f.name ?? 'MonMotif')
         matrix.value = normalizeGrid(f.grid)
         break
     }
   }
-  return { executeValueCall, running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, pushParams, popParams, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
+  return { executeValueCall, readBuiltin, simulatedMillis, digitalInputs, setDigitalInput,
+    serialInput, serialQueue, sendSerial, buzzerFrequency, buzzerPin, forCounters,
+    setForCounter, clearForCounter, running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, pushParams, popParams, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
 })
