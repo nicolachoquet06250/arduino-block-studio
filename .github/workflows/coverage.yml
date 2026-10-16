@@ -77,17 +77,26 @@ jobs:
         with:
           name: site-dist
           path: dist/
-      - name: Exécuter tous les scénarios E2E
-        run: npm run test:e2e
-      - name: Publier le rapport E2E
+      - name: Exécuter tous les scénarios E2E avec rapport HTML
+        run: npm run test:e2e -- --reporter=html
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+      - name: Publier le rapport HTML Playwright
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
-          path: |
-            playwright-report/
-            test-results/
+          name: playwright-html-report
+          path: playwright-report/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Publier les traces et résultats E2E
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
           if-no-files-found: ignore
+          retention-days: 14
 
   publish-build:
     name: Publier dist sur gh-pages

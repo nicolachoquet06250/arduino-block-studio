@@ -63,7 +63,9 @@ npm run test:requirements:check
 
 ### Contrôle CI avant publication
 
-Le job `coverage` exécute le typecheck, les tests unitaires et de composants, puis les tests avec V8 et le build Vite. Après le build, il archive `dist/` dans l'artefact `site-dist`, aussi sur les pull requests afin de permettre l'exécution Playwright. Le job `publish-build`, qui dépend explicitement du précédent (`needs: coverage`), ne peut publier sur `gh-pages` qu'après ce succès. Les pull requests n'ont pas de permission de publication.
+Le job `coverage` exécute le typecheck, les tests unitaires et de composants, puis les tests avec V8 et le build Vite. Après le build, il archive `dist/` dans l'artefact `site-dist`, aussi sur les pull requests afin de permettre l'exécution Playwright. Le job Playwright exécute `npm run test:e2e -- --reporter=html` avec `PLAYWRIGHT_HTML_OPEN=never`. L'artefact **`playwright-html-report`** publie `playwright-report/` même en cas d'échec (`if: always()`, conservation 14 jours), et **`playwright-test-results`** conserve séparément les traces et fichiers de test sous `test-results/` lorsqu'ils existent. Le rapport s'ouvre en téléchargeant l'artefact depuis la page GitHub Actions et en ouvrant son `index.html`.
+
+Le job `publish-build`, qui dépend explicitement du précédent (`needs: coverage`), ne peut publier sur `gh-pages` qu'après ce succès. Les pull requests n'ont pas de permission de publication.
 
 ## Contraintes et limites
 ### E2E Playwright et exigences
