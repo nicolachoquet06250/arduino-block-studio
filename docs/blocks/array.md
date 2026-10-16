@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `array` proposé dans la catégorie **Structure** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Structure  
+**Identifiant du bloc :** `array`
+
 ## Objectifs
 
 Stocke plusieurs valeurs numériques d'un même type dans un tableau statique. La taille est limitée à 64 cases et les indices commencent à zéro.
@@ -22,15 +25,15 @@ Stocke plusieurs valeurs numériques d'un même type dans un tableau statique. L
 
 ![Bloc Tableau dans la palette](images/array-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Déclaration
 
 Crée un tableau de taille fixe et initialise chaque case avec une valeur.
 
-![Bloc Tableau, mode Déclaration](images/array-declare.png)
+![Bloc Tableau en mode Déclaration](images/array-declare.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -45,9 +48,9 @@ Crée un tableau de taille fixe et initialise chaque case avec une valeur.
 
 Lit une case par son indice ; un indice hors limites renvoie zéro.
 
-![Bloc Tableau, mode Lecture](images/array-read.png)
+![Bloc Tableau en mode Lecture](images/array-read.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -60,9 +63,9 @@ Lit une case par son indice ; un indice hors limites renvoie zéro.
 
 Modifie une case si son indice appartient au tableau.
 
-![Bloc Tableau, mode Modification](images/array-write.png)
+![Bloc Tableau en mode Modification](images/array-write.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
