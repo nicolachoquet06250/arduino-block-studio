@@ -3,7 +3,7 @@ import type { BlockFields, BlockKey, BuiltinKey, FieldBuiltin, FieldValue, Param
 
 export const valueBlockKeys = [
   'analog_read', 'digital_read', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read',
-  'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus',
+  'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'bitwise_logic',
 ] as const
 
 export function isValueBlockKey(key: string): key is (typeof valueBlockKeys)[number] {
@@ -25,6 +25,11 @@ export function builtinType(value: FieldBuiltin): ParameterDataType {
     case 'serial_available': return value.args.mode === 'boolean' ? 'bool' : 'int'
     case 'button_debounce': return 'bool'
     case 'eeprom_memory': case 'i2c_bus': return 'int'
+    case 'external_interrupt': return 'unsigned long'
+    case 'ultrasonic_distance': return 'long'
+    case 'bit_manipulation': return value.args.mode === 'read' ? 'bool' : 'unsigned long'
+    case 'spi_bus': return 'byte'
+    case 'bitwise_logic': return 'unsigned long'
     case 'for_counter': return 'long'
   }
 }
@@ -38,6 +43,9 @@ export function makeBuiltin(key: BuiltinKey, initial: BlockFields = {}): FieldBu
   }
   if (key === 'array_data') args.mode = 'get'
   if (key === 'eeprom_memory' || key === 'i2c_bus') args.mode = 'read'
+  if (key === 'bit_manipulation') args.mode = initial.mode ?? 'read'
+  if (key === 'external_interrupt') args.mode = 'count'
+  if (key === 'spi_bus') args.mode = 'transfer'
   return { kind: 'builtin', key, args }
 }
 

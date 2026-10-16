@@ -20,6 +20,15 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const arrays = ref<Record<string, number[]>>({})
   const eeprom = ref<number[]>(Array(1024).fill(255))
   const i2cMemory = ref<Record<number, number>>({})
+  const irqCounts = ref<Record<number, number>>({ 2: 0, 3: 0 })
+  const irqModes = new Map<number, string>()
+  const spiLastByte = ref(255)
+  const lcdText = ref('')
+  const lcdBacklight = ref(true)
+  const motorSpeed = ref(0)
+  const motorDirection = ref('coast')
+  const shiftValue = ref(0)
+  const ultrasonicDistance = ref(0) // Distance simulée (centimètres), définissable pour les tests.
   const debounceStates = new Map<number, { raw: boolean; stable: boolean; changed: number }>()
   const simulatedMicros = (): number => (Date.now() - epoch) * 1000 >>> 0
   function getArray(name: string): number[] | undefined {
@@ -35,7 +44,12 @@ export const useSimulatorStore = defineStore('simulator', () => {
   let epoch = Date.now()
   const simulatedMillis = (): number => (Date.now() - epoch) >>> 0
   function setDigitalInput(pin: number, high: boolean) {
+    const previous = digitalInputs.value[pin] ?? false
     digitalInputs.value = { ...digitalInputs.value, [pin]: high }
+    const edge = irqModes.get(pin)
+    if (edge && (edge === 'CHANGE' ? previous !== high : edge === 'RISING' ? !previous && high : edge === 'FALLING' ? previous && !high : !high && previous)) {
+      irqCounts.value[pin] = (irqCounts.value[pin] ?? 0) + 1
+    }
   }
   function sendSerial() {
     serialQueue.value.push(...Array.from(serialInput.value).map(char => char.charCodeAt(0) & 255))
@@ -62,6 +76,14 @@ export const useSimulatorStore = defineStore('simulator', () => {
     forCounters.value = {}
     arrays.value = {}
     i2cMemory.value = {}
+    irqCounts.value = { 2: 0, 3: 0 }
+    irqModes.clear()
+    spiLastByte.value = 255
+    lcdText.value = ''
+    lcdBacklight.value = true
+    motorSpeed.value = 0
+    motorDirection.value = 'coast'
+    shiftValue.value = 0
     debounceStates.clear()
     buzzerFrequency.value = 0
     led13.value = false
@@ -174,6 +196,24 @@ export const useSimulatorStore = defineStore('simulator', () => {
         return eeprom.value[addr] ?? 255
       }
       case 'i2c_bus': return i2cMemory.value[Math.trunc(number('address'))] ?? -1
+      case 'external_interrupt': return irqCounts.value[Math.trunc(number('pin'))] ?? 0
+      case 'ultrasonic_distance': return f.mode === 'mm' ? Math.round(ultrasonicDistance.value * 10) :
+        f.mode === 'inches' ? Math.round(ultrasonicDistance.value / 2.54) : Math.round(ultrasonicDistance.value)
+      case 'bit_manipulation': {
+        const val = number('value') >>> 0
+        const index = Math.max(0, Math.min(31, Math.trunc(number('index'))))
+        switch (f.mode) {
+          case 'read': return (val >>> index) & 1
+          case 'set': return (val | (1 << index)) >>> 0
+          case 'clear': return (val & ~(1 << index)) >>> 0
+          case 'toggle': return (val ^ (1 << index)) >>> 0
+          case 'shl': return (val << index) >>> 0
+          case 'shr': return val >>> index
+          default: return 0
+        }
+      }
+      case 'bitwise_logic': return (f.mode === 'and' ? number('left') & number('right') : number('left') | number('right')) >>> 0
+      case 'spi_bus': return spiLastByte.value
       case 'for_counter': return forCounters.value[String(f.loopId ?? '')] ?? 0
     }
   }
@@ -189,15 +229,27 @@ export const useSimulatorStore = defineStore('simulator', () => {
     evaluatingCalls++
     pushParams(args)
     try {
-      return executeFunctionBody(fn.children.filter(b => b.key !== 'param')) ?? 0
+      const result = executeFunctionBody(fn.children.filter(b => b.key !== 'param'))
+      return typeof result === 'number' ? result : 0
     } finally {
       popParams()
       evaluatingCalls--
     }
   }
-  function executeFunctionBody(blocks: Block[]): number | undefined {
+  function executeFunctionBody(blocks: Block[]): number | 'break' | 'continue' | undefined {
     let chainTaken = false
     for (const block of blocks) {
+      if (block.key === 'switch_control') {
+        const value = readNumber(block.fields.value)
+        const choice = block.children.find(b => b.key === 'switch_branch' && b.fields.mode === 'case' && readNumber(b.fields.value) === value)
+          ?? block.children.find(b => b.key === 'switch_branch' && b.fields.mode === 'default')
+        if (choice) {
+          const result = executeFunctionBody(choice.children)
+          if (result !== undefined) return result
+        }
+        continue
+      }
+      if (block.key === 'loop_control') return block.fields.mode === 'continue' ? 'continue' : 'break'
       if (block.key === 'if') {
         chainTaken = matchesCondition(block)
         if (chainTaken) {
@@ -236,7 +288,8 @@ export const useSimulatorStore = defineStore('simulator', () => {
           for (let i = from; (step > 0 ? i < end : i > end) && count++ < 1000; i += step) {
             setForCounter(block.id, i)
             const returned = executeFunctionBody(block.children)
-            if (returned !== undefined) { clearForCounter(block.id); return returned }
+            if (returned === 'break') break
+            if (returned !== undefined && returned !== 'continue') { clearForCounter(block.id); return returned }
           }
         }
         clearForCounter(block.id)
@@ -247,12 +300,14 @@ export const useSimulatorStore = defineStore('simulator', () => {
         if (block.fields.mode === 'do_while') {
           do {
             const returned = executeFunctionBody(block.children)
-            if (returned !== undefined) return returned
+            if (returned === 'break') break
+            if (returned !== undefined && returned !== 'continue') return returned
           } while (readNumber(block.fields.condition) !== 0 && ++count < 1000)
         } else {
           while (readNumber(block.fields.condition) !== 0 && count++ < 1000) {
             const returned = executeFunctionBody(block.children)
-            if (returned !== undefined) return returned
+            if (returned === 'break') break
+            if (returned !== undefined && returned !== 'continue') return returned
           }
         }
         continue
@@ -328,6 +383,40 @@ export const useSimulatorStore = defineStore('simulator', () => {
           if (values) values[boundedIndex(readNumber(f.index), values.length)] = Math.trunc(readNumber(f.value))
         } else if (f.mode === 'declare') getArray(String(f.name ?? ''))
         break
+      case 'external_interrupt': {
+        const pin = Math.trunc(readNumber(f.pin))
+        if (f.mode === 'attach') irqModes.set(pin, String(f.edge ?? 'RISING'))
+        else if (f.mode === 'detach') irqModes.delete(pin)
+        break
+      }
+      case 'spi_bus':
+        // No SPI peripheral is emulated: transfer receives 0xFF on a floating MISO line.
+        if (f.mode === 'transfer') spiLastByte.value = 255
+        break
+      case 'lcd_i2c':
+        if (f.mode === 'begin' || f.mode === 'clear') lcdText.value = ''
+        else if (f.mode === 'print') lcdText.value += String(f.message ?? '')
+        else if (f.mode === 'backlight') lcdBacklight.value = f.state !== 'off'
+        break
+      case 'dc_motor': {
+        if (f.mode === 'speed') motorSpeed.value = Math.max(0, Math.min(255, readNumber(f.speed)))
+        else if (f.mode === 'coast' || f.mode === 'brake') {
+          motorDirection.value = String(f.mode)
+          motorSpeed.value = 0
+        } else {
+          motorDirection.value = String(f.mode)
+          motorSpeed.value = Math.max(0, Math.min(255, readNumber(f.speed)))
+        }
+        break
+      }
+      case 'shift_register': {
+        const n = Math.max(0, Math.min(7, Math.trunc(readNumber(f.index))))
+        if (f.mode === 'write') shiftValue.value = readNumber(f.value) & 255
+        else if (f.mode === 'reset') shiftValue.value = 0
+        else if (f.mode === 'set') shiftValue.value |= 1 << n
+        else shiftValue.value &= ~(1 << n)
+        break
+      }
       case 'eeprom_memory':
         if (f.mode !== 'read') eeprom.value[boundedIndex(readNumber(f.address), 1024)] = Math.trunc(readNumber(f.value)) & 255
         break
@@ -345,7 +434,8 @@ export const useSimulatorStore = defineStore('simulator', () => {
     }
   }
   return { executeValueCall, readBuiltin, simulatedMillis, simulatedMicros, digitalInputs, setDigitalInput,
-    arrays, eeprom, i2cMemory,
+    arrays, eeprom, i2cMemory, irqCounts, irqModes, spiLastByte, lcdText, lcdBacklight,
+    motorSpeed, motorDirection, shiftValue, ultrasonicDistance,
     serialInput, serialQueue, sendSerial, buzzerFrequency, buzzerPin, forCounters,
     setForCounter, clearForCounter, running, potValue, led13, led9, servoAngle, servoMoved, matrixName, matrix, serialLines, variables, constants, pushParams, popParams, reset, appendSerial, clearSerial, readValue, readNumber, matchesCondition, execute }
 })

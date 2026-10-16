@@ -137,6 +137,23 @@ export function generateArduinoCode(blocks: Block[]): string {
       case 'button_debounce': return `ab_debounce(${integer(f.pin, 0, 13)}, ${f.activeLevel === 'HIGH' ? 'true' : 'false'}, (unsigned long)(${expr('interval')}), ${debounceMode(f.mode)})`
       case 'eeprom_memory': return `EEPROM.read(constrain((int)(${expr('address')}), 0, 1023))`
       case 'i2c_bus': return `ab_i2cRead((uint8_t)(constrain((int)(${expr('address')}), 1, 127)))`
+      case 'external_interrupt': return `ab_irqRead(${integer(f.pin, 2, 3)})`
+      case 'ultrasonic_distance': return `ab_ultrasonic(${pin(f.trig)}, ${pin(f.echo)}, (unsigned long)(${expr('timeout')}), ${f.mode === 'mm' ? 1 : f.mode === 'inches' ? 2 : 0})`
+      case 'bit_manipulation': {
+        const v = `((unsigned long)(${expr('value')}))`
+        const i = `constrain((long)(${expr('index')}), 0L, 31L)`
+        switch (f.mode) {
+          case 'read': return `((${v} >> ${i}) & 1UL)`
+          case 'set': return `(${v} | (1UL << ${i}))`
+          case 'clear': return `(${v} & ~(1UL << ${i}))`
+          case 'toggle': return `(${v} ^ (1UL << ${i}))`
+          case 'shl': return `(${v} << ${i})`
+          case 'shr': return `(${v} >> ${i})`
+          default: return '0UL'
+        }
+      }
+      case 'bitwise_logic': return `(((unsigned long)(${expr('left')})) ${f.mode === 'and' ? '&' : '|'} ((unsigned long)(${expr('right')})))`
+      case 'spi_bus': return `ab_spiTransfer((uint8_t)(${expr('value')}))`
       case 'for_counter': return counter(String(f.loopId ?? ''))
     }
   }
@@ -159,6 +176,13 @@ export function generateArduinoCode(blocks: Block[]): string {
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
   const hasEEPROM = all.some(b => b.key === 'eeprom_memory' || Object.values(b.fields).some(v => hasBuiltin('eeprom_memory', v)))
   const hasWire = all.some(b => b.key === 'i2c_bus' || Object.values(b.fields).some(v => hasBuiltin('i2c_bus', v)))
+  const hasSPI = all.some(b => b.key === 'spi_bus' || Object.values(b.fields).some(v => hasBuiltin('spi_bus', v)))
+  const hasIRQ = all.some(b => b.key === 'external_interrupt' || Object.values(b.fields).some(v => hasBuiltin('external_interrupt', v)))
+  const hasUltrasonic = all.some(b => b.key === 'ultrasonic_distance' || Object.values(b.fields).some(v => hasBuiltin('ultrasonic_distance', v)))
+  const hasLCD = all.some(b => b.key === 'lcd_i2c')
+  const hasShift = all.some(b => b.key === 'shift_register')
+  const timers = all.filter(b => b.key === 'nonblocking_timer' && b.fields.mode !== 'reset')
+  const timerName = (id: string) => `ab_timer_${sanitizeIdentifier(id)}`
   const hasDebounce = all.some(b => b.key === 'button_debounce' || Object.values(b.fields).some(v => hasBuiltin('button_debounce', v)))
   const arraySizes = new Map<string, number>()
   for (const b of all) {
@@ -241,36 +265,104 @@ export function generateArduinoCode(blocks: Block[]): string {
   }
   const condition = (b: Block): string => `${expression(b.fields.left)} ${binaryOp(b.fields.operator)} ${expression(b.fields.right)}`
 
-  function statementList(list: Block[], depth: number): string[] {
+  function statementList(list: Block[], depth: number, insideLoop = false): string[] {
     const pad = '  '.repeat(depth)
     const lines: string[] = []
     let pendingChain = false
     for (const block of list) {
       if (block.key === 'if') {
-        lines.push(`${pad}if (${condition(block)}) {`, ...statementList(block.children, depth + 1), `${pad}}`)
+        lines.push(`${pad}if (${condition(block)}) {`, ...statementList(block.children, depth + 1, insideLoop), `${pad}}`)
         pendingChain = true
       } else if (block.key === 'else_if') {
         // An orphan else-if becomes an ordinary if, so the generated sketch stays compilable.
-        lines.push(`${pad}${pendingChain ? 'else if' : 'if'} (${condition(block)}) {`, ...statementList(block.children, depth + 1), `${pad}}`)
+        lines.push(`${pad}${pendingChain ? 'else if' : 'if'} (${condition(block)}) {`, ...statementList(block.children, depth + 1, insideLoop), `${pad}}`)
         pendingChain = true
       } else if (block.key === 'else') {
-        if (pendingChain) lines.push(`${pad}else {`, ...statementList(block.children, depth + 1), `${pad}}`)
+        if (pendingChain) lines.push(`${pad}else {`, ...statementList(block.children, depth + 1, insideLoop), `${pad}}`)
         else lines.push(`${pad}// Sinon sans Si précédent : branche ignorée`)
         pendingChain = false
       } else {
-        lines.push(...statement(block, depth))
+        lines.push(...statement(block, depth, insideLoop))
         pendingChain = false
       }
     }
     return lines
   }
 
-  function statement(block: Block, depth: number): string[] {
+  function statement(block: Block, depth: number, insideLoop: boolean): string[] {
     const pad = '  '.repeat(depth)
     const f = block.fields
     switch (block.key) {
       case 'param':
       case 'function_def': return []
+      case 'switch_control': {
+        const seen = new Set<number>()
+        let defaultSeen = false
+        const out = [`${pad}switch ((long)(${expression(f.value)})) {`]
+        for (const branch of block.children) {
+          if (branch.key !== 'switch_branch') continue
+          if (branch.fields.mode === 'default') {
+            if (defaultSeen) continue
+            defaultSeen = true
+            out.push(`${pad}  default: {`, ...statementList(branch.children, depth + 2, insideLoop), `${pad}    break;`, `${pad}  }`)
+          } else {
+            const n = integer(branch.fields.value, -2147483647, 2147483647)
+            if (seen.has(n)) continue
+            seen.add(n)
+            out.push(`${pad}  case ${n}: {`, ...statementList(branch.children, depth + 2, insideLoop), `${pad}    break;`, `${pad}  }`)
+          }
+        }
+        return [...out, `${pad}}`]
+      }
+      case 'switch_branch': return [`${pad}// Cas à placer dans un bloc switch`]
+      case 'loop_control': return insideLoop ? [`${pad}${f.mode === 'continue' ? 'continue' : 'break'};`] : [`${pad}// Contrôle de boucle ignoré hors d'une boucle`]
+      case 'nonblocking_timer': {
+        if (f.mode === 'reset') return timers.flatMap(t => [`${pad}${timerName(t.id)}_last = millis();`, `${pad}${timerName(t.id)}_fired = false;`])
+        const varName = timerName(block.id)
+        const check = f.mode === 'after'
+          ? `!${varName}_fired && (unsigned long)(millis() - ${varName}_last) >= (unsigned long)(${expression(f.interval)})`
+          : `(unsigned long)(millis() - ${varName}_last) >= (unsigned long)(${expression(f.interval)})`
+        return [`${pad}if (${check}) {`,
+          `${pad}  ${varName}_last = millis();`,
+          ...(f.mode === 'after' ? [`${pad}  ${varName}_fired = true;`] : []),
+          ...statementList(block.children, depth + 1, insideLoop), `${pad}}`]
+      }
+      case 'external_interrupt': {
+        const pinNumber = integer(f.pin, 2, 3)
+        if (f.mode === 'count') return []
+        if (f.mode === 'detach') return [`${pad}ab_irqDetach(${pinNumber});`]
+        const edge = f.edge === 'LOW' ? 0 : f.edge === 'CHANGE' ? 1 : f.edge === 'FALLING' ? 2 : 3
+        return [`${pad}ab_irqAttach(${pinNumber}, ${edge});`]
+      }
+      case 'ultrasonic_distance': return []
+      case 'bit_manipulation':
+      case 'bitwise_logic': return []
+      case 'spi_bus':
+        if (f.mode === 'begin') return [`${pad}ab_spiBegin();`]
+        if (f.mode === 'end') return [`${pad}ab_spiEnd();`]
+        if (f.mode === 'configure') return [`${pad}ab_spiMode(${integer(f.clockMode, 0, 3)});`]
+        return [`${pad}(void)ab_spiTransfer((uint8_t)(${expression(f.value)}));`]
+      case 'lcd_i2c':
+        if (f.mode === 'begin') return [`${pad}ab_lcdBegin((uint8_t)constrain((int)(${expression(f.address)}), 1, 127), ${integer(f.columns, 16, 20)});`]
+        if (f.mode === 'clear') return [`${pad}ab_lcdCommand(0x01);`, `${pad}delayMicroseconds(2000);`]
+        if (f.mode === 'cursor') return [`${pad}ab_lcdCursor((uint8_t)constrain((int)(${expression(f.column)}), 0, 19), (uint8_t)constrain((int)(${expression(f.row)}), 0, 3));`]
+        if (f.mode === 'backlight') return [`${pad}ab_lcdBacklight(${f.state === 'off' ? 'false' : 'true'});`]
+        return [`${pad}ab_lcdPrint(${isFieldReference(f.message) || isFieldOperation(f.message) || isFieldParameterReference(f.message) || isFieldFunctionCall(f.message) || isFieldBuiltin(f.message) ? `String(${expression(f.message)}).c_str()` : `"${escapeCppString(f.message)}"`});`]
+      case 'dc_motor': {
+        const a = pinValue(f.in1), b = pinValue(f.in2), pwm = pinValue(f.pwm)
+        const speed = numberExpression(f.speed, 0, 255)
+        const directions = f.mode === 'forward' ? ['HIGH','LOW'] : f.mode === 'reverse' ? ['LOW','HIGH'] : f.mode === 'brake' ? ['HIGH','HIGH'] : ['LOW','LOW']
+        return [`${pad}pinMode(${a}, OUTPUT);`, `${pad}pinMode(${b}, OUTPUT);`, `${pad}pinMode(${pwm}, OUTPUT);`,
+          ...(f.mode === 'speed' ? [] : [`${pad}digitalWrite(${a}, ${directions[0]});`, `${pad}digitalWrite(${b}, ${directions[1]});`]),
+          `${pad}analogWrite(${pwm}, ${f.mode === 'coast' ? '0' : f.mode === 'brake' ? '255' : speed});`]
+      }
+      case 'shift_register': {
+        const data = pinValue(f.dataPin), clock = pinValue(f.clockPin), latch = pinValue(f.latchPin)
+        const i = `constrain((int)(${expression(f.index)}), 0, 7)`
+        const next = f.mode === 'write' ? `(uint8_t)(${expression(f.value)})` : f.mode === 'reset' ? '0' :
+          f.mode === 'set' ? `(uint8_t)(ab_shiftValue | (1 << ${i}))` : `(uint8_t)(ab_shiftValue & ~(1 << ${i}))`
+        return [`${pad}ab_shiftWrite(${data}, ${clock}, ${latch}, ${next});`]
+      }
       case 'function_return': return [`${pad}return ${expression(f.value)};`]
       case 'function_call': {
         const fn = getFn(String(f.functionId ?? ''))
@@ -298,11 +390,11 @@ export function generateArduinoCode(blocks: Block[]): string {
         return [`${pad}{`, `${pad}  const long ${stepName} = ${step};`,
           `${pad}  if (${stepName} != 0) {`,
           `${pad}    for (long ${index} = ${from}; ${direction.replaceAll(step, stepName)}; ${index} += ${stepName}) {`,
-          ...statementList(block.children, depth + 3), `${pad}    }`, `${pad}  }`, `${pad}}`]
+          ...statementList(block.children, depth + 3, true), `${pad}    }`, `${pad}  }`, `${pad}}`]
       }
       case 'while_loop': {
         const check = expression(f.condition)
-        const body = statementList(block.children, depth + 1)
+        const body = statementList(block.children, depth + 1, true)
         if (f.mode === 'do_while') return [`${pad}do {`, ...body, `${pad}} while (${check});`]
         return [`${pad}while (${check}) {`, ...body, `${pad}}`]
       }
@@ -347,7 +439,7 @@ export function generateArduinoCode(blocks: Block[]): string {
         return [`${pad}lc.setIntensity(0, ${brightness});`, `${pad}for (int row = 0; row < 8; ++row) {`, `${pad}  lc.setRow(0, row, ${row});`, `${pad}}`]
       }
       case 'setup':
-      case 'loop': return statementList(block.children, depth)
+      case 'loop': return statementList(block.children, depth, insideLoop)
       default: return []
     }
   }
@@ -361,7 +453,8 @@ export function generateArduinoCode(blocks: Block[]): string {
   if (hasServo) headers.push('#include <Servo.h>')
   if (hasMatrix) headers.push('#include <LedControl.h>')
   if (hasEEPROM) headers.push('#include <avr/io.h>', '#include <avr/interrupt.h>')
-  if (hasWire) headers.push('#include <Wire.h>')
+  if (hasWire || hasLCD) headers.push('#include <Wire.h>')
+  if (hasSPI || hasIRQ) headers.push('#include <avr/io.h>', '#include <avr/interrupt.h>')
   if (all.some(b => b.key === 'math_function' || Object.values(b.fields).some(v => hasBuiltin('math_function', v)))) headers.push('#include <math.h>')
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
   for (const [name, def] of variables) globals.push(`${def.type} ${symbolName('variable', name)} = 0;`)
@@ -371,14 +464,139 @@ export function generateArduinoCode(blocks: Block[]): string {
   if (hasMatrix) globals.push('LedControl lc = LedControl(12, 11, 10, 1); // DIN, CLK, CS, devices')
   for (const [name, size] of arraySizes) globals.push(`int ${arraySymbol(name)}[${size}] = {};`)
   globals.push(...matrixHelpers)
+  for (const timer of timers) globals.push(`unsigned long ${timerName(timer.id)}_last = 0;`, `bool ${timerName(timer.id)}_fired = false;`)
+
   // Prototypes are emitted before globals so a value initializer may call a function.
   const preSetup = [
-    ...(hasWire ? ['  Wire.begin();'] : []),
+    ...(hasWire || hasLCD ? ['  Wire.begin();'] : []),
+    ...(hasSPI ? ['  ab_spiBegin();'] : []),
+    ...timers.map(t => `  ${timerName(t.id)}_last = millis();`),
     ...(hasMatrix ? ['  lc.shutdown(0, false);', '  lc.setIntensity(0, 8);', '  lc.clearDisplay(0);'] : []),
     ...staticServos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
   const supportHelpers: string[] = []
+  if (hasIRQ) supportHelpers.push(`// INT0/D2 and INT1/D3: use ATmega328P registers because the WASM AVR linker lacks attachInterrupt().
+static volatile unsigned long ab_irqCounts[2] = {};
+ISR(INT0_vect) { ++ab_irqCounts[0]; }
+ISR(INT1_vect) { ++ab_irqCounts[1]; }
+void ab_irqAttach(uint8_t pin, uint8_t edgeMode) {
+  if (pin != 2 && pin != 3) return;
+  edgeMode &= 3;
+  const uint8_t saved = SREG;
+  cli();
+  if (pin == 2) {
+    EIMSK &= (uint8_t)~_BV(INT0);
+    EICRA = (EICRA & (uint8_t)~(_BV(ISC01) | _BV(ISC00)))
+      | ((edgeMode & 2) ? _BV(ISC01) : 0) | ((edgeMode & 1) ? _BV(ISC00) : 0);
+    EIFR = _BV(INTF0);
+    EIMSK |= _BV(INT0);
+  } else {
+    EIMSK &= (uint8_t)~_BV(INT1);
+    EICRA = (EICRA & (uint8_t)~(_BV(ISC11) | _BV(ISC10)))
+      | ((edgeMode & 2) ? _BV(ISC11) : 0) | ((edgeMode & 1) ? _BV(ISC10) : 0);
+    EIFR = _BV(INTF1);
+    EIMSK |= _BV(INT1);
+  }
+  SREG = saved;
+}
+void ab_irqDetach(uint8_t pin) {
+  const uint8_t saved = SREG;
+  cli();
+  if (pin == 2) EIMSK &= (uint8_t)~_BV(INT0);
+  if (pin == 3) EIMSK &= (uint8_t)~_BV(INT1);
+  SREG = saved;
+}
+unsigned long ab_irqRead(uint8_t pin) {
+  if (pin != 2 && pin != 3) return 0;
+  const uint8_t saved = SREG;
+  cli();
+  const unsigned long value = ab_irqCounts[pin - 2];
+  SREG = saved;
+  return value;
+}`)
+  if (hasUltrasonic) supportHelpers.push(`long ab_ultrasonic(uint8_t trig, uint8_t echo, unsigned long timeout, uint8_t unit) {
+  pinMode(trig, OUTPUT);
+  pinMode(echo, INPUT);
+  digitalWrite(trig, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trig, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trig, LOW);
+  const unsigned long duration = pulseIn(echo, HIGH, timeout);
+  if (!duration) return 0;
+  return unit == 1 ? (long)(duration * 10UL / 58UL) : unit == 2 ? (long)(duration / 148UL) : (long)(duration / 58UL);
+}`)
+  if (hasSPI) supportHelpers.push(`void ab_spiBegin() {
+  pinMode(10, OUTPUT);
+  digitalWrite(10, HIGH);
+  pinMode(11, OUTPUT);
+  pinMode(13, OUTPUT);
+  SPCR = _BV(SPE) | _BV(MSTR) | _BV(SPR0);
+  SPSR = 0;
+}
+void ab_spiEnd() { SPCR &= (uint8_t)~_BV(SPE); }
+void ab_spiMode(uint8_t mode) {
+  SPCR = (SPCR & (uint8_t)~(_BV(CPOL) | _BV(CPHA))) | ((mode & 2) ? _BV(CPOL) : 0) | ((mode & 1) ? _BV(CPHA) : 0);
+}
+uint8_t ab_spiTransfer(uint8_t value) {
+  SPDR = value;
+  while (!(SPSR & _BV(SPIF))) {}
+  return SPDR;
+}`)
+  if (hasLCD) supportHelpers.push(`static uint8_t ab_lcdAddr = 39, ab_lcdLight = 8, ab_lcdColumns = 16;
+void ab_lcdNibble(uint8_t nibble, uint8_t rs) {
+  const uint8_t data = (nibble & 0xF0) | ab_lcdLight | rs;
+  Wire.beginTransmission(ab_lcdAddr);
+  Wire.write(data | 0x04);
+  Wire.endTransmission();
+  delayMicroseconds(1);
+  Wire.beginTransmission(ab_lcdAddr);
+  Wire.write(data & (uint8_t)~0x04);
+  Wire.endTransmission();
+  delayMicroseconds(50);
+}
+void ab_lcdByte(uint8_t value, uint8_t rs) {
+  ab_lcdNibble(value & 0xF0, rs);
+  ab_lcdNibble((uint8_t)(value << 4), rs);
+}
+void ab_lcdCommand(uint8_t value) { ab_lcdByte(value, 0); }
+void ab_lcdBegin(uint8_t address, uint8_t columns) {
+  ab_lcdAddr = address;
+  ab_lcdColumns = columns;
+  delay(50);
+  ab_lcdNibble(0x30, 0); delay(5);
+  ab_lcdNibble(0x30, 0); delayMicroseconds(150);
+  ab_lcdNibble(0x30, 0);
+  ab_lcdNibble(0x20, 0);
+  ab_lcdCommand(0x28);
+  ab_lcdCommand(0x0C);
+  ab_lcdCommand(0x06);
+  ab_lcdCommand(0x01); delay(2);
+}
+void ab_lcdPrint(const char* text) {
+  while (*text) ab_lcdByte((uint8_t)*text++, 1);
+}
+void ab_lcdCursor(uint8_t column, uint8_t row) {
+  const uint8_t offsets[4] = {0x00, 0x40, 0x14, 0x54};
+  ab_lcdCommand(0x80 | (offsets[row & 3] + (column % ab_lcdColumns)));
+}
+void ab_lcdBacklight(bool on) {
+  ab_lcdLight = on ? 0x08 : 0;
+  Wire.beginTransmission(ab_lcdAddr);
+  Wire.write(ab_lcdLight);
+  Wire.endTransmission();
+}`)
+  if (hasShift) supportHelpers.push(`uint8_t ab_shiftValue = 0;
+void ab_shiftWrite(uint8_t dataPin, uint8_t clockPin, uint8_t latchPin, uint8_t value) {
+  pinMode(dataPin, OUTPUT);
+  pinMode(clockPin, OUTPUT);
+  pinMode(latchPin, OUTPUT);
+  ab_shiftValue = value;
+  digitalWrite(latchPin, LOW);
+  shiftOut(dataPin, clockPin, MSBFIRST, value);
+  digitalWrite(latchPin, HIGH);
+}`)
   if (hasEEPROM) supportHelpers.push(`// ATmega328P EEPROM registers: independent of the WASM linker's missing AVR-LibC routines.
 struct ab_EEPROMClass {
   uint8_t read(int address) const {

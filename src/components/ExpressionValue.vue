@@ -30,6 +30,8 @@ function showBuiltinField(field: FieldDefinition): boolean {
   if (builtin.value.key === 'array_data' && ['size', 'value'].includes(field.name)) return false
   if (builtin.value.key === 'eeprom_memory' && field.name === 'value') return false
   if (builtin.value.key === 'i2c_bus' && field.name === 'value') return false
+  if (builtin.value.key === 'external_interrupt' && (field.name === 'mode' || field.name === 'edge')) return false
+  if (builtin.value.key === 'spi_bus' && (field.name === 'mode' || field.name === 'clockMode')) return false
   if (builtin.value.key === 'op_logic' && field.name === 'right' && builtin.value.args.mode === 'not') return false
   if (builtin.value.key === 'time_millis' && field.name === 'from' && builtin.value.args.mode !== 'elapsed') return false
   return true

@@ -96,3 +96,28 @@ test('E2E-C08: browser compiles new EEPROM I2C array and math blocks for Uno', a
   }
   await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toBeVisible()
 })
+
+
+test('E2E-C09: browser compiles eleven advanced blocks into a real Uno firmware', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Real AVR compile of the eleven advanced features runs once')
+  test.setTimeout(240_000)
+  await page.locator('[data-trash-trigger]').click()
+  for (const key of [
+    'switch_control', 'loop_control', 'nonblocking_timer', 'external_interrupt',
+    'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'lcd_i2c', 'dc_motor', 'shift_register',
+  ]) {
+    await page.locator('[data-palette-key="' + key + '"]').click()
+  }
+  await page.locator('[data-palette-key="serial_print"]').click()
+  await page.locator('[data-palette-key="bitwise_logic"]').dragTo(
+    page.locator('[data-block-id]').last().locator('[data-expression-field="msg"]'),
+  )
+  await expect(page.locator('[data-builtin-expression]')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Compiler', exact: true }).click()
+  const status = page.locator('#compilation-status')
+  await expect(status).toContainText(/Compilation terminée|Échec/, { timeout: 225_000 })
+  if (!(await status.innerText()).includes('Compilation terminée')) {
+    throw new Error('AVR compilation advanced blocks diagnostics: ' + await page.locator('#compilation-logs').innerText())
+  }
+  await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toBeVisible()
+})
