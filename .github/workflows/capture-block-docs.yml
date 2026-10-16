@@ -38,5 +38,6 @@ jobs:
           git add docs/blocks/images/
           if ! git diff --cached --quiet; then
             git commit -m "docs(blocks): capture new authentic block screenshots"
+            git pull --rebase origin feature/ten-arduino-hardware-blocks
             git push origin HEAD:feature/ten-arduino-hardware-blocks
           fi
