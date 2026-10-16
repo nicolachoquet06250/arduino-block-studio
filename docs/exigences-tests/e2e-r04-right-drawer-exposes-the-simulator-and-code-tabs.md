@@ -20,7 +20,7 @@ Vérifier automatiquement le comportement : right drawer exposes the simulator a
 
 ### Exigence vérifiable
 
-Le test **E2E-R04** doit réussir dans son contexte d’exécution **mobile et tablette Chromium avec émulation tactile**, sans avertissement de divergence fonctionnelle. Tout comportement modifié doit entraîner une mise à jour simultanée de ce document et du test.
+Le test **E2E-R04** doit réussir dans son contexte d’exécution **mobile et tablette Chromium avec émulation tactile**, y compris quand la fenêtre ne mesure que 360 px de haut, sans avertissement de divergence fonctionnelle. Le conteneur central des composants garde sa hauteur naturelle, et le simulateur devient l'élément défilable. Tout comportement modifié doit entraîner une mise à jour simultanée de ce document et du test.
 
 ### Implémentation du test
 
@@ -37,6 +37,8 @@ Les vérifications observables du test associé comprennent :
 ```typescript
 await expect(page.locator('#tab-btn-sim')).toBeVisible()
 await expect(page.locator('#tab-btn-code')).toBeVisible()
+// À 360 px de hauteur : bloc central non compressé et simulateur défilable.
+// Le moniteur série doit être atteignable par défilement.
 await expect(page.locator('#code-output')).toContainText('void loop()')
 ```
 
