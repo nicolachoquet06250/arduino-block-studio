@@ -132,6 +132,55 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
   matrix_custom: { category: 'display', title: 'Matrice LED 8x8 Custom', color: 'matrix', fields: [
     { name: 'name', type: 'text', default: 'MonMotif' }, { name: 'grid', type: 'matrix_grid', default: Array(64).fill(0) },
   ] },
+  random_number: { category: 'operations', title: 'Nombre aléatoire', color: 'operation', fields: [
+    { name: 'mode', type: 'select', options: ['max', 'range'] },
+    { name: 'minimum', type: 'number', default: 0 },
+    { name: 'maximum', type: 'number', default: 100 },
+  ] },
+  math_function: { category: 'operations', title: 'Fonctions mathématiques', color: 'operation', fields: [
+    { name: 'mode', type: 'select', options: ['abs', 'min', 'max', 'sqrt', 'pow', 'round'] },
+    { name: 'value', type: 'number', default: 4 },
+    { name: 'operand', type: 'number', default: 2 },
+  ] },
+  constrain_value: { category: 'operations', title: 'Limiter une valeur', color: 'operation', fields: [
+    { name: 'value', type: 'number', default: 90 },
+    { name: 'minimum', type: 'number', default: 0 },
+    { name: 'maximum', type: 'number', default: 180 },
+  ] },
+  array: { category: 'structure', title: 'Tableau', color: 'variable', fields: [
+    { name: 'mode', type: 'select', options: ['init', 'read', 'write'] },
+    { name: 'name', type: 'text', default: 'mesValeurs' },
+    { name: 'size', type: 'number', default: 8, min: 1, max: 64 },
+    { name: 'index', type: 'number', default: 0, min: 0 },
+    { name: 'value', type: 'number', default: 0 },
+  ] },
+  time_micros: { category: 'control', title: 'Chronomètre (micros)', color: 'delay', fields: [
+    { name: 'mode', type: 'select', options: ['now', 'elapsed'] },
+    { name: 'from', type: 'number', default: 0, unit: 'µs' },
+  ] },
+  pulse_in: { category: 'io', title: 'Mesurer une impulsion', color: 'io', fields: [
+    { name: 'pin', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
+    { name: 'mode', type: 'select', options: ['HIGH', 'LOW'] },
+    { name: 'timeout', type: 'number', default: 1000000, min: 1, unit: 'µs' },
+  ] },
+  serial_available: { category: 'serial', title: 'Octets série disponibles', color: 'serial' },
+  button_debounce: { category: 'io', title: 'Bouton anti-rebond', color: 'io', fields: [
+    { name: 'pin', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
+    { name: 'mode', type: 'select', options: ['pressed', 'just_pressed', 'just_released'] },
+    { name: 'debounce', type: 'number', default: 30, min: 0, unit: 'ms' },
+  ] },
+  eeprom: { category: 'control', title: 'Mémoire EEPROM', color: 'delay', fields: [
+    { name: 'mode', type: 'select', options: ['read', 'write', 'update'] },
+    { name: 'address', type: 'number', default: 0, min: 0, max: 1023 },
+    { name: 'value', type: 'number', default: 0, min: 0, max: 255 },
+  ] },
+  i2c: { category: 'io', title: 'Communication I²C', color: 'io', fields: [
+    { name: 'mode', type: 'select', options: ['init', 'write', 'request', 'read'] },
+    { name: 'address', type: 'number', default: 72, min: 8, max: 119 },
+    { name: 'value', type: 'number', default: 0, min: 0, max: 255 },
+    { name: 'count', type: 'number', default: 1, min: 1, max: 32 },
+  ] },
+
 }
 
 export const categories: { key: Category; label: string; icon: string; color: string }[] = [
@@ -144,4 +193,4 @@ export const categories: { key: Category; label: string; icon: string; color: st
   { key: 'serial', label: 'Moniteur', icon: 'desktop', color: 'iconSerial' },
 ]
 
-export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer']
+export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer', 'random_number', 'math_function', 'constrain_value', 'array', 'time_micros', 'pulse_in', 'serial_available', 'button_debounce', 'eeprom', 'i2c']
