@@ -5,12 +5,17 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/')
 })
 
-test('E2E-C01: browser compiles Blink for Uno and downloads actual Intel HEX firmware', async ({ page }, testInfo) => {
+test('E2E-C01: browser compiles Blink for Uno and downloads Intel HEX only on request', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'A single real AVR WASM compilation smoke test')
   test.setTimeout(180_000)
-  const downloadPromise = page.waitForEvent('download', { timeout: 170_000 })
+  let automaticDownloads = 0
+  page.on('download', () => { automaticDownloads++ })
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
   await expect(page.getByRole('dialog', { name: /Compilation Arduino Uno/ })).toBeVisible()
+  await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 170_000 })
+  expect(automaticDownloads).toBe(0)
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Télécharger .hex' }).click()
   const download = await downloadPromise
   expect(download.suggestedFilename()).toBe('arduino-uno-firmware.hex')
   const file = await download.path()
