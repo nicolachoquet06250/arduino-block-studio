@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `pulse_in` proposé dans la catégorie **Broches E/S** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Broches E/S  
+**Identifiant du bloc :** `pulse_in`
+
 ## Objectifs
 
 Mesure une durée d'impulsion numérique à partir du front d'entrée attendu, avec une échéance maximale.
@@ -22,15 +25,15 @@ Mesure une durée d'impulsion numérique à partir du front d'entrée attendu, a
 
 ![Bloc Mesurer une impulsion dans la palette](images/pulse_in-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Mesure
 
 Mesure un niveau HIGH ou LOW sur la broche indiquée jusqu'au timeout.
 
-![Bloc Mesurer une impulsion, mode Mesure](images/pulse_in-default.png)
+![Bloc Mesurer une impulsion en mode Mesure](images/pulse_in-default.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
