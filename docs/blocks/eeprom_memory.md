@@ -79,7 +79,7 @@ Effectue une écriture.
 
 ## Contraintes et limites
 
-Usure en écriture de l'EEPROM. `update` évite l'écriture si l'octet n'a pas changé. Le simulateur maintient ses données pendant les réinitialisations de simulation.
+Le compilateur AVR WASM embarqué ne fournit pas `EEPROM.h` : la génération expose les mêmes appels `EEPROM.read/write/update` via un adaptateur reposant sur `avr/eeprom.h` et les fonctions AVR-LibC. Usure en écriture de l'EEPROM. `update` évite l'écriture si l'octet n'a pas changé. Le simulateur maintient ses données pendant les réinitialisations de simulation.
 
 ## Validation
 

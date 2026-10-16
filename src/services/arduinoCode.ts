@@ -360,7 +360,7 @@ export function generateArduinoCode(blocks: Block[]): string {
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
   if (hasServo) headers.push('#include <Servo.h>')
   if (hasMatrix) headers.push('#include <LedControl.h>')
-  if (hasEEPROM) headers.push('#include <EEPROM.h>')
+  if (hasEEPROM) headers.push('#include <avr/eeprom.h>')
   if (hasWire) headers.push('#include <Wire.h>')
   if (all.some(b => b.key === 'math_function' || Object.values(b.fields).some(v => hasBuiltin('math_function', v)))) headers.push('#include <math.h>')
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
@@ -379,6 +379,19 @@ export function generateArduinoCode(blocks: Block[]): string {
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
   const supportHelpers: string[] = []
+  if (hasEEPROM) supportHelpers.push(`// Arduino EEPROM API adapter for the bundled AVR WASM toolchain.
+struct ab_EEPROMClass {
+  uint8_t read(int address) const {
+    return eeprom_read_byte((const uint8_t*)(uintptr_t)address);
+  }
+  void write(int address, uint8_t value) const {
+    eeprom_write_byte((uint8_t*)(uintptr_t)address, value);
+  }
+  void update(int address, uint8_t value) const {
+    eeprom_update_byte((uint8_t*)(uintptr_t)address, value);
+  }
+};
+static ab_EEPROMClass EEPROM;`)
   if (hasWire) supportHelpers.push(`int ab_i2cRead(uint8_t address) {
   Wire.requestFrom(address, (uint8_t)1);
   return Wire.available() > 0 ? Wire.read() : -1;
@@ -412,8 +425,8 @@ export function generateArduinoCode(blocks: Block[]): string {
     headers.join('\n'),
     ...(needsMap('float') ? [mapHelper('float')] : []),
     ...(needsMap('double') ? [mapHelper('double')] : []),
-    globals.length ? globals.join('\n\n') : '',
     ...supportHelpers,
+    globals.length ? globals.join('\n\n') : '',
     ...functionDefinitions,
     'void setup() {',
     ...(preSetup.length || setupStatements.length ? [...preSetup, ...setupStatements] : ['  // Vos configurations ici']),

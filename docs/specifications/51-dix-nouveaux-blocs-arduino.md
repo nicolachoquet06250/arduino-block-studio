@@ -28,7 +28,7 @@ Intégrer dix blocs composables, avec modes, génération C++, tests et document
 | [Mesurer une impulsion](../blocks/pulse_measure.md) | HIGH, LOW | `pulseIn()` avec timeout | `unsigned long` |
 | [Données série disponibles](../blocks/serial_available.md) | count, boolean | `Serial.available()` | `int` / `bool` |
 | [Bouton avec anti-rebond](../blocks/button_debounce.md) | state, pressed, released | état persistant avec `millis()` | `bool` |
-| [Mémoire EEPROM](../blocks/eeprom_memory.md) | read, write, update | `EEPROM.h` | `int` en lecture |
+| [Mémoire EEPROM](../blocks/eeprom_memory.md) | read, write, update | adaptateur `avr/eeprom.h` compatible API `EEPROM` | `int` en lecture |
 | [Communication I²C](../blocks/i2c_bus.md) | begin, write, read | `Wire.h`, `Wire.begin()` | `int` en lecture |
 
 Les blocs de lecture sont utilisables comme expressions sur les champs compatibles, notamment les variables, paramètres et appels de fonction. Les blocs d'écriture et de déclaration restent des instructions. Les modes utilisés comme expressions sont limités à la lecture afin d'éviter des effets de bord implicites.
