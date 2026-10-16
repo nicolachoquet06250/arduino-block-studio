@@ -101,7 +101,8 @@ function charValue(field: FieldDefinition, event: Event) {
 </script>
 
 <template>
-  <span v-for="field in definitions" v-show="shown(field)" :key="field.name"
+  <template v-for="field in definitions" :key="field.name">
+  <span v-if="shown(field)"
     :data-expression-field="bindable(field) ? field.name : undefined"
     :data-expression-owner="bindable(field) ? block.id : undefined"
      :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '', hasMultipleVisibleFields && field.type !== 'matrix_grid' ? $style.labeledField : '']"
@@ -164,6 +165,7 @@ function charValue(field: FieldDefinition, event: Event) {
       :step="valueEditor(field).step" :inputmode="valueEditor(field).inputMode"
       @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
   </span>
+  </template>
 </template>
 
 <style module>
