@@ -25,7 +25,7 @@ Les dix blocs restent accessibles. Une entrée digitale virtuelle peut être bas
 ### Réalisation automatisée
 
 - Fichier de test : [`tests/e2e/advancedBlocks.spec.ts`](../../tests/e2e/advancedBlocks.spec.ts)
-- Nom / identification : `advanced palette blocks and simulated digital serial inputs are accessible`
+- Nom / identification : `E2E-ADV01: advanced palette blocks and simulated digital serial inputs are accessible`
 - Identifiant : `E2E-ADV01`
 - Niveau : Playwright Chromium
 - Préconditions : distribution Vite servie
