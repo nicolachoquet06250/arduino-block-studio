@@ -184,6 +184,70 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
     { name: 'value', type: 'number', default: 10, min: 0, max: 255 },
   ] },
 
+  switch_control: { category: 'structure', title: 'Sélection multiple (switch)', color: 'logic', type: 'container', fields: [
+    { name: 'value', type: 'number', default: 0 }
+  ] },
+  switch_branch: { category: 'structure', title: 'Cas (case / default)', color: 'logic', type: 'container', fields: [
+    { name: 'mode', type: 'select', options: ["case","default"] },
+    { name: 'value', type: 'number', default: 0 }
+  ] },
+  loop_control: { category: 'control', title: 'Contrôle de boucle', color: 'delay', fields: [
+    { name: 'mode', type: 'select', options: ["break","continue"] }
+  ] },
+  nonblocking_timer: { category: 'control', title: 'Temporisateur non bloquant', color: 'delay', type: 'container', fields: [
+    { name: 'mode', type: 'select', options: ["every","after","reset"] },
+    { name: 'interval', type: 'number', default: 500, min: 1, unit: 'ms' }
+  ] },
+  external_interrupt: { category: 'io', title: 'Interruption externe', color: 'io', fields: [
+    { name: 'mode', type: 'select', options: ["attach","detach","count"] },
+    { name: 'pin', type: 'select', options: [2,3] },
+    { name: 'edge', type: 'select', options: ["RISING","FALLING","CHANGE","LOW"] }
+  ] },
+  ultrasonic_distance: { category: 'io', title: 'Distance ultrason HC-SR04', color: 'io', fields: [
+    { name: 'mode', type: 'select', options: ["cm","mm","inches"] },
+    { name: 'trig', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
+    { name: 'echo', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
+    { name: 'timeout', type: 'number', default: 30000, min: 1, unit: 'µs' }
+  ] },
+  bit_manipulation: { category: 'operations', title: 'Manipulation de bits', color: 'operation', fields: [
+    { name: 'mode', type: 'select', options: ["read","set","clear","toggle","shl","shr"] },
+    { name: 'value', type: 'number', default: 5 },
+    { name: 'index', type: 'number', default: 1 }
+  ] },
+  spi_bus: { category: 'io', title: 'Bus SPI', color: 'io', fields: [
+    { name: 'mode', type: 'select', options: ["begin","transfer","configure","end"] },
+    { name: 'value', type: 'number', default: 42 },
+    { name: 'clockMode', type: 'select', options: [0,1,2,3] }
+  ] },
+  lcd_i2c: { category: 'display', title: 'Écran LCD I²C', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ["begin","print","cursor","clear","backlight"] },
+    { name: 'address', type: 'number', default: 39 },
+    { name: 'columns', type: 'select', options: [16,20] },
+    { name: 'message', type: 'text', default: "Bonjour !" },
+    { name: 'column', type: 'number', default: 0 },
+    { name: 'row', type: 'number', default: 0 },
+    { name: 'state', type: 'select', options: ["on","off"] }
+  ] },
+  dc_motor: { category: 'io', title: 'Moteur DC (pont en H)', color: 'servo', fields: [
+    { name: 'mode', type: 'select', options: ["forward","reverse","coast","brake","speed"] },
+    { name: 'in1', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
+    { name: 'in2', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13] },
+    { name: 'pwm', type: 'select', options: [3,5,6,9,10,11], default: 9 },
+    { name: 'speed', type: 'number', default: 180 }
+  ] },
+  shift_register: { category: 'io', title: 'Registre 74HC595', color: 'io', fields: [
+    { name: 'mode', type: 'select', options: ["write","set","clear","reset"] },
+    { name: 'dataPin', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 8 },
+    { name: 'clockPin', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 12 },
+    { name: 'latchPin', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 11 },
+    { name: 'value', type: 'number', default: 170 },
+    { name: 'index', type: 'number', default: 0 }
+  ] },
+  bitwise_logic: { category: 'operations', title: 'Logique bit à bit (| et &)', color: 'operation', fields: [
+    { name: 'mode', type: 'select', options: ["or","and"] },
+    { name: 'left', type: 'number', default: 5 },
+    { name: 'right', type: 'number', default: 3 }
+  ] },
 }
 
 export const categories: { key: Category; label: string; icon: string; color: string }[] = [
@@ -196,4 +260,4 @@ export const categories: { key: Category; label: string; icon: string; color: st
   { key: 'serial', label: 'Moniteur', icon: 'desktop', color: 'iconSerial' },
 ]
 
-export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer', 'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus']
+export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer', 'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'switch_control', 'switch_branch', 'loop_control', 'nonblocking_timer', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'lcd_i2c', 'dc_motor', 'shift_register', 'bitwise_logic']
