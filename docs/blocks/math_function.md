@@ -12,6 +12,9 @@ mise_a_jour: 2026-10-16
 
 Bloc `math_function` proposé dans la catégorie **Opérations** de la palette ArduinoBlock Studio.
 
+**Catégorie :** Opérations  
+**Identifiant du bloc :** `math_function`
+
 ## Objectifs
 
 Applique une fonction mathématique à une ou deux entrées numériques. Les résultats sont évalués sous forme de nombres flottants.
@@ -22,15 +25,15 @@ Applique une fonction mathématique à une ou deux entrées numériques. Les ré
 
 ![Bloc Fonctions mathématiques dans la palette](images/math_function-palette.png)
 
-### Modes d'utilisation
+## Modes d'utilisation
 
 ### Valeur absolue
 
 Renvoie la valeur sans son signe.
 
-![Bloc Fonctions mathématiques, mode Valeur absolue](images/math_function-abs.png)
+![Bloc Fonctions mathématiques en mode Valeur absolue](images/math_function-abs.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -42,9 +45,9 @@ Renvoie la valeur sans son signe.
 
 Renvoie la plus petite des deux valeurs.
 
-![Bloc Fonctions mathématiques, mode Minimum](images/math_function-min.png)
+![Bloc Fonctions mathématiques en mode Minimum](images/math_function-min.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -57,9 +60,9 @@ Renvoie la plus petite des deux valeurs.
 
 Renvoie la plus grande des deux valeurs.
 
-![Bloc Fonctions mathématiques, mode Maximum](images/math_function-max.png)
+![Bloc Fonctions mathématiques en mode Maximum](images/math_function-max.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -72,9 +75,9 @@ Renvoie la plus grande des deux valeurs.
 
 Calcule la racine carrée d'une valeur non négative.
 
-![Bloc Fonctions mathématiques, mode Racine carrée](images/math_function-sqrt.png)
+![Bloc Fonctions mathématiques en mode Racine carrée](images/math_function-sqrt.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -86,9 +89,9 @@ Calcule la racine carrée d'une valeur non négative.
 
 Élève Valeur à la puissance Seconde valeur.
 
-![Bloc Fonctions mathématiques, mode Puissance](images/math_function-pow.png)
+![Bloc Fonctions mathématiques en mode Puissance](images/math_function-pow.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
@@ -101,9 +104,9 @@ Calcule la racine carrée d'une valeur non négative.
 
 Arrondit le nombre à l'entier le plus proche.
 
-![Bloc Fonctions mathématiques, mode Arrondi](images/math_function-round.png)
+![Bloc Fonctions mathématiques en mode Arrondi](images/math_function-round.png)
 
-**Entrées**
+**Entrées :**
 
 | Champ | Libellé | Unité |
 |---|---|---|
