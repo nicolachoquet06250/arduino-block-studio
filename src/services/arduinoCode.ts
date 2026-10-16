@@ -88,6 +88,34 @@ export function generateArduinoCode(blocks: Block[]): string {
     functions.flatMap(fn => fnParams(fn).map(p => [p.id, paramName(p)] as const)),
   )
   const counter = (id: string): string => `ab_i_${sanitizeIdentifier(id)}`
+  const arrayIdentifier = (name: FieldValue | undefined) => `ab_array_${sanitizeIdentifier(String(name ?? 'valeurs'))}`
+  const arrayDeclarations = new Map<string, { name: string; size: number; type: string }>()
+  const arrayName = (fields: Record<string, FieldValue>) => String(fields.name ?? 'valeurs')
+  const arrayType = (fields: Record<string, FieldValue>): string =>
+    ['int', 'long', 'float', 'byte'].includes(String(fields.dataType)) ? String(fields.dataType) : 'int'
+  function collectArray(fields: Record<string, FieldValue>) {
+    const name = arrayName(fields)
+    if (!arrayDeclarations.has(name)) arrayDeclarations.set(name, {
+      name: arrayIdentifier(name),
+      size: integer(fields.size ?? 8, 1, 64),
+      type: arrayType(fields),
+    })
+  }
+  function visitValue(value: FieldValue | undefined, action: (builtin: FieldBuiltin) => void) {
+    if (isFieldBuiltin(value)) {
+      action(value)
+      Object.values(value.args).forEach(arg => visitValue(arg, action))
+    } else if (isFieldOperation(value)) {
+      visitValue(value.left, action); visitValue(value.right, action)
+    } else if (isFieldFunctionCall(value)) {
+      Object.values(value.args).forEach(arg => visitValue(arg, action))
+    }
+  }
+  for (const block of all) {
+    if (block.key === 'array') collectArray(block.fields)
+    Object.values(block.fields).forEach(value =>
+      visitValue(value, builtin => { if (builtin.key === 'array') collectArray(builtin.args) }))
+  }
   function renderBuiltin(builtin: FieldBuiltin, depth: number): string {
     if (depth > 8) return '0'
     const f = builtin.args
@@ -110,6 +138,28 @@ export function generateArduinoCode(blocks: Block[]): string {
       case 'time_millis':
         return f.mode === 'elapsed' ? `(millis() - (unsigned long)(${expr('from')}))` : 'millis()'
       case 'serial_read': return f.mode === 'read' ? 'Serial.read()' : '(Serial.available() > 0)'
+      case 'random_number':
+        return f.mode === 'interval' ? `random((long)(${expr('min')}), (long)(${expr('max')}))` :
+          `random((long)(${expr('max')}))`
+      case 'math_function': {
+        const a = expr('value'), b = expr('other')
+        switch (f.mode) {
+          case 'min': return `fmin((float)(${a}), (float)(${b}))`
+          case 'max': return `fmax((float)(${a}), (float)(${b}))`
+          case 'sqrt': return `sqrt((float)(${a}))`
+          case 'pow': return `pow((float)(${a}), (float)(${b}))`
+          case 'round': return `round((float)(${a}))`
+          default: return `fabs((float)(${a}))`
+        }
+      }
+      case 'constrain_value': return `constrain((float)(${expr('value')}), (float)(${expr('min')}), (float)(${expr('max')}))`
+      case 'array': return `ab_read_${sanitizeIdentifier(arrayName(f))}((long)(${expr('index')}))`
+      case 'time_micros': return f.mode === 'elapsed' ? `(micros() - (unsigned long)(${expr('from')}))` : 'micros()'
+      case 'pulse_in': return `pulseIn(${pinValue(f.pin)}, ${f.level === 'LOW' ? 'LOW' : 'HIGH'}, (unsigned long)(${expr('timeout')}))`
+      case 'serial_available': return 'Serial.available()'
+      case 'button_debounce': return `ab_buttonRead(${pinValue(f.pin)}, ${f.active === 'LOW' ? 'true' : 'false'}, (unsigned long)(${expr('debounce')}), ${f.mode === 'just_pressed' ? 1 : f.mode === 'just_released' ? 2 : 0})`
+      case 'eeprom': return `EEPROM.read((int)constrain((long)(${expr('address')}), 0L, 1023L))`
+      case 'i2c': return '(Wire.available() ? Wire.read() : -1)'
       case 'for_counter': return counter(String(f.loopId ?? ''))
     }
   }
@@ -130,6 +180,15 @@ export function generateArduinoCode(blocks: Block[]): string {
   const dynamicServos = all.filter(b => b.key === 'servo_write' && ((isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin) || isFieldBuiltin(b.fields.pin)) || isFieldOperation(b.fields.pin)))
   const hasServo = staticServos.length > 0 || dynamicServos.length > 0
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
+  const needsFeature = (key: string) => all.some(block => block.key === key ||
+    Object.values(block.fields).some(value => {
+      let found = false
+      visitValue(value, builtin => { if (builtin.key === key) found = true })
+      return found
+    }))
+  const needsEEPROM = needsFeature('eeprom')
+  const needsWire = needsFeature('i2c')
+  const needsButton = needsFeature('button_debounce')
   const matrixHelpers: string[] = []
   function hasBuiltin(key: string, value: FieldValue | undefined): boolean {
     if (isFieldBuiltin(value)) return value.key === key || Object.values(value.args).some(v => hasBuiltin(key, v))
@@ -264,6 +323,36 @@ export function generateArduinoCode(blocks: Block[]): string {
         if (f.mode === 'do_while') return [`${pad}do {`, ...body, `${pad}} while (${check});`]
         return [`${pad}while (${check}) {`, ...body, `${pad}}`]
       }
+      case 'array': {
+        const name = arrayName(f), decl = arrayDeclarations.get(name)
+        if (!decl) return []
+        if (f.mode === 'declare') {
+          const fill = expression(f.value)
+          return [`${pad}for (int ab_index = 0; ab_index < ${decl.size}; ++ab_index) ${decl.name}[ab_index] = ${fill};`]
+        }
+        if (f.mode === 'write') {
+          const index = `ab_index_${sanitizeIdentifier(block.id)}`
+          return [`${pad}{`, `${pad}  const long ${index} = (long)(${expression(f.index)});`,
+            `${pad}  if (${index} >= 0 && ${index} < ${decl.size}) ${decl.name}[${index}] = ${expression(f.value)};`,
+            `${pad}}`]
+        }
+        return []
+      }
+      case 'eeprom': {
+        if (f.mode === 'read') return []
+        const op = f.mode === 'update' ? 'update' : 'write'
+        return [`${pad}EEPROM.${op}((int)constrain((long)(${expression(f.address)}), 0L, 1023L), (byte)(${expression(f.value)}));`]
+      }
+      case 'i2c': {
+        if (f.mode === 'init') return [`${pad}Wire.begin();`]
+        if (f.mode === 'write') return [
+          `${pad}Wire.beginTransmission((uint8_t)constrain((long)(${expression(f.address)}), 0L, 127L));`,
+          `${pad}Wire.write((uint8_t)(${expression(f.value)}));`,
+          `${pad}Wire.endTransmission();`,
+        ]
+        if (f.mode === 'request') return [`${pad}Wire.requestFrom((uint8_t)constrain((long)(${expression(f.address)}), 0L, 127L), (uint8_t)constrain((long)(${expression(f.quantity)}), 1L, 32L));`]
+        return []
+      }
       case 'buzzer': {
         if (f.mode === 'stop') return [`${pad}noTone(${pinValue(f.pin)});`]
         const frequency = numberExpression(f.frequency, 1, 20000)
@@ -302,16 +391,49 @@ export function generateArduinoCode(blocks: Block[]): string {
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
   if (hasServo) headers.push('#include <Servo.h>')
   if (hasMatrix) headers.push('#include <LedControl.h>')
+  if (needsEEPROM) headers.push('#include <EEPROM.h>')
+  if (needsWire) headers.push('#include <Wire.h>')
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
   for (const [name, def] of variables) globals.push(`${def.type} ${symbolName('variable', name)} = 0;`)
   for (const [name, def] of constants) globals.push(`const ${def.type} ${symbolName('constant', name)} = ${expression(def.value)};`)
   for (const servoPin of staticServos) globals.push(`Servo servoPin${servoPin};`)
   for (const dynamic of dynamicServos) globals.push(`Servo servoBlock_${sanitizeIdentifier(dynamic.id)};`)
   if (hasMatrix) globals.push('LedControl lc = LedControl(12, 11, 10, 1); // DIN, CLK, CS, devices')
+  for (const [name, decl] of arrayDeclarations) {
+    globals.push(`${decl.type} ${decl.name}[${decl.size}] = {};`)
+    globals.push(`${decl.type} ab_read_${sanitizeIdentifier(name)}(long index) {
+  return index >= 0 && index < ${decl.size} ? ${decl.name}[index] : (${decl.type})0;
+}`)
+  }
   globals.push(...matrixHelpers)
+  if (needsButton) globals.push(`bool ab_buttonRead(byte pin, bool activeLow, unsigned long debounceMs, byte mode) {
+  static bool initialized[20] = {};
+  static bool stable[20] = {};
+  static bool lastRaw[20] = {};
+  static unsigned long changed[20] = {};
+  if (pin >= 20) return false;
+  const bool raw = digitalRead(pin) == (activeLow ? LOW : HIGH);
+  if (!initialized[pin]) {
+    pinMode(pin, activeLow ? INPUT_PULLUP : INPUT);
+    initialized[pin] = true;
+    stable[pin] = raw;
+    lastRaw[pin] = raw;
+    changed[pin] = millis();
+    return mode == 0 && stable[pin];
+  }
+  if (raw != lastRaw[pin]) { lastRaw[pin] = raw; changed[pin] = millis(); }
+  bool pressed = false, released = false;
+  if (raw != stable[pin] && millis() - changed[pin] >= debounceMs) {
+    pressed = raw;
+    released = !raw;
+    stable[pin] = raw;
+  }
+  return mode == 0 ? stable[pin] : mode == 1 ? pressed : released;
+}`)
   // Prototypes are emitted before globals so a value initializer may call a function.
   const preSetup = [
     ...(hasMatrix ? ['  lc.shutdown(0, false);', '  lc.setIntensity(0, 8);', '  lc.clearDisplay(0);'] : []),
+    ...(needsWire ? ['  Wire.begin();'] : []),
     ...staticServos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
