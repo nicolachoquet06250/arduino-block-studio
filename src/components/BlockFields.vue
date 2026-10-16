@@ -34,7 +34,8 @@ const hasMultipleVisibleFields = computed(() =>
   definitions.value.filter(field => shown(field) && field.type !== 'matrix_grid').length > 1)
 
 function inputCaption(field: FieldDefinition): string {
-  return field.name.startsWith('arg_') ? argumentLabel(field) : fieldCaption(field.name)
+  return props.block.key === 'random_number' && field.name === 'max' ? 'Maximum (exclu)' :
+    field.name.startsWith('arg_') ? argumentLabel(field) : fieldCaption(field.name)
 }
 
 function update(field: FieldDefinition, value: FieldValue) {
