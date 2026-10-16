@@ -318,7 +318,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       type = 'bool'
     } else if (block.key === 'op_logic' && (fieldName === 'left' || fieldName === 'right')) {
       type = 'bool'
-    } else if (block.key === 'time_millis' && fieldName === 'from') {
+    } else if ((block.key === 'time_millis' || block.key === 'time_micros') && fieldName === 'from') {
       type = 'unsigned long'
     }
     let value: FieldValue | undefined = block.fields[fieldName]
@@ -331,7 +331,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       } else if (isFieldBuiltin(value) && side.startsWith('builtin_')) {
         const name = side.slice(8)
         type = value.key === 'op_logic' && (name === 'left' || name === 'right') ? 'bool'
-          : value.key === 'time_millis' && name === 'from' ? 'unsigned long' : null
+          : (value.key === 'time_millis' || value.key === 'time_micros') && name === 'from' ? 'unsigned long' : null
         value = value.args[name]
       } else {
         return null
@@ -465,13 +465,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
           if (!field.options?.includes(arg as string & number)) return false
         } else if (!validExpression(arg, depth + 1, ownerId)) return false
       }
+      if ((value.key === 'array' || value.key === 'eeprom' || value.key === 'i2c') && value.args.mode !== 'read') return false
       if (value.key === 'op_logic') {
         const inputs = value.args.mode === 'not' ? ['left'] : ['left', 'right']
         for (const field of inputs) {
           if (!compatibleValue(value.args[field]!, 'bool', ownerId ?? '', depth + 1)) return false
         }
       }
-      if (value.key === 'time_millis' && value.args.mode === 'elapsed' &&
+      if ((value.key === 'time_millis' || value.key === 'time_micros') && value.args.mode === 'elapsed' &&
         !compatibleValue(value.args.from!, 'unsigned long', ownerId ?? '', depth + 1)) return false
       if (value.key === 'op_compare') {
         const a = expressionSourceType(value.args.left)
