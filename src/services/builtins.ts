@@ -30,7 +30,8 @@ export function makeBuiltin(key: BuiltinKey, initial: BlockFields = {}): FieldBu
   const args: Record<string, FieldValue> = {}
   for (const field of blockDefinitions[key as BlockKey].fields ?? []) {
     const raw = initial[field.name] ?? field.default ?? field.options?.[0] ?? 0
-    args[field.name] = Array.isArray(raw) ? [...raw] : raw
+    args[field.name] = field.name === 'mode' && (key === 'array' || key === 'i2c') && initial.mode === undefined
+      ? 'read' : Array.isArray(raw) ? [...raw] : raw
   }
   return { kind: 'builtin', key, args }
 }
