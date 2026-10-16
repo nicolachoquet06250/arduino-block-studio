@@ -110,6 +110,33 @@ export function generateArduinoCode(blocks: Block[]): string {
       case 'time_millis':
         return f.mode === 'elapsed' ? `(millis() - (unsigned long)(${expr('from')}))` : 'millis()'
       case 'serial_read': return f.mode === 'read' ? 'Serial.read()' : '(Serial.available() > 0)'
+      case 'random_number': return f.mode === 'range' ? `random((long)(${expr('min')}), (long)(${expr('max')}))` : `random((long)(${expr('max')}))`
+      case 'math_function': {
+        const a = `(float)(${expr('value')})`
+        const b = `(float)(${expr('other')})`
+        switch (f.mode) {
+          case 'abs': return `fabsf(${a})`
+          case 'min': return `fminf(${a}, ${b})`
+          case 'max': return `fmaxf(${a}, ${b})`
+          case 'sqrt': return `sqrtf(${a})`
+          case 'pow': return `powf(${a}, ${b})`
+          case 'round': return `roundf(${a})`
+          default: return '0.0f'
+        }
+      }
+      case 'constrain_value': return f.mode === 'float'
+        ? `constrain((float)(${expr('value')}), (float)(${expr('min')}), (float)(${expr('max')}))`
+        : `constrain((long)(${expr('value')}), (long)(${expr('min')}), (long)(${expr('max')}))`
+      case 'array_data': {
+        const name = String(f.name ?? '')
+        return arraySizes.has(name) ? `${arraySymbol(name)}[${arrayIndex(name, expr('index'))}]` : '0'
+      }
+      case 'time_micros': return f.mode === 'elapsed' ? `(micros() - (unsigned long)(${expr('from')}))` : 'micros()'
+      case 'pulse_measure': return `pulseIn(${integer(f.pin, 0, 13)}, ${f.mode === 'LOW' ? 'LOW' : 'HIGH'}, (unsigned long)(${expr('timeout')}))`
+      case 'serial_available': return f.mode === 'boolean' ? '(Serial.available() > 0)' : 'Serial.available()'
+      case 'button_debounce': return `ab_debounce(${integer(f.pin, 0, 13)}, ${f.activeLevel === 'HIGH' ? 'true' : 'false'}, (unsigned long)(${expr('interval')}), ${debounceMode(f.mode)})`
+      case 'eeprom_memory': return `EEPROM.read(constrain((int)(${expr('address')}), 0, 1023))`
+      case 'i2c_bus': return `ab_i2cRead((uint8_t)(constrain((int)(${expr('address')}), 1, 127)))`
       case 'for_counter': return counter(String(f.loopId ?? ''))
     }
   }
@@ -130,6 +157,21 @@ export function generateArduinoCode(blocks: Block[]): string {
   const dynamicServos = all.filter(b => b.key === 'servo_write' && ((isFieldReference(b.fields.pin) || isFieldParameterReference(b.fields.pin) || isFieldFunctionCall(b.fields.pin) || isFieldBuiltin(b.fields.pin)) || isFieldOperation(b.fields.pin)))
   const hasServo = staticServos.length > 0 || dynamicServos.length > 0
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
+  const hasEEPROM = all.some(b => b.key === 'eeprom_memory' || Object.values(b.fields).some(v => hasBuiltin('eeprom_memory', v)))
+  const hasWire = all.some(b => b.key === 'i2c_bus' || Object.values(b.fields).some(v => hasBuiltin('i2c_bus', v)))
+  const hasDebounce = all.some(b => b.key === 'button_debounce' || Object.values(b.fields).some(v => hasBuiltin('button_debounce', v)))
+  const arraySizes = new Map<string, number>()
+  for (const b of all) {
+    if (b.key === 'array_data' && b.fields.mode === 'declare') {
+      const name = String(b.fields.name ?? '').trim()
+      if (name && !arraySizes.has(name)) arraySizes.set(name, integer(b.fields.size, 1, 64))
+    }
+  }
+  const arraySymbol = (name: string): string => `ab_array_${sanitizeIdentifier(name)}`
+  const arrayIndex = (name: string, index: string): string =>
+    `constrain((long)(${index}), 0L, ${(arraySizes.get(name) ?? 1) - 1}L)`
+  const debounceMode = (mode: FieldValue | undefined): number => mode === 'pressed' ? 1 : mode === 'released' ? 2 : 0
+
   const matrixHelpers: string[] = []
   function hasBuiltin(key: string, value: FieldValue | undefined): boolean {
     if (isFieldBuiltin(value)) return value.key === key || Object.values(value.args).some(v => hasBuiltin(key, v))
@@ -270,6 +312,22 @@ export function generateArduinoCode(blocks: Block[]): string {
         return f.mode === 'continuous' ? [`${pad}tone(${pinValue(f.pin)}, ${frequency});`] :
           [`${pad}tone(${pinValue(f.pin)}, ${frequency}, ${numberExpression(f.duration, 0, 60000)});`]
       }
+      case 'array_data': {
+        if (f.mode !== 'set') return []
+        const name = String(f.name ?? '')
+        return arraySizes.has(name) ? [`${pad}${arraySymbol(name)}[${arrayIndex(name, expression(f.index))}] = (int)(${expression(f.value)});`] : [`${pad}// Tableau non déclaré : ${sanitizeIdentifier(name)}`]
+      }
+      case 'eeprom_memory': {
+        if (f.mode === 'read') return []
+        const method = f.mode === 'write' ? 'write' : 'update'
+        return [`${pad}EEPROM.${method}(constrain((int)(${expression(f.address)}), 0, 1023), (uint8_t)(${expression(f.value)}));`]
+      }
+      case 'i2c_bus': {
+        if (f.mode === 'begin') return [`${pad}Wire.begin();`]
+        if (f.mode === 'read') return [`${pad}(void)ab_i2cRead((uint8_t)(constrain((int)(${expression(f.address)}), 1, 127)));`]
+        return [`${pad}Wire.beginTransmission((uint8_t)(constrain((int)(${expression(f.address)}), 1, 127)));`,
+          `${pad}Wire.write((uint8_t)(${expression(f.value)}));`, `${pad}(void)Wire.endTransmission();`]
+      }
       case 'pin_mode': return [`${pad}pinMode(${pinValue(f.pin)}, ${isFieldReference(f.mode) ? expression(f.mode) : f.mode === 'INPUT_PULLUP' ? 'INPUT_PULLUP' : f.mode === 'INPUT' ? 'INPUT' : 'OUTPUT'});`]
       case 'digital_write': return [`${pad}digitalWrite(${pinValue(f.pin)}, ${isFieldReference(f.state) || isFieldOperation(f.state) || isFieldParameterReference(f.state) || isFieldFunctionCall(f.state) || isFieldBuiltin(f.state) ? expression(f.state) : f.state === 'HIGH' ? 'HIGH' : 'LOW'});`]
       case 'analog_write': return [`${pad}analogWrite(${pinValue(f.pin)}, ${numberExpression(f.val, 0, 255)});`]
@@ -302,19 +360,47 @@ export function generateArduinoCode(blocks: Block[]): string {
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
   if (hasServo) headers.push('#include <Servo.h>')
   if (hasMatrix) headers.push('#include <LedControl.h>')
+  if (hasEEPROM) headers.push('#include <EEPROM.h>')
+  if (hasWire) headers.push('#include <Wire.h>')
+  if (all.some(b => b.key === 'math_function' || Object.values(b.fields).some(v => hasBuiltin('math_function', v)))) headers.push('#include <math.h>')
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
   for (const [name, def] of variables) globals.push(`${def.type} ${symbolName('variable', name)} = 0;`)
   for (const [name, def] of constants) globals.push(`const ${def.type} ${symbolName('constant', name)} = ${expression(def.value)};`)
   for (const servoPin of staticServos) globals.push(`Servo servoPin${servoPin};`)
   for (const dynamic of dynamicServos) globals.push(`Servo servoBlock_${sanitizeIdentifier(dynamic.id)};`)
   if (hasMatrix) globals.push('LedControl lc = LedControl(12, 11, 10, 1); // DIN, CLK, CS, devices')
+  for (const [name, size] of arraySizes) globals.push(`int ${arraySymbol(name)}[${size}] = {};`)
   globals.push(...matrixHelpers)
   // Prototypes are emitted before globals so a value initializer may call a function.
   const preSetup = [
+    ...(hasWire ? ['  Wire.begin();'] : []),
     ...(hasMatrix ? ['  lc.shutdown(0, false);', '  lc.setIntensity(0, 8);', '  lc.clearDisplay(0);'] : []),
     ...staticServos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
+  const supportHelpers: string[] = []
+  if (hasWire) supportHelpers.push(`int ab_i2cRead(uint8_t address) {
+  Wire.requestFrom(address, (uint8_t)1);
+  return Wire.available() > 0 ? Wire.read() : -1;
+}`)
+  if (hasDebounce) supportHelpers.push(`bool ab_debounce(uint8_t pin, bool highActive, unsigned long interval, uint8_t mode) {
+  if (pin >= 14) return false;
+  static bool initialized[14] = {};
+  static bool raw[14] = {};
+  static bool stable[14] = {};
+  static unsigned long changed[14] = {};
+  const bool reading = digitalRead(pin) == (highActive ? HIGH : LOW);
+  const unsigned long now = millis();
+  if (!initialized[pin]) {
+    initialized[pin] = true;
+    raw[pin] = stable[pin] = reading;
+    changed[pin] = now;
+  }
+  if (reading != raw[pin]) { raw[pin] = reading; changed[pin] = now; }
+  const bool old = stable[pin];
+  if ((unsigned long)(now - changed[pin]) >= interval) stable[pin] = raw[pin];
+  return mode == 1 ? (!old && stable[pin]) : mode == 2 ? (old && !stable[pin]) : stable[pin];
+}`)
   const functionDefinitions = functions.map(fn => {
     const body = fn.children.filter(block => block.key !== 'param' || block.fields.usage === 'use')
     const last = body[body.length - 1]
@@ -327,6 +413,7 @@ export function generateArduinoCode(blocks: Block[]): string {
     ...(needsMap('float') ? [mapHelper('float')] : []),
     ...(needsMap('double') ? [mapHelper('double')] : []),
     globals.length ? globals.join('\n\n') : '',
+    ...supportHelpers,
     ...functionDefinitions,
     'void setup() {',
     ...(preSetup.length || setupStatements.length ? [...preSetup, ...setupStatements] : ['  // Vos configurations ici']),
