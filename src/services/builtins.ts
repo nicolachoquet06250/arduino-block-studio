@@ -42,7 +42,8 @@ export function makeBuiltin(key: BuiltinKey, initial: BlockFields = {}): FieldBu
     args[field.name] = Array.isArray(raw) ? [...raw] : raw
   }
   if (key === 'array_data') args.mode = 'get'
-  if (key === 'eeprom_memory' || key === 'i2c_bus' || key === 'bit_manipulation') args.mode = 'read'
+  if (key === 'eeprom_memory' || key === 'i2c_bus') args.mode = 'read'
+  if (key === 'bit_manipulation') args.mode = initial.mode ?? 'read'
   if (key === 'external_interrupt') args.mode = 'count'
   if (key === 'spi_bus') args.mode = 'transfer'
   return { kind: 'builtin', key, args }
