@@ -51,7 +51,7 @@ npm run preview
 
 `npm test` exécute les **deux** suites Vitest ; `npm run test:coverage` collecte leur couverture V8 sans inclure Playwright. Les suites peuvent aussi être surveillées avec `npm run test:unit:watch` et `npm run test:components:watch`, ou mesurer leur couverture séparément via `npm run test:unit:coverage` et `npm run test:components:coverage`.
 
-Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **291 exigences** reliées aux suites.
+Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **292 exigences** reliées aux suites.
 
 ### Compatibilité stricte des types C++
 
