@@ -106,13 +106,13 @@ function charValue(field: FieldDefinition, event: Event) {
       @change="update(field, ($event.target as HTMLSelectElement).value)"
       @click.stop @mousedown.stop :class="$style.fieldName3">
       <option v-for="param in workspace.functionParameters(workspace.containingFunction(block.id) ?? '')"
-        :key="param.id" :value="param.id">{{ param.name }}</option>
+        :key="param.id" :value="param.id">{{ param.name || param.id }}</option>
     </select>
     <select v-else-if="block.key === 'function_call' && field.name === 'functionId'"
       aria-label="Fonction à appeler" :value="block.fields.functionId"
       @change="update(field, ($event.target as HTMLSelectElement).value)"
       @click.stop @mousedown.stop :class="$style.fieldName3">
-      <option v-for="fn in workspace.functions" :key="fn.id" :value="fn.id">{{ fn.fields.name }}</option>
+      <option v-for="fn in workspace.functions" :key="fn.id" :value="fn.id">{{ fn.fields.name || fn.id }}</option>
     </select>
     <span v-else-if="field.name.startsWith('arg_') && block.key === 'function_call'" :class="$style.argument">
       <span>{{ argumentLabel(field) }}</span>
@@ -130,7 +130,7 @@ function charValue(field: FieldDefinition, event: Event) {
     <select v-else-if="field.type === 'select'" :aria-label="field.name" :value="block.fields[field.name]"
       @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">
       <option v-for="option in field.options" :key="option" :value="option">
-        {{ field.name === 'mode' ? ({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] : option }}
+        {{ field.name === 'mode' ? (({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] || option) : option }}
       </option>
     </select>
     <select v-else-if="field.name === 'name' && selectsDeclaredName()" :aria-label="field.name"
