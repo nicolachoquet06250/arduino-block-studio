@@ -360,7 +360,7 @@ export function generateArduinoCode(blocks: Block[]): string {
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
   if (hasServo) headers.push('#include <Servo.h>')
   if (hasMatrix) headers.push('#include <LedControl.h>')
-  if (hasEEPROM) headers.push('#include <avr/eeprom.h>')
+  if (hasEEPROM) headers.push('#include <avr/io.h>', '#include <avr/interrupt.h>')
   if (hasWire) headers.push('#include <Wire.h>')
   if (all.some(b => b.key === 'math_function' || Object.values(b.fields).some(v => hasBuiltin('math_function', v)))) headers.push('#include <math.h>')
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
@@ -379,16 +379,26 @@ export function generateArduinoCode(blocks: Block[]): string {
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
   const supportHelpers: string[] = []
-  if (hasEEPROM) supportHelpers.push(`// Arduino EEPROM API adapter for the bundled AVR WASM toolchain.
+  if (hasEEPROM) supportHelpers.push(`// ATmega328P EEPROM registers: independent of the WASM linker's missing AVR-LibC routines.
 struct ab_EEPROMClass {
   uint8_t read(int address) const {
-    return eeprom_read_byte((const uint8_t*)(uintptr_t)address);
+    while (EECR & _BV(EEPE)) {}
+    EEAR = (uint16_t)address;
+    EECR |= _BV(EERE);
+    return EEDR;
   }
   void write(int address, uint8_t value) const {
-    eeprom_write_byte((uint8_t*)(uintptr_t)address, value);
+    while (EECR & _BV(EEPE)) {}
+    const uint8_t savedSreg = SREG;
+    cli();
+    EEAR = (uint16_t)address;
+    EEDR = value;
+    EECR |= _BV(EEMPE);
+    EECR |= _BV(EEPE);
+    SREG = savedSreg;
   }
   void update(int address, uint8_t value) const {
-    eeprom_update_byte((uint8_t*)(uintptr_t)address, value);
+    if (read(address) != value) write(address, value);
   }
 };
 static ab_EEPROMClass EEPROM;`)

@@ -79,7 +79,7 @@ Effectue une écriture.
 
 ## Contraintes et limites
 
-Le compilateur AVR WASM embarqué ne fournit pas `EEPROM.h` : la génération expose les mêmes appels `EEPROM.read/write/update` via un adaptateur reposant sur `avr/eeprom.h` et les fonctions AVR-LibC. Usure en écriture de l'EEPROM. `update` évite l'écriture si l'octet n'a pas changé. Le simulateur maintient ses données pendant les réinitialisations de simulation.
+Le compilateur AVR WASM embarqué ne fournit pas `EEPROM.h` et son éditeur de liens n'inclut pas les routines EEPROM AVR-LibC. Le générateur utilise donc un adaptateur d'accès direct aux registres EEPROM de l'ATmega328P (`EEAR`, `EEDR`, `EECR`), avec interruption masquée uniquement pendant la séquence critique d'écriture puis restauration de `SREG`. L'API générée reste `EEPROM.read/write/update`. Usure en écriture de l'EEPROM. `update` évite l'écriture si l'octet n'a pas changé. Le simulateur maintient ses données pendant les réinitialisations de simulation.
 
 ## Validation
 
