@@ -317,6 +317,39 @@ describe('Vue component interactions and handlers', () => {
     expect(left.attributes('aria-expanded')).toBe('false')
     wrapper.unmount()
   })
+  it('component: examples dropdown remains open until outside click or example selection', async () => {
+    const pinia = createPinia()
+    const wrapper = mount(App, { global: { plugins: [pinia] }, attachTo: document.body })
+    const trigger = wrapper.find('[aria-label="Exemples"]')
+    const dropdown = wrapper.find('[role="menu"]').element.parentElement!
+
+    // Hovering and leaving the menu must not control its open state.
+    await wrapper.find('[aria-label="Exemples"]').trigger('mouseenter')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    dropdown.dispatchEvent(new Event('mouseleave'))
+    await nextTick()
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    // Clicking the trigger again or within the dropdown should not close it.
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    wrapper.find('[role="menu"]').element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await nextTick()
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+
+    // The first pointerdown outside closes the menu.
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await nextTick()
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    await wrapper.find('[role="menuitem"]').trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    wrapper.unmount()
+  })
   it('component: loading another example updates blocks and closes menu', async () => {
     const {wrapper,workspace,ui}=mountApp()
     await nextTick()
