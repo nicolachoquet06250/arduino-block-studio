@@ -65,8 +65,7 @@ try {
       if (mode === 'use') {
         await palette('if').click()
         const statement = lastCard()
-        await statement.getByRole('button', { name: 'Ajouter une instruction à l\'intérieur' }).click()
-        await page.getByRole('dialog').getByRole('button', { name: 'Param', exact: true }).click()
+        await palette('param').dragTo(statement.locator('[data-drop-inside]'))
       }
     } else if (key === 'function_return') {
       await createFunction()
