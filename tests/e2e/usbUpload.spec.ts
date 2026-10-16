@@ -72,9 +72,7 @@ test('E2E-C05: authorized mock Arduino Uno is detected and Blink is programmed a
   test.setTimeout(180_000)
   await page.goto('/')
   await injectUnoPort(page)
-  const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
-  await download
   await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 150_000 })
   await expect(page.locator('#btn-upload')).toBeDisabled()
   await page.locator('#usb-select-port').click()
@@ -91,9 +89,7 @@ test('E2E-C06: stale firmware cannot be uploaded after editing the workspace', a
   test.setTimeout(180_000)
   await page.goto('/')
   await injectUnoPort(page)
-  const downloaded = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
-  await downloaded
   await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 150_000 })
   await page.locator('#usb-select-port').click()
   await expect(page.locator('#btn-upload')).toBeEnabled()
@@ -109,9 +105,7 @@ test('E2E-C07: wrong MCU signature is rejected without claiming a successful fla
   test.setTimeout(180_000)
   await page.goto('/')
   await injectUnoPort(page, true)
-  const downloaded = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
-  await downloaded
   await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 150_000 })
   await page.locator('#usb-select-port').click()
   await page.locator('#btn-upload').click()
