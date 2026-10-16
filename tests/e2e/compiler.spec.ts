@@ -67,3 +67,20 @@ test('E2E-C04: a blocked Worker script reports a browser-level failure without i
   await expect(page.locator('#compilation-logs')).not.toContainText('cc1plus failed')
   await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toHaveCount(0)
 })
+
+
+test('E2E-C07: browser compiles EEPROM and I2C blocks to real Arduino Uno firmware', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Single hardware-targeted AVR WebAssembly build')
+  test.setTimeout(180_000)
+  await page.locator('[data-trash-trigger]').click()
+  await page.locator('[data-palette-key="eeprom"]').click()
+  await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('update')
+  await page.locator('[data-palette-key="i2c"]').click()
+  await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('write')
+  await page.locator('[data-palette-key="array"]').click()
+  await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('declare')
+  await page.getByRole('button', { name: 'Compiler', exact: true }).click()
+  await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 170_000 })
+  await expect(page.locator('#compilation-logs')).toContainText('Flash :')
+  await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toBeVisible()
+})
