@@ -63,7 +63,7 @@ Le bouton **Compiler**, à côté de **Simuler**, utilise une dépendance npm lo
 
 Les assets du compilateur (environ 55 Mo) sont copiés depuis `node_modules` vers `public/arduino-toolchain/` par `npm run prepare:compiler`, exécuté automatiquement avant `npm run dev` et `npm run build`. Leur poids n'est pas inclus dans Git. Le build les embarque dans `dist/` pour GitHub Pages. Cette implémentation ne prend pas en charge toutes les cartes ou bibliothèques : seul **`arduino:avr:uno`** est prévu. Le `.hex` doit être téléversé avec un outil compatible avec le bootloader AVR ; le téléchargement ne programme pas la carte USB.
 
-**Attention à la distribution du moteur :** les composants GCC/binutils et certaines ressources relèvent de licences GPL/tiers. Vérifier les obligations de mise à disposition des sources correspondantes avant mise en production. Voir [SPEC-48](docs/specifications/48-compilation-arduino-wasm.md) et [ADR-0014](docs/adr/0014-compilateur-avr-wasm-local.md).
+**Attention à la distribution du moteur :** les composants GCC/binutils et certaines ressources relèvent de licences GPL/tiers. Vérifier les obligations de mise à disposition des sources correspondantes avant mise en production. Voir [SPEC-48](docs/specifications/48-compilation-arduino-wasm.md) et [ADR-0019](docs/adr/0019-compilateur-avr-wasm-local.md).
 
 ### Préparation de GitHub Pages
 

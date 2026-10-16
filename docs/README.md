@@ -150,4 +150,4 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 - [SPEC-47 — Éditeurs de valeurs adaptés aux types Arduino](specifications/47-editeurs-valeurs-types.md)
 
 - [SPEC-48 — Compilation Arduino Uno WebAssembly](specifications/48-compilation-arduino-wasm.md)
-- [ADR-0014 — Distribution locale du compilateur AVR WASM](adr/0014-compilateur-avr-wasm-local.md)
+- [ADR-0019 — Distribution locale du compilateur AVR WASM](adr/0019-compilateur-avr-wasm-local.md)
