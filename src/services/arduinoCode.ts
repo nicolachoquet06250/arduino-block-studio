@@ -324,9 +324,9 @@ export function generateArduinoCode(blocks: Block[]): string {
   })
   return [
     headers.join('\n'),
-    globals.length ? globals.join('\n\n') : '',
     ...(needsMap('float') ? [mapHelper('float')] : []),
     ...(needsMap('double') ? [mapHelper('double')] : []),
+    globals.length ? globals.join('\n\n') : '',
     ...functionDefinitions,
     'void setup() {',
     ...(preSetup.length || setupStatements.length ? [...preSetup, ...setupStatements] : ['  // Vos configurations ici']),
