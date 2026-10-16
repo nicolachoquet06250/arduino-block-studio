@@ -465,7 +465,7 @@ export function generateArduinoCode(blocks: Block[]): string {
   for (const [name, size] of arraySizes) globals.push(`int ${arraySymbol(name)}[${size}] = {};`)
   globals.push(...matrixHelpers)
   for (const timer of timers) globals.push(`unsigned long ${timerName(timer.id)}_last = 0;`, `bool ${timerName(timer.id)}_fired = false;`)
-  if (hasShift) globals.push('uint8_t ab_shiftValue = 0;')
+
   // Prototypes are emitted before globals so a value initializer may call a function.
   const preSetup = [
     ...(hasWire || hasLCD ? ['  Wire.begin();'] : []),
@@ -559,7 +559,8 @@ void ab_lcdBacklight(bool on) {
   Wire.write(ab_lcdLight);
   Wire.endTransmission();
 }`)
-  if (hasShift) supportHelpers.push(`void ab_shiftWrite(uint8_t dataPin, uint8_t clockPin, uint8_t latchPin, uint8_t value) {
+  if (hasShift) supportHelpers.push(`uint8_t ab_shiftValue = 0;
+void ab_shiftWrite(uint8_t dataPin, uint8_t clockPin, uint8_t latchPin, uint8_t value) {
   pinMode(dataPin, OUTPUT);
   pinMode(clockPin, OUTPUT);
   pinMode(latchPin, OUTPUT);
