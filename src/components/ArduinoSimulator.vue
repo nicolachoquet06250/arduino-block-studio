@@ -758,21 +758,16 @@ opacity: 40%;
 .simInputControls {
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
   flex-shrink: 0;
   min-width: 0;
-  overflow: hidden;
-  border: 1px solid #263548;
-  border-radius: 5px;
-  background: #111c2a;
 }
 .controlSection {
   min-width: 0;
   padding: 12px;
-  border-bottom: 1px solid #263548;
-}
-.controlSection:last-child {
-  border-bottom: 0;
+  border: 1px solid #263548;
+  border-radius: var(--radius-lg);
+  background: #111c2a;
 }
 .controlHeader {
   display: flex;
