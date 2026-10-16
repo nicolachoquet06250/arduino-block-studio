@@ -40,6 +40,7 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 - [Return](./function_return.md)
 - [Param](./param.md)
 - [Boucle Pour (for)](./for_loop.md)
+- [Tableau](./array.md)
 - [Boucle Tant que](./while_loop.md)
 
 ### Broches E/S
@@ -47,6 +48,9 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 - [Lire entrée analogique](./analog_read.md)
 - [Lire entrée numérique](./digital_read.md)
 - [Buzzer (tone)](./buzzer.md)
+- [Mesurer une impulsion](./pulse_in.md)
+- [Bouton anti-rebond](./button_debounce.md)
+- [Communication I²C](./i2c.md)
 - [Configurer Broche](./pin_mode.md)
 - [Ecrire Broche Numérique](./digital_write.md)
 - [Ecrire PWM / Gradation](./analog_write.md)
@@ -60,6 +64,8 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 ### Contrôle
 
 - [Chronomètre (millis)](./time_millis.md)
+- [Chronomètre (micros)](./time_micros.md)
+- [Mémoire EEPROM](./eeprom.md)
 - [Attendre (Pause)](./delay.md)
 
 ### Opérations
@@ -72,10 +78,14 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 - [Comparaison](./op_compare.md)
 - [Logique ET/OU/NON](./op_logic.md)
 - [Convertir plage (Map)](./op_map.md)
+- [Nombre aléatoire](./random_number.md)
+- [Fonctions mathématiques](./math_function.md)
+- [Limiter une valeur](./constrain_value.md)
 
 ### Moniteur série
 
 - [Lire port série](./serial_read.md)
+- [Octets série disponibles](./serial_available.md)
 - [Initialiser Moniteur Série](./serial_begin.md)
 - [Afficher sur Moniteur Série](./serial_print.md)
 
