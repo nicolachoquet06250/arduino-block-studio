@@ -113,7 +113,7 @@ describe('eleven advanced Arduino block features', () => {
   it('advanced blocks: all hardware command modes emit guarded AVR statements', () => {
     const modes = [
       ['external_interrupt','attach','ab_irqAttach('], ['external_interrupt','detach','ab_irqDetach('],
-      ['external_interrupt','count','void ab_irq2'], ['spi_bus','begin','ab_spiBegin();'],
+      ['external_interrupt','count','ISR(INT0_vect)'], ['spi_bus','begin','ab_spiBegin();'],
       ['spi_bus','configure','ab_spiMode('], ['spi_bus','transfer','ab_spiTransfer('], ['spi_bus','end','ab_spiEnd();'],
       ['lcd_i2c','begin','ab_lcdBegin('], ['lcd_i2c','print','ab_lcdPrint('], ['lcd_i2c','cursor','ab_lcdCursor('],
       ['lcd_i2c','clear','ab_lcdCommand(0x01)'], ['lcd_i2c','backlight','ab_lcdBacklight('],
