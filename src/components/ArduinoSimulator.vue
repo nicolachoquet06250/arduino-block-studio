@@ -40,6 +40,20 @@ watch(() => simulator.serialLines.length, async () => {
       <span  :class="$style.span3">
         <span><i class="fa-solid fa-network-wired"  :class="$style.i5" /> Composants Externes Connectés</span>
       </span>
+
+      <div :class="$style.simInputControls">
+        <span>Entrées numériques (simulation)</span>
+        <button v-for="pin in [2, 3]" :key="pin" type="button"
+          :aria-label="`Basculer entrée D${pin}`"
+          @click="simulator.setDigitalInput(pin, !simulator.digitalInputs[pin])">
+          D{{ pin }} : {{ simulator.digitalInputs[pin] ? 'HIGH' : 'LOW' }}
+        </button>
+        <span>Port série entrant</span>
+        <input v-model="simulator.serialInput" aria-label="Message série entrant"
+          @keydown.enter="simulator.sendSerial" />
+        <button type="button" aria-label="Envoyer sur le port série" @click="simulator.sendSerial">Envoyer</button>
+        <span aria-live="polite">Buzzer : {{ simulator.buzzerFrequency ? `${simulator.buzzerFrequency} Hz (D${simulator.buzzerPin})` : 'arrêté' }}</span>
+      </div>
       <div  :class="$style.div19">
         <div  :class="$style.div18">
           <div id="ext-led-indicator" 
@@ -675,6 +689,15 @@ opacity: 40%;
   .div22, .div2 { flex-shrink: 0; }
 }
 
+.simInputControls {
+display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+font-size:var(--text-xs);color:var(--color-slate-300);
+}
+.simInputControls button,.simInputControls input {
+border:1px solid var(--color-slate-700);border-radius:4px;
+background:var(--color-slate-800);padding:4px 6px;color:var(--color-slate-100);
+}
+.simInputControls input { min-width:0; width:120px; }
 .consoleMeta { color: var(--color-slate-600); font-style: italic; }
 .peripheralCaption {
 display: flex;
