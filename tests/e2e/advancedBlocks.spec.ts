@@ -17,7 +17,7 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
   const frequencyUnit = page.locator('[data-field-unit="frequency"]').first()
   await expect(frequencyUnit).toHaveText('Hz')
   await expect(frequencyUnit).toHaveCSS('font-size', '10px')
-  await expect(frequencyUnit.locator('..')).toHaveCSS('display', 'inline-flex')
+  await expect(frequencyUnit.locator('..')).toHaveCSS('flex-direction', 'row')
   await expect(frequencyUnit.locator('..').locator('input[type="number"]')).toHaveCount(1)
   await expect(page.locator('[data-field-unit="duration"]').first()).toHaveText('ms')
   if (testInfo.project.name !== 'desktop-chromium') {
