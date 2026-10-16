@@ -4,7 +4,7 @@ import { blockDefinitions } from '@/data/blocks'
 import { fieldCaption } from '@/services/fieldCaptions'
 import { applyReferenceDrop, isBindableField, parseReferencePayload } from '@/services/fieldReferences'
 import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '@/services/valueEditors'
-import { isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
+import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import ExpressionValue from './ExpressionValue.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { Block, FieldDefinition, FieldValue } from '@/types/blocks'
@@ -107,7 +107,7 @@ function charValue(field: FieldDefinition, event: Event) {
      :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '', hasMultipleVisibleFields && field.type !== 'matrix_grid' ? $style.labeledField : '']"
     @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
     <span v-if="hasMultipleVisibleFields && field.type !== 'matrix_grid'" :class="$style.fieldCaption" :data-input-caption="field.name">{{ inputCaption(field) }}</span>
-    <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name]) || isFieldFunctionCall(block.fields[field.name])">
+    <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name]) || isFieldFunctionCall(block.fields[field.name]) || isFieldBuiltin(block.fields[field.name])">
       <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
     </template>
     <select v-else-if="block.key === 'param' && field.name === 'parameterId'"
