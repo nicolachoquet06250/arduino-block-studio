@@ -51,7 +51,7 @@ npm run preview
 
 `npm test` exécute les **deux** suites Vitest ; `npm run test:coverage` collecte leur couverture V8 sans inclure Playwright. Les suites peuvent aussi être surveillées avec `npm run test:unit:watch` et `npm run test:components:watch`, ou mesurer leur couverture séparément via `npm run test:unit:coverage` et `npm run test:components:coverage`.
 
-Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **280 exigences** reliées aux suites.
+Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **291 exigences** reliées aux suites.
 
 ### Compatibilité stricte des types C++
 
@@ -65,7 +65,7 @@ Depuis la modale **Compiler**, le bouton **Connecter un Arduino** demande l'auto
 
 ### Compilation du firmware Arduino Uno dans le navigateur
 
-Le bouton **Compiler**, à côté de **Simuler**, utilise une dépendance npm locale `cpp-compiler` (le `dist` fourni par l'utilisateur, rangé dans `vendor/cpp-compiler/`). Après génération du sketch C++, il compile réellement pour **Arduino Uno R3** au moyen du compilateur AVR WebAssembly `@horang-corp/avr-gcc-wasm@0.2.0`. Une modale affiche le statut, les messages et les éventuelles erreurs ; si la compilation réussit, un firmware `.hex` est téléchargé automatiquement et les versions `.hex` et `.bin` restent téléchargeables depuis la modale.
+Le bouton **Compiler**, à côté de **Simuler**, utilise une dépendance npm locale `cpp-compiler` (le `dist` fourni par l'utilisateur, rangé dans `vendor/cpp-compiler/`). Après génération du sketch C++, il compile réellement pour **Arduino Uno R3** au moyen du compilateur AVR WebAssembly `@horang-corp/avr-gcc-wasm@0.2.0`. Une modale affiche le statut, les messages et les éventuelles erreurs ; si la compilation réussit, les versions `.hex` et `.bin` sont proposées en téléchargement manuel dans la modale, sans téléchargement automatique.
 
 Les assets du compilateur (environ 55 Mo) sont copiés depuis `node_modules` vers `public/arduino-toolchain/` par `npm run prepare:compiler`, exécuté automatiquement avant `npm run dev` et `npm run build`. Leur poids n'est pas inclus dans Git. Le build les embarque dans `dist/` pour GitHub Pages. Cette implémentation ne prend pas en charge toutes les cartes ou bibliothèques : seul **`arduino:avr:uno`** est prévu. Le `.hex` doit être téléversé avec un outil compatible avec le bootloader AVR ; le téléchargement ne programme pas la carte USB.
 
@@ -94,6 +94,9 @@ Les tests Vitest intègrent les cas unitaires de composables (déplacement tacti
 `npm run test:coverage` génère des rapports V8 sous `coverage/` (notamment `index.html`, `lcov.info`, `coverage-summary.json`). Le répertoire est ignoré dans Git. `npm run test:coverage:watch` permet de recalculer la couverture en développement. Le périmètre inclut les fichiers TypeScript et Vue SFC de `src/`, y compris ceux sans tests ; aucun seuil chiffré n'est fixé avant une première mesure vérifiée. Voir la [stratégie de validation](docs/technique/tests-et-validation.md).
 
 ### Fonctions principales
+
+Les nouveaux blocs de lecture analogique/numérique, boucles For et While, comparaison, opérations logiques, conversion Map, chronomètre millis, lecture série et buzzer complètent les blocs initiaux et acceptent les compositions typées. Voir [SPEC-50](docs/specifications/50-blocs-avances-arduino.md).
+
 
 Palette et catégories, hiérarchie Setup/Loop, déplacement et édition des blocs, matrice LED 8×8 personnalisable, exemples, génération/export `.ino`, simulateur pédagogique, moniteur série et notifications.
 
