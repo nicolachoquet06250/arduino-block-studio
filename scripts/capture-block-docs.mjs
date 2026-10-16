@@ -7,7 +7,8 @@ const base = 'http://127.0.0.1:4173/arduino-block-studio/'
 const root = 'docs/blocks'
 const imageDir = join(root, 'images')
 const docs = readdirSync(root).filter(name => name.endsWith('.md') && name !== 'README.md')
-const blockSpecs = docs.map(file => {
+const targetKeys = process.env.BLOCK_DOC_KEYS?.split(',').filter(Boolean)
+const blockSpecs = docs.filter(file => !targetKeys || targetKeys.includes(file.slice(0, -3))).map(file => {
   const key = file.slice(0, -3)
   const markdown = readFileSync(join(root, file), 'utf8')
   const variants = [...markdown.matchAll(/!\[Bloc [^\]]+ en mode [^\]]+\]\(images\/([^)]+\.png)\)/g)]
@@ -80,7 +81,7 @@ try {
       await palette(key).click()
     }
     const card = lastCard()
-    if (mode !== 'standard' && mode !== 'definition' && key !== 'param') {
+    if (mode !== 'standard' && mode !== 'definition' && mode !== 'default' && key !== 'param') {
       const control = card.locator('select[aria-label="mode"], select[aria-label="state"]').first()
       if (await control.count()) {
         await control.selectOption(mode)
@@ -109,7 +110,7 @@ try {
     }
   }
   const expected = blockSpecs.length + blockSpecs.reduce((total, spec) => total + spec.variants.length, 0)
-  if (captured !== expected || blockSpecs.length !== 35) throw new Error('Screenshot coverage mismatch')
+  if (captured !== expected || !targetKeys && blockSpecs.length !== 45) throw new Error('Screenshot coverage mismatch')
   for (const { key, variants } of blockSpecs) {
     for (const file of [key + '-palette.png', ...variants.map(variant => variant.file)]) {
       if (!existsSync(join(imageDir, file))) throw new Error('Missing screenshot ' + file)
