@@ -31,6 +31,24 @@ test('E2E-R04: right drawer exposes the simulator and code tabs', async ({ page 
   await openInspector(page)
   await expect(page.locator('#tab-btn-sim')).toBeVisible()
   await expect(page.locator('#tab-btn-code')).toBeVisible()
+  // Short mobile/tablet screens must scroll the simulator, not squeeze its middle card.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 360 })
+  const components = page.locator('#sim-connected-components')
+  await expect(components).toBeVisible()
+  const middleStyle = await components.evaluate(element => {
+    const style = getComputedStyle(element)
+    return { flexGrow: style.flexGrow, flexShrink: style.flexShrink, overflowY: style.overflowY }
+  })
+  expect(middleStyle).toEqual({ flexGrow: '0', flexShrink: '0', overflowY: 'visible' })
+  const simulatorScroll = await page.locator('#tab-sim').evaluate(element => ({
+    overflowY: getComputedStyle(element).overflowY,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+  }))
+  expect(simulatorScroll.overflowY).toBe('auto')
+  expect(simulatorScroll.scrollHeight).toBeGreaterThan(simulatorScroll.clientHeight)
+  await page.locator('#serial-output').scrollIntoViewIfNeeded()
+  await expect(page.locator('#serial-output')).toBeInViewport()
   await page.locator('#tab-btn-code').click()
   await expect(page.locator('#code-output')).toContainText('void loop()')
 })
