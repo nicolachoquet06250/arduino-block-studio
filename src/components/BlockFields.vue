@@ -109,7 +109,10 @@ function charValue(field: FieldDefinition, event: Event) {
     @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
     <span v-if="hasMultipleVisibleFields && field.type !== 'matrix_grid'" :class="$style.fieldCaption" :data-input-caption="field.name">{{ inputCaption(field) }}</span>
     <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name]) || isFieldFunctionCall(block.fields[field.name]) || isFieldBuiltin(block.fields[field.name])">
-      <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
+      <span :class="$style.valueWithUnit">
+        <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
+        <span v-if="field.unit" :class="$style.unitSuffix" :data-field-unit="field.name" aria-hidden="true">{{ field.unit }}</span>
+      </span>
     </template>
     <select v-else-if="block.key === 'param' && field.name === 'parameterId'"
       aria-label="Paramètre utilisé" :value="block.fields.parameterId"
@@ -137,12 +140,15 @@ function charValue(field: FieldDefinition, event: Event) {
         :min="valueEditor(field).min" :max="valueEditor(field).max" :inputmode="valueEditor(field).inputMode"
         @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
     </span>
-    <select v-else-if="field.type === 'select'" :aria-label="field.name" :value="block.fields[field.name]"
-      @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">
-      <option v-for="option in field.options" :key="option" :value="option">
-        {{ field.name === 'mode' ? (({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] || option) : option }}
-      </option>
-    </select>
+    <span v-else-if="field.type === 'select'" :class="$style.valueWithUnit">
+      <select :aria-label="field.name" :value="block.fields[field.name]"
+        @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">
+        <option v-for="option in field.options" :key="option" :value="option">
+          {{ field.name === 'mode' ? (({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] || option) : option }}
+        </option>
+      </select>
+      <span v-if="field.unit" :class="$style.unitSuffix" :data-field-unit="field.name" aria-hidden="true">{{ field.unit }}</span>
+    </span>
     <select v-else-if="field.name === 'name' && selectsDeclaredName()" :aria-label="field.name"
       :value="nameOptions().includes(String(block.fields.name ?? '')) ? block.fields.name : ''"
       :disabled="nameOptions().length === 0"
@@ -160,10 +166,13 @@ function charValue(field: FieldDefinition, event: Event) {
       type="text" maxlength="1" inputmode="text" :aria-label="field.name"
       :value="characterFromValue(block.fields[field.name])"
       @input="charValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
-    <input v-else-if="field.type === 'number'" type="number" :aria-label="field.name" :value="block.fields[field.name]"
-      :min="valueEditor(field).min" :max="valueEditor(field).max"
-      :step="valueEditor(field).step" :inputmode="valueEditor(field).inputMode"
-      @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+    <span v-else-if="field.type === 'number'" :class="$style.valueWithUnit">
+      <input type="number" :aria-label="field.name" :value="block.fields[field.name]"
+        :min="valueEditor(field).min" :max="valueEditor(field).max"
+        :step="valueEditor(field).step" :inputmode="valueEditor(field).inputMode"
+        @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+      <span v-if="field.unit" :class="$style.unitSuffix" :data-field-unit="field.name" aria-hidden="true">{{ field.unit }}</span>
+    </span>
   </span>
   </template>
 </template>
@@ -240,6 +249,8 @@ color: var(--color-emerald-400);
  .fieldSlot { display:inline-flex; align-items:center; max-width:100%; }
 .labeledField { flex-direction:column; align-items:flex-start; gap:4px; }
 .fieldCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; letter-spacing:.01em; white-space:nowrap; }
+.valueWithUnit { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; }
+.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; white-space:nowrap; }
 .dropSlot { border-radius:5px; outline:1px dashed transparent; min-height:26px; }
 .dropSlot:hover { outline-color:rgba(45,212,191,.35); }
 .dropSlot:has(> .referenceChip) { outline:none; }
