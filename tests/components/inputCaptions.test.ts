@@ -42,15 +42,15 @@ describe('visible captions for blocks with multiple inputs', () => {
     expect(view.find('[data-input-caption="duration"]').text()).toBe('Durée (ms)')
     await view.find('select[aria-label="mode"]').setValue('stop')
     await nextTick()
-    expect(view.find('[data-input-caption="frequency"]').isVisible()).toBe(false)
-    expect(view.find('[data-input-caption="duration"]').isVisible()).toBe(false)
+    expect(view.find('[data-input-caption="frequency"]').exists()).toBe(false)
+    expect(view.find('[data-input-caption="duration"]').exists()).toBe(false)
     expect(view.find('[data-input-caption="pin"]').isVisible()).toBe(true)
     expect(view.find('[data-input-caption="mode"]').isVisible()).toBe(true)
     await view.find('select[aria-label="mode"]').setValue('continuous')
     await nextTick()
     expect(store.findBlock(buzzerId)?.fields.mode).toBe('continuous')
     expect(view.find('[data-input-caption="frequency"]').isVisible()).toBe(true)
-    expect(view.find('[data-input-caption="duration"]').isVisible()).toBe(false)
+    expect(view.find('[data-input-caption="duration"]').exists()).toBe(false)
     view.unmount()
 
     const logicId = store.addBlock('op_logic')!
@@ -58,7 +58,7 @@ describe('visible captions for blocks with multiple inputs', () => {
     await logic.find('select[aria-label="mode"]').setValue('not')
     await nextTick()
     expect(logic.find('[data-input-caption="left"]').isVisible()).toBe(true)
-    expect(logic.find('[data-input-caption="right"]').isVisible()).toBe(false)
+    expect(logic.find('[data-input-caption="right"]').exists()).toBe(false)
     logic.unmount()
   })
 
