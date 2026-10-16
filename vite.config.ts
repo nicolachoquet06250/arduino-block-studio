@@ -7,6 +7,8 @@ export default defineConfig({
   // GitHub Pages publishes this project under /arduino-block-studio/.
   base: '/arduino-block-studio/',
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  // Dynamic imports inside the diagnostic Worker require an ES-module bundle.
+  worker: { format: 'es' },
   test: {
     // Playwright specs must not be collected by Vitest.
     include: ['tests/unit/**/*.test.ts', 'tests/components/**/*.test.ts'],
