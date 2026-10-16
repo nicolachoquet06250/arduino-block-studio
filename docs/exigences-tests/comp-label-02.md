@@ -6,7 +6,7 @@ statut: implémenté
 mise_a_jour: 2026-10-16
 ---
 
-# COMP-LABEL-02 — mode changes refresh captions for inputs that become visible or hidden
+# Exigence de test — COMP-LABEL-02: mode changes refresh captions for inputs that become visible or hidden
 
 ## Contexte
 
@@ -24,8 +24,8 @@ Chaque libellé décrit sans ambiguïté le champ auquel il se rapporte. Les ét
 
 ### Implémentation du test
 
-- Fichier : [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
-- Test : `COMP-LABEL-02: mode changes refresh captions for inputs that become visible or hidden`
+- Fichier de test : [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
+- Nom / identification : `COMP-LABEL-02: mode changes refresh captions for inputs that become visible or hidden`
 
 ## Contraintes et limites
 
