@@ -1,12 +1,12 @@
 ---
-id: "BLOCK-DELAY"
-titre: "Bloc — Attendre (Pause)"
+id: "BLOCK-SERIAL-PRINT"
+titre: "Bloc — Afficher sur Moniteur Série"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
-# Attendre (Pause)
+# Afficher sur Moniteur Série
 
 ## Contexte
 
@@ -16,32 +16,33 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-**Catégorie :** Contrôle  
-**Identifiant du bloc :** `delay`
+**Famille :** Communications  
+**Catégorie :** Communication série  
+**Identifiant du bloc :** `serial_print`
 
 ## Description
 
-Suspend l'exécution pendant le nombre de millisecondes choisi.
+Écrit une ligne dans le moniteur série via Serial.println ; {A0} peut être interpolé dans un message.
 
 ## Apparence dans la palette de gauche
 
 Capture du bloc tel qu'il apparaît dans la palette gauche.
 
-![Attendre (Pause) — palette gauche](images/delay-palette.png)
+![Afficher sur Moniteur Série — palette gauche](images/serial_print-palette.png)
 
 ## Modes d'utilisation
 
 ### Utilisation standard
 
-Suspend l'exécution pendant le nombre de millisecondes choisi.
+Écrit une ligne dans le moniteur série via Serial.println ; {A0} peut être interpolé dans un message.
 
-![Bloc Attendre (Pause) en mode Utilisation standard](images/delay-standard.png)
+![Bloc Afficher sur Moniteur Série en mode Utilisation standard](images/serial_print-standard.png)
 
 **Entrées :**
 
 | Entrée / label | Type | Unité | Choix / plage |
 |---|---|---|---|
-| Durée (`ms`) | Nombre | ms | — |
+| Message (`msg`) | Texte | — | — |
 
 **Sortie :** Aucune sortie.
 
@@ -55,6 +56,6 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Composants Vue palette et espace de travail](../../src/components/BlockPalette.vue)
-- [Index de la documentation](README.md)
+- [Catalogue de blocs](../../../../src/data/blocks.ts)
+- [Composants Vue palette et espace de travail](../../../../src/components/BlockPalette.vue)
+- [Index de la documentation](../../README.md)

@@ -3,7 +3,7 @@ id: "BLOCK-SERIAL-BEGIN"
 titre: "Bloc — Initialiser Moniteur Série"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
 # Initialiser Moniteur Série
@@ -16,7 +16,8 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-**Catégorie :** Moniteur série  
+**Famille :** Communications  
+**Catégorie :** Communication série  
 **Identifiant du bloc :** `serial_begin`
 
 ## Description
@@ -55,6 +56,6 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Composants Vue palette et espace de travail](../../src/components/BlockPalette.vue)
-- [Index de la documentation](README.md)
+- [Catalogue de blocs](../../../../src/data/blocks.ts)
+- [Composants Vue palette et espace de travail](../../../../src/components/BlockPalette.vue)
+- [Index de la documentation](../../README.md)
