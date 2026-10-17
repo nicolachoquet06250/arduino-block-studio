@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCompilationFailure } from '@/services/compilerDiagnostics'
+import { formatCompilationFailure, isRetryableCompilationNetworkError } from '@/services/compilerDiagnostics'
 
 const source = [
   '#include <Arduino.h>',
@@ -54,4 +54,36 @@ describe('firmware diagnostics formatting', () => {
       'Erreur de compilation : WASM unavailable',
     ])
   })
+
+  it('retry classifier: accepts transient AVR fetch responses and network failures', () => {
+    for (const message of [
+      'cc1plus setup failed: Failed to fetch /fs/sysroot/avr/include/avr/io.h: 503 name=Error',
+      'Failed to fetch manifest: 429',
+      'Failed to fetch /fs/sysroot/avr/include/avr/io.h: 502',
+      'HTTP 504 while loading compiler toolchain',
+      'TypeError: Failed to fetch',
+      'NetworkError when attempting to fetch resource.',
+      'net::ERR_INTERNET_DISCONNECTED',
+    ]) expect(isRetryableCompilationNetworkError(new Error(message)), message).toBe(true)
+  })
+
+  it('retry classifier: rejects missing assets and GCC syntax errors', () => {
+    for (const message of [
+      'Failed to fetch manifest: 404',
+      'Failed to fetch assets/missing/header.h: 403',
+      '/build/HorangFirmware.cpp:503:4: error: missing variable',
+      'cc1plus failed: expected semicolon',
+      'Firmware too large: 503 bytes',
+    ]) expect(isRetryableCompilationNetworkError(new Error(message)), message).toBe(false)
+  })
+
+  it('retry classifier: ignores Worker stack-only network wording and invalid errors', () => {
+    expect(isRetryableCompilationNetworkError(Object.assign(
+      new Error('cc1plus failed: invalid C++ syntax'),
+      { workerStack: 'Error: Failed to fetch manifest: 503' },
+    ))).toBe(false)
+    expect(isRetryableCompilationNetworkError(undefined)).toBe(false)
+    expect(isRetryableCompilationNetworkError({ message: 'load failed' })).toBe(true)
+  })
+
 })

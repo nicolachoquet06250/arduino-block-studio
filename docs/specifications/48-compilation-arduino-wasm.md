@@ -31,6 +31,7 @@ Ajouter un bouton **Compiler** à côté de **Simuler** sans refondre l'en-tête
 - `src/components/AppHeader.vue` contient le bouton `#btn-compile` immédiatement après `#btn-run`; il est désactivé durant la compilation.
 - `src/stores/compiler.ts` capture le code généré, l'état, les messages et le résultat, en évitant toute exécution concurrente.
 - `src/components/CompilationModal.vue` montre les étapes, le résultat, les erreurs du backend et les boutons de téléchargement lorsque le firmware est valide.
+- Après une erreur réseau réessayable (HTTP 429, HTTP 5xx, erreur fetch), la modale présente un bouton principal **↻ Réessayer**, qui relance explicitement la compilation du code courant. Il disparaît pendant la compilation et après succès. Les erreurs GCC et les ressources manquantes (HTTP 404) ne déclenchent pas ce bouton.
 - Une compilation réussie ne déclenche aucun téléchargement. Le dialogue propose les boutons de téléchargement manuel `arduino-uno-firmware.hex` et `arduino-uno-firmware.bin`.
 - Le téléchargement est une action explicite et indépendante du succès de la compilation ; une erreur de téléchargement n'invalide pas le firmware compilé.
 

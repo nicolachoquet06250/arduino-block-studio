@@ -6,7 +6,7 @@ import { useToast } from '@/composables/useToast'
 import { generateArduinoCode } from '@/services/arduinoCode'
 import { compileFirmware, downloadFirmware, verifyFirmware } from '@/services/firmwareCompiler'
 import type { FirmwareFormat } from '@/services/firmwareCompiler'
-import { formatCompilationFailure } from '@/services/compilerDiagnostics'
+import { formatCompilationFailure, isRetryableCompilationNetworkError } from '@/services/compilerDiagnostics'
 
 export type CompilationStatus = 'idle' | 'running' | 'success' | 'error'
 
@@ -16,6 +16,7 @@ export const useCompilerStore = defineStore('compiler', () => {
   const open = ref(false)
   const status = ref<CompilationStatus>('idle')
   const logs = ref<string[]>([])
+  const retryableNetworkError = ref(false)
   const result = shallowRef<CompileOutput | null>(null)
   const compiledSource = ref<string | null>(null)
   const firmwareCurrent = computed(() => status.value === 'success' && result.value !== null &&
@@ -40,6 +41,7 @@ export const useCompilerStore = defineStore('compiler', () => {
     if (status.value === 'running') return
     open.value = true
     status.value = 'running'
+    retryableNetworkError.value = false
     result.value = null
     compiledSource.value = null
     logs.value = []
@@ -60,10 +62,17 @@ export const useCompilerStore = defineStore('compiler', () => {
       showToast('Firmware Arduino Uno compilé. Téléchargement manuel disponible.', 'success')
     } catch (error) {
       status.value = 'error'
+      retryableNetworkError.value = isRetryableCompilationNetworkError(error)
       for (const line of formatCompilationFailure(error, source)) write(line)
       showToast('Compilation Arduino échouée. Consulte les logs.', 'error')
     }
   }
 
-  return { open, status, logs, result, compiledSource, firmwareCurrent, close, compile, download }
+  async function retry(): Promise<void> {
+    if (status.value !== 'error' || !retryableNetworkError.value) return
+    await compile()
+  }
+
+  return { open, status, logs, result, compiledSource, firmwareCurrent,
+    retryableNetworkError, close, compile, retry, download }
 })

@@ -407,3 +407,13 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [AVR-FETCH-U05 — does not intercept Worker modules, WASM tools or unrelated URLs](avr-fetch-u05.md) — [`tests/unit/toolchainAssetFetch.test.ts`](../../tests/unit/toolchainAssetFetch.test.ts)
 - [AVR-FETCH-U06 — retries HTTP 429 and transient network failures but never aborts](avr-fetch-u06.md) — [`tests/unit/toolchainAssetFetch.test.ts`](../../tests/unit/toolchainAssetFetch.test.ts)
 - [E2E-C12 — LCD Hello World compiles after a transient 503 on avr/io.h](e2e-c12.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
+
+- [COMPILER-RETRY-D01 — retry classifier: accepts transient AVR fetch responses and network failures](compiler-retry-d01.md) — [`tests/unit/compilerDiagnostics.test.ts`](../../tests/unit/compilerDiagnostics.test.ts)
+- [COMPILER-RETRY-D02 — retry classifier: rejects missing assets and GCC syntax errors](compiler-retry-d02.md) — [`tests/unit/compilerDiagnostics.test.ts`](../../tests/unit/compilerDiagnostics.test.ts)
+- [COMPILER-RETRY-D03 — retry classifier: ignores Worker stack-only network wording and invalid errors](compiler-retry-d03.md) — [`tests/unit/compilerDiagnostics.test.ts`](../../tests/unit/compilerDiagnostics.test.ts)
+- [COMPILER-RETRY-S01 — compiler store: retries a transient fetch failure and resets logs after success](compiler-retry-s01.md) — [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
+- [COMPILER-RETRY-S02 — compiler store: refuses manual retry for permanent 404 and syntax failures](compiler-retry-s02.md) — [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
+- [COMPILER-RETRY-S03 — compiler store: prevents duplicate retries while a new Worker is running](compiler-retry-s03.md) — [`tests/unit/compilerStore.test.ts`](../../tests/unit/compilerStore.test.ts)
+- [COMPILER-RETRY-C01 — component: network failures show retry with a left icon and rerun compilation](compiler-retry-c01.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
+- [COMPILER-RETRY-C02 — component: retry action stays hidden for permanent asset and C++ errors](compiler-retry-c02.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
+- [E2E-C13 — retry button recompiles after a persistent AVR manifest 503](e2e-c13.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
