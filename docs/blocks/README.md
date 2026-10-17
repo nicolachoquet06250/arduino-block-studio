@@ -3,141 +3,140 @@ id: "GUIDE-BLOCKS"
 titre: "Référence des blocs ArduinoBlock Studio"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
-# Référence des blocs
+# Référence des blocs ArduinoBlock Studio
 
 ## Contexte
 
-Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les définitions et les composants réels de l’application.
+Documentation de la palette organisée en **5 familles**, **20 catégories**, **75 fiches** et **279 captures PNG**.
 
 ## Objectifs
 
-Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
-
-Ce répertoire contient **une fiche détaillée pour chacun des 75 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
-
-Les **279 captures PNG (palette et modes)** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
+Décrire tous les modes de chaque bloc Arduino et fournir des captures réelles de la palette et de l'espace de travail.
 
 ## Description
 
-Cette documentation regroupe désormais les blocs par **famille**, puis par **catégorie**, en cohérence avec la palette de l’application. Chaque fiche et ses captures sont rangées dans la catégorie correspondante.
+Les dossiers des familles et des catégories portent leur nom en français normalisé. Les fichiers Markdown portent le nom du bloc ; chaque catégorie possède son dossier `images/` avec les captures de ses blocs. Les identifiants `BlockKey` et les noms des PNG restent stables. Le [manifeste des chemins](../../scripts/block-doc-paths.json) centralise ces correspondances pour le script de captures et les tests.
 
-## Navigation
+### Navigation
 
-### Structure
+- **[Programmation & logique](programmation-et-logique/README.md)**
+  - **[Programme](programmation-et-logique/programme/README.md)**
+    - [Initialisation (Setup)](programmation-et-logique/programme/initialisation-setup.md)
+    - [Boucle Infinie (Loop)](programmation-et-logique/programme/boucle-infinie-loop.md)
+  - **[Conditions](programmation-et-logique/conditions/README.md)**
+    - [Si (if)](programmation-et-logique/conditions/si-if.md)
+    - [Sinon Si (else if)](programmation-et-logique/conditions/sinon-si-else-if.md)
+    - [Sinon (else)](programmation-et-logique/conditions/sinon-else.md)
+    - [Sélection multiple (switch)](programmation-et-logique/conditions/selection-multiple-switch.md)
+    - [Cas (case / default)](programmation-et-logique/conditions/cas-case-default.md)
+  - **[Boucles](programmation-et-logique/boucles/README.md)**
+    - [Boucle Pour (for)](programmation-et-logique/boucles/boucle-pour-for.md)
+    - [Boucle Tant que](programmation-et-logique/boucles/boucle-tant-que.md)
+    - [Contrôle de boucle](programmation-et-logique/boucles/controle-de-boucle.md)
+  - **[Fonctions](programmation-et-logique/fonctions/README.md)**
+    - [Définition de fonction](programmation-et-logique/fonctions/definition-de-fonction.md)
+    - [Fonction](programmation-et-logique/fonctions/fonction.md)
+    - [Return](programmation-et-logique/fonctions/return.md)
+    - [Param](programmation-et-logique/fonctions/param.md)
+  - **[Machines à états](programmation-et-logique/machines-a-etats/README.md)**
+    - [Machine à états](programmation-et-logique/machines-a-etats/machine-a-etats.md)
+    - [État de machine](programmation-et-logique/machines-a-etats/etat-de-machine.md)
+    - [Transition d'état](programmation-et-logique/machines-a-etats/transition-d-etat.md)
 
-- [Tableau](./array_data.md)
-- [Initialisation (Setup)](./setup.md)
-- [Boucle Infinie (Loop)](./loop.md)
-- [Si (if)](./if.md)
-- [Sinon Si (else if)](./else_if.md)
-- [Sinon (else)](./else.md)
-- [Variable](./variable.md)
-- [Constante](./constant.md)
-- [Définition de fonction](./function_def.md)
-- [Fonction](./function_call.md)
-- [Return](./function_return.md)
-- [Param](./param.md)
-- [Boucle Pour (for)](./for_loop.md)
-- [Boucle Tant que](./while_loop.md)
+- **[Données & opérations](donnees-et-operations/README.md)**
+  - **[Variables & mémoire](donnees-et-operations/variables-et-memoire/README.md)**
+    - [Variable](donnees-et-operations/variables-et-memoire/variable.md)
+    - [Constante](donnees-et-operations/variables-et-memoire/constante.md)
+    - [Tableau](donnees-et-operations/variables-et-memoire/tableau.md)
+    - [Mémoire EEPROM](donnees-et-operations/variables-et-memoire/memoire-eeprom.md)
+  - **[Mathématiques](donnees-et-operations/mathematiques/README.md)**
+    - [Addition (+)](donnees-et-operations/mathematiques/addition-plus.md)
+    - [Soustraction (−)](donnees-et-operations/mathematiques/soustraction.md)
+    - [Multiplication (×)](donnees-et-operations/mathematiques/multiplication-multiplication.md)
+    - [Division (÷)](donnees-et-operations/mathematiques/division-division.md)
+    - [Modulo (%)](donnees-et-operations/mathematiques/modulo-pourcent.md)
+    - [Convertir plage (Map)](donnees-et-operations/mathematiques/convertir-plage-map.md)
+    - [Nombre aléatoire](donnees-et-operations/mathematiques/nombre-aleatoire.md)
+    - [Fonctions mathématiques](donnees-et-operations/mathematiques/fonctions-mathematiques.md)
+    - [Limiter une valeur](donnees-et-operations/mathematiques/limiter-une-valeur.md)
+  - **[Logique & comparaisons](donnees-et-operations/logique-et-comparaisons/README.md)**
+    - [Comparaison](donnees-et-operations/logique-et-comparaisons/comparaison.md)
+    - [Logique ET/OU/NON](donnees-et-operations/logique-et-comparaisons/logique-et-ou-non.md)
+  - **[Bits & conversions](donnees-et-operations/bits-et-conversions/README.md)**
+    - [Manipulation de bits](donnees-et-operations/bits-et-conversions/manipulation-de-bits.md)
+    - [Logique bit à bit (| et &)](donnees-et-operations/bits-et-conversions/logique-bit-a-bit-ou-et-et.md)
+    - [Convertisseur de types](donnees-et-operations/bits-et-conversions/convertisseur-de-types.md)
 
-### Broches E/S
+- **[Matériel & contrôle](materiel-et-controle/README.md)**
+  - **[Temps & temporisation](materiel-et-controle/temps-et-temporisation/README.md)**
+    - [Chronomètre (millis)](materiel-et-controle/temps-et-temporisation/chronometre-millis.md)
+    - [Attendre (Pause)](materiel-et-controle/temps-et-temporisation/attendre-pause.md)
+    - [Chronomètre (micros)](materiel-et-controle/temps-et-temporisation/chronometre-micros.md)
+    - [Temporisateur non bloquant](materiel-et-controle/temps-et-temporisation/temporisateur-non-bloquant.md)
+  - **[Broches & E/S](materiel-et-controle/broches-et-e-s/README.md)**
+    - [Lire entrée analogique](materiel-et-controle/broches-et-e-s/lire-entree-analogique.md)
+    - [Lire entrée numérique](materiel-et-controle/broches-et-e-s/lire-entree-numerique.md)
+    - [Configurer Broche](materiel-et-controle/broches-et-e-s/configurer-broche.md)
+    - [Ecrire Broche Numérique](materiel-et-controle/broches-et-e-s/ecrire-broche-numerique.md)
+    - [Ecrire PWM / Gradation](materiel-et-controle/broches-et-e-s/ecrire-pwm-gradation.md)
+    - [Registre 74HC595](materiel-et-controle/broches-et-e-s/registre-74hc595.md)
+  - **[Commandes & événements](materiel-et-controle/commandes-et-evenements/README.md)**
+    - [Bouton avec anti-rebond](materiel-et-controle/commandes-et-evenements/bouton-avec-anti-rebond.md)
+    - [Interruption externe](materiel-et-controle/commandes-et-evenements/interruption-externe.md)
+    - [Joystick analogique](materiel-et-controle/commandes-et-evenements/joystick-analogique.md)
+    - [Encodeur rotatif](materiel-et-controle/commandes-et-evenements/encodeur-rotatif.md)
+  - **[Capteurs & mesures](materiel-et-controle/capteurs-et-mesures/README.md)**
+    - [Mesurer une impulsion](materiel-et-controle/capteurs-et-mesures/mesurer-une-impulsion.md)
+    - [Distance ultrason HC-SR04](materiel-et-controle/capteurs-et-mesures/distance-ultrason-hc-sr04.md)
+  - **[Actionneurs & moteurs](materiel-et-controle/actionneurs-et-moteurs/README.md)**
+    - [Buzzer (tone)](materiel-et-controle/actionneurs-et-moteurs/buzzer-tone.md)
+    - [Pivoter Servomoteur](materiel-et-controle/actionneurs-et-moteurs/pivoter-servomoteur.md)
+    - [Moteur DC (pont en H)](materiel-et-controle/actionneurs-et-moteurs/moteur-dc-pont-en-h.md)
+    - [Moteur pas à pas](materiel-et-controle/actionneurs-et-moteurs/moteur-pas-a-pas.md)
 
-- [Communication I²C](./i2c_bus.md)
-- [Mémoire EEPROM](./eeprom_memory.md)
-- [Bouton avec anti-rebond](./button_debounce.md)
-- [Mesurer une impulsion](./pulse_measure.md)
-- [Lire entrée analogique](./analog_read.md)
-- [Lire entrée numérique](./digital_read.md)
-- [Buzzer (tone)](./buzzer.md)
-- [Configurer Broche](./pin_mode.md)
-- [Ecrire Broche Numérique](./digital_write.md)
-- [Ecrire PWM / Gradation](./analog_write.md)
-- [Pivoter Servomoteur](./servo_write.md)
+- **[Affichage & interfaces](affichage-et-interfaces/README.md)**
+  - **[LED & matrices](affichage-et-interfaces/led-et-matrices/README.md)**
+    - [Matrice LED 8x8](affichage-et-interfaces/led-et-matrices/matrice-led-8x8.md)
+    - [Matrice LED 8x8 Custom](affichage-et-interfaces/led-et-matrices/matrice-led-8x8-custom.md)
+    - [LED RGB WS2812](affichage-et-interfaces/led-et-matrices/led-rgb-ws2812.md)
+  - **[LCD — Écriture & texte](affichage-et-interfaces/lcd-ecriture-et-texte/README.md)**
+    - [Écran LCD I²C](affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i-c.md)
+    - [Valeur dynamique LCD](affichage-et-interfaces/lcd-ecriture-et-texte/valeur-dynamique-lcd.md)
+    - [Formatage du texte LCD](affichage-et-interfaces/lcd-ecriture-et-texte/formatage-du-texte-lcd.md)
+    - [Défilement de texte LCD](affichage-et-interfaces/lcd-ecriture-et-texte/defilement-de-texte-lcd.md)
+    - [Gestion des zones LCD](affichage-et-interfaces/lcd-ecriture-et-texte/gestion-des-zones-lcd.md)
+  - **[LCD — Widgets & navigation](affichage-et-interfaces/lcd-widgets-et-navigation/README.md)**
+    - [Barre de progression LCD](affichage-et-interfaces/lcd-widgets-et-navigation/barre-de-progression-lcd.md)
+    - [Menu interactif LCD](affichage-et-interfaces/lcd-widgets-et-navigation/menu-interactif-lcd.md)
+    - [Gestion des pages LCD](affichage-et-interfaces/lcd-widgets-et-navigation/gestion-des-pages-lcd.md)
+    - [Indicateurs d'état LCD](affichage-et-interfaces/lcd-widgets-et-navigation/indicateurs-d-etat-lcd.md)
+  - **[LCD — Personnalisation](affichage-et-interfaces/lcd-personnalisation/README.md)**
+    - [Caractère personnalisé LCD](affichage-et-interfaces/lcd-personnalisation/caractere-personnalise-lcd.md)
+    - [Curseur avancé LCD](affichage-et-interfaces/lcd-personnalisation/curseur-avance-lcd.md)
 
-### Matrice LED
-
-- [Matrice LED 8x8](./matrix_draw.md)
-- [Matrice LED 8x8 Custom](./matrix_custom.md)
-
-### Contrôle
-
-- [Chronomètre (micros)](./time_micros.md)
-- [Chronomètre (millis)](./time_millis.md)
-- [Attendre (Pause)](./delay.md)
-
-### Opérations
-
-- [Limiter une valeur](./constrain_value.md)
-- [Fonctions mathématiques](./math_function.md)
-- [Nombre aléatoire](./random_number.md)
-- [Addition (+)](./op_add.md)
-- [Soustraction (−)](./op_subtract.md)
-- [Multiplication (×)](./op_multiply.md)
-- [Division (÷)](./op_divide.md)
-- [Modulo (%)](./op_modulo.md)
-- [Comparaison](./op_compare.md)
-- [Logique ET/OU/NON](./op_logic.md)
-- [Convertir plage (Map)](./op_map.md)
-
-### Moniteur série
-
-- [Données série disponibles](./serial_available.md)
-- [Lire port série](./serial_read.md)
-- [Initialiser Moniteur Série](./serial_begin.md)
-- [Afficher sur Moniteur Série](./serial_print.md)
-
-### Nouveaux blocs avancés
-
-- [Sélection multiple (switch)](./switch_control.md)
-- [Cas (case / default)](./switch_branch.md)
-- [Contrôle de boucle](./loop_control.md)
-- [Temporisateur non bloquant](./nonblocking_timer.md)
-- [Interruption externe](./external_interrupt.md)
-- [Distance ultrason HC-SR04](./ultrasonic_distance.md)
-- [Manipulation de bits](./bit_manipulation.md)
-- [Bus SPI](./spi_bus.md)
-- [Écran LCD I²C](./lcd_i2c.md)
-- [Valeur dynamique LCD](./lcd_value.md)
-- [Formatage du texte LCD](./lcd_format.md)
-- [Caractère personnalisé LCD](./lcd_glyph.md)
-- [Barre de progression LCD](./lcd_progress.md)
-- [Menu interactif LCD](./lcd_menu.md)
-- [Gestion des pages LCD](./lcd_page.md)
-- [Défilement de texte LCD](./lcd_scroll.md)
-- [Curseur avancé LCD](./lcd_cursor.md)
-- [Gestion des zones LCD](./lcd_region.md)
-- [Indicateurs d'état LCD](./lcd_indicator.md)
-- [Moteur DC (pont en H)](./dc_motor.md)
-- [Registre 74HC595](./shift_register.md)
-- [Logique bit à bit (| et &)](./bitwise_logic.md)
-
-### Nouveaux blocs spécialisés
-
-- [Convertisseur de types](./type_converter.md)
-- [Joystick analogique](./analog_joystick.md)
-- [Encodeur rotatif](./rotary_encoder.md)
-- [Moteur pas à pas (STEP/DIR)](./stepper_motor.md)
-- [LED RGB adressable WS2812](./neopixel_strip.md)
-- [Machine à états](./state_machine.md)
-- [État de machine](./state_branch.md)
-- [Transition d'état](./state_transition.md)
-
-## Utilisation
-
-Choisis le bloc souhaité dans le sommaire. Chaque fiche montre le bloc dans la palette, puis une section distincte par mode lorsqu'il existe plusieurs usages. Les unités sont indiquées uniquement pour les entrées concernées ; « Aucune sortie » signifie qu'il s'agit d'une instruction, d'un conteneur ou d'une déclaration.
+- **[Communications](communications/README.md)**
+  - **[Communication série](communications/communication-serie/README.md)**
+    - [Lire port série](communications/communication-serie/lire-port-serie.md)
+    - [Initialiser Moniteur Série](communications/communication-serie/initialiser-moniteur-serie.md)
+    - [Afficher sur Moniteur Série](communications/communication-serie/afficher-sur-moniteur-serie.md)
+    - [Données série disponibles](communications/communication-serie/donnees-serie-disponibles.md)
+  - **[Bus de communication](communications/bus-de-communication/README.md)**
+    - [Communication I²C](communications/bus-de-communication/communication-i-c.md)
+    - [Bus SPI](communications/bus-de-communication/bus-spi.md)
 
 ## Contraintes et limites
 
-Les captures représentent l’interface Vue à la date de mise à jour ; les règles de compilation et de simulation sont celles de la version du code source suivie par cette documentation.
+Le bloc « Définition de fonction » se crée par « Nouvelle fonction » plutôt que depuis la palette ; les autres captures proviennent de l'interface Vue. Le contenu technique des 75 fiches et les fichiers PNG existants sont préservés.
 
 ## Validation
 
-Contrôler les correspondances avec le catalogue, la présence des captures PNG et les vérifications de documentation du projet.
+Le test `UNIT-BLOCKDOC-01` vérifie le catalogue, les chemins, les images, les signatures PNG et les liens internes. Le script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs) régénère les images dans leurs catégories.
 
 ## Références
 
 - [Sommaire général de la documentation](../README.md)
-- [Définitions de blocs (source de vérité)](../../src/data/blocks.ts)
+- [Définitions des blocs](../../src/data/blocks.ts)
+- [Script de captures](../../scripts/capture-block-docs.mjs)
