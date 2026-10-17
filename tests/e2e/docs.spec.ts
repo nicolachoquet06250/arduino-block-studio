@@ -44,3 +44,40 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
   await expect(page.locator('#mobile-palette')).toBeAttached()
   await expect(page.getByRole('link', { name: 'Documentation' })).toBeVisible()
 })
+
+test('E2E-DOCS-04: directory levels are unique and nested correctly in the navigation', async ({ page }) => {
+  await page.goto('docs/')
+  // CSS locator finds the navigation even before the mobile/tablet drawer is opened.
+  const nav = page.locator('nav[aria-label="Pages de documentation"]')
+  await expect(nav).toBeAttached()
+  const toggle = page.getByRole('button', { name: 'Afficher le sommaire' })
+  if (await toggle.isVisible()) await toggle.click()
+  await expect(nav).toBeVisible()
+
+  const root = nav.locator(':scope > [role="group"]')
+  const blocks = root.locator(':scope > details').filter({
+    has: page.locator('summary > span', { hasText: /^blocks$/ }),
+  })
+  await expect(blocks).toHaveCount(1)
+  await blocks.locator(':scope > summary').click()
+
+  const families = blocks.locator(':scope > div > [role="group"] > details')
+  await expect(families).toHaveCount(5)
+  const programming = families.filter({
+    has: page.locator('summary > span', { hasText: /^programmation et logique$/ }),
+  })
+  await expect(programming).toHaveCount(1)
+  await programming.locator(':scope > summary').click()
+
+  const categories = programming.locator(':scope > div > [role="group"] > details')
+  await expect(categories).toHaveCount(5)
+  const program = categories.filter({
+    has: page.locator('summary > span', { hasText: /^programme$/ }),
+  })
+  await expect(program).toHaveCount(1)
+  await program.locator(':scope > summary').click()
+  const target = program.getByRole('link', { name: /Initialisation/ })
+  await expect(target).toHaveCount(1)
+  await target.click()
+  await expect(page).toHaveURL(/\/docs\/blocks\/programmation-et-logique\/programme\/initialisation-setup\//)
+})

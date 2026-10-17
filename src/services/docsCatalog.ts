@@ -112,9 +112,13 @@ export function makeDocsTree(entries: DocsEntry[] = docsEntries): DocsFolder {
     const segments = page.sourcePath.slice(5).split('/').slice(0, -1)
     let parent = root
     for (const segment of segments) {
-      let folder = parent.folders.find(candidate => candidate.name === segment)
+      // Identify folders by their canonical source path, never their display label.
+      // e.g. "programmation-et-logique" displays as "programmation et logique":
+      // comparing label to raw segment would recreate the same directory per page.
+      const folderPath = [parent.path, segment].filter(Boolean).join('/')
+      let folder = parent.folders.find(candidate => candidate.path === folderPath)
       if (!folder) {
-        folder = { name: segment.replace(/-/g, ' '), path: [parent.path, segment].filter(Boolean).join('/'), folders: [], pages: [] }
+        folder = { name: segment.replace(/-/g, ' '), path: folderPath, folders: [], pages: [] }
         parent.folders.push(folder)
       }
       parent = folder
