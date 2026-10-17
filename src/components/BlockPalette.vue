@@ -49,10 +49,10 @@ const normalize = (value: string) => value.toLocaleLowerCase('fr')
 const paletteEntries = (Object.entries(blockDefinitions) as [BlockKey, BlockDefinition][])
   .filter(([key]) => key !== 'function_def')
 const categoryByKey = new Map<BlockCategory, (typeof categories)[number]>(
-  categories.map(category => [category.key, category]),
+  categories.map(category => [category.key, category] as const),
 )
 const familyByKey = new Map<CategoryFamily, (typeof categoryFamilies)[number]>(
-  categoryFamilies.map(family => [family.key, family]),
+  categoryFamilies.map(family => [family.key, family] as const),
 )
 const terms = computed(() => normalize(ui.paletteSearch).trim().split(/\s+/).filter(Boolean))
 const searchedBlocks = computed(() => paletteEntries.filter(([key, definition]) => {
@@ -116,7 +116,7 @@ const visibleBlocks = computed(() => {
               :aria-label="(ui.favorites.includes(key) ? 'Retirer des favoris : ' : 'Ajouter aux favoris : ') + definition.title"
               @click="ui.toggleFavorite(key)">
               <span>{{ definition.title }}</span>
-              <i :class="['fa-solid', ui.favorites.includes(key) ? 'fa-star' : 'fa-regular fa-star']"
+              <i :class="ui.favorites.includes(key) ? 'fa-solid fa-star' : 'fa-regular fa-star'"
                 aria-hidden="true" />
             </button>
           </div>
@@ -140,7 +140,7 @@ const visibleBlocks = computed(() => {
           </div>
         </div>
       </nav>
-            <div id="palette-container"  :class="$style.paletteContainer">
+      <div id="palette-container"  :class="$style.paletteContainer">
         <button v-for="[key, def] in visibleBlocks" :key="key" type="button" draggable="true"
           :data-palette-key="key" :data-color="def.color"
           
