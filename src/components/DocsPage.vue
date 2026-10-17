@@ -254,6 +254,35 @@ const breadcrumbs = computed(() => {
 .markdown :global(.docs-diagram-viewport) { position:relative; display:flex; align-items:center; justify-content:center; height:400px; overflow:hidden; touch-action:none; cursor:grab; user-select:none; }
 .markdown :global(.docs-diagram-viewport.is-dragging) { cursor:grabbing; }
 .markdown :global(.docs-diagram-svg) { width:100%; height:100%; max-width:none; flex-shrink:0; transform-origin:0 0; pointer-events:none; }
+
+/* Native SVG labels must remain readable even if SVG embedded <style> was sanitized.
+   Mermaid uses inline classes for node, cluster and edge labels across diagram types. */
+.markdown :global(.docs-diagram-svg .node text),
+.markdown :global(.docs-diagram-svg .node tspan),
+.markdown :global(.docs-diagram-svg .nodeLabel),
+.markdown :global(.docs-diagram-svg .label text),
+.markdown :global(.docs-diagram-svg .label tspan),
+.markdown :global(.docs-diagram-svg .edgeLabel text),
+.markdown :global(.docs-diagram-svg .edgeLabel tspan),
+.markdown :global(.docs-diagram-svg .cluster-label text),
+.markdown :global(.docs-diagram-svg .cluster-label tspan),
+.markdown :global(.docs-diagram-svg .actor text),
+.markdown :global(.docs-diagram-svg .messageText) {
+  fill:#f8fafc !important;
+  color:#f8fafc !important;
+}
+.markdown :global(.docs-diagram-svg .node rect),
+.markdown :global(.docs-diagram-svg .node polygon),
+.markdown :global(.docs-diagram-svg .node circle),
+.markdown :global(.docs-diagram-svg .node ellipse) {
+  fill:#243449 !important;
+  stroke:#2dd4bf !important;
+}
+.markdown :global(.docs-diagram-svg .edgeLabel rect),
+.markdown :global(.docs-diagram-svg .labelBkg) {
+  fill:#101827 !important;
+}
+
 .markdown :global(.docs-diagram-error) { padding:10px 14px; margin:0 0 10px; border-left:3px solid var(--color-orange-400); background:var(--color-slate-900); color:var(--color-slate-300); }
 @media (max-width:600px) {
   .markdown :global(.docs-diagram-viewport) { height:300px; }
