@@ -1,20 +1,20 @@
 ---
 id: "E2E-D01"
-titre: "Exigence de test — desktop preserves three visible original panels and hides drawer controls"
+titre: "Exigence de test — desktop starts with the palette collapsed and hides mobile drawer controls"
 type: "specification"
 statut: "implémenté"
 mise_a_jour: "2026-10-14"
 ---
 
-# Exigence de test — desktop preserves three visible original panels and hides drawer controls
+# Exigence de test — desktop starts with the palette collapsed and hides mobile drawer controls
 
 ## Contexte
 
-Exigence associée au test E2E Playwright intitulé « desktop preserves three visible original panels and hides drawer controls ».
+Exigence associée au test E2E Playwright intitulé « desktop starts with the palette collapsed and hides mobile drawer controls ».
 
 ## Objectifs
 
-Vérifier automatiquement le comportement : desktop preserves three visible original panels and hides drawer controls.
+Vérifier qu'au chargement sur desktop la palette est masquée, le panneau simulateur reste visible et l'éditeur commence au bord gauche.
 
 ## Description
 
@@ -25,7 +25,7 @@ Le test **E2E-D01** doit réussir dans son contexte d’exécution **desktop Chr
 ### Implémentation du test
 
 - Fichier de test : [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
-- Nom / identification : `desktop preserves three visible original panels and hides drawer controls`
+- Nom / identification : `desktop starts with the palette collapsed and hides mobile drawer controls`
 - Classification : E2E Playwright
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
@@ -36,10 +36,12 @@ Les vérifications observables du test associé comprennent :
 
 ```typescript
 await expect(page.locator('aside')).toHaveCount(2)
-await expect(page.locator('aside').first()).toBeVisible()
-await expect(page.locator('aside').last()).toBeVisible()
+await expect(page.locator('#mobile-palette')).toBeHidden()
+await expect(page.locator('#mobile-inspector')).toBeVisible()
+await expect(page.getByRole('button', { name: 'Déplier le panneau Palette' })).toHaveAttribute('aria-expanded', 'false')
 await expect(page.getByRole('button', { name:'Afficher la palette de blocs' })).toBeHidden()
 await expect(page.locator('main')).toBeVisible()
+await expect.poll(async () => (await page.locator('main').boundingBox())!.x).toBeLessThan(1)
 ```
 
 ### Traçabilité
