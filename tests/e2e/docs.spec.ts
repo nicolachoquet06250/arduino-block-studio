@@ -87,6 +87,20 @@ test('E2E-DOCS-05: Mermaid diagrams support zoom, reset and drag-to-pan without 
   const diagram = page.locator('[data-docs-mermaid]').first()
   await expect(diagram).toBeVisible({ timeout: 25000 })
   await expect(diagram.locator('svg')).toBeVisible()
+  // Regression: in Mermaid 11, HTML labels can be removed by SVG sanitization,
+  // leaving blank nodes. Assert real native SVG labels with a bright computed fill.
+  const labels = await diagram.locator('svg').evaluate(svg =>
+    Array.from(svg.querySelectorAll('text')).map(node => ({
+      text: node.textContent?.trim() ?? '',
+      fill: getComputedStyle(node).fill,
+      width: node.getBBox().width,
+    })))
+  for (const expected of ['Interactions utilisateur', 'Composants Vue', 'Stores Pinia']) {
+    const label = labels.find(item => item.text.includes(expected))
+    expect(label, 'Visible Mermaid text: ' + expected).toBeDefined()
+    expect(label!.width, 'Nonzero text width: ' + expected).toBeGreaterThan(20)
+    expect(label!.fill, 'Text contrast: ' + expected).toBe('rgb(248, 250, 252)')
+  }
   await expect(page.locator('pre > code.language-mermaid')).toHaveCount(0)
   const zoom = diagram.locator('output')
   await expect(zoom).toHaveText('100%')
