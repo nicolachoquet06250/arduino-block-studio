@@ -33,7 +33,8 @@ export function builtinType(value: FieldBuiltin): ParameterDataType {
     case 'type_converter': return ['int','long','float','double','bool','char','byte'].includes(String(value.args.mode)) ? value.args.mode as ParameterDataType : 'int'
     case 'analog_joystick': return value.args.mode === 'button' ? 'bool' : value.args.mode === 'angle' ? 'float' : 'int'
     case 'rotary_encoder': return 'long'
-    case 'stepper_motor': case 'state_transition': return 'bool'
+    case 'stepper_motor': return 'bool'
+    case 'state_transition': return 'long'
     case 'for_counter': return 'long'
   }
 }

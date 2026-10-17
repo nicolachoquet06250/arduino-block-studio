@@ -28,6 +28,42 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const motorSpeed = ref(0)
   const motorDirection = ref('coast')
   const shiftValue = ref(0)
+  const joystickX = ref(512), joystickY = ref(512)
+  const encoderPosition = ref(0)
+  const encoderDirection = ref(0), encoderIncrement = ref(0)
+  const encoderLast = new Map<number, number>()
+  const stepperPosition = ref(0), stepperTarget = ref(0), stepperSpeed = ref(200)
+  const neoPixels = ref<number[][]>(Array.from({ length: 8 }, () => [0, 0, 0]))
+  const neoBrightness = ref(255)
+  const neoDisplayed = ref<number[][]>([])
+  const machineState = ref(0), machinePrevious = ref(0), machineChanged = ref(true)
+  let machineInitialized = false
+  function initializeMachine(initial: number) {
+    if (!machineInitialized) {
+      machineState.value = Math.trunc(initial)
+      machinePrevious.value = Math.trunc(initial)
+      machineChanged.value = true
+      machineInitialized = true
+    }
+  }
+  function transitionMachine(next: number) {
+    const value = Math.trunc(next)
+    if (machineState.value === value) return
+    machinePrevious.value = machineState.value
+    machineState.value = value
+    machineChanged.value = true
+  }
+  function selectMachineBranches(block: Block): Block[] {
+    initializeMachine(readNumber(block.fields.initial))
+    const changed = machineChanged.value
+    const active = machineState.value, previous = machinePrevious.value
+    machineChanged.value = false
+    return block.children.filter(b => b.key === 'state_branch' && (
+      b.fields.mode === 'enter' ? changed && readNumber(b.fields.state) === active :
+      b.fields.mode === 'exit' ? changed && readNumber(b.fields.state) === previous :
+      readNumber(b.fields.state) === active
+    ))
+  }
   const ultrasonicDistance = ref(0) // Distance simulée (centimètres), définissable pour les tests.
   const debounceStates = new Map<number, { raw: boolean; stable: boolean; changed: number }>()
   const simulatedMicros = (): number => (Date.now() - epoch) * 1000 >>> 0
@@ -46,6 +82,22 @@ export const useSimulatorStore = defineStore('simulator', () => {
   function setDigitalInput(pin: number, high: boolean) {
     const previous = digitalInputs.value[pin] ?? false
     digitalInputs.value = { ...digitalInputs.value, [pin]: high }
+    // Quadrature input changes count as one quarter step; no mechanical debounce is assumed.
+    const active = workspace.blocks.flatMap(function walk(b): Block[] { return [b, ...b.children.flatMap(walk)] })
+      .filter(b => b.key === 'rotary_encoder' && b.fields.mode !== 'reset')
+    for (const encoder of active) {
+      const a = Number(encoder.fields.pinA), b = Number(encoder.fields.pinB)
+      if (pin !== a && pin !== b) continue
+      const state = (Number(digitalInputs.value[a] ?? false) << 1) | Number(digitalInputs.value[b] ?? false)
+      const old = encoderLast.get(a)
+      encoderLast.set(a, state)
+      if (old === undefined) continue
+      const lookup = [0,-1,1,0,1,0,0,-1,-1,0,0,1,0,1,-1,0]
+      const delta = lookup[(old << 2) | state] ?? 0
+      encoderPosition.value += delta
+      encoderDirection.value = Math.sign(delta)
+      encoderIncrement.value = delta
+    }
     const edge = irqModes.get(pin)
     if (edge && (edge === 'CHANGE' ? previous !== high : edge === 'RISING' ? !previous && high : edge === 'FALLING' ? previous && !high : !high && previous)) {
       irqCounts.value[pin] = (irqCounts.value[pin] ?? 0) + 1
@@ -84,6 +136,14 @@ export const useSimulatorStore = defineStore('simulator', () => {
     motorSpeed.value = 0
     motorDirection.value = 'coast'
     shiftValue.value = 0
+    joystickX.value = 512; joystickY.value = 512
+    encoderPosition.value = 0; encoderDirection.value = 0; encoderIncrement.value = 0
+    encoderLast.clear()
+    stepperPosition.value = 0; stepperTarget.value = 0; stepperSpeed.value = 200
+    neoPixels.value = Array.from({ length: 8 }, () => [0, 0, 0])
+    neoDisplayed.value = []; neoBrightness.value = 255
+    machineState.value = 0; machinePrevious.value = 0; machineChanged.value = true
+    machineInitialized = false
     debounceStates.clear()
     buzzerFrequency.value = 0
     led13.value = false
@@ -214,6 +274,31 @@ export const useSimulatorStore = defineStore('simulator', () => {
       }
       case 'bitwise_logic': return (f.mode === 'and' ? number('left') & number('right') : number('left') | number('right')) >>> 0
       case 'spi_bus': return spiLastByte.value
+      case 'type_converter': {
+        const v = number('value')
+        switch (f.mode) {
+          case 'bool': return v !== 0 ? 1 : 0
+          case 'byte': return Math.trunc(v) & 255
+          case 'char': return (Math.trunc(v) << 24) >> 24
+          case 'int': return (Math.trunc(v) << 16) >> 16
+          case 'long': return Math.trunc(v) | 0
+          case 'float': case 'double': return v
+          default: return 0
+        }
+      }
+      case 'analog_joystick': {
+        if (f.mode === 'button') return digitalInputs.value[Math.trunc(number('buttonPin'))] ? 0 : 1
+        const x = joystickX.value, y = joystickY.value
+        if (f.mode === 'x') return x
+        if (f.mode === 'y') return y
+        const dx = x - 512, dy = y - 512, dz = number('deadzone')
+        if (Math.abs(dx) <= dz && Math.abs(dy) <= dz) return 0
+        if (f.mode === 'direction') return Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 4)
+        return (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360
+      }
+      case 'rotary_encoder': return f.mode === 'direction' ? encoderDirection.value : f.mode === 'increment' ? encoderIncrement.value : encoderPosition.value
+      case 'stepper_motor': return stepperPosition.value !== stepperTarget.value ? 1 : 0
+      case 'state_transition': return machineState.value
       case 'for_counter': return forCounters.value[String(f.loopId ?? '')] ?? 0
     }
   }
@@ -239,6 +324,14 @@ export const useSimulatorStore = defineStore('simulator', () => {
   function executeFunctionBody(blocks: Block[]): number | 'break' | 'continue' | undefined {
     let chainTaken = false
     for (const block of blocks) {
+      if (block.key === 'state_machine') {
+        for (const branch of selectMachineBranches(block)) {
+          const result = executeFunctionBody(branch.children)
+          if (result !== undefined) return result
+        }
+        continue
+      }
+      if (block.key === 'state_branch') continue
       if (block.key === 'switch_control') {
         const value = readNumber(block.fields.value)
         const choice = block.children.find(b => b.key === 'switch_branch' && b.fields.mode === 'case' && readNumber(b.fields.value) === value)
@@ -383,6 +476,39 @@ export const useSimulatorStore = defineStore('simulator', () => {
           if (values) values[boundedIndex(readNumber(f.index), values.length)] = Math.trunc(readNumber(f.value))
         } else if (f.mode === 'declare') getArray(String(f.name ?? ''))
         break
+      case 'state_transition':
+        if (f.mode === 'set') transitionMachine(readNumber(f.state))
+        else if (f.mode === 'reset') {
+          const first = workspace.blocks.flatMap(function walk(b): Block[] { return [b, ...b.children.flatMap(walk)] })
+            .find(b => b.key === 'state_machine')
+          transitionMachine(readNumber(first?.fields.initial))
+        }
+        break
+      case 'rotary_encoder':
+        if (f.mode === 'reset') { encoderPosition.value = 0; encoderIncrement.value = 0; encoderDirection.value = 0; encoderLast.clear() }
+        break
+      case 'stepper_motor':
+        if (f.mode === 'speed' || f.mode === 'setup') stepperSpeed.value = Math.max(1, readNumber(f.speed))
+        else if (f.mode === 'stop') stepperTarget.value = stepperPosition.value
+        else if (f.mode === 'position') stepperTarget.value = Math.trunc(readNumber(f.steps))
+        else if (f.mode === 'forward') stepperTarget.value = stepperPosition.value + Math.abs(Math.trunc(readNumber(f.steps)))
+        else if (f.mode === 'backward') stepperTarget.value = stepperPosition.value - Math.abs(Math.trunc(readNumber(f.steps)))
+        break
+      case 'neopixel_strip': {
+        const mode = f.mode
+        if (mode === 'begin') neoPixels.value = Array.from({ length: Math.max(1, Math.min(32, Math.trunc(readNumber(f.count)))) }, () => [0, 0, 0])
+        if (mode === 'brightness') neoBrightness.value = Math.max(0, Math.min(255, readNumber(f.brightness)))
+        const rgb = [readNumber(f.red), readNumber(f.green), readNumber(f.blue)].map(x => Math.max(0, Math.min(255, Math.trunc(x))))
+        if (mode === 'fill') neoPixels.value = neoPixels.value.map(() => [...rgb])
+        if (mode === 'pixel') {
+          const index = Math.trunc(readNumber(f.index))
+          if (index >= 0 && index < neoPixels.value.length) neoPixels.value[index] = rgb
+        }
+        if (mode === 'clear') neoPixels.value = neoPixels.value.map(() => [0, 0, 0])
+        if (mode === 'rainbow') neoPixels.value = neoPixels.value.map((_, i) => [i * 255 / neoPixels.value.length | 0, 80, 255 - i * 255 / neoPixels.value.length | 0])
+        if (['show','clear','rainbow'].includes(String(mode))) neoDisplayed.value = neoPixels.value.map(rgb => rgb.map(c => Math.round(c * neoBrightness.value / 255)))
+        break
+      }
       case 'external_interrupt': {
         const pin = Math.trunc(readNumber(f.pin))
         if (f.mode === 'attach') irqModes.set(pin, String(f.edge ?? 'RISING'))
@@ -433,7 +559,11 @@ export const useSimulatorStore = defineStore('simulator', () => {
         break
     }
   }
-  return { executeValueCall, readBuiltin, simulatedMillis, simulatedMicros, digitalInputs, setDigitalInput,
+  return { initializeMachine, transitionMachine, selectMachineBranches,
+    joystickX, joystickY, encoderPosition, encoderDirection, encoderIncrement,
+    stepperPosition, stepperTarget, stepperSpeed, neoPixels, neoDisplayed, neoBrightness,
+    machineState, machinePrevious, machineChanged,
+    executeValueCall, readBuiltin, simulatedMillis, simulatedMicros, digitalInputs, setDigitalInput,
     arrays, eeprom, i2cMemory, irqCounts, irqModes, spiLastByte, lcdText, lcdBacklight,
     motorSpeed, motorDirection, shiftValue, ultrasonicDistance,
     serialInput, serialQueue, sendSerial, buzzerFrequency, buzzerPin, forCounters,

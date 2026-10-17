@@ -162,7 +162,7 @@ export function generateArduinoCode(blocks: Block[]): string {
         return `ab_joystick(${f.mode === 'y' ? 1 : f.mode === 'direction' ? 2 : f.mode === 'button' ? 3 : f.mode === 'angle' ? 4 : 0}, ${String(f.xPin ?? 'A0')}, ${String(f.yPin ?? 'A1')}, ${pin(f.buttonPin)}, ${expr('deadzone')})`
       case 'rotary_encoder': return `ab_encoder(${pin(f.pinA)}, ${pin(f.pinB)}, ${f.mode === 'direction' ? 1 : f.mode === 'increment' ? 2 : 0})`
       case 'stepper_motor': return 'ab_stepperBusy()'
-      case 'state_transition': return '(ab_stateCurrent != 0)'
+      case 'state_transition': return 'ab_stateCurrent'
       case 'for_counter': return counter(String(f.loopId ?? ''))
     }
   }
@@ -522,7 +522,6 @@ export function generateArduinoCode(blocks: Block[]): string {
   for (const [name, def] of constants) globals.push(`const ${def.type} ${symbolName('constant', name)} = ${expression(def.value)};`)
   for (const servoPin of staticServos) globals.push(`Servo servoPin${servoPin};`)
   for (const dynamic of dynamicServos) globals.push(`Servo servoBlock_${sanitizeIdentifier(dynamic.id)};`)
-  if (hasState) globals.push(`long ab_stateCurrent = ${initialState};`, `long ab_statePrevious = ${initialState};`, 'bool ab_stateChanged = true;')
   if (hasMatrix) globals.push('LedControl lc = LedControl(12, 11, 10, 1); // DIN, CLK, CS, devices')
   for (const [name, size] of arraySizes) globals.push(`int ${arraySymbol(name)}[${size}] = {};`)
   globals.push(...matrixHelpers)
@@ -539,7 +538,10 @@ export function generateArduinoCode(blocks: Block[]): string {
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
   const supportHelpers: string[] = []
-  if (hasState) supportHelpers.push(`void ab_stateChange(long target) {
+  if (hasState) supportHelpers.push(`long ab_stateCurrent = ${initialState};
+long ab_statePrevious = ${initialState};
+bool ab_stateChanged = true;
+void ab_stateChange(long target) {
   if (ab_stateCurrent == target) return;
   ab_statePrevious = ab_stateCurrent;
   ab_stateCurrent = target;

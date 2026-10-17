@@ -141,6 +141,12 @@ export function useSimulationClock() {
         leaveFrame(); continue
       }
       const block = frame.blocks[frame.position++]!
+      if (block.key === 'state_machine') {
+        const branches = simulator.selectMachineBranches(block)
+        for (const branch of [...branches].reverse()) push(branch.children)
+        continue
+      }
+      if (block.key === 'state_branch') continue
       if (block.key === 'switch_control') {
         const selected = selectSwitch(block)
         if (selected) push(selected.children)
@@ -192,7 +198,12 @@ export function useSimulationClock() {
     const frame: Frame = { blocks, position: 0 }
     while (frame.position < blocks.length) {
       const block = blocks[frame.position++]!
-      if (block.key === 'if') {
+      if (block.key === 'state_machine') {
+        for (const branch of simulator.selectMachineBranches(block)) {
+          const result = executeImmediate(branch.children, depth + 1)
+          if (result !== 'none') return result
+        }
+      } else if (block.key === 'if') {
         const branch = selectBranch(block, frame)
         if (branch) {
           const result = executeImmediate(branch.children, depth + 1)
@@ -252,7 +263,7 @@ export function useSimulationClock() {
         if (returned !== 'none') return returned
       } else if (block.key === 'nonblocking_timer') {
         if (block.fields.mode === 'reset') timers.clear()
-      } else if (block.key !== 'switch_branch' && block.key !== 'else_if' && block.key !== 'else' &&
+      } else if (block.key !== 'state_branch' && block.key !== 'switch_branch' && block.key !== 'else_if' && block.key !== 'else' &&
         block.key !== 'delay' && block.key !== 'param' && block.key !== 'function_def') {
         simulator.execute(block)
       }
