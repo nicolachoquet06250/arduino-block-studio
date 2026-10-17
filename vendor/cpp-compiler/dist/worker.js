@@ -1,5 +1,7 @@
 // Diagnostic Worker: unlike the upstream worker's top-level import, a missing
 // WASM tool or dependency is caught and sent back to the UI with its real error.
+import { createToolchainAssetFetch } from './toolchainAssetFetch.js';
+
 function notify(stage, message) {
     self.postMessage({ type: 'progress', stage, message });
 }
@@ -28,6 +30,18 @@ function serialize(error, stage, assetsBase) {
 self.addEventListener('message', async event => {
     const { source, sensors, assetsBase } = event.data || {};
     let stage = 'module-import';
+    const nativeFetch = self.fetch.bind(self);
+    if (assetsBase) {
+        self.fetch = createToolchainAssetFetch(nativeFetch, {
+            assetsBase,
+            maxConcurrent: 6,
+            maxRetries: 5,
+            onRetry(url, status, attempt) {
+                const filename = url.split('/').slice(-2).join('/');
+                notify('asset-retry', `Ressource AVR ${filename} : HTTP ${status}, nouvel essai ${attempt}/5…`);
+            },
+        });
+    }
     try {
         notify(stage, 'Chargement des modules AVR (cc1plus, assembleur, édition des liens)…');
         const { buildFirmware } = await import('@horang-corp/avr-gcc-wasm/firmware-builder');
@@ -44,5 +58,7 @@ self.addEventListener('message', async event => {
             stage,
             error: serialize(error, stage, assetsBase),
         });
+    } finally {
+        self.fetch = nativeFetch;
     }
 });

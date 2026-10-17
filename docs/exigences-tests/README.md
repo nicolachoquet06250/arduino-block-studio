@@ -399,3 +399,11 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [BITWISE-DND-U01 — bitwise DnD: palette and existing OR/AND blocks populate integer variable values](bitwise-variable-dnd.md) — [`tests/unit/bitwiseVariableDrop.test.ts`](../../tests/unit/bitwiseVariableDrop.test.ts)
 - [BITWISE-DND-U02 — bitwise DnD: rejects float bool and incompatible references without clearing the value](bitwise-variable-dnd-types.md) — [`tests/unit/bitwiseVariableDrop.test.ts`](../../tests/unit/bitwiseVariableDrop.test.ts)
 - [BITWISE-DND-E01 — palette bitwise expression drops into default int variable](bitwise-variable-dnd-e2e.md) — [`tests/e2e/bitwiseVariableDrop.spec.ts`](../../tests/e2e/bitwiseVariableDrop.spec.ts)
+
+- [AVR-FETCH-U01 — retries a transient 503 then returns actual header bytes](avr-fetch-u01.md) — [`tests/unit/toolchainAssetFetch.test.ts`](../../tests/unit/toolchainAssetFetch.test.ts)
+- [AVR-FETCH-U02 — preserves permanent 404 without retrying or substituting files](avr-fetch-u02.md) — [`tests/unit/toolchainAssetFetch.test.ts`](../../tests/unit/toolchainAssetFetch.test.ts)
+- [AVR-FETCH-U03 — keeps the last 503 visible after retry budget is exhausted](avr-fetch-u03.md) — [`tests/unit/toolchainAssetFetch.test.ts`](../../tests/unit/toolchainAssetFetch.test.ts)
+- [AVR-FETCH-U04 — bounds concurrent header downloads until response bodies are consumed](avr-fetch-u04.md) — [`tests/unit/toolchainAssetFetch.test.ts`](../../tests/unit/toolchainAssetFetch.test.ts)
+- [AVR-FETCH-U05 — does not intercept Worker modules, WASM tools or unrelated URLs](avr-fetch-u05.md) — [`tests/unit/toolchainAssetFetch.test.ts`](../../tests/unit/toolchainAssetFetch.test.ts)
+- [AVR-FETCH-U06 — retries HTTP 429 and transient network failures but never aborts](avr-fetch-u06.md) — [`tests/unit/toolchainAssetFetch.test.ts`](../../tests/unit/toolchainAssetFetch.test.ts)
+- [E2E-C12 — LCD Hello World compiles after a transient 503 on avr/io.h](e2e-c12.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
