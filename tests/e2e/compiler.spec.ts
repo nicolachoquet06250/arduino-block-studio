@@ -172,3 +172,31 @@ test('E2E-C12: LCD Hello World compiles after a transient 503 on avr/io.h', asyn
   await expect(page.locator('#compilation-logs')).toContainText('nouvel essai 1/5')
   await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toBeVisible()
 })
+
+test('E2E-C13: retry button recompiles after a persistent AVR manifest 503', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Actual AVR WASM compilation with network retry on desktop')
+  test.setTimeout(240_000)
+  const pattern = '**/arduino-toolchain/assets/manifest.json'
+  let attempts = 0
+  await page.route(pattern, route => {
+    attempts++
+    return route.fulfill({ status: 503, contentType: 'text/plain', body: 'CDN temporarily unavailable' })
+  })
+  await page.getByRole('button', { name: 'Exemples' }).click()
+  await page.getByRole('menuitem', { name: 'Hello World (Écran LCD)' }).click()
+  await page.getByRole('button', { name: 'Compiler', exact: true }).click()
+  await expect(page.locator('#compilation-status')).toContainText('Échec', { timeout: 90_000 })
+  expect(attempts).toBeGreaterThan(0)
+  const retry = page.locator('#btn-compile-retry')
+  await expect(retry).toBeVisible()
+  await expect(retry.locator('i.fa-rotate-right')).toHaveCount(1)
+  await page.unroute(pattern)
+  await retry.click()
+  await expect(retry).toHaveCount(0)
+  const status = page.locator('#compilation-status')
+  await expect(status).toContainText(/Compilation terminée|Échec/, { timeout: 180_000 })
+  if (!(await status.innerText()).includes('Compilation terminée')) {
+    throw new Error('Retry failed: ' + await page.locator('#compilation-logs').innerText())
+  }
+  await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toBeVisible()
+})
