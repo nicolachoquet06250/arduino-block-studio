@@ -63,10 +63,9 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   /** Central invariant shared by palette, modal, mouse drag/drop and touch insertion. */
   function canNest(parentId: string | null, key: BlockKey): boolean {
     const parent = parentId ? findBlock(parentId) : undefined
-    if (parent?.key === 'switch_control') return key === 'switch_branch'
-    if (parent?.key === 'state_machine') return key === 'state_branch'
     if (key === 'state_branch') return parent?.key === 'state_machine'
     if (key === 'switch_branch') return parent?.key === 'switch_control'
+    if (parent?.key === 'switch_control' || parent?.key === 'state_machine') return false
     return true
   }
 
