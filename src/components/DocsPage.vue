@@ -255,6 +255,9 @@ const breadcrumbs = computed(() => {
 .markdown :global(.docs-diagram-viewport.is-dragging) { cursor:grabbing; }
 .markdown :global(.docs-diagram-svg) { width:100%; height:100%; max-width:none; flex-shrink:0; transform-origin:0 0; pointer-events:none; }
 
+/* Apply a readable default to every SVG text element (flowchart, sequence, class, etc.). */
+.markdown :global(.docs-diagram-svg text),
+.markdown :global(.docs-diagram-svg tspan) { fill:#f8fafc !important; color:#f8fafc !important; }
 /* Native SVG labels must remain readable even if SVG embedded <style> was sanitized.
    Mermaid uses inline classes for node, cluster and edge labels across diagram types. */
 .markdown :global(.docs-diagram-svg .node text),
