@@ -1,5 +1,5 @@
 ---
-id: "E2E-D20"
+id: "E2E-L12"
 titre: "Exigence — selecting Hello World LCD loads the sketch and displays its message in simulation"
 type: specification
 statut: implémenté

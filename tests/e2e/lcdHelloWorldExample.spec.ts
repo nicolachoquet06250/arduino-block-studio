@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('E2E-D20: selecting Hello World LCD loads the sketch and displays its message in simulation', async ({ page }, testInfo) => {
+test('E2E-L12: selecting Hello World LCD loads the sketch and displays its message in simulation', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'LCD example menu and simulation tested in desktop Chromium')
   await page.goto('/')
   await page.getByRole('button', { name: 'Exemples' }).click()
