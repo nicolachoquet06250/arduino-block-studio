@@ -22,7 +22,7 @@ Les **279 captures PNG (palette et modes)** présentées sont réalisées dans l
 
 ## Description
 
-Cette documentation regroupe les blocs par catégorie et explique leur utilisation.
+Cette documentation regroupe désormais les blocs par **famille**, puis par **catégorie**, en cohérence avec la palette de l’application. Chaque fiche et ses captures sont rangées dans la catégorie correspondante.
 
 ## Navigation
 
