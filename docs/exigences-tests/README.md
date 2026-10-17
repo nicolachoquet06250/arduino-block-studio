@@ -18,11 +18,14 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **303 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **305 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [TEST-PALETTE-01 — répartition des 75 blocs dans 20 catégories et 5 familles](test-palette-01-families-categories.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
 - [TEST-PALETTE-02 — recherche globale par libellé et mots-clés](test-palette-02-global-search.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
 - [TEST-PALETTE-03 — navigation pliable et favoris persistants](test-palette-03-favorites.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
+
+- [E2E-D31 — category icons stay beside wrapped labels inside widened left column](e2e-d31-category-column-wrapping.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+- [E2E-R13 — category text and icons fit the responsive drawer without horizontal overflow](e2e-r13-responsive-category-labels.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-D02 — initial Blink workspace contains exactly seven blocks](e2e-d02-initial-blink-workspace-contains-exactly-seven-b.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
