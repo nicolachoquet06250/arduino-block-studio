@@ -353,3 +353,55 @@ test('E2E-D30: typed comparison follows a boolean reference and toggles the lite
   await openCodeTab(page)
   await expect(page.locator('#code-output')).toContainText('ab_var_compteur == 0')
 })
+
+test('E2E-D31: category icons stay beside wrapped labels inside widened left column', async ({ page }) => {
+  const palette = page.locator('#mobile-palette')
+  const navigation = palette.getByRole('navigation', { name: 'Catégories' })
+  for (const label of [
+    'Programmation & logique', 'Données & opérations', 'Matériel & contrôle',
+    'Affichage & interfaces', 'Communications',
+  ]) {
+    const family = navigation.getByRole('button', { name: label })
+    if (await family.getAttribute('aria-expanded') === 'false') await family.click()
+  }
+  const geometry = await navigation.evaluate(nav => {
+    const palette = nav.closest('aside')!
+    const blocks = palette.querySelector('#palette-container')!
+    const navRect = nav.getBoundingClientRect()
+    const blockRect = blocks.getBoundingClientRect()
+    const labels = Array.from(nav.querySelectorAll('button')).flatMap(button => {
+      const icon = button.querySelector(':scope > i')
+      const label = button.querySelector(':scope > span')
+      if (!icon || !label) return []
+      const iconRect = icon.getBoundingClientRect()
+      const labelRect = label.getBoundingClientRect()
+      const buttonRect = button.getBoundingClientRect()
+      return [{
+        name: label.textContent?.trim(),
+        iconBeforeLabel: iconRect.right <= labelRect.left + 1,
+        iconCenteredAlongsideLabel:
+          iconRect.top + iconRect.height / 2 >= labelRect.top - 1 &&
+          iconRect.top + iconRect.height / 2 <= labelRect.bottom + 1,
+        labelWithinButton: labelRect.right <= buttonRect.right + 1,
+        labelHeight: labelRect.height,
+      }]
+    })
+    return {
+      paletteWidth: palette.getBoundingClientRect().width,
+      navWidth: navRect.width, navRight: navRect.right, blockLeft: blockRect.left,
+      scrollWidth: nav.scrollWidth, clientWidth: nav.clientWidth, labels,
+    }
+  })
+  expect(geometry.paletteWidth).toBeGreaterThanOrEqual(440)
+  expect(geometry.navWidth).toBeGreaterThanOrEqual(220)
+  expect(geometry.navRight).toBeLessThanOrEqual(geometry.blockLeft + 1)
+  expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1)
+  expect(geometry.labels.length).toBeGreaterThanOrEqual(20)
+  for (const label of geometry.labels) {
+    expect(label.iconBeforeLabel, label.name).toBe(true)
+    expect(label.iconCenteredAlongsideLabel, label.name).toBe(true)
+    expect(label.labelWithinButton, label.name).toBe(true)
+    expect(label.labelHeight, label.name).toBeLessThan(36) // No more than two text lines.
+  }
+  await expect(paletteBlock(page, 'delay')).toBeVisible()
+})
