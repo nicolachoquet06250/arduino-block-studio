@@ -4,14 +4,22 @@ import { addBlock, cards, clearWorkspace, openCodeTab, paletteBlock } from './he
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Desktop HTML5 mouse drag tests only')
   await page.goto('/')
+  // Other desktop scenarios need the palette open as they exercise its block cards.
+  // D01 and D32 verify the initial collapsed state explicitly.
+  if (!testInfo.title.startsWith('E2E-D01:') && !testInfo.title.startsWith('E2E-D32:')) {
+    await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
+    await expect(page.locator('#mobile-palette')).toBeVisible()
+  }
 })
 
-test('E2E-D01: desktop preserves three visible original panels and hides drawer controls', async ({ page }) => {
+test('E2E-D01: desktop starts with the palette collapsed and hides mobile drawer controls', async ({ page }) => {
   await expect(page.locator('aside')).toHaveCount(2)
-  await expect(page.locator('aside').first()).toBeVisible()
-  await expect(page.locator('aside').last()).toBeVisible()
-  await expect(page.getByRole('button', { name:'Afficher la palette de blocs' })).toBeHidden()
+  await expect(page.locator('#mobile-palette')).toBeHidden()
+  await expect(page.locator('#mobile-inspector')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Déplier le panneau Palette' })).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByRole('button', { name: 'Afficher la palette de blocs' })).toBeHidden()
   await expect(page.locator('main')).toBeVisible()
+  await expect.poll(async () => (await page.locator('main').boundingBox())!.x).toBeLessThan(1)
 })
 
 test('E2E-D02: initial Blink workspace contains exactly seven blocks', async ({ page }) => {
@@ -409,21 +417,25 @@ test('E2E-D31: category icons stay beside wrapped labels inside widened left col
 test('E2E-D32: desktop palette slides away and the editor fills the vacated space', async ({ page }) => {
   const palette = page.locator('#mobile-palette')
   const editor = page.locator('main')
-  const toggle = page.getByRole('button', { name: 'Replier le panneau Palette' })
-  await expect(palette).toBeVisible()
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-  const initialEditor = await editor.boundingBox()
-  const initialPalette = await palette.boundingBox()
-  expect(initialEditor).not.toBeNull()
-  expect(initialPalette).not.toBeNull()
-  expect(initialEditor!.x).toBeGreaterThan(400)
-
-  await toggle.click()
-  await expect(page.getByRole('button', { name: 'Déplier le panneau Palette' })).toHaveAttribute('aria-expanded', 'false')
+  const expand = page.getByRole('button', { name: 'Déplier le panneau Palette' })
   await expect(palette).toBeHidden()
+  await expect(expand).toHaveAttribute('aria-expanded', 'false')
   await expect.poll(async () => (await editor.boundingBox())!.x).toBeLessThan(1)
   const expandedEditor = await editor.boundingBox()
-  expect(expandedEditor!.width).toBeGreaterThan(initialEditor!.width + 400)
+  expect(expandedEditor).not.toBeNull()
+
+  await expand.click()
+  await expect(palette).toBeVisible()
+  await expect.poll(async () => (await editor.boundingBox())!.x).toBeGreaterThan(400)
+  await expect(page.getByRole('button', { name: 'Replier le panneau Palette' })).toHaveAttribute('aria-expanded', 'true')
+  const openedEditor = await editor.boundingBox()
+  expect(openedEditor!.width).toBeLessThan(expandedEditor!.width - 400)
+  await expect(paletteBlock(page, 'delay')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Replier le panneau Palette' }).click()
+  await expect(palette).toBeHidden()
+  await expect.poll(async () => (await editor.boundingBox())!.x).toBeLessThan(1)
+  expect((await editor.boundingBox())!.width).toBeCloseTo(expandedEditor!.width, 0)
   const offscreenTransform = await palette.evaluate(element => getComputedStyle(element).transform)
   expect(offscreenTransform).not.toBe('none')
   await expect(page.getByRole('tab', { name: 'Setup' })).toBeVisible()
@@ -432,7 +444,5 @@ test('E2E-D32: desktop palette slides away and the editor fills the vacated spac
   await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
   await expect(palette).toBeVisible()
   await expect.poll(async () => (await editor.boundingBox())!.x).toBeGreaterThan(400)
-  await expect(page.getByRole('button', { name: 'Replier le panneau Palette' })).toHaveAttribute('aria-expanded', 'true')
-  expect((await editor.boundingBox())!.width).toBeCloseTo(initialEditor!.width, 0)
-  await expect(paletteBlock(page, 'delay')).toBeVisible()
+  expect((await editor.boundingBox())!.width).toBeCloseTo(openedEditor!.width, 0)
 })
