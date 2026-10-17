@@ -28,4 +28,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/blocks/images/
           git commit -m "docs(lcd): capturer 55 visuels des dix blocs" || exit 0
+          git fetch origin feature/lcd-ten-blocks-preview
+          git rebase origin/feature/lcd-ten-blocks-preview
           git push origin HEAD:feature/lcd-ten-blocks-preview
