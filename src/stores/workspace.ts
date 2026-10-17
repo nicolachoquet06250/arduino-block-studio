@@ -64,6 +64,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function canNest(parentId: string | null, key: BlockKey): boolean {
     const parent = parentId ? findBlock(parentId) : undefined
     if (parent?.key === 'switch_control') return key === 'switch_branch'
+    if (parent?.key === 'state_machine') return key === 'state_branch'
+    if (key === 'state_branch') return parent?.key === 'state_machine'
     if (key === 'switch_branch') return parent?.key === 'switch_control'
     return true
   }
@@ -326,6 +328,10 @@ export const useWorkspaceStore = defineStore('workspace', () => {
       type = parameterType(String(block.fields.functionId ?? ''), fieldName.slice(4))
     } else if (block.key === 'while_loop' && fieldName === 'condition') {
       type = 'bool'
+    } else if (block.key === 'type_converter' && fieldName === 'value') {
+      type = null
+    } else if (block.key === 'state_transition' && fieldName === 'state') {
+      type = 'long'
     } else if (block.key === 'bitwise_logic' && (fieldName === 'left' || fieldName === 'right')) {
       type = 'unsigned long'
     } else if (block.key === 'bit_manipulation' && fieldName === 'value') {
