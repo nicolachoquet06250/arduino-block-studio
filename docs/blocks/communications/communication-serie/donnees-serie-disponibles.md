@@ -3,7 +3,7 @@ id: "BLOCK-SERIAL-AVAILABLE"
 titre: "Bloc — Données série disponibles"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
 # Données série disponibles
@@ -16,7 +16,8 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, basée sur les d
 
 Présenter les modes, les entrées, les sorties et les captures authentiques du bloc.
 
-**Catégorie :** Moniteur série  
+**Famille :** Communications  
+**Catégorie :** Communication série  
 **Identifiant du bloc :** `serial_available`
 
 ## Description
@@ -71,6 +72,6 @@ Vérifier les modes de bloc, la génération de sketch, la simulation pédagogiq
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Générateur Arduino C++](../../src/services/arduinoCode.ts)
-- [Index de la documentation](README.md)
+- [Catalogue de blocs](../../../../src/data/blocks.ts)
+- [Générateur Arduino C++](../../../../src/services/arduinoCode.ts)
+- [Index de la documentation](../../README.md)

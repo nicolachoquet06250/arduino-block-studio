@@ -3,7 +3,7 @@ id: "BLOCK-SWITCH-CONTROL"
 titre: "Bloc — Sélection multiple (switch)"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
 # Sélection multiple (switch)
@@ -16,7 +16,8 @@ Fiche de référence du catalogue ArduinoBlock Studio pour l'Arduino Uno.
 
 Présenter les modes, les entrées, les sorties et les captures authentiques du bloc.
 
-**Catégorie :** Structure  
+**Famille :** Programmation & logique  
+**Catégorie :** Conditions  
 **Identifiant du bloc :** `switch_control`
 
 ## Description
@@ -51,6 +52,6 @@ Tests de génération du C++ AVR, simulation pédagogique, compilation WASM et c
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Générateur Arduino C++](../../src/services/arduinoCode.ts)
-- [Index de la documentation](README.md)
+- [Catalogue de blocs](../../../../src/data/blocks.ts)
+- [Générateur Arduino C++](../../../../src/services/arduinoCode.ts)
+- [Index de la documentation](../../README.md)

@@ -3,7 +3,7 @@ id: "BLOCK-TIME-MICROS"
 titre: "Bloc — Chronomètre (micros)"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
 # Chronomètre (micros)
@@ -16,7 +16,8 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, basée sur les d
 
 Présenter les modes, les entrées, les sorties et les captures authentiques du bloc.
 
-**Catégorie :** Contrôle  
+**Famille :** Matériel & contrôle  
+**Catégorie :** Temps & temporisation  
 **Identifiant du bloc :** `time_micros`
 
 ## Description
@@ -71,6 +72,6 @@ Vérifier les modes de bloc, la génération de sketch, la simulation pédagogiq
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Générateur Arduino C++](../../src/services/arduinoCode.ts)
-- [Index de la documentation](README.md)
+- [Catalogue de blocs](../../../../src/data/blocks.ts)
+- [Générateur Arduino C++](../../../../src/services/arduinoCode.ts)
+- [Index de la documentation](../../README.md)

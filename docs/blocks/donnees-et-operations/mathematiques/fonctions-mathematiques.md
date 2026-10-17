@@ -3,7 +3,7 @@ id: "BLOCK-MATH-FUNCTION"
 titre: "Bloc — Fonctions mathématiques"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
 # Fonctions mathématiques
@@ -16,7 +16,8 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, basée sur les d
 
 Présenter les modes, les entrées, les sorties et les captures authentiques du bloc.
 
-**Catégorie :** Opérations  
+**Famille :** Données & opérations  
+**Catégorie :** Mathématiques  
 **Identifiant du bloc :** `math_function`
 
 ## Description
@@ -135,6 +136,6 @@ Vérifier les modes de bloc, la génération de sketch, la simulation pédagogiq
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Générateur Arduino C++](../../src/services/arduinoCode.ts)
-- [Index de la documentation](README.md)
+- [Catalogue de blocs](../../../../src/data/blocks.ts)
+- [Générateur Arduino C++](../../../../src/services/arduinoCode.ts)
+- [Index de la documentation](../../README.md)
