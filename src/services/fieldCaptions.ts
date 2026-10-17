@@ -76,7 +76,6 @@ const labels: Record<string, string> = {
   slot: 'Glyphe 0–7',
   maximum: 'Maximum',
   entries: 'Entrées séparées par |',
-  interval: 'Intervalle',
 }
 
 export function fieldCaption(name: string): string {
