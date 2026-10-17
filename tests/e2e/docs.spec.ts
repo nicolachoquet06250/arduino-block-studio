@@ -19,6 +19,7 @@ test('E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots', as
   await expect(article).toContainText('Conteneur exécuté une fois')
   const img = article.locator('img').first()
   await expect(img).toHaveAttribute('src', /(?:assets|data:image)/)
+  await img.scrollIntoViewIfNeeded()
   await expect.poll(async () => img.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true)
   await expect(page.getByRole('link', { name: /Voir le Markdown source/ })).toHaveAttribute('href', /github\.com/)
 })
