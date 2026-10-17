@@ -56,6 +56,10 @@ function clear() {
       <span  :class="$style.span2">Studio v2.5</span>
     </div>
     <div  :class="$style.headerActions">
+      <a :href="import.meta.env.BASE_URL + 'docs/'" :class="$style.docLink" aria-label="Documentation">
+        <i class="fa-solid fa-book-open" aria-hidden="true" />
+        <span :class="$style.docLinkLabel">Documentation</span>
+      </a>
       <div ref="examplesDropdown" :class="$style.examplesDropdown">
         <button  aria-haspopup="menu" aria-label="Exemples" :aria-expanded="examplesOpen" @click="examplesOpen = true" :class="$style.examplesTrigger">
           <i class="fa-solid fa-folder-open"  :class="$style.i5" /><span>Exemples</span><i class="fa-solid fa-chevron-down"  :class="$style.i4" />
@@ -174,6 +178,9 @@ gap: 12px;
 
 }
 
+.docLink { display:flex; align-items:center; gap:8px; padding:7px 10px; color:var(--color-slate-300); border:1px solid var(--color-slate-700); background:var(--color-slate-800); border-radius:var(--radius-lg); font-size:12px; text-decoration:none; white-space:nowrap; }
+.docLink:hover { color:var(--color-brand-400); border-color:var(--color-brand-500); }
+@media (max-width:1050px) { .docLinkLabel { display:none; } }
 .examplesDropdown {
 position: relative;
 
