@@ -24,6 +24,8 @@ Mettre à disposition 5 familles dépliables et 20 catégories, une recherche gl
 - La navigation regroupe les catégories dans 5 familles que l'on peut déplier/replier, ainsi que « Tous les blocs » et « Favoris ». La sélection reste dans `ui.category` ; l'ouverture des familles est mémorisée. Sur les écrans larges, elle occupe une colonne gauche élargie, distincte de la liste de blocs : ses icônes restent alignées horizontalement avec leurs libellés, même lorsque ceux-ci passent sur deux lignes, sans débordement. Sur les petits écrans, le tiroir utilise une disposition empilée pour conserver la lisibilité des deux zones.
 - Les favoris sont choisis dans la commande « Gérer les favoris » indépendante des cartes de blocs. Ils sont enregistrés localement dans le navigateur, sans modification des boutons des blocs.
 - Un clic sur une carte ajoute le bloc ; glisser-déposer et appui tactile gardent le même comportement et les mêmes styles que précédemment.
+- Sur desktop (largeur supérieure à 1024 px), un bouton accessible permet de replier et déplier la palette. Le panneau sort par `transform: translateX(-100%)` ; en parallèle, la zone d'édition récupère toute la largeur libérée avec une transition coordonnée. Le bouton reste utilisable quand le panneau est masqué ; les blocs restent montés et les onglets de fonctions restent accessibles.
+- Sur tablette/mobile (1024 px et moins), le tiroir de palette conserve son ouverture par-dessus la zone d'édition et ses commandes d'origine, indépendamment de l'état desktop.
 
 ### Données et règles métier
 

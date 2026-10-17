@@ -448,6 +448,7 @@ color: var(--color-slate-400);
 .iconOperations { color:#22d3ee; }
 .iconSerial { color:#60a5fa; }
 @media (pointer: coarse) { .paletteBlock { touch-action:auto; } }
+@media (min-width: 1025px) { .paletteHeader { padding-right: 36px; } }
 
 @media (max-width: 560px) {
   .paletteContent { flex-direction: column; }

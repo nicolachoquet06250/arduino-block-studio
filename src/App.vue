@@ -12,6 +12,7 @@ import { useUsbUploaderStore } from '@/stores/usbUploader'
 
 const workspace = useWorkspaceStore()
 const usb = useUsbUploaderStore()
+const desktopPaletteOpen = ref(true)
 const leftOpen = ref(false)
 const rightOpen = ref(false)
 function closeDrawers() { leftOpen.value = false; rightOpen.value = false }
@@ -32,7 +33,8 @@ onUnmounted(() => {
 <template>
   <div :class="$style.appShell">
     <AppHeader />
-    <div :class="$style.mainLayout">
+    <div :class="[$style.mainLayout, !desktopPaletteOpen ? $style.paletteCollapsed : '']"
+      :data-desktop-palette="desktopPaletteOpen ? 'open' : 'closed'">
       <!-- These controls and the overlay do not exist visually in the desktop layout. -->
       <nav :class="$style.drawerControls" aria-label="Panneaux de l'éditeur">
         <button type="button" :class="$style.drawerToggle" aria-label="Afficher la palette de blocs"
@@ -44,6 +46,12 @@ onUnmounted(() => {
           <span>Simulateur</span><i class="fa-solid fa-sliders" aria-hidden="true" />
         </button>
       </nav>
+      <button type="button" :class="$style.desktopPaletteToggle"
+        :aria-label="desktopPaletteOpen ? 'Replier le panneau Palette' : 'Déplier le panneau Palette'"
+        aria-controls="mobile-palette" :aria-expanded="desktopPaletteOpen"
+        @click="desktopPaletteOpen = !desktopPaletteOpen">
+        <i class="fa-solid" :class="desktopPaletteOpen ? 'fa-chevron-left' : 'fa-chevron-right'" aria-hidden="true" />
+      </button>
       <button v-if="leftOpen || rightOpen" type="button" :class="$style.drawerBackdrop"
         aria-label="Fermer les panneaux" @click="closeDrawers" />
       <BlockPalette id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
@@ -58,7 +66,59 @@ onUnmounted(() => {
 <style module>
 .appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
-.drawerControls, .drawerBackdrop { display:none; }
+.drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
+
+@media (min-width: 1025px) {
+  /* The palette slides on its own composited layer; the editor reclaims its space. */
+  .mainLayout {
+    --desktop-palette-width: calc(var(--spacing) * 112);
+    padding-left: var(--desktop-palette-width);
+    transition: padding-left .28s cubic-bezier(.2, .8, .2, 1);
+  }
+  .mainLayout.paletteCollapsed { padding-left: 0; }
+  .leftDrawer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s;
+    will-change: transform;
+  }
+  .paletteCollapsed .leftDrawer {
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .28s;
+  }
+  .desktopPaletteToggle {
+    position: absolute;
+    z-index: 31;
+    top: 5px;
+    left: calc(var(--desktop-palette-width) - 16px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--color-slate-700);
+    border-radius: var(--radius-md);
+    background: var(--color-slate-900);
+    color: var(--color-slate-300);
+    transition: left .28s cubic-bezier(.2, .8, .2, 1), border-color .15s ease, color .15s ease;
+  }
+  .desktopPaletteToggle:hover, .desktopPaletteToggle:focus-visible {
+    border-color: var(--color-brand-500);
+    color: var(--color-brand-400);
+  }
+  .paletteCollapsed .desktopPaletteToggle { left: 12px; }
+  .mainLayout > main > nav[role="tablist"] {
+    transition: padding-left .28s cubic-bezier(.2, .8, .2, 1);
+  }
+  .paletteCollapsed > main > nav[role="tablist"] { padding-left: 52px; }
+}
+
 
 @media (max-width: 1024px) {
   .mainLayout > main { min-width:0; }
@@ -72,6 +132,6 @@ onUnmounted(() => {
   .drawerVisible { transform:translateX(0); visibility:visible; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .leftDrawer, .rightDrawer { transition:none; }
+  .leftDrawer, .rightDrawer, .mainLayout, .desktopPaletteToggle, .mainLayout > main > nav[role="tablist"] { transition:none; }
 }
 </style>
