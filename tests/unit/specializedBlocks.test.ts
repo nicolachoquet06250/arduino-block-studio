@@ -158,4 +158,97 @@ describe('specialized Arduino blocks and switch nesting contract', () => {
       expect(generateArduinoCode(w.blocks),key+'/'+mode).toContain('void loop()')
     }
   })
+  it('specialized blocks: simulated NeoPixel modes and stepper commands remain consistent', () => {
+    const w=useWorkspaceStore(), sim=useSimulatorStore()
+    const pixel=w.addBlock('neopixel_strip',{mode:'begin',count:3})!
+    sim.execute(w.findBlock(pixel)!)
+    expect(sim.neoPixels).toHaveLength(3)
+    for(const [mode,values] of [
+      ['fill',{red:10,green:20,blue:30}],
+      ['brightness',{brightness:128}],
+      ['show',{}],
+      ['rainbow',{}],
+      ['clear',{}],
+    ] as const) {
+      expect(w.updateField(pixel,'mode',mode)).toBe(true)
+      for(const [name,value] of Object.entries(values)) expect(w.updateField(pixel,name,value)).toBe(true)
+      sim.execute(w.findBlock(pixel)!)
+      expect(sim.neoPixels).toHaveLength(3)
+    }
+    expect(sim.neoDisplayed.every(rgb=>rgb.every(c=>c===0))).toBe(true)
+    w.updateField(pixel,'mode','pixel')
+    w.updateField(pixel,'index',99)
+    sim.execute(w.findBlock(pixel)!)
+    expect(sim.neoPixels).toHaveLength(3)
+    const motor=w.addBlock('stepper_motor',{mode:'setup',speed:500})!
+    sim.execute(w.findBlock(motor)!)
+    expect(sim.stepperSpeed).toBe(500)
+    w.updateField(motor,'mode','speed')
+    w.updateField(motor,'speed',120)
+    sim.execute(w.findBlock(motor)!)
+    expect(sim.stepperSpeed).toBe(120)
+    w.updateField(motor,'mode','position')
+    w.updateField(motor,'steps',50)
+    sim.execute(w.findBlock(motor)!)
+    expect(sim.stepperTarget).toBe(50)
+    w.updateField(motor,'mode','backward')
+    w.updateField(motor,'steps',20)
+    sim.execute(w.findBlock(motor)!)
+    expect(sim.stepperTarget).toBe(-20)
+    w.updateField(motor,'mode','forward')
+    sim.execute(w.findBlock(motor)!)
+    expect(sim.stepperTarget).toBe(20)
+    expect(sim.readNumber(makeBuiltin('stepper_motor',{mode:'busy'}))).toBe(1)
+    w.updateField(motor,'mode','stop')
+    sim.execute(w.findBlock(motor)!)
+    expect(sim.readNumber(makeBuiltin('stepper_motor',{mode:'busy'}))).toBe(0)
+  })
+
+  it('specialized blocks: joystick quadrant deadzone and type casts exercise value limits', () => {
+    const sim=useSimulatorStore()
+    const joy=(mode:string,deadzone=35)=>sim.readNumber(makeBuiltin('analog_joystick',{mode,deadzone,buttonPin:2}))
+    sim.joystickX=512;sim.joystickY=512
+    expect(joy('direction')).toBe(0)
+    expect(joy('angle')).toBe(0)
+    sim.joystickX=80;sim.joystickY=512
+    expect(joy('direction')).toBe(1)
+    sim.joystickX=900
+    expect(joy('direction')).toBe(2)
+    sim.joystickX=512;sim.joystickY=90
+    expect(joy('direction')).toBe(3)
+    sim.joystickY=920
+    expect(joy('direction')).toBe(4)
+    sim.setDigitalInput(2,true)
+    expect(joy('button')).toBe(0)
+    sim.setDigitalInput(2,false)
+    expect(joy('button')).toBe(1)
+    expect(sim.readNumber(makeBuiltin('type_converter',{mode:'byte',value:-1}))).toBe(255)
+    expect(sim.readNumber(makeBuiltin('type_converter',{mode:'char',value:255}))).toBe(-1)
+    expect(sim.readNumber(makeBuiltin('type_converter',{mode:'int',value:65535}))).toBe(-1)
+    expect(sim.readNumber(makeBuiltin('type_converter',{mode:'bool',value:0}))).toBe(0)
+    expect(sim.readNumber(makeBuiltin('type_converter',{mode:'float',value:2.5}))).toBe(2.5)
+  })
+
+  it('specialized blocks: machine entry exit transitions reset and repeated states', () => {
+    const w=useWorkspaceStore(),sim=useSimulatorStore()
+    const machine=w.addBlock('state_machine',{initial:4})!
+    const running=w.addBlock('state_branch',{mode:'active',state:4},machine)!
+    const leaving=w.addBlock('state_branch',{mode:'exit',state:4},machine)!
+    const entering=w.addBlock('state_branch',{mode:'enter',state:5},machine)!
+    const transition=w.addBlock('state_transition',{mode:'set',state:5})!
+    sim.initializeMachine(4)
+    expect(sim.selectMachineBranches(w.findBlock(machine)!).map(b=>b.id)).toContain(running)
+    sim.execute(w.findBlock(transition)!)
+    expect(sim.selectMachineBranches(w.findBlock(machine)!).map(b=>b.id)).toEqual([leaving,entering])
+    expect(sim.selectMachineBranches(w.findBlock(machine)!)).toEqual([])
+    sim.execute(w.findBlock(transition)!)
+    expect(sim.machineState).toBe(5)
+    expect(sim.machineChanged).toBe(false)
+    w.updateField(transition,'mode','reset')
+    sim.execute(w.findBlock(transition)!)
+    expect(sim.machineState).toBe(4)
+    expect(sim.selectMachineBranches(w.findBlock(machine)!).map(b=>b.id)).toContain(running)
+    expect(sim.readNumber(makeBuiltin('state_transition',{mode:'current'}))).toBe(4)
+  })
+
 })

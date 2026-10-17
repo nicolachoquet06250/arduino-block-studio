@@ -246,6 +246,10 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [SPEC53-U09 — every specialized mode can be instantiated and translated](spec53-u09.md)
 - [SPEC53-E01 — compilation Uno](spec53-e01.md)
 
+- [SPEC53-U10 — simulated NeoPixel modes and stepper commands remain consistent](spec53-u10.md)
+- [SPEC53-U11 — joystick quadrant deadzone and type casts exercise value limits](spec53-u11.md)
+- [SPEC53-U12 — machine entry exit transitions reset and repeated states](spec53-u12.md)
+
 ## Contraintes et limites
 
 Le registre est lié au code source ; exécuter les tests pour établir les résultats réels.
