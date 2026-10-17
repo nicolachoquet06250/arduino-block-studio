@@ -22,7 +22,7 @@ Présenter les fiches des blocs et leurs captures selon les mêmes catégories q
 
 ### Fiches
 
-- [Communication I²C](communication-i-c.md) — `i2c_bus`
+- [Communication I²C](communication-i2c.md) — `i2c_bus`
 - [Bus SPI](bus-spi.md) — `spi_bus`
 
 ## Contraintes et limites

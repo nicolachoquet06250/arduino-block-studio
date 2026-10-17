@@ -145,7 +145,7 @@ Les **75 fiches** et leurs **279 captures** sont réparties par familles et cat�
     - [Matrice LED 8x8 Custom](blocks/affichage-et-interfaces/led-et-matrices/matrice-led-8x8-custom.md)
     - [LED RGB WS2812](blocks/affichage-et-interfaces/led-et-matrices/led-rgb-ws2812.md)
   - [LCD — Écriture & texte](blocks/affichage-et-interfaces/lcd-ecriture-et-texte/README.md)
-    - [Écran LCD I²C](blocks/affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i-c.md)
+    - [Écran LCD I²C](blocks/affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i2c.md)
     - [Valeur dynamique LCD](blocks/affichage-et-interfaces/lcd-ecriture-et-texte/valeur-dynamique-lcd.md)
     - [Formatage du texte LCD](blocks/affichage-et-interfaces/lcd-ecriture-et-texte/formatage-du-texte-lcd.md)
     - [Défilement de texte LCD](blocks/affichage-et-interfaces/lcd-ecriture-et-texte/defilement-de-texte-lcd.md)
@@ -166,7 +166,7 @@ Les **75 fiches** et leurs **279 captures** sont réparties par familles et cat�
     - [Afficher sur Moniteur Série](blocks/communications/communication-serie/afficher-sur-moniteur-serie.md)
     - [Données série disponibles](blocks/communications/communication-serie/donnees-serie-disponibles.md)
   - [Bus de communication](blocks/communications/bus-de-communication/README.md)
-    - [Communication I²C](blocks/communications/bus-de-communication/communication-i-c.md)
+    - [Communication I²C](blocks/communications/bus-de-communication/communication-i2c.md)
     - [Bus SPI](blocks/communications/bus-de-communication/bus-spi.md)
 
 ### Spécifications fonctionnelles (un fichier par fonctionnalité)

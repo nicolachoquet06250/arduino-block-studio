@@ -103,7 +103,7 @@ Les dossiers des familles et des catégories portent leur nom en français norma
     - [Matrice LED 8x8 Custom](affichage-et-interfaces/led-et-matrices/matrice-led-8x8-custom.md)
     - [LED RGB WS2812](affichage-et-interfaces/led-et-matrices/led-rgb-ws2812.md)
   - **[LCD — Écriture & texte](affichage-et-interfaces/lcd-ecriture-et-texte/README.md)**
-    - [Écran LCD I²C](affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i-c.md)
+    - [Écran LCD I²C](affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i2c.md)
     - [Valeur dynamique LCD](affichage-et-interfaces/lcd-ecriture-et-texte/valeur-dynamique-lcd.md)
     - [Formatage du texte LCD](affichage-et-interfaces/lcd-ecriture-et-texte/formatage-du-texte-lcd.md)
     - [Défilement de texte LCD](affichage-et-interfaces/lcd-ecriture-et-texte/defilement-de-texte-lcd.md)
@@ -124,7 +124,7 @@ Les dossiers des familles et des catégories portent leur nom en français norma
     - [Afficher sur Moniteur Série](communications/communication-serie/afficher-sur-moniteur-serie.md)
     - [Données série disponibles](communications/communication-serie/donnees-serie-disponibles.md)
   - **[Bus de communication](communications/bus-de-communication/README.md)**
-    - [Communication I²C](communications/bus-de-communication/communication-i-c.md)
+    - [Communication I²C](communications/bus-de-communication/communication-i2c.md)
     - [Bus SPI](communications/bus-de-communication/bus-spi.md)
 
 ## Contraintes et limites

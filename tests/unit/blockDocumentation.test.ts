@@ -20,7 +20,7 @@ const slug = (value: string) => value.toLowerCase().normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' et ')
   .replace(/\+/g, ' plus ').replace(/[−–-]/g, ' ')
   .replace(/×/g, ' multiplication ').replace(/÷/g, ' division ')
-  .replace(/%/g, ' pourcent ').replace(/\|/g, ' ou ')
+  .replace(/%/g, ' pourcent ').replace(/²/g, '2').replace(/\|/g, ' ou ')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/-+/g, '-')
 
 describe('documentation exhaustive des blocs', () => {

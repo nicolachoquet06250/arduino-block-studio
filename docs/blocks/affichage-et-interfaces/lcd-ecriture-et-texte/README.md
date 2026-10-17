@@ -22,7 +22,7 @@ Présenter les fiches des blocs et leurs captures selon les mêmes catégories q
 
 ### Fiches
 
-- [Écran LCD I²C](ecran-lcd-i-c.md) — `lcd_i2c`
+- [Écran LCD I²C](ecran-lcd-i2c.md) — `lcd_i2c`
 - [Valeur dynamique LCD](valeur-dynamique-lcd.md) — `lcd_value`
 - [Formatage du texte LCD](formatage-du-texte-lcd.md) — `lcd_format`
 - [Défilement de texte LCD](defilement-de-texte-lcd.md) — `lcd_scroll`

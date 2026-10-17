@@ -24,4 +24,4 @@ Respecter la matrice CGRAM (huit glyphes simultanés de 5 × 8), la taille d'éc
 Tests de typage, de génération C++, de simulation et de rendu Vue, captures de palette et de chaque mode; compilation d'un sketch de bout en bout.
 
 ## Références
-`docs/blocks/affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i-c.md` · `src/services/arduinoCode.ts` · `src/stores/simulator.ts` · `src/components/RightSidebar.vue`
+`docs/blocks/affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i2c.md` · `src/services/arduinoCode.ts` · `src/stores/simulator.ts` · `src/components/RightSidebar.vue`

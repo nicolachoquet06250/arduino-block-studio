@@ -415,7 +415,7 @@
       "title": "Mémoire EEPROM"
     },
     "i2c_bus": {
-      "path": "communications/bus-de-communication/communication-i-c.md",
+      "path": "communications/bus-de-communication/communication-i2c.md",
       "category": "buses",
       "family": "communication",
       "title": "Communication I²C"
@@ -469,7 +469,7 @@
       "title": "Bus SPI"
     },
     "lcd_i2c": {
-      "path": "affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i-c.md",
+      "path": "affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i2c.md",
       "category": "lcd_text",
       "family": "display",
       "title": "Écran LCD I²C"
