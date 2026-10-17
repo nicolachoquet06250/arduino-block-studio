@@ -5,6 +5,7 @@ import App from '@/App.vue'
 import MatrixEditor from '@/components/MatrixEditor.vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useUiStore } from '@/stores/ui'
+import { blockDefinitions, categories, categoryFamilies } from '@/data/blocks'
 
 describe('Vue components with @vue/test-utils and jsdom', () => {
   beforeEach(() => setActivePinia(createPinia()))
@@ -31,11 +32,78 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
     await wrapper.vm.$nextTick()
-    useUiStore(pinia).category = 'display'
+    useUiStore(pinia).category = 'led'
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[data-palette-key="matrix_custom"]').exists()).toBe(true)
     expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(false)
   })
+  it('assigns each of the 75 block definitions to exactly one of 20 categories in five families', () => {
+    expect(categoryFamilies).toHaveLength(5)
+    expect(categories).toHaveLength(20)
+    expect(Object.keys(blockDefinitions)).toHaveLength(75)
+    expect(new Set(categories.map(category => category.key)).size).toBe(20)
+    expect(new Set(categoryFamilies.map(family => family.key)).size).toBe(5)
+    for (const definition of Object.values(blockDefinitions)) {
+      const category = categories.find(category => category.key === definition.category)
+      expect(category, definition.title).toBeDefined()
+      expect(categoryFamilies.some(family => family.key === category?.family)).toBe(true)
+    }
+    expect(blockDefinitions.function_def.category).toBe('functions')
+  })
+
+  it('searches globally by title, keyword, accent and category irrespective of current selection', async () => {
+    const pinia = createPinia()
+    const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
+    const ui = useUiStore(pinia)
+    ui.category = 'led'
+    const search = wrapper.find('input[aria-label="Rechercher un bloc"]')
+    await search.setValue('PWM')
+    expect(wrapper.find('[data-palette-key="analog_write"]').exists()).toBe(true)
+    expect(wrapper.find('[data-palette-key="matrix_draw"]').exists()).toBe(false)
+    await search.setValue('I²C')
+    expect(wrapper.find('[data-palette-key="lcd_i2c"]').exists()).toBe(true)
+    expect(wrapper.find('[data-palette-key="i2c_bus"]').exists()).toBe(true)
+    await search.setValue('moteur')
+    expect(wrapper.find('[data-palette-key="servo_write"]').exists()).toBe(true)
+    expect(wrapper.find('[data-palette-key="dc_motor"]').exists()).toBe(true)
+    await search.setValue('inexistant-abc')
+    expect(wrapper.find('[role="status"]').text()).toContain('Aucun bloc')
+    await wrapper.find('button[aria-label="Effacer la recherche"]').trigger('click')
+    expect(ui.paletteSearch).toBe('')
+    expect(wrapper.find('[data-palette-key="matrix_draw"]').exists()).toBe(true)
+    expect(wrapper.find('[data-palette-key="analog_write"]').exists()).toBe(false)
+    expect(wrapper.find('[data-palette-key="function_def"]').exists()).toBe(false)
+  })
+
+  it('expands families and manages persistent favorites independently from block cards', async () => {
+    localStorage.clear()
+    const pinia = createPinia()
+    const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
+    const familyButton = wrapper.findAll('button').find(button => button.text().includes('Matériel & contrôle'))
+    expect(familyButton?.attributes('aria-expanded')).toBe('false')
+    await familyButton!.trigger('click')
+    expect(familyButton?.attributes('aria-expanded')).toBe('true')
+    const ui = useUiStore(pinia)
+    ui.category = 'timing'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(true)
+    expect(wrapper.find('[data-palette-key="servo_write"]').exists()).toBe(false)
+    await wrapper.find('[aria-label="Gérer les favoris"]').trigger('click')
+    const favorite = wrapper.find('[aria-label="Ajouter aux favoris : Attendre (Pause)"]')
+    expect(favorite.exists()).toBe(true)
+    await favorite.trigger('click')
+    expect(ui.favorites).toContain('delay')
+    ui.category = 'favorites'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(true)
+    expect(wrapper.find('[data-palette-key="servo_write"]').exists()).toBe(false)
+    expect(JSON.parse(localStorage.getItem('arduino-block-studio:palette-favorites:v1') ?? '[]')).toContain('delay')
+    expect(JSON.parse(localStorage.getItem('arduino-block-studio:palette-families:v1') ?? '[]')).toContain('hardware')
+    expect(wrapper.find('[data-palette-key="delay"]').attributes('data-color')).toBe('delay')
+  })
+
   it('toggles independent LED matrix pixels', async () => {
     const grid = Array(64).fill(0)
     const wrapper = mount(MatrixEditor, { props: { modelValue: grid } })

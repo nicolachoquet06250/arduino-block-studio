@@ -20,7 +20,8 @@ test('E2E-D02: initial Blink workspace contains exactly seven blocks', async ({ 
 })
 
 test('E2E-D03: category filter shows only matrix blocks', async ({ page }) => {
-  await page.getByRole('button', { name: /Matrice/ }).first().click()
+  await page.getByRole('button', { name: 'Affichage & interfaces' }).click()
+  await page.getByRole('button', { name: 'LED & matrices' }).click()
   await expect(paletteBlock(page, 'matrix_custom')).toBeVisible()
   await expect(paletteBlock(page, 'delay')).toHaveCount(0)
   await page.getByRole('button', { name: /Tous/ }).click()
