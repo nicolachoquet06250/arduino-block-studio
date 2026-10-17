@@ -191,7 +191,8 @@ export function generateArduinoCode(blocks: Block[]): string {
   const hasSPI = all.some(b => b.key === 'spi_bus' || Object.values(b.fields).some(v => hasBuiltin('spi_bus', v)))
   const hasIRQ = all.some(b => b.key === 'external_interrupt' || Object.values(b.fields).some(v => hasBuiltin('external_interrupt', v)))
   const hasUltrasonic = all.some(b => b.key === 'ultrasonic_distance' || Object.values(b.fields).some(v => hasBuiltin('ultrasonic_distance', v)))
-  const hasLCD = all.some(b => b.key === 'lcd_i2c' || b.key.startsWith('lcd_') || Object.values(b.fields).some(v => hasBuiltin('lcd_menu', v) || hasBuiltin('lcd_page', v)))
+  const hasAdvancedLCD = all.some(b => (b.key.startsWith('lcd_') && b.key !== 'lcd_i2c') || Object.values(b.fields).some(v => hasBuiltin('lcd_menu', v) || hasBuiltin('lcd_page', v)))
+  const hasLCD = hasAdvancedLCD || all.some(b => b.key === 'lcd_i2c')
   const hasShift = all.some(b => b.key === 'shift_register')
   const timers = all.filter(b => b.key === 'nonblocking_timer' && b.fields.mode !== 'reset')
   const timerName = (id: string) => `ab_timer_${sanitizeIdentifier(id)}`
@@ -777,7 +778,7 @@ void ab_lcdBacklight(bool on) {
   Wire.write(ab_lcdLight);
   Wire.endTransmission();
 }`)
-  if (hasLCD) supportHelpers.push(lcdAdvancedHelpers)
+  if (hasAdvancedLCD) supportHelpers.push(lcdAdvancedHelpers)
   if (hasShift) supportHelpers.push(`uint8_t ab_shiftValue = 0;
 void ab_shiftWrite(uint8_t dataPin, uint8_t clockPin, uint8_t latchPin, uint8_t value) {
   pinMode(dataPin, OUTPUT);
@@ -853,7 +854,7 @@ static ab_EEPROMClass EEPROM;`)
     '',
     'void loop() {',
     ...(hasStepper ? ['  ab_stepperTick();'] : []),
-    ...(hasLCD ? ['  ab_lcdScrollTick();'] : []),
+    ...(hasAdvancedLCD ? ['  ab_lcdScrollTick();'] : []),
     ...(loopStatements.length ? loopStatements : ['  // Votre code principal ici']),
     '}',
   ].join('\n').replace(/\n{3,}/g, '\n\n') + '\n'
