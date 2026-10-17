@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { childActionKeys } from '@/data/blocks'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 const ui = useUiStore()
 const workspace = useWorkspaceStore()
 const actions = [
+  { key: 'switch_branch', label: 'Cas / Défaut (case/default)', icon: 'fa-code-branch', color: 'actionLogic' },
   { key: 'if', label: 'Si (if)', icon: 'fa-code-branch', color: 'actionLogic' },
   { key: 'else_if', label: 'Sinon Si (else if)', icon: 'fa-code-branch', color: 'actionLogic' },
   { key: 'else', label: 'Sinon (else)', icon: 'fa-code-branch', color: 'actionLogic' },
@@ -21,7 +23,11 @@ const actions = [
   { key: 'serial_begin', label: 'Initialiser Moniteur Série', icon: 'fa-desktop', color: 'actionMonitor' },
   { key: 'serial_print', label: 'Afficher sur Moniteur Série', icon: 'fa-terminal', color: 'actionPrint' },
   { key: 'servo_write', label: 'Pivoter Servomoteur', icon: 'fa-fan', color: 'actionServo' },
+
 ] as const satisfies ReadonlyArray<{ key: typeof childActionKeys[number]; label: string; icon: string; color: string }>
+const visibleActions = computed(() => ui.childModalParent && workspace.findBlock(ui.childModalParent)?.key === 'switch_control'
+  ? actions.filter(action => action.key === 'switch_branch')
+  : actions.filter(action => action.key !== 'switch_branch'))
 function add(key: typeof childActionKeys[number]) {
   if (ui.childModalParent) workspace.addBlock(key, {}, ui.childModalParent)
   ui.childModalParent = null
@@ -36,7 +42,7 @@ function add(key: typeof childActionKeys[number]) {
         <button aria-label="Fermer"  @click="ui.childModalParent = null" :class="$style.fermer1"><i class="fa-solid fa-xmark" /></button>
       </div>
       <div  :class="$style.div2">
-        <button v-for="action in actions" :key="action.key"  @click="add(action.key)" :class="$style.button2">
+        <button v-for="action in visibleActions" :key="action.key"  @click="add(action.key)" :class="$style.button2">
           <i class="fa-solid" :class="[$style.i1, [action.icon, $style[action.color]]]" /><span>{{ action.label }}</span>
         </button>
       </div>

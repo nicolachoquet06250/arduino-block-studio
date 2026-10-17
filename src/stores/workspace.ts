@@ -60,6 +60,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const functions = computed(() => blocks.value.filter(b => b.key === 'function_def'))
   const findBlock = (id: string) => findInTree(blocks.value, id)
 
+  /** Central invariant shared by palette, modal, mouse drag/drop and touch insertion. */
+  function canNest(parentId: string | null, key: BlockKey): boolean {
+    const parent = parentId ? findBlock(parentId) : undefined
+    if (parent?.key === 'switch_control') return key === 'switch_branch'
+    if (key === 'switch_branch') return parent?.key === 'switch_control'
+    return true
+  }
+
   function getTarget(parentId: string | null): Block[] | null {
     if (parentId === null) return blocks.value
     const parent = findBlock(parentId)
@@ -156,6 +164,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function addBlock(key: BlockKey, initialValues: BlockFields = {}, parentId: string | null = null, index = -1): string | null {
     const target = getTarget(parentId)
     if (!target || !blockDefinitions[key] || (parentId !== null && (key === 'setup' || key === 'loop' || key === 'function_def'))) return null
+    if (!canNest(parentId, key)) return null
     const paramParent = parentId ? findBlock(parentId) : undefined
     const paramFunction = parentId ? containingFunction(parentId) : null
     const paramDefinition = key === 'param' && paramParent?.key === 'function_def'
@@ -261,6 +270,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const block = findBlock(id)
     if (!block || block.key === 'function_def' || block.key === 'param' || id === parentId ||
       (parentId !== null && (block.key === 'setup' || block.key === 'loop' || contains(block, parentId)))) return false
+    if (!canNest(parentId, block.key)) return false
     const destination = getTarget(parentId)
     const source = getTarget(block.parentId)
     if (!destination || !source) return false
