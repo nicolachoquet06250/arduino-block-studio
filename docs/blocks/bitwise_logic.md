@@ -51,7 +51,11 @@ Sélectionner le mode `and` dans le champ Mode.
 
 ## Contraintes et limites
 
-Différent des opérations booléennes && et || : chaque bit est traité indépendamment.
+Différent des opérations booléennes `&&` et `||` : chaque bit est traité indépendamment.
+
+Le résultat est calculé en `unsigned long` sur 32 bits. Le bloc se dépose directement dans le champ **Valeur** d'une variable entière (`byte`, `char`, `short`, `unsigned short`, `int`, `unsigned int`, `long` ou `unsigned long`), y compris une variable `int` créée avec les réglages par défaut. Cela fonctionne avec les deux modes `or` et `and`, depuis la palette ou depuis un bloc déjà présent.
+
+L'affectation à un type entier plus étroit peut tronquer les bits de poids fort selon les règles de conversion du C++. Pour conserver les 32 bits, choisir `unsigned long`. Une variable `bool`, `float` ou `double` n'accepte pas directement cette expression : utiliser le convertisseur de types approprié. Les références aux variables et les paramètres restent soumis au typage exact.
 
 ## Validation
 

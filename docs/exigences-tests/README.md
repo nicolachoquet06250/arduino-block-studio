@@ -382,3 +382,7 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [COMP-EXAMPLES-01 — examples dropdown remains open until outside click or selection](comp-examples-01.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 
 - [UNIT-BLOCKDOC-01 — documentation et captures réelles de chaque bloc](unit-blockdoc-01.md) — [`tests/unit/blockDocumentation.test.ts`](../../tests/unit/blockDocumentation.test.ts)
+
+- [BITWISE-DND-U01 — bitwise DnD: palette and existing OR/AND blocks populate integer variable values](bitwise-variable-dnd.md) — [`tests/unit/bitwiseVariableDrop.test.ts`](../../tests/unit/bitwiseVariableDrop.test.ts)
+- [BITWISE-DND-U02 — bitwise DnD: rejects float bool and incompatible references without clearing the value](bitwise-variable-dnd-types.md) — [`tests/unit/bitwiseVariableDrop.test.ts`](../../tests/unit/bitwiseVariableDrop.test.ts)
+- [BITWISE-DND-E01 — palette bitwise expression drops into default int variable](bitwise-variable-dnd-e2e.md) — [`tests/e2e/bitwiseVariableDrop.spec.ts`](../../tests/e2e/bitwiseVariableDrop.spec.ts)

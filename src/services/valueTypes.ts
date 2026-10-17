@@ -10,6 +10,13 @@ export function isArithmeticType(type: ParameterDataType): boolean {
   return type !== 'bool'
 }
 
+/** Bitwise results are integers and can be assigned to integer destinations.
+ * Keep bool and real-valued types strict: those need an explicit converter. */
+export function isIntegralType(type: ParameterDataType): boolean {
+  return type === 'byte' || type === 'char' || type === 'short' || type === 'unsigned short' ||
+    type === 'int' || type === 'unsigned int' || type === 'long' || type === 'unsigned long'
+}
+
 /** Number input literals have no declared block type; they are contextual to the destination. */
 export function acceptsLiteralForType(value: FieldValue, type: ParameterDataType): boolean {
   if (typeof value !== 'number' || !Number.isFinite(value)) return false
