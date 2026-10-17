@@ -11,7 +11,7 @@ import type { OperationKey } from '@/types/blocks'
 beforeEach(() => setActivePinia(createPinia()))
 describe('arithmetic operations and expression integration', () => {
   it('registers five arithmetic palette blocks with two numeric operands', () => {
-    expect(['op_add','op_subtract','op_multiply','op_divide','op_modulo'].map(k => blockDefinitions[k as OperationKey].category)).toEqual(Array(5).fill('operations'))
+    expect(['op_add','op_subtract','op_multiply','op_divide','op_modulo'].map(k => blockDefinitions[k as OperationKey].category)).toEqual(Array(5).fill('math'))
     const store=useWorkspaceStore()
     const id=store.addBlock('op_divide')!
     expect(store.findBlock(id)?.fields).toMatchObject({left:0,right:1})
