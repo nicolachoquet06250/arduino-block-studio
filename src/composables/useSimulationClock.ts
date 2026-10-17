@@ -128,6 +128,7 @@ export function useSimulationClock() {
   function next() {
     if (!running.value || disposed) return
     simulator.tickStepper()
+    simulator.tickLcd()
     let visited = 0
     const limit = Math.max(100, workspace.blockCount * 4)
     while (visited++ < limit) {
