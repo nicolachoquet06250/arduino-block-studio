@@ -135,3 +135,36 @@ test('E2E-DOCS-06: fenced code loads highlighting for its declared language', as
   await expect(code).toContainText('expect(store.blocks')
   await expect(code.locator('span[class*="hljs-"]').first()).toBeAttached()
 })
+
+test('E2E-DOCS-07: documentation footer content is vertically centered on every screen size', async ({ page }) => {
+  await page.goto('docs/technique/architecture/')
+  const footer = page.locator('#docs-main footer').first()
+  await expect(footer).toBeVisible()
+  await footer.scrollIntoViewIfNeeded()
+  const geometry = await footer.evaluate(node => {
+    const elements = [node.querySelector('span')!, node.querySelector('a')!]
+    const footerRect = node.getBoundingClientRect()
+    const bounds = elements.map(element => element.getBoundingClientRect())
+    return {
+      display: getComputedStyle(node).display,
+      alignItems: getComputedStyle(node).alignItems,
+      footerTop: footerRect.top,
+      footerBottom: footerRect.bottom,
+      rows: bounds.map(rect => ({
+        top: rect.top,
+        bottom: rect.bottom,
+        verticalCenter: rect.top + rect.height / 2,
+      })),
+    }
+  })
+  expect(geometry.display).toBe('flex')
+  expect(geometry.alignItems).toBe('center')
+  for (const row of geometry.rows) {
+    expect(row.top).toBeGreaterThanOrEqual(geometry.footerTop - 1)
+    expect(row.bottom).toBeLessThanOrEqual(geometry.footerBottom + 1)
+  }
+  // When the two footer items fit on the same line, their centers must coincide.
+  if (Math.abs(geometry.rows[0]!.top - geometry.rows[1]!.top) < 12) {
+    expect(Math.abs(geometry.rows[0]!.verticalCenter - geometry.rows[1]!.verticalCenter)).toBeLessThanOrEqual(2)
+  }
+})

@@ -204,7 +204,7 @@ const breadcrumbs = computed(() => {
 .markdown :global(img) { display:block; max-width:100%; height:auto; margin:20px 0; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); }
 .markdown :global(hr) { border-top:1px solid var(--color-slate-800); margin:30px 0; }
 .markdown :global(input[type="checkbox"]) { margin-right:7px; }
-.docFooter { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; padding-top:25px; border-top:1px solid var(--color-slate-800); margin-top:55px; font-size:11px; color:var(--color-slate-500); }
+.docFooter { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding-top:25px; border-top:1px solid var(--color-slate-800); margin-top:55px; font-size:11px; color:var(--color-slate-500); }
 .docFooter a { color:var(--color-slate-400); text-decoration:none; }
 .docFooter a:hover { color:var(--color-brand-400); }
 .missing { max-width:700px; margin:100px auto; text-align:center; }

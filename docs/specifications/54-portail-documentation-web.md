@@ -24,6 +24,8 @@ La racine `docs/README.md` devient `/docs/`, le fichier `docs/technique/architec
 
 Le build crée une page HTML statique par route afin que l'accès direct aux URLs profondes fonctionne sans règle de réécriture côté serveur.
 
+Le pied de page de chaque fiche aligne verticalement son libellé et son lien vers la source Markdown, y compris lorsque la largeur impose un retour à la ligne.
+
 ## Contraintes et limites
 
 Le Markdown est rendu avec un parseur dédié et assaini avant injection dans le DOM pour interdire le JavaScript ou le HTML dangereux. Aucune modification des blocs, stores ou code Arduino. Aucun serveur de documentation distinct. Les autres ressources référencées hors `docs/` sont ouvertes sur GitHub.
