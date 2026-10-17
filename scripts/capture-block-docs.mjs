@@ -67,6 +67,9 @@ try {
         const statement = lastCard()
         await palette('param').dragTo(statement.locator('[data-drop-inside]'))
       }
+    } else if (key === 'switch_branch') {
+      await palette('switch_control').click()
+      await palette(key).dragTo(lastCard().locator('[data-drop-inside]'))
     } else if (key === 'state_branch') {
       await palette('state_machine').click()
       await palette(key).dragTo(lastCard().locator('[data-drop-inside]'))
