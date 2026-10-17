@@ -2,7 +2,7 @@
 id: "SPEC-55"
 titre: "SPEC-55 — Diagrammes Mermaid interactifs et coloration syntaxique"
 type: specification
-statut: en-cours
+statut: implémenté
 mise_a_jour: 2026-10-17
 ---
 
