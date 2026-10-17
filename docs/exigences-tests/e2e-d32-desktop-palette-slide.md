@@ -20,7 +20,7 @@ Contrôler la géométrie réelle des panneaux, la visibilité du bouton et la c
 
 ### Exigence vérifiable
 
-La palette ouverte est visible ; une fermeture applique une translation hors écran, libère toute la marge gauche, puis une réouverture restaure les dimensions initiales et les blocs.
+La palette démarre fermée avec l'éditeur aligné au bord gauche ; une ouverture la fait entrer par translation et réduit l'éditeur, puis une fermeture libère toute la marge gauche. Une nouvelle ouverture restaure les dimensions initiales et les blocs.
 
 ### Implémentation du test
 
@@ -28,7 +28,7 @@ La palette ouverte est visible ; une fermeture applique une translation hors éc
 - Nom / identification : `desktop palette slides away and the editor fills the vacated space`
 - Classification : E2E Playwright Chromium desktop
 - Préconditions : viewport desktop 1440 × 900, application démarrée
-- Résultat attendu : panneau absent visuellement après la transition, espace éditeur élargi, retour au layout initial, palette fonctionnelle.
+- Résultat attendu : panneau initialement absent visuellement, espace éditeur élargi, ouverture et fermeture animées, palette fonctionnelle.
 
 ## Contraintes et limites
 
