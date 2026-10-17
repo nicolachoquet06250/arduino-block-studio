@@ -148,6 +148,8 @@ test('E2E-DOCS-07: documentation footer content is vertically centered on every 
     return {
       display: getComputedStyle(node).display,
       alignItems: getComputedStyle(node).alignItems,
+      height: getComputedStyle(node).height,
+      paddingTop: getComputedStyle(node).paddingTop,
       footerTop: footerRect.top,
       footerBottom: footerRect.bottom,
       rows: bounds.map(rect => ({
@@ -159,6 +161,8 @@ test('E2E-DOCS-07: documentation footer content is vertically centered on every 
   })
   expect(geometry.display).toBe('flex')
   expect(geometry.alignItems).toBe('center')
+  expect(geometry.height).toBe('45px')
+  expect(geometry.paddingTop).toBe('0px')
   for (const row of geometry.rows) {
     expect(row.top).toBeGreaterThanOrEqual(geometry.footerTop - 1)
     expect(row.bottom).toBeLessThanOrEqual(geometry.footerBottom + 1)
