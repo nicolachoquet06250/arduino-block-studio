@@ -31,8 +31,9 @@ export function emitLcdBlock(block: Block, expr: (value: FieldValue | undefined)
     case 'lcd_format': {
       const modes = ['left','center','right','pad','truncate']
       const id = Math.max(0, modes.indexOf(mode))
+      const fill = 'String(' + text('fill') + ')'
       return print('ab_lcdFormatText(' + text('text') + ', ' + id + ', ' + bounded('width', 1, 20) +
-        ', (' + text('fill') + ').length() ? (' + text('fill') + ')[0] : \' \')')
+        ', (' + fill + ').length() ? (' + fill + ')[0] : \' \')')
     }
     case 'lcd_glyph': {
       const slot = bounded('slot', 0, 7)
