@@ -287,7 +287,7 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
     { name: 'mode', type: 'select', options: ["active","enter","exit"] },
     { name: 'state', type: 'number', default: 0 }
   ] },
-  state_transition: { category: 'structure', title: 'Transition d'état', color: 'logic', fields: [
+  state_transition: { category: 'structure', title: "Transition d'état", color: 'logic', fields: [
     { name: 'mode', type: 'select', options: ["set","reset","current"] },
     { name: 'state', type: 'number', default: 1 }
   ] },
