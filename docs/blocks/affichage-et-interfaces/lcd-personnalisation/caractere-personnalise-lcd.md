@@ -16,7 +16,8 @@ Référence du bloc Arduino Uno, compatible avec le pilote HD44780/PCF8574 I²C 
 
 Exposer les modes LCD avancés dans la palette, le C++ compilable et la simulation pédagogique.
 
-**Catégorie :** Matrice LED / LCD  
+**Famille :** Affichage & interfaces  
+**Catégorie :** LCD — Personnalisation  
 **Identifiant du bloc :** `lcd_glyph`
 
 ## Description
@@ -69,6 +70,6 @@ Tests des modes, de la génération C++ et de la simulation ; captures Playwrigh
 
 ## Références
 
-- [Pilotage LCD I²C](lcd_i2c.md)
-- [Générateur de commandes avancées](../../src/services/lcdAdvanced.ts)
-- [Simulation LCD](../../src/stores/simulator.ts)
+- [Pilotage LCD I²C](../lcd-ecriture-et-texte/ecran-lcd-i-c.md)
+- [Générateur de commandes avancées](../../../../src/services/lcdAdvanced.ts)
+- [Simulation LCD](../../../../src/stores/simulator.ts)

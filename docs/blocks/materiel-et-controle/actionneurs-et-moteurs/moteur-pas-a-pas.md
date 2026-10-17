@@ -16,7 +16,8 @@ Fiche ArduinoBlock Studio pour l'Arduino Uno R3 et son simulateur pédagogique.
 
 Documenter les modes, les entrées, les sorties et fournir les captures réelles.
 
-**Catégorie :** io  
+**Famille :** Matériel & contrôle  
+**Catégorie :** Actionneurs & moteurs  
 **Identifiant du bloc :** `stepper_motor`
 
 ## Description
@@ -109,4 +110,4 @@ Vérifier la génération du sketch AVR, la simulation, les tests de compilation
 
 ## Références
 
-[Catalogue](../../src/data/blocks.ts) · [Générateur](../../src/services/arduinoCode.ts) · [Sommaire](README.md)
+[Catalogue](../../../../src/data/blocks.ts) · [Générateur](../../../../src/services/arduinoCode.ts) · [Sommaire](../../README.md)
