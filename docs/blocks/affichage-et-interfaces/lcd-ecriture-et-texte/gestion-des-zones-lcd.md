@@ -80,6 +80,6 @@ Tests des modes, de la génération C++ et de la simulation ; captures Playwrigh
 
 ## Références
 
-- [Pilotage LCD I²C](ecran-lcd-i-c.md)
+- [Pilotage LCD I²C](ecran-lcd-i2c.md)
 - [Générateur de commandes avancées](../../../../src/services/lcdAdvanced.ts)
 - [Simulation LCD](../../../../src/stores/simulator.ts)
