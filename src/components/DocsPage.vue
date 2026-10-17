@@ -1,8 +1,24 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import DocsNavTree from './DocsNavTree.vue'
 import { docsEntries, docsHomeHref, editorHref, findDocsPage, makeDocsTree } from '@/services/docsCatalog'
 import { renderDocsMarkdown } from '@/services/docsMarkdown'
+
+const article = ref<HTMLElement | null>(null)
+const enhancementController = new AbortController()
+onMounted(() => {
+  if (!article.value) return
+  // Heavy parsers are loaded only if this is a documentation page.
+  void import('@/services/docsCodeEnhancements').then(({ enhanceDocsCode }) => {
+    if (!enhancementController.signal.aborted && article.value) {
+      return enhanceDocsCode(article.value, enhancementController.signal)
+    }
+  }).catch(error => {
+    // Failed optional rendering never prevents reading the original Markdown code.
+    console.error('Documentation code enhancement failed:', error)
+  })
+})
+onUnmounted(() => enhancementController.abort())
 
 const page = findDocsPage(window.location.pathname)
 const html = page ? renderDocsMarkdown(page) : ''
@@ -99,7 +115,7 @@ const breadcrumbs = computed(() => {
               <span><i class="fa-solid fa-file-lines" aria-hidden="true" /> DOCUMENTATION</span>
               <span>{{ page.sourcePath }}</span>
             </div>
-            <article :class="$style.markdown" data-docs-markdown v-html="html"></article>
+            <article ref="article" :class="$style.markdown" data-docs-markdown v-html="html"></article>
             <footer :class="$style.docFooter">
               <span>ArduinoBlock Studio · Documentation du projet</span>
               <a :href="'https://github.com/nicolachoquet06250/arduino-block-studio/blob/main/' + page.sourcePath"
@@ -214,4 +230,34 @@ const breadcrumbs = computed(() => {
   .markdown :global(pre) { padding:12px; }
 }
 @media (prefers-reduced-motion:reduce) { .sidebar { transition:none; } }
+
+/* Markdown fenced-code highlighting: same palette as the documentation site. */
+.markdown :global(.docs-code-panel) { margin:0 0 19px; border:1px solid var(--color-slate-800); border-left:3px solid var(--color-brand-500); background:#101827; border-radius:var(--radius-md); overflow:hidden; }
+.markdown :global(.docs-code-language) { display:flex; align-items:center; padding:7px 18px; border-bottom:1px solid var(--color-slate-800); color:var(--color-slate-400); background:var(--color-slate-900); font-size:10px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
+.markdown :global(.docs-code-panel pre) { margin:0; border:0; border-left:0; border-radius:0; background:transparent; }
+.markdown :global(.hljs-keyword), .markdown :global(.hljs-selector-tag), .markdown :global(.hljs-literal) { color:#c792ea; }
+.markdown :global(.hljs-string), .markdown :global(.hljs-attr), .markdown :global(.hljs-addition) { color:#a5d6a7; }
+.markdown :global(.hljs-title), .markdown :global(.hljs-function .hljs-title) { color:#82aaff; }
+.markdown :global(.hljs-number), .markdown :global(.hljs-built_in), .markdown :global(.hljs-type) { color:#f8c57e; }
+.markdown :global(.hljs-comment), .markdown :global(.hljs-quote) { color:#7f91a8; font-style:italic; }
+.markdown :global(.hljs-variable), .markdown :global(.hljs-params), .markdown :global(.hljs-template-variable) { color:#e0b1ff; }
+.markdown :global(.hljs-meta), .markdown :global(.hljs-attribute) { color:#5ed5d0; }
+.markdown :global(.hljs-deletion) { color:#f28b82; }
+/* Mermaid is a genuine pan/zoom viewport, not a preformatted text screenshot. */
+.markdown :global(.docs-diagram) { margin:0 0 22px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:#101827; overflow:hidden; }
+.markdown :global(.docs-diagram-toolbar) { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 14px; border-bottom:1px solid var(--color-slate-700); background:var(--color-slate-900); }
+.markdown :global(.docs-diagram-title) { color:var(--color-brand-400); font-size:10px; font-weight:700; letter-spacing:.08em; }
+.markdown :global(.docs-diagram-actions) { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+.markdown :global(.docs-diagram-button) { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border:1px solid var(--color-slate-700); border-radius:var(--radius-sm); color:var(--color-slate-300); background:var(--color-slate-800); }
+.markdown :global(.docs-diagram-button:hover), .markdown :global(.docs-diagram-button:focus-visible) { color:var(--color-brand-400); border-color:var(--color-brand-500); outline-offset:2px; }
+.markdown :global(.docs-diagram-zoom) { min-width:42px; text-align:center; color:var(--color-slate-300); font-size:11px; font-variant-numeric:tabular-nums; }
+.markdown :global(.docs-diagram-viewport) { position:relative; display:flex; align-items:center; justify-content:center; height:400px; overflow:hidden; touch-action:none; cursor:grab; user-select:none; }
+.markdown :global(.docs-diagram-viewport.is-dragging) { cursor:grabbing; }
+.markdown :global(.docs-diagram-svg) { width:100%; height:100%; max-width:none; flex-shrink:0; transform-origin:0 0; pointer-events:none; }
+.markdown :global(.docs-diagram-error) { padding:10px 14px; margin:0 0 10px; border-left:3px solid var(--color-orange-400); background:var(--color-slate-900); color:var(--color-slate-300); }
+@media (max-width:600px) {
+  .markdown :global(.docs-diagram-viewport) { height:300px; }
+  .markdown :global(.docs-diagram-toolbar) { padding:7px 9px; }
+  .markdown :global(.docs-diagram-title) { font-size:9px; }
+}
 </style>

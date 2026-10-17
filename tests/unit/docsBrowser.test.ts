@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { clampDiagramZoom, fencedLanguage, syntaxLanguage } from '@/services/docsCodeEnhancements'
 import { existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
@@ -134,5 +135,25 @@ describe('documentation browser', () => {
     expect(program).toHaveLength(1)
     expect(program[0]!.pages.some(page =>
       page.sourcePath.endsWith('/initialisation-setup.md'))).toBe(true)
+  })
+
+  it('UNIT-DOCSWEB-06: detects Mermaid and code fence languages and clamps diagram zoom', () => {
+    const code = document.createElement('code')
+    code.className = 'language-mermaid'
+    expect(fencedLanguage(code)).toBe('mermaid')
+    code.className = 'language-c++'
+    expect(fencedLanguage(code)).toBe('c++')
+    code.className = ''
+    expect(fencedLanguage(code)).toBe('')
+    expect(syntaxLanguage('ino')).toBe('cpp')
+    expect(syntaxLanguage('C++')).toBe('cpp')
+    expect(syntaxLanguage('ts')).toBe('typescript')
+    expect(syntaxLanguage('sh')).toBe('bash')
+    expect(syntaxLanguage('PY')).toBe('python')
+    expect(syntaxLanguage('html')).toBe('xml')
+    expect(syntaxLanguage('non-standard-language')).toBe('non-standard-language')
+    expect(clampDiagramZoom(0.1)).toBe(0.35)
+    expect(clampDiagramZoom(5)).toBe(4)
+    expect(clampDiagramZoom(1.25)).toBe(1.25)
   })
 })
