@@ -102,7 +102,7 @@ try {
     if (key === 'function_def') {
       await screenshot(page.getByRole('button', { name: '+ Nouvelle fonction' }), join(imageDir, key + '-palette.png'))
     } else {
-      await screenshot(palette(key), key + '-palette.png')
+      await screenshot(palette(key), join(imageDir, key + '-palette.png'))
     }
   }
   const selected = blockSpecs.filter(spec => !filterKeys.size || filterKeys.has(spec.key))
