@@ -1,12 +1,12 @@
 ---
-id: "BLOCK-SETUP"
-titre: "Bloc — Initialisation (Setup)"
+id: "BLOCK-LOOP"
+titre: "Bloc — Boucle Infinie (Loop)"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
-# Initialisation (Setup)
+# Boucle Infinie (Loop)
 
 ## Contexte
 
@@ -16,26 +16,27 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-**Catégorie :** Structure  
-**Identifiant du bloc :** `setup`
+**Famille :** Programmation & logique  
+**Catégorie :** Programme  
+**Identifiant du bloc :** `loop`
 
 ## Description
 
-Conteneur exécuté une fois au démarrage de la carte : il regroupe l'initialisation des broches, du port série et des périphériques.
+Conteneur exécuté indéfiniment après Setup : il définit le comportement récurrent du programme Arduino.
 
 ## Apparence dans la palette de gauche
 
 Capture du bloc tel qu'il apparaît dans la palette gauche.
 
-![Initialisation (Setup) — palette gauche](images/setup-palette.png)
+![Boucle Infinie (Loop) — palette gauche](images/loop-palette.png)
 
 ## Modes d'utilisation
 
 ### Utilisation standard
 
-Conteneur exécuté une fois au démarrage de la carte : il regroupe l'initialisation des broches, du port série et des périphériques.
+Conteneur exécuté indéfiniment après Setup : il définit le comportement récurrent du programme Arduino.
 
-![Bloc Initialisation (Setup) en mode Utilisation standard](images/setup-standard.png)
+![Bloc Boucle Infinie (Loop) en mode Utilisation standard](images/loop-standard.png)
 
 **Entrées :**
 
@@ -53,7 +54,7 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue des blocs](../../src/data/blocks.ts)
-- [Vue palette](../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../src/components/WorkspaceBlock.vue)
-- [Spécifications ArduinoBlock Studio](../README.md)
-- [Index des blocs](README.md)
+- [Catalogue des blocs](../../../../src/data/blocks.ts)
+- [Vue palette](../../../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../../../src/components/WorkspaceBlock.vue)
+- [Spécifications ArduinoBlock Studio](../../../README.md)
+- [Index des blocs](../../README.md)

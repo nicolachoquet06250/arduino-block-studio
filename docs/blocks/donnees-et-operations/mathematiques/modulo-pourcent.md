@@ -1,12 +1,12 @@
 ---
-id: "BLOCK-ELSE-IF"
-titre: "Bloc — Sinon Si (else if)"
+id: "BLOCK-OP-MODULO"
+titre: "Bloc — Modulo (%)"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
-# Sinon Si (else if)
+# Modulo (%)
 
 ## Contexte
 
@@ -16,36 +16,36 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-**Catégorie :** Structure  
-**Identifiant du bloc :** `else_if`
+**Famille :** Données & opérations  
+**Catégorie :** Mathématiques  
+**Identifiant du bloc :** `op_modulo`
 
 ## Description
 
-Ajoute une condition alternative après un bloc Si ou un autre Sinon Si, évaluée seulement si les branches précédentes n'ont pas été retenues.
+Calcule le reste d'une division entière, avec protection contre un diviseur nul.
 
 ## Apparence dans la palette de gauche
 
 Capture du bloc tel qu'il apparaît dans la palette gauche.
 
-![Sinon Si (else if) — palette gauche](images/else_if-palette.png)
+![Modulo (%) — palette gauche](images/op_modulo-palette.png)
 
 ## Modes d'utilisation
 
 ### Utilisation standard
 
-Ajoute une condition alternative après un bloc Si ou un autre Sinon Si, évaluée seulement si les branches précédentes n'ont pas été retenues.
+Calcule le reste d'une division entière, avec protection contre un diviseur nul.
 
-![Bloc Sinon Si (else if) en mode Utilisation standard](images/else_if-standard.png)
+![Bloc Modulo (%) en mode Utilisation standard](images/op_modulo-standard.png)
 
 **Entrées :**
 
 | Entrée / label | Type | Unité | Choix possibles |
 |---|---|---|---|
 | Entrée gauche (`left`) | Nombre | — | — |
-| Opérateur (`operator`) | Sélection | — | ==, !=, >, >=, <, <= |
 | Entrée droite (`right`) | Nombre | — | — |
 
-**Sortie :** Aucune sortie.
+**Sortie :** Nombre entier correspondant au reste de division.
 
 ## Contraintes et limites
 
@@ -57,7 +57,7 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue des blocs](../../src/data/blocks.ts)
-- [Vue palette](../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../src/components/WorkspaceBlock.vue)
-- [Spécifications ArduinoBlock Studio](../README.md)
-- [Index des blocs](README.md)
+- [Catalogue des blocs](../../../../src/data/blocks.ts)
+- [Vue palette](../../../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../../../src/components/WorkspaceBlock.vue)
+- [Spécifications ArduinoBlock Studio](../../../README.md)
+- [Index des blocs](../../README.md)

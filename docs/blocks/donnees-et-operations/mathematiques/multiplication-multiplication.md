@@ -1,12 +1,12 @@
 ---
-id: "BLOCK-OP-DIVIDE"
-titre: "Bloc — Division (÷)"
+id: "BLOCK-OP-MULTIPLY"
+titre: "Bloc — Multiplication (×)"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
-# Division (÷)
+# Multiplication (×)
 
 ## Contexte
 
@@ -16,26 +16,27 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-**Catégorie :** Opérations  
-**Identifiant du bloc :** `op_divide`
+**Famille :** Données & opérations  
+**Catégorie :** Mathématiques  
+**Identifiant du bloc :** `op_multiply`
 
 ## Description
 
-Calcule le quotient des deux entrées, avec protection contre une division par zéro dans le générateur.
+Calcule le produit de deux entrées numériques.
 
 ## Apparence dans la palette de gauche
 
 Capture du bloc tel qu'il apparaît dans la palette gauche.
 
-![Division (÷) — palette gauche](images/op_divide-palette.png)
+![Multiplication (×) — palette gauche](images/op_multiply-palette.png)
 
 ## Modes d'utilisation
 
 ### Utilisation standard
 
-Calcule le quotient des deux entrées, avec protection contre une division par zéro dans le générateur.
+Calcule le produit de deux entrées numériques.
 
-![Bloc Division (÷) en mode Utilisation standard](images/op_divide-standard.png)
+![Bloc Multiplication (×) en mode Utilisation standard](images/op_multiply-standard.png)
 
 **Entrées :**
 
@@ -44,7 +45,7 @@ Calcule le quotient des deux entrées, avec protection contre une division par z
 | Entrée gauche (`left`) | Nombre | — | — |
 | Entrée droite (`right`) | Nombre | — | — |
 
-**Sortie :** Nombre correspondant au quotient (protection contre la division par zéro).
+**Sortie :** Nombre correspondant au produit.
 
 ## Contraintes et limites
 
@@ -56,7 +57,7 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue des blocs](../../src/data/blocks.ts)
-- [Vue palette](../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../src/components/WorkspaceBlock.vue)
-- [Spécifications ArduinoBlock Studio](../README.md)
-- [Index des blocs](README.md)
+- [Catalogue des blocs](../../../../src/data/blocks.ts)
+- [Vue palette](../../../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../../../src/components/WorkspaceBlock.vue)
+- [Spécifications ArduinoBlock Studio](../../../README.md)
+- [Index des blocs](../../README.md)

@@ -1,12 +1,12 @@
 ---
-id: "BLOCK-OP-SUBTRACT"
-titre: "Bloc — Soustraction (−)"
+id: "BLOCK-OP-DIVIDE"
+titre: "Bloc — Division (÷)"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
-# Soustraction (−)
+# Division (÷)
 
 ## Contexte
 
@@ -16,26 +16,27 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-**Catégorie :** Opérations  
-**Identifiant du bloc :** `op_subtract`
+**Famille :** Données & opérations  
+**Catégorie :** Mathématiques  
+**Identifiant du bloc :** `op_divide`
 
 ## Description
 
-Calcule la différence entre une valeur de gauche et une valeur de droite.
+Calcule le quotient des deux entrées, avec protection contre une division par zéro dans le générateur.
 
 ## Apparence dans la palette de gauche
 
 Capture du bloc tel qu'il apparaît dans la palette gauche.
 
-![Soustraction (−) — palette gauche](images/op_subtract-palette.png)
+![Division (÷) — palette gauche](images/op_divide-palette.png)
 
 ## Modes d'utilisation
 
 ### Utilisation standard
 
-Calcule la différence entre une valeur de gauche et une valeur de droite.
+Calcule le quotient des deux entrées, avec protection contre une division par zéro dans le générateur.
 
-![Bloc Soustraction (−) en mode Utilisation standard](images/op_subtract-standard.png)
+![Bloc Division (÷) en mode Utilisation standard](images/op_divide-standard.png)
 
 **Entrées :**
 
@@ -44,7 +45,7 @@ Calcule la différence entre une valeur de gauche et une valeur de droite.
 | Entrée gauche (`left`) | Nombre | — | — |
 | Entrée droite (`right`) | Nombre | — | — |
 
-**Sortie :** Nombre correspondant à la différence.
+**Sortie :** Nombre correspondant au quotient (protection contre la division par zéro).
 
 ## Contraintes et limites
 
@@ -56,7 +57,7 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue des blocs](../../src/data/blocks.ts)
-- [Vue palette](../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../src/components/WorkspaceBlock.vue)
-- [Spécifications ArduinoBlock Studio](../README.md)
-- [Index des blocs](README.md)
+- [Catalogue des blocs](../../../../src/data/blocks.ts)
+- [Vue palette](../../../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../../../src/components/WorkspaceBlock.vue)
+- [Spécifications ArduinoBlock Studio](../../../README.md)
+- [Index des blocs](../../README.md)
