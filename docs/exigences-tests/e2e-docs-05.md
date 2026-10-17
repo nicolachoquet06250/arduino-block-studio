@@ -14,7 +14,7 @@ Les documents du portail `/docs/` peuvent intégrer des diagrammes Mermaid et de
 
 ## Objectifs
 
-Vérifie le SVG, la disparition du code Mermaid, les boutons de zoom, le déplacement par pointeur et le retour à la vue initiale.
+Vérifie que les nœuds conservent **leurs libellés SVG natifs**, leur largeur de texte mesurable et une couleur de texte calculée claire `rgb(248, 250, 252)` sur fond sombre, y compris après assainissement DOMPurify. Vérifie également la disparition du code Mermaid, les boutons de zoom, le déplacement par pointeur et le retour à la vue initiale.
 
 ## Description
 
