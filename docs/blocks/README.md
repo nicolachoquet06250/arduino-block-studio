@@ -16,9 +16,9 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-Ce répertoire contient **une fiche détaillée pour chacun des 65 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
+Ce répertoire contient **une fiche détaillée pour chacun des 75 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
 
-Les **224 captures PNG (palette et modes)** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
+Les **279 captures PNG (palette et modes)** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
 
 ## Description
 
@@ -100,6 +100,16 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 - [Manipulation de bits](./bit_manipulation.md)
 - [Bus SPI](./spi_bus.md)
 - [Écran LCD I²C](./lcd_i2c.md)
+- [Valeur dynamique LCD](./lcd_value.md)
+- [Formatage du texte LCD](./lcd_format.md)
+- [Caractère personnalisé LCD](./lcd_glyph.md)
+- [Barre de progression LCD](./lcd_progress.md)
+- [Menu interactif LCD](./lcd_menu.md)
+- [Gestion des pages LCD](./lcd_page.md)
+- [Défilement de texte LCD](./lcd_scroll.md)
+- [Curseur avancé LCD](./lcd_cursor.md)
+- [Gestion des zones LCD](./lcd_region.md)
+- [Indicateurs d'état LCD](./lcd_indicator.md)
 - [Moteur DC (pont en H)](./dc_motor.md)
 - [Registre 74HC595](./shift_register.md)
 - [Logique bit à bit (| et &)](./bitwise_logic.md)

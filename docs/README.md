@@ -60,7 +60,7 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 
 - [SPEC-45 — Fonctions utilisables comme valeurs](specifications/45-fonctions-en-valeurs.md)
 
-### Documentation des blocs (65 fiches)
+### Documentation des blocs (75 fiches)
 
 **Blocs spécialisés**
 
@@ -85,6 +85,16 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [Manipulation de bits](blocks/bit_manipulation.md)
 - [Bus SPI](blocks/spi_bus.md)
 - [Écran LCD I²C](blocks/lcd_i2c.md)
+- [Valeur dynamique LCD](blocks/lcd_value.md)
+- [Formatage du texte LCD](blocks/lcd_format.md)
+- [Caractère personnalisé LCD](blocks/lcd_glyph.md)
+- [Barre de progression LCD](blocks/lcd_progress.md)
+- [Menu interactif LCD](blocks/lcd_menu.md)
+- [Gestion des pages LCD](blocks/lcd_page.md)
+- [Défilement de texte LCD](blocks/lcd_scroll.md)
+- [Curseur avancé LCD](blocks/lcd_cursor.md)
+- [Gestion des zones LCD](blocks/lcd_region.md)
+- [Indicateurs d'état LCD](blocks/lcd_indicator.md)
 - [Moteur DC (pont en H)](blocks/dc_motor.md)
 - [Registre 74HC595](blocks/shift_register.md)
 - [Logique bit à bit (| et &)](blocks/bitwise_logic.md)

@@ -49,6 +49,19 @@ function nameOptions(): string[] {
     ? workspace.declaredSymbols(props.block.key) : []
 }
 function shown(field: FieldDefinition): boolean {
+  const lcdModes: Record<string, Record<string, string[]>> = {
+    lcd_value: { integer: ['value'], decimal: ['value','precision'], boolean: ['value'], percent: ['value'], label: ['value','label'] },
+    lcd_format: { left: ['text','width'], center: ['text','width'], right: ['text','width'], pad: ['text','width','fill'], truncate: ['text','width'] },
+    lcd_glyph: { define: ['slot','grid'], show: ['slot'], modify: ['slot','grid'] },
+    lcd_progress: { percent: ['value','width'], ratio: ['value','maximum','width'], indeterminate: ['width'], clear: ['width'] },
+    lcd_menu: { define: ['entries'], next: [], previous: [], select: [], selected: [] },
+    lcd_page: { define: ['entries'], show: ['index'], next: [], previous: [], current: [] },
+    lcd_scroll: { left: [], right: [], auto: ['text','interval'], pause: [], stop: [] },
+    lcd_cursor: { show: [], hide: [], blink: [], solid: [] },
+    lcd_region: { write_line: ['row','text'], clear_line: ['row'], replace: ['row','column','text','width'], update_if_changed: ['row','column','text'] },
+    lcd_indicator: { battery: ['value','row','column'], signal: ['value','row','column'], boolean: ['value','row','column'], alert: ['value','row','column'], temperature: ['value','row','column'] },
+  }
+  if (lcdModes[props.block.key]) return field.name === 'mode' || (lcdModes[props.block.key]?.[String(props.block.fields.mode)] ?? []).includes(field.name)
   if (props.block.key === 'variable' || props.block.key === 'constant') {
     const mode = props.block.fields.mode
     if (field.name === 'value' && mode === 'use') return false

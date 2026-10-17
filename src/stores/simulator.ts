@@ -25,6 +25,146 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const spiLastByte = ref(255)
   const lcdText = ref('')
   const lcdBacklight = ref(true)
+  const lcdColumns = ref(16), lcdRows = ref(2)
+  const lcdCells = ref<string[]>([' '.repeat(16), ' '.repeat(16)])
+  const lcdColumn = ref(0), lcdRow = ref(0), lcdCursorMode = ref('hide')
+  const lcdGlyphs = ref<number[][]>(Array.from({ length: 8 }, () => Array(8).fill(0)))
+  const lcdMenuItems = ref<string[]>([]), lcdMenuIndex = ref(0)
+  const lcdPageItems = ref<string[]>([]), lcdPageIndex = ref(0)
+  const lcdScrollState = ref<'stopped' | 'running' | 'paused'>('stopped')
+  let lcdScrollAt = 0, lcdScrollInterval = 300
+  function lcdClear() {
+    lcdCells.value = Array.from({ length: lcdRows.value }, () => ' '.repeat(lcdColumns.value))
+    lcdColumn.value = 0
+    lcdRow.value = 0
+    lcdText.value = ''
+  }
+  function lcdSetCursor(column: number, row: number) {
+    lcdColumn.value = Math.max(0, Math.min(lcdColumns.value - 1, Math.trunc(column)))
+    lcdRow.value = Math.max(0, Math.min(lcdRows.value - 1, Math.trunc(row)))
+  }
+  function lcdWrite(value: string) {
+    lcdText.value += value
+    for (const char of value) {
+      if (char === '\n') {
+        lcdSetCursor(0, (lcdRow.value + 1) % lcdRows.value)
+        continue
+      }
+      const row = lcdRow.value, column = lcdColumn.value
+      const before = lcdCells.value[row] ?? ' '.repeat(lcdColumns.value)
+      lcdCells.value[row] = before.slice(0, column) + char + before.slice(column + 1)
+      if (lcdColumn.value + 1 >= lcdColumns.value) lcdSetCursor(0, (row + 1) % lcdRows.value)
+      else lcdColumn.value++
+    }
+  }
+  function lcdWriteRow(row: number, text: string) {
+    if (row < 0 || row >= lcdRows.value) return
+    lcdCells.value[row] = text.slice(0, lcdColumns.value).padEnd(lcdColumns.value, ' ')
+  }
+  function lcdDrawMenu() {
+    const label = lcdMenuItems.value[lcdMenuIndex.value] ?? ''
+    lcdWriteRow(0, label)
+    if (lcdRows.value > 1) lcdWriteRow(1, '> ' + label)
+  }
+  function lcdDrawPage() {
+    lcdClear()
+    lcdWrite(lcdPageItems.value[lcdPageIndex.value] ?? '')
+  }
+  function tickLcd() {
+    if (lcdScrollState.value !== 'running') return
+    const now = simulatedMillis()
+    if (now - lcdScrollAt < lcdScrollInterval) return
+    lcdScrollAt = now
+    lcdCells.value = lcdCells.value.map(row => row.slice(1) + ' ')
+  }
+  function lcdAction(block: Block) {
+    const f = block.fields
+    const mode = String(f.mode ?? '')
+    const number = (name: string) => readNumber(f[name])
+    const text = (name: string) => String(readValue(f[name]) ?? '')
+    const clamp = (v: number, low: number, high: number) => Math.max(low, Math.min(high, Math.trunc(v || 0)))
+    if (block.key === 'lcd_value') {
+      const value = number('value')
+      const output = mode === 'integer' ? String(Math.trunc(value)) :
+        mode === 'boolean' ? (value ? 'VRAI' : 'FAUX') :
+        mode === 'percent' ? String(clamp(value, 0, 100)) + '%' :
+        mode === 'label' ? text('label') + String(value) :
+        value.toFixed(clamp(number('precision'),0,6))
+      lcdWrite(output)
+    } else if (block.key === 'lcd_format') {
+      const width = clamp(number('width'),1,20), raw = text('text').slice(0,width)
+      const fill = text('fill')[0] || ' '
+      const gap = width - raw.length
+      const left = mode === 'center' ? Math.floor(gap / 2) : mode === 'right' ? gap : 0
+      lcdWrite(mode === 'truncate' ? raw : fill.repeat(left) + raw + fill.repeat(gap - left))
+    } else if (block.key === 'lcd_glyph') {
+      const index = clamp(number('slot'),0,7)
+      if (mode === 'show') lcdWrite('▦')
+      else {
+        const grid = Array.isArray(f.grid) ? f.grid : []
+        lcdGlyphs.value[index] = Array.from({length:8}, (_,y) =>
+          grid.slice(y*8,y*8+5).reduce((acc,bit) => (acc << 1) | (bit ? 1 : 0), 0))
+      }
+    } else if (block.key === 'lcd_progress') {
+      const width = clamp(number('width'),1,20)
+      const max = mode === 'percent' ? 100 : Math.max(1,number('maximum'))
+      const count = mode === 'clear' ? 0 : mode === 'indeterminate'
+        ? Math.floor(simulatedMillis()/250) % (width + 1)
+        : clamp(Math.floor(number('value') * width / max),0,width)
+      lcdWrite('█'.repeat(count) + ' '.repeat(width-count))
+    } else if (block.key === 'lcd_menu') {
+      if (mode === 'define') {
+        lcdMenuItems.value = text('entries').split('|').slice(0,8)
+        lcdMenuIndex.value = 0
+      } else if (mode === 'next' || mode === 'previous') {
+        if (lcdMenuItems.value.length) lcdMenuIndex.value =
+          (lcdMenuIndex.value + lcdMenuItems.value.length + (mode === 'next' ? 1 : -1)) % lcdMenuItems.value.length
+      }
+      if (mode === 'select' && lcdRows.value > 1)
+        lcdWriteRow(1,'OK: ' + (lcdMenuItems.value[lcdMenuIndex.value] ?? ''))
+      else if (mode !== 'selected') lcdDrawMenu()
+    } else if (block.key === 'lcd_page') {
+      if (mode === 'define') {
+        lcdPageItems.value = text('entries').split('|').slice(0,8)
+        lcdPageIndex.value = 0
+      } else if (mode === 'show') lcdPageIndex.value =
+        clamp(number('index'),0,Math.max(0,lcdPageItems.value.length-1))
+      else if ((mode === 'next' || mode === 'previous') && lcdPageItems.value.length)
+        lcdPageIndex.value = (lcdPageIndex.value + lcdPageItems.value.length +
+          (mode === 'next' ? 1 : -1)) % lcdPageItems.value.length
+      if (mode !== 'current') lcdDrawPage()
+    } else if (block.key === 'lcd_scroll') {
+      if (mode === 'auto') {
+        lcdClear()
+        lcdWrite(text('text'))
+        lcdScrollInterval = clamp(number('interval'),50,10000)
+        lcdScrollAt = simulatedMillis()
+        lcdScrollState.value = 'running'
+      } else if (mode === 'pause') lcdScrollState.value = 'paused'
+      else if (mode === 'stop') lcdScrollState.value = 'stopped'
+      else lcdCells.value = lcdCells.value.map(row => mode === 'left' ? row.slice(1)+' ' : ' '+row.slice(0,-1))
+    } else if (block.key === 'lcd_cursor') lcdCursorMode.value = mode
+    else if (block.key === 'lcd_region') {
+      const row = clamp(number('row'),0,lcdRows.value-1)
+      const col = mode === 'write_line' || mode === 'clear_line' ? 0 : clamp(number('column'),0,lcdColumns.value-1)
+      const width = mode === 'write_line' || mode === 'clear_line' ? lcdColumns.value :
+        mode === 'update_if_changed' ? lcdColumns.value-col : clamp(number('width'),1,lcdColumns.value-col)
+      const output = mode === 'clear_line' ? ' '.repeat(width) :
+        mode === 'update_if_changed' ? text('text') : text('text').slice(0,width).padEnd(width,' ')
+      const previous = lcdCells.value[row] ?? ' '.repeat(lcdColumns.value)
+      const next = previous.slice(0,col)+output.slice(0,width)+previous.slice(col+output.slice(0,width).length)
+      if (next !== previous) lcdCells.value[row] = next
+      lcdSetCursor(col+Math.min(width,output.length),row)
+    } else if (block.key === 'lcd_indicator') {
+      const value = number('value'), level = clamp(Math.floor(clamp(value,0,100)/25),0,4)
+      const output = mode === 'battery' ? 'BAT['+'#'.repeat(level)+'-'.repeat(4-level)+']' :
+        mode === 'signal' ? 'SIG['+'#'.repeat(level)+'-'.repeat(4-level)+']' :
+        mode === 'boolean' ? (value ? 'ON' : 'OFF') :
+        mode === 'alert' ? (value ? '!' : 'OK') : 'T:'+Math.trunc(value)+'C'
+      lcdSetCursor(number('column'),number('row'))
+      lcdWrite(output)
+    }
+  }
   const motorSpeed = ref(0)
   const motorDirection = ref('coast')
   const shiftValue = ref(0)
@@ -138,8 +278,17 @@ export const useSimulatorStore = defineStore('simulator', () => {
     irqCounts.value = { 2: 0, 3: 0 }
     irqModes.clear()
     spiLastByte.value = 255
-    lcdText.value = ''
+    lcdColumns.value = 16
+    lcdRows.value = 2
+    lcdClear()
     lcdBacklight.value = true
+    lcdCursorMode.value = 'hide'
+    lcdMenuItems.value = []
+    lcdMenuIndex.value = 0
+    lcdPageItems.value = []
+    lcdPageIndex.value = 0
+    lcdGlyphs.value = Array.from({ length: 8 }, () => Array(8).fill(0))
+    lcdScrollState.value = 'stopped'
     motorSpeed.value = 0
     motorDirection.value = 'coast'
     shiftValue.value = 0
@@ -305,6 +454,8 @@ export const useSimulatorStore = defineStore('simulator', () => {
       }
       case 'rotary_encoder': return f.mode === 'direction' ? encoderDirection.value : f.mode === 'increment' ? encoderIncrement.value : encoderPosition.value
       case 'stepper_motor': return stepperPosition.value !== stepperTarget.value ? 1 : 0
+      case 'lcd_menu': return lcdMenuIndex.value
+      case 'lcd_page': return lcdPageIndex.value
       case 'state_transition': return machineState.value
       case 'for_counter': return forCounters.value[String(f.loopId ?? '')] ?? 0
     }
@@ -527,9 +678,18 @@ export const useSimulatorStore = defineStore('simulator', () => {
         if (f.mode === 'transfer') spiLastByte.value = 255
         break
       case 'lcd_i2c':
-        if (f.mode === 'begin' || f.mode === 'clear') lcdText.value = ''
-        else if (f.mode === 'print') lcdText.value += String(f.message ?? '')
+        if (f.mode === 'begin') {
+          lcdColumns.value = Math.max(16, Math.min(20, readNumber(f.columns)))
+          lcdClear()
+        } else if (f.mode === 'clear') lcdClear()
+        else if (f.mode === 'cursor') lcdSetCursor(readNumber(f.column), readNumber(f.row))
+        else if (f.mode === 'print') lcdWrite(String(readValue(f.message) ?? ''))
         else if (f.mode === 'backlight') lcdBacklight.value = f.state !== 'off'
+        break
+      case 'lcd_value': case 'lcd_format': case 'lcd_glyph': case 'lcd_progress':
+      case 'lcd_menu': case 'lcd_page': case 'lcd_scroll': case 'lcd_cursor':
+      case 'lcd_region': case 'lcd_indicator':
+        lcdAction(block)
         break
       case 'dc_motor': {
         if (f.mode === 'speed') motorSpeed.value = Math.max(0, Math.min(255, readNumber(f.speed)))
@@ -567,6 +727,8 @@ export const useSimulatorStore = defineStore('simulator', () => {
     }
   }
   return { initializeMachine, transitionMachine, selectMachineBranches,
+    lcdColumns, lcdRows, lcdCells, lcdColumn, lcdRow, lcdCursorMode, lcdGlyphs,
+    lcdMenuItems, lcdMenuIndex, lcdPageItems, lcdPageIndex, lcdScrollState, tickLcd,
     joystickX, joystickY, encoderPosition, encoderDirection, encoderIncrement,
     stepperPosition, stepperTarget, stepperSpeed, tickStepper, neoPixels, neoDisplayed, neoBrightness,
     machineState, machinePrevious, machineChanged,

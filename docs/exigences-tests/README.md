@@ -250,6 +250,16 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [SPEC53-U11 — joystick quadrant deadzone and type casts exercise value limits](spec53-u11.md)
 - [SPEC53-U12 — machine entry exit transitions reset and repeated states](spec53-u12.md)
 
+- [LCD-UNIT-01: ten LCD definitions expose every requested mode and are palette-compatible](../exigences-tests/lcd-unit-01.md) — [`tests/unit/lcdAdvanced.test.ts`](../../tests/unit/lcdAdvanced.test.ts)
+- [LCD-UNIT-02: each LCD mode emits native HD44780 commands without ignored placeholders](../exigences-tests/lcd-unit-02.md) — [`tests/unit/lcdAdvanced.test.ts`](../../tests/unit/lcdAdvanced.test.ts)
+- [LCD-UNIT-03: numerical LCD values, text formatting and progress render in the virtual LCD](../exigences-tests/lcd-unit-03.md) — [`tests/unit/lcdAdvanced.test.ts`](../../tests/unit/lcdAdvanced.test.ts)
+- [LCD-UNIT-04: LCD menus and pages expose integer expression values and preserve navigation state](../exigences-tests/lcd-unit-04.md) — [`tests/unit/lcdAdvanced.test.ts`](../../tests/unit/lcdAdvanced.test.ts)
+- [LCD-UNIT-05: LCD glyphs, scroll, zones, cursor and indicators change observable simulator state](../exigences-tests/lcd-unit-05.md) — [`tests/unit/lcdAdvanced.test.ts`](../../tests/unit/lcdAdvanced.test.ts)
+- [LCD-UNIT-06: strings are escaped and all advanced blocks can be used without explicit setup](../exigences-tests/lcd-unit-06.md) — [`tests/unit/lcdAdvanced.test.ts`](../../tests/unit/lcdAdvanced.test.ts)
+- [LCD-COMP-01: the LCD preview reads the reactive character grid and backlight control](../exigences-tests/lcd-comp-01.md) — [`tests/components/lcdPreview.test.ts`](../../tests/components/lcdPreview.test.ts)
+- [LCD-COMP-02: LCD navigation remains displayed after menu actions and reset](../exigences-tests/lcd-comp-02.md) — [`tests/components/lcdPreview.test.ts`](../../tests/components/lcdPreview.test.ts)
+- [E2E-L11: browser compiles ten LCD blocks with the native Uno WebAssembly toolchain](../exigences-tests/e2e-l11.md) — [`tests/e2e/lcdAdvanced.spec.ts`](../../tests/e2e/lcdAdvanced.spec.ts)
+
 ## Contraintes et limites
 
 Le registre est lié au code source ; exécuter les tests pour établir les résultats réels.
