@@ -7,7 +7,7 @@ import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameter
 import { parameterTypes } from '@/types/blocks'
 import { isValidCppParameterName } from '@/services/parameterIdentifiers'
 import { builtinType, isValueBlockKey } from '@/services/builtins'
-import { acceptsLiteralForType, isArithmeticType, normalizeValueType } from '@/services/valueTypes'
+import { acceptsLiteralForType, isArithmeticType, isIntegralType, normalizeValueType } from '@/services/valueTypes'
 import type { ExpressionSide, FunctionParameter, ParameterDataType } from '@/types/blocks'
 import type { Block, BlockFields, BlockKey, ExampleKey, FieldValue, FieldReference, FieldFunctionCall, FieldBuiltin } from '@/types/blocks'
 
@@ -398,7 +398,14 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     if (isFieldFunctionCall(value)) {
       return functionReturnType(value.functionId) === expected && validExpression(value, depth + 1, ownerId)
     }
-    if (isFieldBuiltin(value)) return builtinType(value) === expected && validExpression(value, depth + 1, ownerId)
+    if (isFieldBuiltin(value)) {
+      // The result of | and & is unsigned long, but it is assignable to an Arduino
+      // integer variable (including the default int). Keep all other builtin
+      // result types and all symbol/parameter references strictly typed.
+      const assignable = builtinType(value) === expected ||
+        (value.key === 'bitwise_logic' && isIntegralType(expected))
+      return assignable && validExpression(value, depth + 1, ownerId)
+    }
     if (isFieldOperation(value)) {
       return isArithmeticType(expected) &&
         compatibleValue(value.left, expected, ownerId, depth + 1) &&

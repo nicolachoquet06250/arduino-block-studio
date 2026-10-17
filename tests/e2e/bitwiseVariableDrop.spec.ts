@@ -1,0 +1,15 @@
+import { test, expect } from '@playwright/test'
+
+test('E2E-B01: palette bitwise expression drops into default int variable', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Native palette drag is checked on desktop')
+  await page.goto('/')
+  await page.locator('[data-trash-trigger]').click()
+  await page.locator('[data-palette-key="variable"]').click()
+  const variable = page.locator('[data-block-id]').last()
+  await expect(variable.locator('[data-expression-field="value"]')).toHaveCount(1)
+  await page.locator('[data-palette-key="bitwise_logic"]').dragTo(
+    variable.locator('[data-expression-field="value"]'),
+  )
+  await expect(variable.locator('[data-builtin-expression]')).toHaveCount(1)
+  await expect(variable).toContainText('Logique bit à bit')
+})
