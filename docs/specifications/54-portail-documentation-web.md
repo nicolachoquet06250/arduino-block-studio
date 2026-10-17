@@ -2,7 +2,7 @@
 id: "SPEC-54"
 titre: "SPEC-54 — Consultation de la documentation sur le site"
 type: specification
-statut: en-cours
+statut: implémenté
 mise_a_jour: 2026-10-17
 ---
 
