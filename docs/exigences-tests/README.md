@@ -18,7 +18,11 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **305 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **315 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+
+- [UNIT-DOCSWEB-01 à 04 — Découverte des Markdown, routes et assainissement HTML](unit-docsweb-01.md) — [`tests/unit/docsBrowser.test.ts`](../../tests/unit/docsBrowser.test.ts)
+- [COMP-DOCSWEB-01 à 03 — Lecteur Vue, recherche et 404](comp-docsweb-01.md) — [`tests/components/docsPage.test.ts`](../../tests/components/docsPage.test.ts)
+- [E2E-DOCS-01 à 03 — Navigation et images en production](e2e-docs-01.md) — [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
 
 - [TEST-PALETTE-01 — répartition des 75 blocs dans 20 catégories et 5 familles](test-palette-01-families-categories.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
 - [TEST-PALETTE-02 — recherche globale par libellé et mots-clés](test-palette-02-global-search.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
