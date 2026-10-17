@@ -117,3 +117,44 @@ test('E2E-R12: tapping the active function tab renames it on tablet and mobile',
   await expect(page.getByRole('tab',{name:'dosage'})).toBeVisible()
   await expect(page.locator('[data-function-tab="setup"]')).toHaveCount(1)
 })
+
+test('E2E-R13: category text and icons fit the responsive drawer without horizontal overflow', async ({ page }) => {
+  await openPalette(page)
+  const palette = page.locator('#mobile-palette')
+  const nav = palette.getByRole('navigation', { name: 'Catégories' })
+  const family = nav.getByRole('button', { name: 'Affichage & interfaces' })
+  if (await family.getAttribute('aria-expanded') === 'false') await family.click()
+  const geometry = await nav.evaluate(element => {
+    const palette = element.closest('aside')!
+    const blocks = palette.querySelector('#palette-container')!
+    const navigationRect = element.getBoundingClientRect()
+    const blocksRect = blocks.getBoundingClientRect()
+    const buttons = Array.from(element.querySelectorAll('button')).filter(button =>
+      button.querySelector(':scope > i') && button.querySelector(':scope > span'))
+    return {
+      viewport: window.innerWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      paletteWidth: palette.getBoundingClientRect().width,
+      navLeft: navigationRect.left, navRight: navigationRect.right,
+      navBottom: navigationRect.bottom,
+      blocksLeft: blocksRect.left, blocksTop: blocksRect.top,
+      fits: buttons.every(button => {
+        const icon = button.querySelector(':scope > i')!.getBoundingClientRect()
+        const label = button.querySelector(':scope > span')!.getBoundingClientRect()
+        const bounds = button.getBoundingClientRect()
+        return icon.right <= label.left + 1 && label.right <= bounds.right + 1 &&
+          icon.top + icon.height / 2 >= label.top - 1 &&
+          icon.top + icon.height / 2 <= label.bottom + 1
+      }),
+    }
+  })
+  expect(geometry.documentWidth).toBeLessThanOrEqual(geometry.viewport + 1)
+  expect(geometry.paletteWidth).toBeLessThanOrEqual(geometry.viewport)
+  expect(geometry.fits).toBe(true)
+  if (geometry.viewport <= 560) {
+    expect(geometry.navBottom).toBeLessThanOrEqual(geometry.blocksTop + 1)
+  } else {
+    expect(geometry.navRight).toBeLessThanOrEqual(geometry.blocksLeft + 1)
+  }
+  await expect(paletteBlock(page, 'delay')).toBeVisible()
+})
