@@ -75,6 +75,10 @@ const usb = useUsbUploaderStore()
         </template>
       </section>
       <div :class="$style.footer">
+        <button v-if="compiler.status === 'error' && compiler.retryableNetworkError"
+          id="btn-compile-retry" type="button" :class="$style.download" @click="compiler.retry()">
+          <i class="fa-solid fa-rotate-right" aria-hidden="true" /> Réessayer
+        </button>
         <button v-if="compiler.status === 'success'" type="button" :class="$style.download" @click="compiler.download('hex')">
           <i class="fa-solid fa-download" aria-hidden="true" /> Télécharger .hex
         </button>

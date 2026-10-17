@@ -48,3 +48,25 @@ export function formatCompilationFailure(error: unknown, source: string): string
   }
   return lines
 }
+
+/**
+ * Only retry failures originating from a network request. In particular,
+ * "Failed to fetch ...: 404" is a missing asset, not a transient outage.
+ * Never mistake ordinary C++ diagnostics containing numbers for HTTP errors.
+ */
+export function isRetryableCompilationNetworkError(error: unknown): boolean {
+  const details = error && typeof error === 'object' ? error as Partial<DetailedCompilerError> : {}
+  const message = typeof error === 'string' ? error :
+    typeof details.message === 'string' ? details.message : ''
+  if (!message) return false
+
+  const responseStatus = message.match(
+    /(?:failed to fetch[^\n]*?:\s*|(?:http|status)\s*[:=]?\s*)(\d{3})\b/i,
+  )
+  if (responseStatus) {
+    const status = Number(responseStatus[1])
+    return status === 429 || status >= 500 && status <= 599
+  }
+
+  return /failed to fetch|fetch failed|networkerror|network request failed|load failed|net::err_|err_network|err_internet_disconnected/i.test(message)
+}
