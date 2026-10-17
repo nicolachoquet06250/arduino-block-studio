@@ -3,7 +3,7 @@ id: "BLOCK-SPI-BUS"
 titre: "Bloc — Bus SPI"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
 # Bus SPI
@@ -16,7 +16,8 @@ Fiche de référence du catalogue ArduinoBlock Studio pour l'Arduino Uno.
 
 Présenter les modes, les entrées, les sorties et les captures authentiques du bloc.
 
-**Catégorie :** Broches E/S  
+**Famille :** Communications  
+**Catégorie :** Bus de communication  
 **Identifiant du bloc :** `spi_bus`
 
 ## Description
@@ -79,6 +80,6 @@ Tests de génération du C++ AVR, simulation pédagogique, compilation WASM et c
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Générateur Arduino C++](../../src/services/arduinoCode.ts)
-- [Index de la documentation](README.md)
+- [Catalogue de blocs](../../../../src/data/blocks.ts)
+- [Générateur Arduino C++](../../../../src/services/arduinoCode.ts)
+- [Index de la documentation](../../README.md)

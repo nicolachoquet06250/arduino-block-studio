@@ -3,7 +3,7 @@ id: "BLOCK-LCD-I2C"
 titre: "Bloc — Écran LCD I²C"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
 # Écran LCD I²C
@@ -16,7 +16,8 @@ Fiche de référence du catalogue ArduinoBlock Studio pour l'Arduino Uno.
 
 Présenter les modes, les entrées, les sorties et les captures authentiques du bloc.
 
-**Catégorie :** Matrice LED  
+**Famille :** Affichage & interfaces  
+**Catégorie :** LCD — Écriture & texte  
 **Identifiant du bloc :** `lcd_i2c`
 
 ## Description
@@ -89,6 +90,6 @@ Tests de génération du C++ AVR, simulation pédagogique, compilation WASM et c
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Générateur Arduino C++](../../src/services/arduinoCode.ts)
-- [Index de la documentation](README.md)
+- [Catalogue de blocs](../../../../src/data/blocks.ts)
+- [Générateur Arduino C++](../../../../src/services/arduinoCode.ts)
+- [Index de la documentation](../../README.md)
