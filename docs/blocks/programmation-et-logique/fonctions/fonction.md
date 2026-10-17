@@ -3,7 +3,7 @@ id: "BLOCK-FUNCTION-CALL"
 titre: "Bloc — Fonction"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-10-17
 ---
 
 # Fonction
@@ -16,7 +16,8 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-**Catégorie :** Structure  
+**Famille :** Programmation & logique  
+**Catégorie :** Fonctions  
 **Identifiant du bloc :** `function_call`
 
 ## Description
@@ -56,7 +57,7 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue des blocs](../../src/data/blocks.ts)
-- [Vue palette](../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../src/components/WorkspaceBlock.vue)
-- [Spécifications ArduinoBlock Studio](../README.md)
-- [Index des blocs](README.md)
+- [Catalogue des blocs](../../../../src/data/blocks.ts)
+- [Vue palette](../../../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../../../src/components/WorkspaceBlock.vue)
+- [Spécifications ArduinoBlock Studio](../../../README.md)
+- [Index des blocs](../../README.md)
