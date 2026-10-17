@@ -235,6 +235,17 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [ADV3-U07 — all bit manipulation and sensor value modes execute and compile](adv3-u07-advanced-modes.md)
 - [ADV3-U08 — simulation covers interrupt edges motor stops and LCD resets](adv3-u08-advanced-modes.md)
 
+- [SPEC53-U01 — switch accepts only case/default through add and move](spec53-u01.md)
+- [SPEC53-U02 — state machines accept only state branches and allow actions within states](spec53-u02.md)
+- [SPEC53-U03 — numeric conversions remain typed and evaluate deterministically](spec53-u03.md)
+- [SPEC53-U04 — joystick modes and encoder polling reflect simulated inputs](spec53-u04.md)
+- [SPEC53-U05 — stepper setup movement and busy status remain nonblocking](spec53-u05.md)
+- [SPEC53-U06 — NeoPixel modes expose a capped GRB framebuffer and show buffer](spec53-u06.md)
+- [SPEC53-U07 — state machine transitions emit matching guarded C++](spec53-u07.md)
+- [SPEC53-U08 — specialized codegen includes AVR helpers for all six families](spec53-u08.md)
+- [SPEC53-U09 — every specialized mode can be instantiated and translated](spec53-u09.md)
+- [SPEC53-E01 — compilation Uno](spec53-e01.md)
+
 ## Contraintes et limites
 
 Le registre est lié au code source ; exécuter les tests pour établir les résultats réels.
