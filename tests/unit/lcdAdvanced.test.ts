@@ -23,7 +23,13 @@ describe('dix blocs LCD avancés', () => {
     expect(lcdKeys).toHaveLength(10)
     for (const key of lcdKeys) {
       const definition = blockDefinitions[key]
-      expect(definition.category).toBe('display')
+      const expected = {
+        lcd_value: 'lcd_text', lcd_format: 'lcd_text', lcd_glyph: 'lcd_custom',
+        lcd_progress: 'lcd_widgets', lcd_menu: 'lcd_widgets', lcd_page: 'lcd_widgets',
+        lcd_scroll: 'lcd_text', lcd_cursor: 'lcd_custom', lcd_region: 'lcd_text',
+        lcd_indicator: 'lcd_widgets',
+      } as const
+      expect(definition.category).toBe(expected[key])
       expect(definition.fields?.find(f => f.name === 'mode')?.options?.length).toBeGreaterThanOrEqual(3)
       expect(definition.color).toBe('matrix')
     }
