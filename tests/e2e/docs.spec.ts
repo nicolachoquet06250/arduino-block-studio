@@ -47,7 +47,8 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
 
 test('E2E-DOCS-04: directory levels are unique and nested correctly in the navigation', async ({ page }) => {
   await page.goto('docs/')
-  const nav = page.getByRole('navigation', { name: 'Pages de documentation' })
+  // CSS locator finds the navigation even before the mobile/tablet drawer is opened.
+  const nav = page.locator('nav[aria-label="Pages de documentation"]')
   await expect(nav).toBeAttached()
   const toggle = page.getByRole('button', { name: 'Afficher le sommaire' })
   if (await toggle.isVisible()) await toggle.click()
