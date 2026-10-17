@@ -89,4 +89,50 @@ describe('documentation browser', () => {
     expect(docsHref('technique/architecture')).toBe(docsHomeHref + 'technique/architecture/')
     expect(existsSync(resolve('docs', 'technique', 'architecture.md'))).toBe(true)
   })
+
+  it('UNIT-DOCSWEB-05: represents each source directory exactly once at the correct hierarchy level', () => {
+    const tree = makeDocsTree()
+    const seenFolders = new Set<string>()
+    const seenDocs = new Set<string>()
+    const expectedFolders = new Set<string>()
+
+    for (const page of docsEntries) {
+      const segments = page.sourcePath.slice(5).split('/').slice(0, -1)
+      for (let depth = 1; depth <= segments.length; depth++) {
+        expectedFolders.add(segments.slice(0, depth).join('/'))
+      }
+    }
+    const visit = (folder: typeof tree) => {
+      const siblings = folder.folders.map(child => child.path)
+      expect(new Set(siblings).size, 'Duplicate sibling under ' + folder.path).toBe(siblings.length)
+      for (const page of folder.pages) {
+        expect(page.sourcePath.slice(5).split('/').slice(0, -1).join('/')).toBe(folder.path)
+        expect(seenDocs.has(page.sourcePath), 'Duplicate page ' + page.sourcePath).toBe(false)
+        seenDocs.add(page.sourcePath)
+      }
+      for (const child of folder.folders) {
+        expect(child.path.startsWith(folder.path ? folder.path + '/' : '')).toBe(true)
+        expect(child.path.split('/').length).toBe(folder.path ? folder.path.split('/').length + 1 : 1)
+        expect(seenFolders.has(child.path), 'Duplicate folder ' + child.path).toBe(false)
+        seenFolders.add(child.path)
+        visit(child)
+      }
+    }
+    visit(tree)
+    expect([...seenFolders].sort()).toEqual([...expectedFolders].sort())
+    expect(seenDocs.size).toBe(docsEntries.length)
+
+    const blockRoot = tree.folders.filter(folder => folder.path === 'blocks')
+    expect(blockRoot).toHaveLength(1)
+    expect(blockRoot[0]!.folders).toHaveLength(5)
+    const programming = blockRoot[0]!.folders.filter(folder =>
+      folder.path === 'blocks/programmation-et-logique')
+    expect(programming).toHaveLength(1)
+    expect(programming[0]!.folders).toHaveLength(5)
+    const program = programming[0]!.folders.filter(folder =>
+      folder.path === 'blocks/programmation-et-logique/programme')
+    expect(program).toHaveLength(1)
+    expect(program[0]!.pages.some(page =>
+      page.sourcePath.endsWith('/initialisation-setup.md'))).toBe(true)
+  })
 })
