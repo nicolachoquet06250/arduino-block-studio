@@ -1,3 +1,4 @@
+import { lcdAdvancedHelpers, emitLcdBlock } from '@/services/lcdAdvanced'
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
 import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { referencesIn } from '@/services/operations'
@@ -162,6 +163,8 @@ export function generateArduinoCode(blocks: Block[]): string {
         return `ab_joystick(${f.mode === 'y' ? 1 : f.mode === 'direction' ? 2 : f.mode === 'button' ? 3 : f.mode === 'angle' ? 4 : 0}, ${String(f.xPin ?? 'A0')}, ${String(f.yPin ?? 'A1')}, ${pin(f.buttonPin)}, ${expr('deadzone')})`
       case 'rotary_encoder': return `ab_encoder(${pin(f.pinA)}, ${pin(f.pinB)}, ${f.mode === 'direction' ? 1 : f.mode === 'increment' ? 2 : 0})`
       case 'stepper_motor': return 'ab_stepperBusy()'
+      case 'lcd_menu': return 'ab_lcdMenuIndex'
+      case 'lcd_page': return 'ab_lcdPageIndex'
       case 'state_transition': return 'ab_stateCurrent'
       case 'for_counter': return counter(String(f.loopId ?? ''))
     }
@@ -188,7 +191,7 @@ export function generateArduinoCode(blocks: Block[]): string {
   const hasSPI = all.some(b => b.key === 'spi_bus' || Object.values(b.fields).some(v => hasBuiltin('spi_bus', v)))
   const hasIRQ = all.some(b => b.key === 'external_interrupt' || Object.values(b.fields).some(v => hasBuiltin('external_interrupt', v)))
   const hasUltrasonic = all.some(b => b.key === 'ultrasonic_distance' || Object.values(b.fields).some(v => hasBuiltin('ultrasonic_distance', v)))
-  const hasLCD = all.some(b => b.key === 'lcd_i2c')
+  const hasLCD = all.some(b => b.key === 'lcd_i2c' || b.key.startsWith('lcd_') || Object.values(b.fields).some(v => hasBuiltin('lcd_menu', v) || hasBuiltin('lcd_page', v)))
   const hasShift = all.some(b => b.key === 'shift_register')
   const timers = all.filter(b => b.key === 'nonblocking_timer' && b.fields.mode !== 'reset')
   const timerName = (id: string) => `ab_timer_${sanitizeIdentifier(id)}`
@@ -402,6 +405,10 @@ export function generateArduinoCode(blocks: Block[]): string {
         if (f.mode === 'end') return [`${pad}ab_spiEnd();`]
         if (f.mode === 'configure') return [`${pad}ab_spiMode(${integer(f.clockMode, 0, 3)});`]
         return [`${pad}(void)ab_spiTransfer((uint8_t)(${expression(f.value)}));`]
+      case 'lcd_value': case 'lcd_format': case 'lcd_glyph': case 'lcd_progress':
+      case 'lcd_menu': case 'lcd_page': case 'lcd_scroll': case 'lcd_cursor':
+      case 'lcd_region': case 'lcd_indicator':
+        return emitLcdBlock(block, expression).map(line => pad + line)
       case 'lcd_i2c':
         if (f.mode === 'begin') return [`${pad}ab_lcdBegin((uint8_t)constrain((int)(${expression(f.address)}), 1, 127), ${integer(f.columns, 16, 20)});`]
         if (f.mode === 'clear') return [`${pad}ab_lcdCommand(0x01);`, `${pad}delayMicroseconds(2000);`]
@@ -770,6 +777,7 @@ void ab_lcdBacklight(bool on) {
   Wire.write(ab_lcdLight);
   Wire.endTransmission();
 }`)
+  if (hasLCD) supportHelpers.push(lcdAdvancedHelpers)
   if (hasShift) supportHelpers.push(`uint8_t ab_shiftValue = 0;
 void ab_shiftWrite(uint8_t dataPin, uint8_t clockPin, uint8_t latchPin, uint8_t value) {
   pinMode(dataPin, OUTPUT);
@@ -845,6 +853,7 @@ static ab_EEPROMClass EEPROM;`)
     '',
     'void loop() {',
     ...(hasStepper ? ['  ab_stepperTick();'] : []),
+    ...(hasLCD ? ['  ab_lcdScrollTick();'] : []),
     ...(loopStatements.length ? loopStatements : ['  // Votre code principal ici']),
     '}',
   ].join('\n').replace(/\n{3,}/g, '\n\n') + '\n'
