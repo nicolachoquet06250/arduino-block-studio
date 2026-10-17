@@ -91,7 +91,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(true)
     expect(wrapper.find('[data-palette-key="servo_write"]').exists()).toBe(false)
     await wrapper.find('[aria-label="Gérer les favoris"]').trigger('click')
-    const favorite = wrapper.find('[aria-label="Ajouter aux favoris : Attendre / Pause (delay)"]')
+    const favorite = wrapper.find('[aria-label="Ajouter aux favoris : Attendre (Pause)"]')
     expect(favorite.exists()).toBe(true)
     await favorite.trigger('click')
     expect(ui.favorites).toContain('delay')
