@@ -109,7 +109,7 @@ test('E2E-DOCS-05: Mermaid diagrams support zoom, reset and drag-to-pan without 
   await expect.poll(async () => svg.evaluate(node => (node as SVGElement).style.transform)).not.toBe(before)
   await diagram.getByRole('button', { name: 'Réinitialiser la vue' }).click()
   await expect(zoom).toHaveText('100%')
-  await expect(svg).toHaveAttribute('style', /translate\\(0px, 0px\\) scale\\(1\\)/)
+  await expect.poll(async () => svg.evaluate(node => (node as SVGElement).style.transform)).toBe('translate(0px, 0px) scale(1)')
 })
 
 test('E2E-DOCS-06: fenced code loads highlighting for its declared language', async ({ page }) => {
