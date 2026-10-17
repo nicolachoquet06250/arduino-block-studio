@@ -154,6 +154,15 @@ export function generateArduinoCode(blocks: Block[]): string {
       }
       case 'bitwise_logic': return `(((unsigned long)(${expr('left')})) ${f.mode === 'and' ? '&' : '|'} ((unsigned long)(${expr('right')})))`
       case 'spi_bus': return `ab_spiTransfer((uint8_t)(${expr('value')}))`
+      case 'type_converter': {
+        const target = ['int','long','float','double','bool','char','byte'].includes(String(f.mode)) ? f.mode : 'int'
+        return `(static_cast<${target}>(${expr('value')}))`
+      }
+      case 'analog_joystick':
+        return `ab_joystick(${f.mode === 'y' ? 1 : f.mode === 'direction' ? 2 : f.mode === 'button' ? 3 : f.mode === 'angle' ? 4 : 0}, ${String(f.xPin ?? 'A0')}, ${String(f.yPin ?? 'A1')}, ${pin(f.buttonPin)}, ${expr('deadzone')})`
+      case 'rotary_encoder': return `ab_encoder(${pin(f.pinA)}, ${pin(f.pinB)}, ${f.mode === 'direction' ? 1 : f.mode === 'increment' ? 2 : 0})`
+      case 'stepper_motor': return 'ab_stepperBusy()'
+      case 'state_transition': return 'ab_stateCurrent'
       case 'for_counter': return counter(String(f.loopId ?? ''))
     }
   }
@@ -183,6 +192,12 @@ export function generateArduinoCode(blocks: Block[]): string {
   const hasShift = all.some(b => b.key === 'shift_register')
   const timers = all.filter(b => b.key === 'nonblocking_timer' && b.fields.mode !== 'reset')
   const timerName = (id: string) => `ab_timer_${sanitizeIdentifier(id)}`
+  const hasJoystick = all.some(b => b.key === 'analog_joystick' || Object.values(b.fields).some(v => hasBuiltin('analog_joystick', v)))
+  const hasEncoder = all.some(b => b.key === 'rotary_encoder' || Object.values(b.fields).some(v => hasBuiltin('rotary_encoder', v)))
+  const hasStepper = all.some(b => b.key === 'stepper_motor' || Object.values(b.fields).some(v => hasBuiltin('stepper_motor', v)))
+  const hasNeo = all.some(b => b.key === 'neopixel_strip')
+  const hasState = all.some(b => ['state_machine','state_branch','state_transition'].includes(b.key) || Object.values(b.fields).some(v => hasBuiltin('state_transition', v)))
+  const initialState = integer(all.find(b => b.key === 'state_machine')?.fields.initial ?? 0, -32768, 32767)
   const hasDebounce = all.some(b => b.key === 'button_debounce' || Object.values(b.fields).some(v => hasBuiltin('button_debounce', v)))
   const arraySizes = new Map<string, number>()
   for (const b of all) {
@@ -295,6 +310,51 @@ export function generateArduinoCode(blocks: Block[]): string {
     switch (block.key) {
       case 'param':
       case 'function_def': return []
+      case 'state_machine': {
+        const out = [`${pad}{`, `${pad}  const long ab_activeSnapshot = ab_stateCurrent;`,
+          `${pad}  const long ab_previousSnapshot = ab_statePrevious;`,
+          `${pad}  const bool ab_transitionSnapshot = ab_stateChanged;`,
+          `${pad}  ab_stateChanged = false;`]
+        for (const branch of block.children.filter(child => child.key === 'state_branch')) {
+          const state = integer(branch.fields.state, -32768, 32767)
+          const guard = branch.fields.mode === 'enter'
+            ? `ab_transitionSnapshot && ab_activeSnapshot == ${state}`
+            : branch.fields.mode === 'exit'
+              ? `ab_transitionSnapshot && ab_previousSnapshot == ${state}`
+              : `ab_activeSnapshot == ${state}`
+          out.push(`${pad}  if (${guard}) {`, ...statementList(branch.children, depth + 2, insideLoop), `${pad}  }`)
+        }
+        return [...out, `${pad}}`]
+      }
+      case 'state_branch': return [`${pad}// Définir ce bloc à l'intérieur d'une machine à états`]
+      case 'state_transition': {
+        if (f.mode === 'current') return []
+        const next = f.mode === 'reset' ? String(initialState) : `(long)(${expression(f.state)})`
+        return [`${pad}ab_stateChange(${next});`]
+      }
+      case 'neopixel_strip': {
+        switch (f.mode) {
+          case 'begin': return [`${pad}ab_wsBegin((uint8_t)constrain((int)(${expression(f.count)}), 1, 32));`]
+          case 'pixel': return [`${pad}ab_wsPixel((uint8_t)constrain((int)(${expression(f.index)}), 0, 31), (uint8_t)(${expression(f.red)}), (uint8_t)(${expression(f.green)}), (uint8_t)(${expression(f.blue)}));`]
+          case 'fill': return [`${pad}for (uint8_t i = 0; i < ab_wsCount; ++i) ab_wsPixel(i, (uint8_t)(${expression(f.red)}), (uint8_t)(${expression(f.green)}), (uint8_t)(${expression(f.blue)}));`]
+          case 'brightness': return [`${pad}ab_wsBrightness = (uint8_t)(${expression(f.brightness)});`]
+          case 'show': return [`${pad}ab_wsShow();`]
+          case 'clear': return [`${pad}ab_wsClear();`, `${pad}ab_wsShow();`]
+          default: return [`${pad}ab_wsRainbow();`, `${pad}ab_wsShow();`]
+        }
+      }
+      case 'stepper_motor': {
+        const step = pinValue(f.stepPin), dir = pinValue(f.dirPin)
+        if (f.mode === 'setup') return [`${pad}ab_stepperBegin(${step}, ${dir});`, `${pad}ab_stepperSetSpeed(${numberExpression(f.speed, 1, 2000)});`]
+        if (f.mode === 'speed') return [`${pad}ab_stepperSetSpeed(${numberExpression(f.speed, 1, 2000)});`]
+        if (f.mode === 'stop') return [`${pad}ab_stepperTarget = ab_stepperPosition;`]
+        if (f.mode === 'busy') return []
+        const steps = `(long)(${expression(f.steps)})`
+        return [`${pad}ab_stepperBegin(${step}, ${dir});`,
+          `${pad}ab_stepperTarget = ${f.mode === 'position' ? steps : `ab_stepperPosition ${f.mode === 'backward' ? '-' : '+'} abs(${steps})`};`]
+      }
+      case 'rotary_encoder': return f.mode === 'reset' ? [`${pad}ab_encoderReset(${pinValue(f.pinA)});`] : []
+      case 'type_converter': case 'analog_joystick': return []
       case 'switch_control': {
         const seen = new Set<number>()
         let defaultSeen = false
@@ -454,7 +514,8 @@ export function generateArduinoCode(blocks: Block[]): string {
   if (hasMatrix) headers.push('#include <LedControl.h>')
   if (hasEEPROM) headers.push('#include <avr/io.h>', '#include <avr/interrupt.h>')
   if (hasWire || hasLCD) headers.push('#include <Wire.h>')
-  if (hasSPI || hasIRQ) headers.push('#include <avr/io.h>', '#include <avr/interrupt.h>')
+  if (hasSPI || hasIRQ || hasNeo) headers.push('#include <avr/io.h>', '#include <avr/interrupt.h>')
+  if (hasJoystick) headers.push('#include <math.h>')
   if (all.some(b => b.key === 'math_function' || Object.values(b.fields).some(v => hasBuiltin('math_function', v)))) headers.push('#include <math.h>')
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
   for (const [name, def] of variables) globals.push(`${def.type} ${symbolName('variable', name)} = 0;`)
@@ -470,12 +531,134 @@ export function generateArduinoCode(blocks: Block[]): string {
   const preSetup = [
     ...(hasWire || hasLCD ? ['  Wire.begin();'] : []),
     ...(hasSPI ? ['  ab_spiBegin();'] : []),
+    ...(hasNeo ? ['  ab_wsBegin(8);'] : []),
     ...timers.map(t => `  ${timerName(t.id)}_last = millis();`),
     ...(hasMatrix ? ['  lc.shutdown(0, false);', '  lc.setIntensity(0, 8);', '  lc.clearDisplay(0);'] : []),
     ...staticServos.map(servoPin => `  servoPin${servoPin}.attach(${servoPin});`),
     ...dynamicServos.map(b => `  servoBlock_${sanitizeIdentifier(b.id)}.attach(${pinValue(b.fields.pin)});`),
   ]
   const supportHelpers: string[] = []
+  if (hasState) supportHelpers.push(`long ab_stateCurrent = ${initialState};
+long ab_statePrevious = ${initialState};
+bool ab_stateChanged = true;
+void ab_stateChange(long target) {
+  if (ab_stateCurrent == target) return;
+  ab_statePrevious = ab_stateCurrent;
+  ab_stateCurrent = target;
+  ab_stateChanged = true;
+}`)
+  if (hasJoystick) supportHelpers.push(`float ab_joystick(uint8_t mode, uint8_t xPin, uint8_t yPin, uint8_t buttonPin, int deadzone) {
+  if (mode == 3) { pinMode(buttonPin, INPUT_PULLUP); return digitalRead(buttonPin) == LOW ? 1 : 0; }
+  const int x = analogRead(xPin), y = analogRead(yPin);
+  if (mode == 0) return x;
+  if (mode == 1) return y;
+  const int dx = x - 512, dy = y - 512;
+  if (abs(dx) <= deadzone && abs(dy) <= deadzone) return 0;
+  if (mode == 2) return abs(dx) >= abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 4);
+  float a = atan2f((float)dy, (float)dx) * 57.2957795f;
+  return a < 0 ? a + 360.0f : a;
+}`)
+  if (hasEncoder) supportHelpers.push(`static int32_t ab_encoderPositions[14] = {};
+static int32_t ab_encoderPrevious[14] = {};
+static uint8_t ab_encoderLast[14] = {};
+static bool ab_encoderReady[14] = {};
+int32_t ab_encoder(uint8_t pinA, uint8_t pinB, uint8_t mode) {
+  if (pinA >= 14 || pinB >= 14) return 0;
+  pinMode(pinA, INPUT_PULLUP);
+  pinMode(pinB, INPUT_PULLUP);
+  const uint8_t state = ((digitalRead(pinA) == HIGH) << 1) | (digitalRead(pinB) == HIGH);
+  if (!ab_encoderReady[pinA]) { ab_encoderLast[pinA] = state; ab_encoderReady[pinA] = true; }
+  const uint8_t transition = (ab_encoderLast[pinA] << 2) | state;
+  const int8_t directions[16] = {0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0};
+  const int8_t increment = directions[transition];
+  ab_encoderLast[pinA] = state;
+  ab_encoderPositions[pinA] += increment;
+  const int32_t previous = ab_encoderPrevious[pinA];
+  ab_encoderPrevious[pinA] = ab_encoderPositions[pinA];
+  if (mode == 1) return increment == 0 ? 0 : (increment > 0 ? 1 : -1);
+  if (mode == 2) return ab_encoderPositions[pinA] - previous;
+  return ab_encoderPositions[pinA];
+}
+void ab_encoderReset(uint8_t pinA) {
+  if (pinA >= 14) return;
+  ab_encoderPositions[pinA] = ab_encoderPrevious[pinA] = 0;
+  ab_encoderReady[pinA] = false;
+}`)
+  if (hasStepper) supportHelpers.push(`static uint8_t ab_stepPin = 4, ab_dirPin = 5;
+static long ab_stepperPosition = 0, ab_stepperTarget = 0;
+static unsigned long ab_stepInterval = 5000, ab_stepAt = 0;
+void ab_stepperBegin(uint8_t stepPin, uint8_t dirPin) {
+  ab_stepPin = stepPin; ab_dirPin = dirPin;
+  pinMode(ab_stepPin, OUTPUT); pinMode(ab_dirPin, OUTPUT);
+}
+void ab_stepperSetSpeed(long speed) {
+  speed = constrain(speed, 1L, 2000L);
+  ab_stepInterval = 1000000UL / (unsigned long)speed;
+}
+bool ab_stepperBusy() { return ab_stepperPosition != ab_stepperTarget; }
+void ab_stepperTick() {
+  if (!ab_stepperBusy()) return;
+  const unsigned long now = micros();
+  if ((unsigned long)(now - ab_stepAt) < ab_stepInterval) return;
+  ab_stepAt = now;
+  const bool positive = ab_stepperTarget > ab_stepperPosition;
+  digitalWrite(ab_dirPin, positive ? HIGH : LOW);
+  digitalWrite(ab_stepPin, HIGH);
+  delayMicroseconds(3);
+  digitalWrite(ab_stepPin, LOW);
+  ab_stepperPosition += positive ? 1 : -1;
+}`)
+  if (hasNeo) supportHelpers.push(`// WS2812 GRB stream encoded as three SPI symbols at 2 MHz (D11/MOSI).
+// A single strip, at most 32 LEDs; timings require validation on the strip variant.
+static uint8_t ab_wsColors[32][3] = {};
+static uint8_t ab_wsCount = 8, ab_wsBrightness = 255;
+void ab_wsBegin(uint8_t count) {
+  ab_wsCount = constrain((int)count, 1, 32);
+  pinMode(10, OUTPUT);
+  digitalWrite(10, HIGH);
+  pinMode(11, OUTPUT);
+  digitalWrite(11, LOW);
+}
+void ab_wsPixel(uint8_t index, uint8_t red, uint8_t green, uint8_t blue) {
+  if (index >= ab_wsCount) return;
+  ab_wsColors[index][0] = green; ab_wsColors[index][1] = red; ab_wsColors[index][2] = blue;
+}
+void ab_wsClear() {
+  for (uint8_t i = 0; i < ab_wsCount; ++i) for (uint8_t j = 0; j < 3; ++j) ab_wsColors[i][j] = 0;
+}
+void ab_wsRainbow() {
+  for (uint8_t i = 0; i < ab_wsCount; ++i) {
+    const uint8_t h = (uint16_t)i * 255 / ab_wsCount;
+    ab_wsPixel(i, h < 85 ? 255 - h * 3 : h < 170 ? 0 : (h - 170) * 3,
+      h < 85 ? h * 3 : h < 170 ? 255 - (h - 85) * 3 : 0,
+      h < 85 ? 0 : h < 170 ? (h - 85) * 3 : 255 - (h - 170) * 3);
+  }
+}
+void ab_wsByte(uint8_t value) {
+  uint32_t packed = 0;
+  for (uint8_t b = 0; b < 8; ++b) {
+    packed = (packed << 3) | ((value & 0x80) ? 0x06 : 0x04);
+    value <<= 1;
+  }
+  for (int8_t j = 2; j >= 0; --j) {
+    SPDR = (uint8_t)(packed >> (j * 8));
+    while (!(SPSR & _BV(SPIF))) {}
+  }
+}
+void ab_wsShow() {
+  const uint8_t oldSreg = SREG, oldSpcr = SPCR, oldSpsr = SPSR;
+  cli();
+  SPCR = _BV(SPE) | _BV(MSTR) | _BV(SPR0);
+  SPSR = _BV(SPI2X); // 16 MHz / 8 = 2 MHz
+  for (uint8_t i = 0; i < ab_wsCount; ++i) {
+    for (uint8_t c = 0; c < 3; ++c) ab_wsByte((uint16_t)ab_wsColors[i][c] * ab_wsBrightness / 255);
+  }
+  SPCR = oldSpcr;
+  SPSR = oldSpsr;
+  SREG = oldSreg;
+  digitalWrite(11, LOW);
+  delayMicroseconds(100);
+}`)
   if (hasIRQ) supportHelpers.push(`// INT0/D2 and INT1/D3: use ATmega328P registers because the WASM AVR linker lacks attachInterrupt().
 static volatile unsigned long ab_irqCounts[2] = {};
 ISR(INT0_vect) { ++ab_irqCounts[0]; }
@@ -661,6 +844,7 @@ static ab_EEPROMClass EEPROM;`)
     '}',
     '',
     'void loop() {',
+    ...(hasStepper ? ['  ab_stepperTick();'] : []),
     ...(loopStatements.length ? loopStatements : ['  // Votre code principal ici']),
     '}',
   ].join('\n').replace(/\n{3,}/g, '\n\n') + '\n'

@@ -60,6 +60,16 @@ function shown(field: FieldDefinition): boolean {
   if (props.block.key === 'time_micros' && field.name === 'from' && props.block.fields.mode !== 'elapsed') return false
   if (props.block.key === 'eeprom_memory' && field.name === 'value' && props.block.fields.mode === 'read') return false
   if (props.block.key === 'i2c_bus' && ((props.block.fields.mode === 'begin' && ['address','value'].includes(field.name)) || (field.name === 'value' && props.block.fields.mode === 'read'))) return false
+  if (props.block.key === 'analog_joystick' && ((field.name === 'deadzone' && !['direction','angle'].includes(String(props.block.fields.mode))) || (field.name === 'buttonPin' && props.block.fields.mode !== 'button'))) return false
+  if (props.block.key === 'rotary_encoder' && field.name === 'pinB' && props.block.fields.mode === 'reset') return false
+  if (props.block.key === 'stepper_motor' && ((field.name === 'steps' && !['forward','backward','position'].includes(String(props.block.fields.mode))) || (field.name === 'speed' && !['speed','setup'].includes(String(props.block.fields.mode))))) return false
+  if (props.block.key === 'neopixel_strip' && (
+    (field.name === 'count' && props.block.fields.mode !== 'begin') ||
+    (field.name === 'index' && props.block.fields.mode !== 'pixel') ||
+    (['red','green','blue'].includes(field.name) && !['pixel','fill'].includes(String(props.block.fields.mode))) ||
+    (field.name === 'brightness' && props.block.fields.mode !== 'brightness')
+  )) return false
+  if (props.block.key === 'state_transition' && field.name === 'state' && props.block.fields.mode !== 'set') return false
   if (props.block.key === 'switch_branch' && field.name === 'value' && props.block.fields.mode === 'default') return false
   if (props.block.key === 'nonblocking_timer' && field.name === 'interval' && props.block.fields.mode === 'reset') return false
   if (props.block.key === 'external_interrupt' && field.name === 'edge' && props.block.fields.mode !== 'attach') return false

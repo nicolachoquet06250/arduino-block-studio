@@ -16,9 +16,9 @@ Fiche de référence du catalogue de blocs ArduinoBlock Studio, fondée sur les 
 
 Décrire les modes, les entrées, les sorties et fournir des captures fidèles du bloc dans la palette et dans l’éditeur.
 
-Ce répertoire contient **une fiche détaillée pour chacun des 57 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
+Ce répertoire contient **une fiche détaillée pour chacun des 65 types de blocs** d'ArduinoBlock Studio, avec leur apparence dans la palette et sur l'espace de travail, les modes d'utilisation, les entrées (libellés et unités) et les sorties.
 
-Les **179 captures PNG** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
+Les **224 captures PNG (palette et modes)** présentées sont réalisées dans l'application Vue réelle à l'aide du script [capture-block-docs.mjs](../../scripts/capture-block-docs.mjs). Le bloc **Définition de fonction** est créé avec « + Nouvelle fonction » plutôt que depuis la palette gauche : sa fiche montre ce mécanisme particulier.
 
 ## Description
 
@@ -103,6 +103,17 @@ Cette documentation regroupe les blocs par catégorie et explique leur utilisati
 - [Moteur DC (pont en H)](./dc_motor.md)
 - [Registre 74HC595](./shift_register.md)
 - [Logique bit à bit (| et &)](./bitwise_logic.md)
+
+### Nouveaux blocs spécialisés
+
+- [Convertisseur de types](./type_converter.md)
+- [Joystick analogique](./analog_joystick.md)
+- [Encodeur rotatif](./rotary_encoder.md)
+- [Moteur pas à pas (STEP/DIR)](./stepper_motor.md)
+- [LED RGB adressable WS2812](./neopixel_strip.md)
+- [Machine à états](./state_machine.md)
+- [État de machine](./state_branch.md)
+- [Transition d'état](./state_transition.md)
 
 ## Utilisation
 

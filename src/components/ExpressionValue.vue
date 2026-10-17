@@ -30,6 +30,10 @@ function showBuiltinField(field: FieldDefinition): boolean {
   if (builtin.value.key === 'array_data' && ['size', 'value'].includes(field.name)) return false
   if (builtin.value.key === 'eeprom_memory' && field.name === 'value') return false
   if (builtin.value.key === 'i2c_bus' && field.name === 'value') return false
+  if (builtin.value.key === 'rotary_encoder' && field.name === 'mode') return true
+  if (builtin.value.key === 'stepper_motor' && field.name !== 'mode') return false
+  if (builtin.value.key === 'state_transition' && field.name !== 'mode') return false
+  if (builtin.value.key === 'analog_joystick' && ((field.name === 'buttonPin' && builtin.value.args.mode !== 'button') || (field.name === 'deadzone' && !['direction','angle'].includes(String(builtin.value.args.mode))))) return false
   if (builtin.value.key === 'external_interrupt' && (field.name === 'mode' || field.name === 'edge')) return false
   if (builtin.value.key === 'spi_bus' && (field.name === 'mode' || field.name === 'clockMode')) return false
   if (builtin.value.key === 'op_logic' && field.name === 'right' && builtin.value.args.mode === 'not') return false

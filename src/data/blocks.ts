@@ -248,6 +248,49 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
     { name: 'left', type: 'number', default: 5 },
     { name: 'right', type: 'number', default: 3 }
   ] },
+  type_converter: { category: 'operations', title: 'Convertisseur de types', color: 'operation', fields: [
+    { name: 'mode', type: 'select', options: ["int","long","float","double","bool","char","byte"] },
+    { name: 'value', type: 'number', default: 25.5 }
+  ] },
+  analog_joystick: { category: 'io', title: 'Joystick analogique', color: 'io', fields: [
+    { name: 'mode', type: 'select', options: ["x","y","direction","button","angle"] },
+    { name: 'xPin', type: 'select', options: ["A0","A1","A2","A3"] },
+    { name: 'yPin', type: 'select', options: ["A0","A1","A2","A3"], default: 'A1' },
+    { name: 'buttonPin', type: 'select', options: [2,3,4,5,6,7,8], default: 2 },
+    { name: 'deadzone', type: 'number', default: 80, min: 0, max: 511 }
+  ] },
+  rotary_encoder: { category: 'io', title: 'Encodeur rotatif', color: 'io', fields: [
+    { name: 'mode', type: 'select', options: ["position","direction","increment","reset"] },
+    { name: 'pinA', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 2 },
+    { name: 'pinB', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 3 }
+  ] },
+  stepper_motor: { category: 'io', title: 'Moteur pas à pas', color: 'servo', fields: [
+    { name: 'mode', type: 'select', options: ["setup","forward","backward","position","speed","stop","busy"] },
+    { name: 'stepPin', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 4 },
+    { name: 'dirPin', type: 'select', options: [2,3,4,5,6,7,8,9,10,11,12,13], default: 5 },
+    { name: 'steps', type: 'number', default: 200 },
+    { name: 'speed', type: 'number', default: 200, min: 1, max: 2000 }
+  ] },
+  neopixel_strip: { category: 'display', title: 'LED RGB WS2812', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ["begin","pixel","fill","brightness","show","clear","rainbow"] },
+    { name: 'count', type: 'number', default: 8, min: 1, max: 32 },
+    { name: 'index', type: 'number', default: 0, min: 0, max: 31 },
+    { name: 'red', type: 'number', default: 255, min: 0, max: 255 },
+    { name: 'green', type: 'number', default: 50, min: 0, max: 255 },
+    { name: 'blue', type: 'number', default: 0, min: 0, max: 255 },
+    { name: 'brightness', type: 'number', default: 128, min: 0, max: 255 }
+  ] },
+  state_machine: { category: 'structure', title: 'Machine à états', color: 'logic', type: 'container', fields: [
+    { name: 'initial', type: 'number', default: 0 }
+  ] },
+  state_branch: { category: 'structure', title: 'État de machine', color: 'logic', type: 'container', fields: [
+    { name: 'mode', type: 'select', options: ["active","enter","exit"] },
+    { name: 'state', type: 'number', default: 0 }
+  ] },
+  state_transition: { category: 'structure', title: "Transition d'état", color: 'logic', fields: [
+    { name: 'mode', type: 'select', options: ["set","reset","current"] },
+    { name: 'state', type: 'number', default: 1 }
+  ] },
 }
 
 export const categories: { key: Category; label: string; icon: string; color: string }[] = [
@@ -260,4 +303,4 @@ export const categories: { key: Category; label: string; icon: string; color: st
   { key: 'serial', label: 'Moniteur', icon: 'desktop', color: 'iconSerial' },
 ]
 
-export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer', 'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'switch_control', 'switch_branch', 'loop_control', 'nonblocking_timer', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'lcd_i2c', 'dc_motor', 'shift_register', 'bitwise_logic']
+export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer', 'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'switch_control', 'switch_branch', 'loop_control', 'nonblocking_timer', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'lcd_i2c', 'dc_motor', 'shift_register', 'bitwise_logic', 'type_converter', 'analog_joystick', 'rotary_encoder', 'stepper_motor', 'neopixel_strip', 'state_machine', 'state_branch', 'state_transition']

@@ -49,6 +49,8 @@ Sélectionner le mode `default` dans le champ Mode.
 
 **Sortie :** Conteneur case/default ; pas de retour.
 
+Le bloc Cas/Défaut ne peut plus être posé directement sur la racine : son parent doit être un bloc Switch. Les deux modes case et default se déposent dans la zone interne du Switch et peuvent contenir les instructions habituelles.
+
 ## Contraintes et limites
 
 Un case hors d'un switch est ignoré. Un seul default par switch.

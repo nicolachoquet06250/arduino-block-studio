@@ -3,7 +3,7 @@ import type { BlockFields, BlockKey, BuiltinKey, FieldBuiltin, FieldValue, Param
 
 export const valueBlockKeys = [
   'analog_read', 'digital_read', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read',
-  'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'bitwise_logic',
+  'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'bitwise_logic', 'type_converter', 'analog_joystick', 'rotary_encoder', 'stepper_motor', 'state_transition',
 ] as const
 
 export function isValueBlockKey(key: string): key is (typeof valueBlockKeys)[number] {
@@ -30,6 +30,11 @@ export function builtinType(value: FieldBuiltin): ParameterDataType {
     case 'bit_manipulation': return value.args.mode === 'read' ? 'bool' : 'unsigned long'
     case 'spi_bus': return 'byte'
     case 'bitwise_logic': return 'unsigned long'
+    case 'type_converter': return ['int','long','float','double','bool','char','byte'].includes(String(value.args.mode)) ? value.args.mode as ParameterDataType : 'int'
+    case 'analog_joystick': return value.args.mode === 'button' ? 'bool' : value.args.mode === 'angle' ? 'float' : 'int'
+    case 'rotary_encoder': return 'long'
+    case 'stepper_motor': return 'bool'
+    case 'state_transition': return 'long'
     case 'for_counter': return 'long'
   }
 }
@@ -46,6 +51,9 @@ export function makeBuiltin(key: BuiltinKey, initial: BlockFields = {}): FieldBu
   if (key === 'bit_manipulation') args.mode = initial.mode ?? 'read'
   if (key === 'external_interrupt') args.mode = 'count'
   if (key === 'spi_bus') args.mode = 'transfer'
+  if (key === 'rotary_encoder') args.mode = 'position'
+  if (key === 'stepper_motor') args.mode = 'busy'
+  if (key === 'state_transition') args.mode = 'current'
   return { kind: 'builtin', key, args }
 }
 

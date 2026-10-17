@@ -39,6 +39,8 @@ Mode unique, sans sélecteur.
 
 **Sortie :** Conteneur ; aucune valeur retournée. Placer les cas à l'intérieur.
 
+Le conteneur Switch accepte exclusivement les blocs Cas/Défaut. Les autres blocs sont rejetés lors du glisser-déposer souris ou tactile et dans la modale d'ajout ; ils doivent être imbriqués dans un cas.
+
 ## Contraintes et limites
 
 Les cas sont des entiers constants ; les doublons sont ignorés. Un break automatique termine chaque branche.
