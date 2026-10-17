@@ -10,6 +10,7 @@ import { useCompilerStore } from '@/stores/compiler'
 import { useUsbUploaderStore } from '@/stores/usbUploader'
 import type { ExampleKey } from '@/types/blocks'
 
+const docsHref = import.meta.env.BASE_URL + 'docs/'
 const workspace = useWorkspaceStore()
 const compiler = useCompilerStore()
 const usb = useUsbUploaderStore()
@@ -56,7 +57,7 @@ function clear() {
       <span  :class="$style.span2">Studio v2.5</span>
     </div>
     <div  :class="$style.headerActions">
-      <a :href="import.meta.env.BASE_URL + 'docs/'" :class="$style.docLink" aria-label="Documentation">
+      <a :href="docsHref" :class="$style.docLink" aria-label="Documentation">
         <i class="fa-solid fa-book-open" aria-hidden="true" />
         <span :class="$style.docLinkLabel">Documentation</span>
       </a>
