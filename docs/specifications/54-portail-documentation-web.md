@@ -24,7 +24,7 @@ La racine `docs/README.md` devient `/docs/`, le fichier `docs/technique/architec
 
 Le build crée une page HTML statique par route afin que l'accès direct aux URLs profondes fonctionne sans règle de réécriture côté serveur.
 
-Le pied de page de chaque fiche aligne verticalement son libellé et son lien vers la source Markdown, y compris lorsque la largeur impose un retour à la ligne.
+Le pied de page de chaque fiche mesure `45px` de hauteur, sans padding supérieur. Il centre verticalement son libellé et son lien vers la source Markdown, y compris lorsque la largeur impose un retour à la ligne.
 
 ## Contraintes et limites
 
