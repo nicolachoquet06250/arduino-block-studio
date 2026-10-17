@@ -146,3 +146,29 @@ test('E2E-C10: Uno WASM compiles joystick encoder stepper NeoPixel converter and
   }
   await expect(page.getByRole('button', { name:'Télécharger .hex' })).toBeVisible()
 })
+
+
+test('E2E-C12: LCD Hello World compiles after a transient 503 on avr/io.h', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'Single real AVR WASM compilation with HTTP 503 injection')
+  test.setTimeout(240_000)
+  let headerRequests = 0
+  await page.route('**/arduino-toolchain/assets/fs/sysroot/avr/include/avr/io.h', async route => {
+    headerRequests++
+    if (headerRequests === 1) {
+      await route.fulfill({ status: 503, contentType: 'text/plain', body: 'Temporary CDN failure' })
+    } else {
+      await route.continue()
+    }
+  })
+  await page.getByRole('button', { name: 'Exemples' }).click()
+  await page.getByRole('menuitem', { name: 'Hello World (Écran LCD)' }).click()
+  await page.getByRole('button', { name: 'Compiler', exact: true }).click()
+  const status = page.locator('#compilation-status')
+  await expect(status).toContainText(/Compilation terminée|Échec/, { timeout: 225_000 })
+  if (!(await status.innerText()).includes('Compilation terminée')) {
+    throw new Error('LCD AVR compilation failed: ' + await page.locator('#compilation-logs').innerText())
+  }
+  expect(headerRequests).toBeGreaterThanOrEqual(2)
+  await expect(page.locator('#compilation-logs')).toContainText('nouvel essai 1/5')
+  await expect(page.getByRole('button', { name: 'Télécharger .hex' })).toBeVisible()
+})
