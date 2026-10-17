@@ -3,7 +3,7 @@ import type { BlockFields, BlockKey, BuiltinKey, FieldBuiltin, FieldValue, Param
 
 export const valueBlockKeys = [
   'analog_read', 'digital_read', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read',
-  'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'bitwise_logic', 'type_converter', 'analog_joystick', 'rotary_encoder', 'stepper_motor', 'state_transition',
+  'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'bitwise_logic', 'type_converter', 'analog_joystick', 'rotary_encoder', 'stepper_motor', 'state_transition', 'lcd_menu', 'lcd_page',
 ] as const
 
 export function isValueBlockKey(key: string): key is (typeof valueBlockKeys)[number] {
@@ -35,6 +35,7 @@ export function builtinType(value: FieldBuiltin): ParameterDataType {
     case 'rotary_encoder': return 'long'
     case 'stepper_motor': return 'bool'
     case 'state_transition': return 'long'
+    case 'lcd_menu': case 'lcd_page': return 'int'
     case 'for_counter': return 'long'
   }
 }
@@ -54,6 +55,8 @@ export function makeBuiltin(key: BuiltinKey, initial: BlockFields = {}): FieldBu
   if (key === 'rotary_encoder') args.mode = 'position'
   if (key === 'stepper_motor') args.mode = 'busy'
   if (key === 'state_transition') args.mode = 'current'
+  if (key === 'lcd_menu') args.mode = 'selected'
+  if (key === 'lcd_page') args.mode = 'current'
   return { kind: 'builtin', key, args }
 }
 

@@ -280,6 +280,59 @@ export const blockDefinitions: Record<BlockKey, BlockDefinition> = {
     { name: 'blue', type: 'number', default: 0, min: 0, max: 255 },
     { name: 'brightness', type: 'number', default: 128, min: 0, max: 255 }
   ] },
+  lcd_value: { category: 'display', title: 'Valeur dynamique LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['integer','decimal','boolean','percent','label'] },
+    { name: 'value', type: 'number', default: 42 },
+    { name: 'label', type: 'text', default: 'Valeur : ' },
+    { name: 'precision', type: 'number', default: 2, min: 0, max: 6 }
+  ] },
+  lcd_format: { category: 'display', title: 'Formatage du texte LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['left','center','right','pad','truncate'] },
+    { name: 'text', type: 'text', default: 'Arduino' },
+    { name: 'width', type: 'number', default: 16, min: 1, max: 20 },
+    { name: 'fill', type: 'text', default: ' ' }
+  ] },
+  lcd_glyph: { category: 'display', title: 'Caractère personnalisé LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['define','show','modify'] },
+    { name: 'slot', type: 'number', default: 0, min: 0, max: 7 },
+    { name: 'grid', type: 'matrix_grid', default: [1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0] }
+  ] },
+  lcd_progress: { category: 'display', title: 'Barre de progression LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['percent','ratio','indeterminate','clear'] },
+    { name: 'value', type: 'number', default: 50 },
+    { name: 'maximum', type: 'number', default: 100, min: 1 },
+    { name: 'width', type: 'number', default: 12, min: 1, max: 20 }
+  ] },
+  lcd_menu: { category: 'display', title: 'Menu interactif LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['define','next','previous','select','selected'] },
+    { name: 'entries', type: 'text', default: 'Accueil|Mesures|Options' }
+  ] },
+  lcd_page: { category: 'display', title: 'Gestion des pages LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['define','show','next','previous','current'] },
+    { name: 'entries', type: 'text', default: 'Accueil|Capteurs|Configuration' },
+    { name: 'index', type: 'number', default: 0, min: 0, max: 7 }
+  ] },
+  lcd_scroll: { category: 'display', title: 'Défilement de texte LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['left','right','auto','pause','stop'] },
+    { name: 'text', type: 'text', default: 'Bienvenue sur ArduinoBlock' },
+    { name: 'interval', type: 'number', default: 300, min: 50, max: 10000, unit: 'ms' }
+  ] },
+  lcd_cursor: { category: 'display', title: 'Curseur avancé LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['show','hide','blink','solid'] }
+  ] },
+  lcd_region: { category: 'display', title: 'Gestion des zones LCD', color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['write_line','clear_line','replace','update_if_changed'] },
+    { name: 'text', type: 'text', default: 'Temp: 24 C' },
+    { name: 'row', type: 'number', default: 0, min: 0, max: 3 },
+    { name: 'column', type: 'number', default: 0, min: 0, max: 19 },
+    { name: 'width', type: 'number', default: 16, min: 1, max: 20 }
+  ] },
+  lcd_indicator: { category: 'display', title: "Indicateurs d'état LCD", color: 'matrix', fields: [
+    { name: 'mode', type: 'select', options: ['battery','signal','boolean','alert','temperature'] },
+    { name: 'value', type: 'number', default: 75 },
+    { name: 'row', type: 'number', default: 0, min: 0, max: 3 },
+    { name: 'column', type: 'number', default: 0, min: 0, max: 19 }
+  ] },
   state_machine: { category: 'structure', title: 'Machine à états', color: 'logic', type: 'container', fields: [
     { name: 'initial', type: 'number', default: 0 }
   ] },
@@ -303,4 +356,4 @@ export const categories: { key: Category; label: string; icon: string; color: st
   { key: 'serial', label: 'Moniteur', icon: 'desktop', color: 'iconSerial' },
 ]
 
-export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer', 'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'switch_control', 'switch_branch', 'loop_control', 'nonblocking_timer', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'lcd_i2c', 'dc_motor', 'shift_register', 'bitwise_logic', 'type_converter', 'analog_joystick', 'rotary_encoder', 'stepper_motor', 'neopixel_strip', 'state_machine', 'state_branch', 'state_transition']
+export const childActionKeys: BlockKey[] = ['function_call', 'function_return', 'param', 'if', 'else_if', 'else', 'variable', 'constant', 'pin_mode', 'digital_write', 'analog_write', 'matrix_draw', 'delay', 'serial_begin', 'serial_print', 'servo_write', 'analog_read', 'digital_read', 'for_loop', 'while_loop', 'op_compare', 'op_logic', 'op_map', 'time_millis', 'serial_read', 'buzzer', 'random_number', 'math_function', 'constrain_value', 'array_data', 'time_micros', 'pulse_measure', 'serial_available', 'button_debounce', 'eeprom_memory', 'i2c_bus', 'switch_control', 'switch_branch', 'loop_control', 'nonblocking_timer', 'external_interrupt', 'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'lcd_i2c', 'dc_motor', 'shift_register', 'bitwise_logic', 'type_converter', 'analog_joystick', 'rotary_encoder', 'stepper_motor', 'neopixel_strip', 'state_machine', 'state_branch', 'state_transition', 'lcd_value', 'lcd_format', 'lcd_glyph', 'lcd_progress', 'lcd_menu', 'lcd_page', 'lcd_scroll', 'lcd_cursor', 'lcd_region', 'lcd_indicator']

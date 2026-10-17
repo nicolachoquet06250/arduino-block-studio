@@ -68,6 +68,15 @@ const labels: Record<string, string> = {
   latchPin: 'Latch',
   pattern: 'Motif',
   brightness: 'Luminosité',
+  label: 'Préfixe',
+  precision: 'Décimales',
+  text: 'Texte',
+  width: 'Largeur',
+  fill: 'Remplissage',
+  slot: 'Glyphe 0–7',
+  maximum: 'Maximum',
+  entries: 'Entrées séparées par |',
+  interval: 'Intervalle',
 }
 
 export function fieldCaption(name: string): string {
