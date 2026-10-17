@@ -70,7 +70,6 @@ function shown(field: FieldDefinition): boolean {
     (field.name === 'brightness' && props.block.fields.mode !== 'brightness')
   )) return false
   if (props.block.key === 'state_transition' && field.name === 'state' && props.block.fields.mode !== 'set') return false
-  if (props.block.key === 'state_branch' && field.name === 'state' && props.block.fields.mode === 'exit') return false
   if (props.block.key === 'switch_branch' && field.name === 'value' && props.block.fields.mode === 'default') return false
   if (props.block.key === 'nonblocking_timer' && field.name === 'interval' && props.block.fields.mode === 'reset') return false
   if (props.block.key === 'external_interrupt' && field.name === 'edge' && props.block.fields.mode !== 'attach') return false

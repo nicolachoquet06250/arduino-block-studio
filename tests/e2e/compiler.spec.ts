@@ -133,6 +133,11 @@ test('E2E-C10: Uno WASM compiles joystick encoder stepper NeoPixel converter and
   await page.locator('[data-palette-key="state_branch"]').dragTo(
     page.locator('[data-block-id]').filter({has:page.locator('[data-drop-inside]')}).last().locator('[data-drop-inside]'),
   )
+  await page.locator('[data-palette-key="serial_print"]').click()
+  await page.locator('[data-palette-key="type_converter"]').dragTo(
+    page.locator('[data-block-id]').last().locator('[data-expression-field="msg"]'),
+  )
+  await expect(page.locator('[data-builtin-expression]')).toHaveCount(1)
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
   const status=page.locator('#compilation-status')
   await expect(status).toContainText(/Compilation terminée|Échec/, { timeout: 225_000 })

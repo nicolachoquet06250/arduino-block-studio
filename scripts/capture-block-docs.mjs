@@ -7,6 +7,7 @@ const base = 'http://127.0.0.1:4173/arduino-block-studio/'
 const root = 'docs/blocks'
 const imageDir = join(root, 'images')
 const docs = readdirSync(root).filter(name => name.endsWith('.md') && name !== 'README.md')
+const filterKeys = new Set((process.env.CAPTURE_KEYS ?? '').split(',').filter(Boolean))
 const blockSpecs = docs.map(file => {
   const key = file.slice(0, -3)
   const markdown = readFileSync(join(root, file), 'utf8')
@@ -97,15 +98,16 @@ try {
     return card
   }
   await navigate()
-  for (const { key } of blockSpecs) {
+  for (const { key } of blockSpecs.filter(spec => !filterKeys.size || filterKeys.has(spec.key))) {
     if (key === 'function_def') {
       await screenshot(page.getByRole('button', { name: '+ Nouvelle fonction' }), key + '-palette.png')
     } else {
       await screenshot(palette(key), key + '-palette.png')
     }
   }
-  let captured = blockSpecs.length
-  for (const { key, variants } of blockSpecs) {
+  const selected = blockSpecs.filter(spec => !filterKeys.size || filterKeys.has(spec.key))
+  let captured = selected.length
+  for (const { key, variants } of selected) {
     for (const variant of variants) {
       await navigate()
       const card = await createBlock(key, variant.mode)
@@ -114,7 +116,7 @@ try {
       console.log('Captured ' + key + ': ' + variant.mode)
     }
   }
-  const expected = blockSpecs.length + blockSpecs.reduce((total, spec) => total + spec.variants.length, 0)
+  const expected = selected.length + selected.reduce((total, spec) => total + spec.variants.length, 0)
   if (captured !== expected || blockSpecs.length !== 65) throw new Error('Screenshot coverage mismatch')
   for (const { key, variants } of blockSpecs) {
     for (const file of [key + '-palette.png', ...variants.map(variant => variant.file)]) {

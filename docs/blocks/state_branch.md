@@ -59,6 +59,8 @@ Mode exit du bloc.
 
 **Sortie :** Conteneur à placer exclusivement dans une machine à états.
 
+Le numéro d'état reste configurable dans les trois modes : actif, entrée et sortie. La sélection s'effectue par comparaison avec cet entier.
+
 ## Contraintes et limites
 
 Les états sont identifiés par un entier, la transition peut être déclenchée depuis une branche.
