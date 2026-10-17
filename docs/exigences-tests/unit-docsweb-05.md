@@ -1,33 +1,37 @@
 ---
 id: "UNIT-DOCSWEB-05"
-titre: "Unicité des dossiers et profondeur de l'arborescence"
+titre: "Exigence de test — UNIT-DOCSWEB-05: represents each source directory exactly once at the correct hierarchy level"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-10-17
 ---
 
-# Unicité des dossiers et profondeur de l'arborescence
+# Exigence de test — UNIT-DOCSWEB-05: represents each source directory exactly once at the correct hierarchy level
 
 ## Contexte
 
-Le sommaire du portail `/docs/` ne doit pas dupliquer les dossiers à cause des intitulés normalisés pour l'affichage.
+Le portail de documentation doit afficher les dossiers une seule fois, en respectant la structure physique de `docs/`.
 
 ## Objectifs
 
-Garantir que la navigation conserve les niveaux physiques de `docs/` et que chaque chemin de répertoire apparaît une seule fois.
+Vérifier le regroupement unique de chaque répertoire physique et l'imbrication racine, famille, catégorie, fiche.
 
 ## Description
 
-Le cas `UNIT-DOCSWEB-05` vérifie la présence unique des répertoires `blocks`, `programmation-et-logique`, `programme` et la fiche `initialisation-setup.md`, avec leurs niveaux d'imbrication. Il protège contre les doublons induits par les tirets des chemins source.
+### Scénario associé
+
+- Fichier de test : [`tests/unit/docsBrowser.test.ts`](../../tests/unit/docsBrowser.test.ts)
+- Nom / identification : `UNIT-DOCSWEB-05: represents each source directory exactly once at the correct hierarchy level`
+- Résultat attendu : aucun dossier dupliqué à un même niveau, et tous les fichiers sont accessibles depuis leurs parents.
 
 ## Contraintes et limites
 
-Conserver les libellés affichés et les routes existantes ; ne modifier ni le contenu Markdown ni l'éditeur.
+Les noms affichés sont indépendants des identifiants de dossiers ; les routes et le contenu Markdown restent inchangés.
 
 ## Validation
 
-Exécuter `npm run test:unit` et la CI complète.
+Exécuter `npm run test:unit`.
 
 ## Références
 
-[Cas associé](../../tests/unit/docsBrowser.test.ts) · [SPEC-54](../specifications/54-portail-documentation-web.md) · [Registre](README.md)
+[`SPEC-54`](../specifications/54-portail-documentation-web.md) · [Registre des exigences](README.md)
