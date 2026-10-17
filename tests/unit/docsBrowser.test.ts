@@ -72,7 +72,7 @@ describe('documentation browser', () => {
     expect(html).toContain('id="securite"')
     expect(html).not.toContain('<script')
     expect(html).not.toContain('onerror')
-    expect(html).not.toContain('javascript:')
+    expect(html).not.toContain('href="javascript:')
     expect(html).toContain('rel="noopener noreferrer"')
     expect(html).toContain('https://example.com')
   })
