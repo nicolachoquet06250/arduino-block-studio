@@ -20,7 +20,7 @@ export interface Block { id: string; key: BlockKey; parentId: string | null; fie
 export interface FieldDefinition { name: string; type: 'select' | 'text' | 'number' | 'matrix_grid'; options?: readonly (string | number)[]; default?: FieldValue; min?: number; max?: number; unit?: string }
 export type BlockColor = 'setup' | 'loop' | 'logic' | 'variable' | 'constant' | 'operation' | 'io' | 'delay' | 'serial' | 'servo' | 'matrix'
 export interface BlockDefinition { category: Exclude<Category, 'all'>; title: string; color: BlockColor; type?: 'container'; fields?: FieldDefinition[] }
-export type ExampleKey = 'blink' | 'potentiometer' | 'matrix' | 'buzzer' | 'serial'
+export type ExampleKey = 'blink' | 'potentiometer' | 'matrix' | 'buzzer' | 'serial' | 'lcd_hello_world'
 export type DragPayload = { action: 'add'; key: BlockKey } | { action: 'move'; id: string }
 export function isFieldReference(value: FieldValue | undefined): value is FieldReference {
   return typeof value === 'object' && value !== null && !Array.isArray(value) && value.kind === 'reference'

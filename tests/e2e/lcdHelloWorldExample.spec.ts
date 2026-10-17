@@ -1,0 +1,23 @@
+import { test, expect } from '@playwright/test'
+
+test('E2E-L12: selecting Hello World LCD loads the sketch and displays its message in simulation', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chromium', 'LCD example menu and simulation tested in desktop Chromium')
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Exemples' }).click()
+  const sample = page.getByRole('menuitem', { name: 'Hello World (Écran LCD)' })
+  await expect(sample).toBeVisible()
+  await sample.click()
+  await expect(sample).toBeHidden()
+  await expect(page.locator('[data-block-id]')).toHaveCount(5)
+  await expect(page.locator('[data-connected]')).toHaveAttribute('data-connected', 'true')
+  await page.locator('#tab-btn-code').click()
+  const generated = page.locator('#code-output')
+  await expect(generated).toContainText('ab_lcdBegin(')
+  await expect(generated).toContainText('ab_lcdPrint("Hello World");')
+  await page.locator('#tab-btn-sim').click()
+  await page.locator('#btn-run').click()
+  await expect(page.locator('[data-lcd-row="0"]')).toContainText('Hello World')
+  await expect(page.locator('[data-lcd-row="1"]')).toHaveText('')
+  await expect(page.locator('#sim-status-text')).toHaveText('En cours')
+  await page.locator('#btn-run').click()
+})
