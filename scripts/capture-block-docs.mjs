@@ -67,6 +67,9 @@ try {
         const statement = lastCard()
         await palette('param').dragTo(statement.locator('[data-drop-inside]'))
       }
+    } else if (key === 'state_branch') {
+      await palette('state_machine').click()
+      await palette(key).dragTo(lastCard().locator('[data-drop-inside]'))
     } else if (key === 'function_return') {
       await createFunction()
       await palette(key).click()
@@ -109,7 +112,7 @@ try {
     }
   }
   const expected = blockSpecs.length + blockSpecs.reduce((total, spec) => total + spec.variants.length, 0)
-  if (captured !== expected || blockSpecs.length !== 57) throw new Error('Screenshot coverage mismatch')
+  if (captured !== expected || blockSpecs.length !== 65) throw new Error('Screenshot coverage mismatch')
   for (const { key, variants } of blockSpecs) {
     for (const file of [key + '-palette.png', ...variants.map(variant => variant.file)]) {
       if (!existsSync(join(imageDir, file))) throw new Error('Missing screenshot ' + file)

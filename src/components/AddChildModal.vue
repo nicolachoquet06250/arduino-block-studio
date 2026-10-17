@@ -7,6 +7,8 @@ const ui = useUiStore()
 const workspace = useWorkspaceStore()
 const actions = [
   { key: 'switch_branch', label: 'Cas / Défaut (case/default)', icon: 'fa-code-branch', color: 'actionLogic' },
+  { key: 'state_branch', label: 'État (actif/entrée/sortie)', icon: 'fa-code-branch', color: 'actionLogic' },
+  { key: 'state_transition', label: 'Changer d’état', icon: 'fa-code-branch', color: 'actionLogic' },
   { key: 'if', label: 'Si (if)', icon: 'fa-code-branch', color: 'actionLogic' },
   { key: 'else_if', label: 'Sinon Si (else if)', icon: 'fa-code-branch', color: 'actionLogic' },
   { key: 'else', label: 'Sinon (else)', icon: 'fa-code-branch', color: 'actionLogic' },
@@ -25,9 +27,12 @@ const actions = [
   { key: 'servo_write', label: 'Pivoter Servomoteur', icon: 'fa-fan', color: 'actionServo' },
 
 ] as const satisfies ReadonlyArray<{ key: typeof childActionKeys[number]; label: string; icon: string; color: string }>
-const visibleActions = computed(() => ui.childModalParent && workspace.findBlock(ui.childModalParent)?.key === 'switch_control'
-  ? actions.filter(action => action.key === 'switch_branch')
-  : actions.filter(action => action.key !== 'switch_branch'))
+const visibleActions = computed(() => {
+  const key = ui.childModalParent ? workspace.findBlock(ui.childModalParent)?.key : undefined
+  if (key === 'switch_control') return actions.filter(action => action.key === 'switch_branch')
+  if (key === 'state_machine') return actions.filter(action => action.key === 'state_branch')
+  return actions.filter(action => action.key !== 'switch_branch' && action.key !== 'state_branch')
+})
 function add(key: typeof childActionKeys[number]) {
   if (ui.childModalParent) workspace.addBlock(key, {}, ui.childModalParent)
   ui.childModalParent = null

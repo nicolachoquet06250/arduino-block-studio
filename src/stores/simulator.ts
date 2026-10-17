@@ -33,6 +33,13 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const encoderDirection = ref(0), encoderIncrement = ref(0)
   const encoderLast = new Map<number, number>()
   const stepperPosition = ref(0), stepperTarget = ref(0), stepperSpeed = ref(200)
+  let stepperTickAt = Date.now()
+  function tickStepper() {
+    const now = Date.now(), delta = Math.max(0, now - stepperTickAt)
+    stepperTickAt = now
+    const count = Math.min(Math.abs(stepperTarget.value - stepperPosition.value), Math.floor(delta * stepperSpeed.value / 1000))
+    stepperPosition.value += Math.sign(stepperTarget.value - stepperPosition.value) * count
+  }
   const neoPixels = ref<number[][]>(Array.from({ length: 8 }, () => [0, 0, 0]))
   const neoBrightness = ref(255)
   const neoDisplayed = ref<number[][]>([])
@@ -139,7 +146,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
     joystickX.value = 512; joystickY.value = 512
     encoderPosition.value = 0; encoderDirection.value = 0; encoderIncrement.value = 0
     encoderLast.clear()
-    stepperPosition.value = 0; stepperTarget.value = 0; stepperSpeed.value = 200
+    stepperPosition.value = 0; stepperTarget.value = 0; stepperSpeed.value = 200; stepperTickAt = Date.now()
     neoPixels.value = Array.from({ length: 8 }, () => [0, 0, 0])
     neoDisplayed.value = []; neoBrightness.value = 255
     machineState.value = 0; machinePrevious.value = 0; machineChanged.value = true
@@ -561,7 +568,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
   }
   return { initializeMachine, transitionMachine, selectMachineBranches,
     joystickX, joystickY, encoderPosition, encoderDirection, encoderIncrement,
-    stepperPosition, stepperTarget, stepperSpeed, neoPixels, neoDisplayed, neoBrightness,
+    stepperPosition, stepperTarget, stepperSpeed, tickStepper, neoPixels, neoDisplayed, neoBrightness,
     machineState, machinePrevious, machineChanged,
     executeValueCall, readBuiltin, simulatedMillis, simulatedMicros, digitalInputs, setDigitalInput,
     arrays, eeprom, i2cMemory, irqCounts, irqModes, spiLastByte, lcdText, lcdBacklight,

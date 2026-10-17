@@ -60,7 +60,19 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 
 - [SPEC-45 — Fonctions utilisables comme valeurs](specifications/45-fonctions-en-valeurs.md)
 
-### Documentation des blocs (57 fiches)
+### Documentation des blocs (65 fiches)
+
+**Blocs spécialisés**
+
+- [Convertisseur de types](blocks/type_converter.md)
+- [Joystick analogique](blocks/analog_joystick.md)
+- [Encodeur rotatif](blocks/rotary_encoder.md)
+- [Moteur pas à pas (STEP/DIR)](blocks/stepper_motor.md)
+- [LED RGB adressable WS2812](blocks/neopixel_strip.md)
+- [Machine à états](blocks/state_machine.md)
+- [État de machine](blocks/state_branch.md)
+- [Transition d'état](blocks/state_transition.md)
+
 
 **Nouveautés Arduino avancées**
 
