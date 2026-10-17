@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-test('E2E-BIT01: palette bitwise expression drops into default int variable', async ({ page }, testInfo) => {
+test('E2E-B01: palette bitwise expression drops into default int variable', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Native palette drag is checked on desktop')
   await page.goto('/')
   await page.locator('[data-trash-trigger]').click()
