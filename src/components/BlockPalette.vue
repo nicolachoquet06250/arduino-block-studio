@@ -96,12 +96,12 @@ const visibleBlocks = computed(() => {
       <nav aria-label="Catégories" :class="$style.categoryNavigation">
         <button type="button" :class="[$style.categoryButton, ui.category === 'all' ? $style.state1 : $style.state2]"
           :aria-pressed="ui.category === 'all'" @click="ui.category = 'all'">
-          <i class="fa-solid fa-layer-group" :class="$style.iconAll" aria-hidden="true" />Tous les blocs
+          <i class="fa-solid fa-layer-group" :class="$style.iconAll" aria-hidden="true" /><span :class="$style.categoryLabel">Tous les blocs</span>
         </button>
         <div :class="$style.favoritesRow">
           <button type="button" :class="[$style.categoryButton, $style.favoriteCategory, ui.category === 'favorites' ? $style.state1 : $style.state2]"
             :aria-pressed="ui.category === 'favorites'" @click="ui.category = 'favorites'">
-            <i class="fa-solid fa-star" :class="$style.iconStructure" aria-hidden="true" />Favoris
+            <i class="fa-solid fa-star" :class="$style.iconStructure" aria-hidden="true" /><span :class="$style.categoryLabel">Favoris</span>
           </button>
           <button type="button" :class="$style.favoritesManage" aria-label="Gérer les favoris"
             :aria-expanded="editingFavorites" @click="editingFavorites = !editingFavorites">
@@ -135,7 +135,7 @@ const visibleBlocks = computed(() => {
               type="button"
               :class="[$style.categoryButton, ui.category === cat.key ? $style.state1 : $style.state2]"
               :aria-pressed="ui.category === cat.key" @click="ui.category = cat.key">
-              <i class="fa-solid" :class="`fa-${cat.icon}`" aria-hidden="true" />{{ cat.label }}
+              <i class="fa-solid" :class="`fa-${cat.icon}`" aria-hidden="true" /><span :class="$style.categoryLabel">{{ cat.label }}</span>
             </button>
           </div>
         </div>
@@ -162,7 +162,7 @@ const visibleBlocks = computed(() => {
 .palettePanel {
 z-index: 10;
 display: flex;
-width: calc(var(--spacing) * 72);
+width: calc(var(--spacing) * 112);
 flex-shrink: 0;
 flex-direction: column;
 border-right-style: var(--ui-border-style);
@@ -241,9 +241,9 @@ text-transform: uppercase;
   cursor: pointer;
 }
 .familyButton:hover, .favoritesManage:hover { background-color: var(--color-slate-800); }
-.familyLabel { flex: 1; }
-.familyCategories { display: flex; flex-direction: column; gap: 3px; padding-left: 12px; }
-.favoritesRow { display: flex; align-items: stretch; gap: 2px; }
+.familyLabel { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+.familyCategories { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-left: 12px; }
+.favoritesRow { display: flex; align-items: stretch; gap: 2px; min-width: 0; }
 .favoriteCategory { flex: 1; min-width: 0; }
 .favoritesManage {
   padding: 0 10px;
@@ -265,6 +265,8 @@ text-transform: uppercase;
   text-align: left;
   font-size: 10px;
 }
+.favoriteOption > span { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.favoriteOption > i { flex-shrink: 0; }
 .favoriteOption:hover { background-color: var(--color-slate-800); }
 .favoriteOption[aria-pressed="true"] { color: var(--color-brand-400); }
 .emptyState {
@@ -282,40 +284,57 @@ color: var(--color-brand-500);
 .paletteContent {
 display: flex;
 flex: 1;
+min-height: 0;
+min-width: 0;
 overflow: hidden;
-
 }
 
 .categoryNavigation {
 display: flex;
-width: calc(var(--spacing) * 24);
+width: 224px;
+min-width: 0;
+flex-shrink: 0;
 flex-direction: column;
 gap: 4px;
+overflow-y: auto;
+overflow-x: hidden;
 border-right-style: var(--ui-border-style);
 border-right-width: 1px;
-border-color: color-mix(in srgb, oklch(27.9% 0.041 260.031) 60%, transparent);
-@supports (color: color-mix(in lab, red, red)) {
-    border-color: color-mix(in oklab, var(--color-slate-800) 60%, transparent);
-  }
+border-color: var(--color-slate-800);
 background-color: var(--color-slate-950);
 padding-block: calc(var(--spacing) * 2);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
-
 }
 
 .categoryButton {
 display: flex;
-flex-direction: column;
+width: 100%;
+min-width: 0;
+flex-direction: row;
 align-items: center;
-justify-content: center;
-gap: calc(var(--spacing) * 1);
+justify-content: flex-start;
+gap: 8px;
 border-left-style: var(--ui-border-style);
 border-left-width: 2px;
 padding-inline: calc(var(--spacing) * 2);
 padding-block: calc(var(--spacing) * 2);
-font-size: 10px;
+font-size: 11px;
+text-align: left;
+cursor: pointer;
+}
 
+.categoryLabel {
+flex: 1;
+min-width: 0;
+white-space: normal;
+overflow-wrap: anywhere;
+line-height: 1.35;
+}
+.categoryButton > i,
+.familyButton > i,
+.favoritesManage > i {
+flex-shrink: 0;
 }
 
 .i3 {
@@ -327,11 +346,12 @@ line-height: var(--ui-leading, var(--text-sm--line-height));
 .paletteContainer {
 display: flex;
 flex: 1;
+min-width: 0;
+min-height: 0;
 flex-direction: column;
 gap: 8px;
 overflow-y: auto;
 padding: calc(var(--spacing) * 3);
-
 }
 
 .paletteBlock {
@@ -428,4 +448,14 @@ color: var(--color-slate-400);
 .iconOperations { color:#22d3ee; }
 .iconSerial { color:#60a5fa; }
 @media (pointer: coarse) { .paletteBlock { touch-action:auto; } }
+
+@media (max-width: 560px) {
+  .paletteContent { flex-direction: column; }
+  .categoryNavigation {
+    width: 100%;
+    max-height: 42%;
+    border-right-width: 0;
+    border-bottom: 1px solid var(--color-slate-800);
+  }
+}
 </style>
