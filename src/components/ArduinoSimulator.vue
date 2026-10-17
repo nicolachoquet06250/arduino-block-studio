@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import { useSimulatorStore } from '@/stores/simulator'
+import LcdPreview from './LcdPreview.vue'
 const simulator = useSimulatorStore()
 const consoleElement = ref<HTMLDivElement | null>(null)
 watch(() => simulator.serialLines.length, async () => {
@@ -146,6 +147,7 @@ watch(() => simulator.serialLines.length, async () => {
           </div>
         </div>
       </div>
+      <LcdPreview />
     </div>
     <div  :class="$style.div2">
       <div  :class="$style.div1">
