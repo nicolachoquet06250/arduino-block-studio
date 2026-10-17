@@ -18,6 +18,10 @@ Rendre accessibles les guides, décisions et spécifications par liens relatifs.
 
 ## Description
 
+### Documentation dans le navigateur
+
+Les fichiers de ce répertoire sont consultables directement dans le thème d'ArduinoBlock Studio : [ouvrir le portail de documentation](https://nicolachoquet06250.github.io/arduino-block-studio/docs/). Les dossiers et fiches sont accessibles via `/docs/*` ; voir [SPEC-54](specifications/54-portail-documentation-web.md).
+
 ### Conventions
 
 Tous les documents Markdown, y compris les README, utilisent le [template unique](TEMPLATE.md) : frontmatter `id`, `titre`, `type`, `statut`, `mise_a_jour` et sections `Contexte`, `Objectifs`, `Description`, `Contraintes et limites`, `Validation`, `Références`. Les ADR ajoutent leurs sous-sections à `Description`.

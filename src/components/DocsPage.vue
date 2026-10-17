@@ -1,0 +1,217 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import DocsNavTree from './DocsNavTree.vue'
+import { docsEntries, docsHomeHref, editorHref, findDocsPage, makeDocsTree } from '@/services/docsCatalog'
+import { renderDocsMarkdown } from '@/services/docsMarkdown'
+
+const page = findDocsPage(window.location.pathname)
+const html = page ? renderDocsMarkdown(page) : ''
+const activeRoute = page?.route ?? ''
+const docsTree = makeDocsTree()
+const search = ref('')
+const sidebarOpen = ref(false)
+const matches = computed(() => {
+  const tokens = search.value.toLocaleLowerCase('fr').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').trim().split(/\s+/).filter(Boolean)
+  if (!tokens.length) return []
+  return docsEntries.filter(entry => {
+    const text = (entry.title + ' ' + entry.sourcePath)
+      .toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    return tokens.every(token => text.includes(token))
+  }).slice(0, 100)
+})
+const breadcrumbs = computed(() => {
+  if (!page) return []
+  const parts = page.route.split('/').filter(Boolean)
+  return parts.map((segment, index) => {
+    const route = parts.slice(0, index + 1).join('/')
+    const entry = docsEntries.find(item => item.route === route)
+    return { label: entry?.title ?? segment.replace(/-/g, ' '), href: entry?.href ?? '' }
+  })
+})
+</script>
+
+<template>
+  <div :class="$style.shell">
+    <header :class="$style.header">
+      <a :href="editorHref" :class="$style.brand" aria-label="ArduinoBlock Studio — Éditeur">
+        <span :class="$style.logo"><i class="fa-solid fa-microchip" aria-hidden="true" />ArduinoBlock</span>
+        <span :class="$style.brandSuffix">Studio</span>
+      </a>
+      <div :class="$style.headerRight">
+        <a :href="docsHomeHref" :class="$style.docsHome" aria-current="location">
+          <i class="fa-solid fa-book-open" aria-hidden="true" />
+          <span>Documentation</span>
+        </a>
+        <a :href="editorHref" :class="$style.editorLink">
+          <i class="fa-solid fa-arrow-left" aria-hidden="true" />
+          <span>Éditeur</span>
+        </a>
+        <button type="button" :class="$style.menuToggle" aria-label="Afficher le sommaire"
+          :aria-expanded="sidebarOpen" @click="sidebarOpen = !sidebarOpen">
+          <i class="fa-solid fa-bars" aria-hidden="true" />
+        </button>
+      </div>
+    </header>
+    <div :class="$style.layout">
+      <button v-if="sidebarOpen" type="button" :class="$style.backdrop"
+        aria-label="Fermer le sommaire" @click="sidebarOpen = false" />
+      <aside id="docs-navigation" :class="[$style.sidebar, sidebarOpen ? $style.sidebarOpen : '']" aria-label="Navigation de la documentation">
+        <div :class="$style.sideHeader">
+          <div :class="$style.sideHeading"><i class="fa-solid fa-book-open" aria-hidden="true" /><span>Sommaire</span></div>
+          <span :class="$style.docCount">{{ docsEntries.length }} documents</span>
+        </div>
+        <label :class="$style.searchField">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input v-model="search" type="search" autocomplete="off"
+            aria-label="Rechercher dans la documentation" placeholder="Rechercher une page…" />
+          <button v-if="search" type="button" aria-label="Effacer la recherche" @click="search = ''">
+            <i class="fa-solid fa-xmark" aria-hidden="true" />
+          </button>
+        </label>
+        <nav aria-label="Pages de documentation" :class="$style.navigation">
+          <template v-if="search.trim()">
+            <div :class="$style.resultCaption">Résultats de recherche ({{ matches.length }})</div>
+            <a v-for="result in matches" :key="result.sourcePath" :href="result.href"
+              :class="[$style.searchResult, result.route === activeRoute ? $style.resultActive : '']"
+              :aria-current="result.route === activeRoute ? 'page' : undefined">
+              <i class="fa-solid fa-file-lines" aria-hidden="true" />
+              <span>{{ result.title }}<small>{{ result.sourcePath.slice(5) }}</small></span>
+            </a>
+            <p v-if="!matches.length" role="status" :class="$style.noResults">Aucun document trouvé.</p>
+          </template>
+          <DocsNavTree v-else :folder="docsTree" :active-route="activeRoute" />
+        </nav>
+      </aside>
+
+      <main :class="$style.main" id="docs-main">
+        <div :class="$style.articleArea">
+          <div v-if="page" :class="$style.content">
+            <nav :class="$style.breadcrumb" aria-label="Fil d’Ariane">
+              <a :href="docsHomeHref"><i class="fa-solid fa-house" aria-hidden="true" /> Documentation</a>
+              <template v-for="(crumb, index) in breadcrumbs" :key="index">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true" />
+                <a v-if="crumb.href && index < breadcrumbs.length - 1" :href="crumb.href">{{ crumb.label }}</a>
+                <span v-else>{{ crumb.label }}</span>
+              </template>
+            </nav>
+            <div :class="$style.documentMeta">
+              <span><i class="fa-solid fa-file-lines" aria-hidden="true" /> DOCUMENTATION</span>
+              <span>{{ page.sourcePath }}</span>
+            </div>
+            <article :class="$style.markdown" data-docs-markdown v-html="html"></article>
+            <footer :class="$style.docFooter">
+              <span>ArduinoBlock Studio · Documentation du projet</span>
+              <a :href="'https://github.com/nicolachoquet06250/arduino-block-studio/blob/main/' + page.sourcePath"
+                target="_blank" rel="noopener noreferrer">
+                <i class="fa-brands fa-github" aria-hidden="true" /> Voir le Markdown source
+              </a>
+            </footer>
+          </div>
+          <div v-else :class="$style.missing" role="status">
+            <i class="fa-solid fa-file-circle-question" aria-hidden="true" />
+            <h1>Document introuvable</h1>
+            <p>Cette page n'existe pas dans la documentation du projet.</p>
+            <a :href="docsHomeHref">Retour au sommaire</a>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</template>
+
+<style module>
+.shell { display:flex; flex-direction:column; height:100vh; height:100dvh; min-width:0; background:var(--color-slate-950); color:var(--color-slate-100); }
+.header { height:56px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 22px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
+.brand { display:flex; align-items:center; gap:10px; text-decoration:none; min-width:0; white-space:nowrap; }
+.logo { display:flex; align-items:center; gap:7px; padding:6px 9px; border-radius:var(--radius-lg); background:var(--color-brand-500); color:var(--color-slate-950); font-weight:800; font-size:13px; letter-spacing:.025em; }
+.brandSuffix { color:var(--color-slate-400); font-size:12px; font-weight:600; }
+.headerRight { display:flex; gap:9px; align-items:center; }
+.docsHome, .editorLink { display:flex; align-items:center; gap:9px; padding:8px 12px; font-size:12px; text-decoration:none; border:1px solid var(--color-slate-700); color:var(--color-slate-300); background:var(--color-slate-800); border-radius:var(--radius-md); }
+.docsHome { border-color:color-mix(in srgb, var(--color-brand-500) 45%, transparent); color:var(--color-brand-400); }
+.docsHome:hover, .editorLink:hover { color:var(--color-white); border-color:var(--color-slate-500); }
+.menuToggle { display:none; padding:9px; color:var(--color-slate-200); }
+.layout { display:flex; flex:1; min-height:0; min-width:0; position:relative; }
+.sidebar { width:290px; flex-shrink:0; min-width:0; display:flex; flex-direction:column; border-right:1px solid var(--color-slate-800); background:var(--color-slate-900); }
+.sideHeader { display:flex; align-items:center; justify-content:space-between; padding:20px 17px 12px; gap:8px; }
+.sideHeading { display:flex; align-items:center; gap:10px; color:var(--color-slate-100); font-weight:700; font-size:13px; }
+.sideHeading i { color:var(--color-brand-400); }
+.docCount { color:var(--color-slate-500); font-size:10px; white-space:nowrap; }
+.searchField { display:flex; align-items:center; gap:9px; padding:9px 11px; margin:0 14px 12px; border:1px solid var(--color-slate-700); background:var(--color-slate-950); border-radius:var(--radius-md); color:var(--color-slate-400); font-size:12px; }
+.searchField:focus-within { border-color:var(--color-brand-500); }
+.searchField input { min-width:0; flex:1; outline:none; color:var(--color-slate-100); }
+.searchField input::placeholder { color:var(--color-slate-500); }
+.searchField button { flex-shrink:0; }
+.navigation { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:6px 10px 30px; }
+.resultCaption { padding:7px 10px; font-size:11px; color:var(--color-slate-500); }
+.searchResult { display:flex; align-items:flex-start; gap:9px; padding:10px; font-size:12px; color:var(--color-slate-300); text-decoration:none; border-left:2px solid transparent; }
+.searchResult i { margin-top:2px; color:var(--color-slate-500); }
+.searchResult span { min-width:0; overflow-wrap:anywhere; }
+.searchResult small { display:block; color:var(--color-slate-500); font-size:10px; margin-top:3px; }
+.searchResult:hover, .resultActive { background:var(--color-slate-800); color:var(--color-brand-400); }
+.noResults { color:var(--color-slate-400); font-size:12px; padding:12px; }
+.main { display:flex; flex:1; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden; background:var(--color-slate-950); }
+.articleArea { width:100%; min-width:0; padding:32px clamp(20px, 5vw, 74px) 64px; }
+.content { max-width:980px; margin:0 auto; }
+.breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--color-slate-500); font-size:11px; line-height:1.5; margin-bottom:33px; }
+.breadcrumb a { color:var(--color-slate-400); text-decoration:none; }
+.breadcrumb a:hover { color:var(--color-brand-400); }
+.breadcrumb > i { font-size:8px; }
+.documentMeta { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:9px; border-bottom:1px solid var(--color-slate-800); padding-bottom:13px; margin-bottom:28px; color:var(--color-slate-500); font-size:10px; }
+.documentMeta > span:first-child { color:var(--color-brand-400); font-weight:700; letter-spacing:.13em; }
+.documentMeta i { margin-right:7px; }
+.documentMeta > span:last-child { word-break:break-word; text-align:right; }
+.markdown { font-size:14px; line-height:1.8; color:var(--color-slate-300); overflow-wrap:anywhere; }
+.markdown :global(h1), .markdown :global(h2), .markdown :global(h3), .markdown :global(h4) { color:var(--color-slate-100); font-weight:700; line-height:1.3; scroll-margin-top:20px; }
+.markdown :global(h1) { font-size:clamp(25px, 3vw, 36px); letter-spacing:-.025em; margin:0 0 25px; }
+.markdown :global(h2) { font-size:21px; border-bottom:1px solid var(--color-slate-800); padding-bottom:12px; margin:38px 0 17px; }
+.markdown :global(h3) { font-size:17px; margin:27px 0 13px; }
+.markdown :global(h4) { font-size:15px; margin:22px 0 10px; }
+.markdown :global(p), .markdown :global(ul), .markdown :global(ol), .markdown :global(blockquote), .markdown :global(table), .markdown :global(pre) { margin:0 0 19px; }
+.markdown :global(ul), .markdown :global(ol) { padding-left:26px; }
+.markdown :global(ul) { list-style:disc; }
+.markdown :global(ol) { list-style:decimal; }
+.markdown :global(li) { padding-left:3px; margin:4px 0; }
+.markdown :global(li > ul), .markdown :global(li > ol) { margin:6px 0; }
+.markdown :global(a) { color:var(--color-brand-400); text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--color-brand-400) 40%, transparent); text-underline-offset:3px; }
+.markdown :global(a:hover) { color:var(--color-white); }
+.markdown :global(strong) { color:var(--color-slate-100); }
+.markdown :global(code) { font-size:12px; color:#9de1d9; background:var(--color-slate-900); border:1px solid var(--color-slate-800); padding:2px 5px; border-radius:3px; }
+.markdown :global(pre) { padding:17px 20px; overflow-x:auto; border:1px solid var(--color-slate-800); border-left:3px solid var(--color-brand-500); background:#101827; border-radius:var(--radius-md); line-height:1.6; }
+.markdown :global(pre code) { border:0; padding:0; color:var(--color-slate-200); background:transparent; font-size:12px; white-space:pre; }
+.markdown :global(blockquote) { padding:10px 17px; border-left:3px solid var(--color-brand-500); background:var(--color-slate-900); color:var(--color-slate-400); }
+.markdown :global(blockquote p:last-child) { margin-bottom:0; }
+.markdown :global(table) { display:block; width:100%; overflow-x:auto; border-collapse:collapse; font-size:12px; }
+.markdown :global(th), .markdown :global(td) { padding:10px 13px; border:1px solid var(--color-slate-700); text-align:left; }
+.markdown :global(th) { background:var(--color-slate-900); color:var(--color-slate-100); font-weight:700; }
+.markdown :global(tr:nth-child(even)) { background:rgba(30,41,59,.3); }
+.markdown :global(img) { display:block; max-width:100%; height:auto; margin:20px 0; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); }
+.markdown :global(hr) { border-top:1px solid var(--color-slate-800); margin:30px 0; }
+.markdown :global(input[type="checkbox"]) { margin-right:7px; }
+.docFooter { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; padding-top:25px; border-top:1px solid var(--color-slate-800); margin-top:55px; font-size:11px; color:var(--color-slate-500); }
+.docFooter a { color:var(--color-slate-400); text-decoration:none; }
+.docFooter a:hover { color:var(--color-brand-400); }
+.missing { max-width:700px; margin:100px auto; text-align:center; }
+.missing > i { font-size:32px; color:var(--color-brand-400); }
+.missing h1 { margin:18px 0 9px; font-size:24px; }
+.missing p { color:var(--color-slate-400); margin-bottom:22px; }
+.missing a { color:var(--color-brand-400); }
+.backdrop { display:none; }
+@media (max-width:850px) {
+  .sidebar { position:absolute; top:0; bottom:0; left:0; z-index:22; width:min(310px,calc(100vw - 45px)); transform:translateX(-103%); visibility:hidden; transition:transform .18s ease; box-shadow:0 10px 30px rgb(0 0 0 / .28); }
+  .sidebarOpen { transform:translateX(0); visibility:visible; }
+  .backdrop { display:block; position:absolute; inset:0; z-index:21; background:rgba(2,6,23,.65); }
+  .menuToggle { display:block; }
+  .articleArea { padding:22px 20px 45px; }
+  .breadcrumb { margin-bottom:24px; }
+}
+@media (max-width:480px) {
+  .header { padding:0 11px; }
+  .brandSuffix, .docsHome span, .editorLink span { display:none; }
+  .docsHome, .editorLink { padding:8px 10px; }
+  .headerRight { gap:5px; }
+  .documentMeta > span:last-child { text-align:left; }
+  .markdown :global(pre) { padding:12px; }
+}
+@media (prefers-reduced-motion:reduce) { .sidebar { transition:none; } }
+</style>
