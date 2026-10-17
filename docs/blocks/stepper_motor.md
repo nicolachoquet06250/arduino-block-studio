@@ -6,7 +6,7 @@ statut: implémenté
 mise_a_jour: 2026-10-17
 ---
 
-# Moteur pas à pas (STEP/DIR)
+# Moteur pas à pas
 
 ## Contexte
 

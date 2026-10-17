@@ -6,7 +6,7 @@ statut: implémenté
 mise_a_jour: 2026-10-17
 ---
 
-# LED RGB adressable WS2812
+# LED RGB WS2812
 
 ## Contexte
 
