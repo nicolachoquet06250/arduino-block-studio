@@ -18,7 +18,7 @@ Transformer les blocs `mermaid` en diagrammes SVG interactifs (zoom avant, zoom 
 
 ## Description
 
-La détection s'appuie sur le langage déclaré après les trois accents graves Markdown. Mermaid et le moteur de coloration sont chargés **à la demande**, uniquement pour les pages en ayant besoin. Les diagrammes restent intégrés dans le thème du site et sont navigables à la souris, au tactile et via des boutons accessibles au clavier. Le code coloré conserve sa sélection et sa copie ; les langages inconnus restent lisibles sans coloration.
+La détection s'appuie sur le langage déclaré après les trois accents graves Markdown. Mermaid et le moteur de coloration sont chargés **à la demande**, uniquement pour les pages en ayant besoin. Les diagrammes restent intégrés dans le thème du site et sont navigables à la souris, au tactile et via des boutons accessibles au clavier. Les libellés de nœuds, de groupes et de liens doivent conserver un contraste élevé (texte clair sur fond sombre), y compris après assainissement du SVG par DOMPurify. Le texte doit être préservé dans le SVG et lisible sans modifier les couleurs du thème de l'éditeur. Le code coloré conserve sa sélection et sa copie ; les langages inconnus restent lisibles sans coloration.
 
 Un diagramme non interprétable montre un message d'erreur et conserve son code source, sans bloquer les autres diagrammes ni le document. L'HTML et le SVG produits restent assainis.
 
