@@ -1,43 +1,54 @@
 ---
 id: SPEC-02
-titre: "SPEC-02 — Palette de blocs et catégories"
+titre: "SPEC-02 — Palette de blocs, familles, catégories et recherche"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-14
+mise_a_jour: 2026-10-17
 ---
 
-# SPEC-02 — Palette de blocs et catégories
+# SPEC-02 — Palette de blocs, familles, catégories et recherche
 
 ## Contexte
 
-Fonctionnalité disponible dans l’application ArduinoBlock Studio côté navigateur.
+La palette du panneau gauche doit classer les 75 définitions de blocs selon leur rôle, sans changer l'apparence des cartes de blocs ni la façon d'ajouter et de glisser un bloc sur le workspace.
 
 ## Objectifs
 
-Décrire le comportement implémenté, les règles, les échecs observables et les critères de vérification.
+Mettre à disposition 5 familles dépliables et 20 catégories, une recherche globale en tête de sidebar, un accès aux favoris et l'entrée « Tous les blocs ».
 
 ## Description
 
 ### Comportement
 
-Le panneau gauche liste les 11 définitions. Les boutons « Tous », « Structure », « Broches E/S », « Matrice », « Contrôle », « Moniteur » définissent `ui.category`, qui filtre immédiatement la palette. Un clic ajoute un bloc à la racine ; un drag depuis la palette crée un payload `add`.
+- La recherche en haut de la palette filtre immédiatement toutes les définitions affichables par nom, identifiant, catégorie, famille ou synonyme (p. ex. PWM, I²C, moteur). Elle est insensible à la casse et aux accents ; les mots peuvent être saisis dans n'importe quel ordre. Elle ne dépend pas de la catégorie actuellement sélectionnée ; vider le champ rétablit le filtre choisi.
+- La navigation regroupe les catégories dans 5 familles que l'on peut déplier/replier, ainsi que « Tous les blocs » et « Favoris ». La sélection reste dans `ui.category` ; l'ouverture des familles est mémorisée.
+- Les favoris sont choisis dans la commande « Gérer les favoris » indépendante des cartes de blocs. Ils sont enregistrés localement dans le navigateur, sans modification des boutons des blocs.
+- Un clic sur une carte ajoute le bloc ; glisser-déposer et appui tactile gardent le même comportement et les mêmes styles que précédemment.
 
 ### Données et règles métier
 
-Catégories : `all`, `structure`, `io`, `display`, `control`, `serial`. Chaque définition contient une clé, un titre, une famille de couleur et éventuellement des champs.
+Les 75 définitions sont réparties une seule fois dans ces 20 catégories :
+
+- Programmation & logique : Programme, Conditions, Boucles, Fonctions, Machines à états.
+- Données & opérations : Variables & mémoire, Mathématiques, Logique & comparaisons, Bits & conversions.
+- Matériel & contrôle : Temps & temporisation, Broches & E/S, Commandes & événements, Capteurs & mesures, Actionneurs & moteurs.
+- Affichage & interfaces : LED & matrices, LCD — Écriture & texte, LCD — Widgets & navigation, LCD — Personnalisation.
+- Communications : Communication série, Bus de communication.
+
+La définition `function_def` appartient à Fonctions, mais n'apparaît pas comme un bloc ordinaire de la palette : la création de fonction conserve son chemin dédié par onglets. Les autres 74 définitions apparaissent selon le filtre choisi. Les couleurs `BlockColor` restent indépendantes des catégories.
 
 ### Erreurs et cas limites
 
-Filtrer sur une catégorie sans blocs affichables ne produit aucune carte ; le code n’inclut pas de recherche textuelle.
+Une recherche sans résultat affiche un état vide explicite. Un stockage local indisponible n'empêche pas de parcourir ou utiliser les blocs ; seuls les préférences/favoris ne sont pas conservés après rechargement.
 
 ## Contraintes et limites
 
-Aucune garantie supplémentaire n’est fournie au-delà du comportement du code source.
+Ne pas changer les styles `.paletteBlock`, `.blockLabel`, `.blockTitle` ou les familles de couleurs des blocs. Le changement concerne uniquement le classement, la navigation et la recherche.
 
 ## Validation
 
-Tester l’ajout depuis la palette et le changement de catégorie (`components.test.ts`).
+Vérifier l'exhaustivité et l'unicité des catégories, la recherche par mot-clé et accent, la sélection de famille/catégorie, l'ajout par clic, la conservation des attributs `data-palette-key` / `data-color`, le glisser-déposer et la persistance des favoris. Tests de composants et vérifications responsive à exécuter en CI.
 
 ## Références
 
-[BlockPalette.vue](../../src/components/BlockPalette.vue) · [blocks.ts](../../src/data/blocks.ts) · [ui.ts](../../src/stores/ui.ts)
+[BlockPalette.vue](../../src/components/BlockPalette.vue) · [blocks.ts](../../src/data/blocks.ts) · [ui.ts](../../src/stores/ui.ts) · [components.test.ts](../../tests/components/components.test.ts)
