@@ -55,7 +55,7 @@ test('E2E-DOCS-04: directory levels are unique and nested correctly in the navig
 
   const root = nav.locator(':scope > [role="group"]')
   const blocks = root.locator(':scope > details').filter({
-    has: page.locator('summary > span').getByText('blocks', { exact: true }),
+    has: page.locator('summary > span', { hasText: /^blocks$/ }),
   })
   await expect(blocks).toHaveCount(1)
   await blocks.locator(':scope > summary').click()
@@ -63,7 +63,7 @@ test('E2E-DOCS-04: directory levels are unique and nested correctly in the navig
   const families = blocks.locator(':scope > div > [role="group"] > details')
   await expect(families).toHaveCount(5)
   const programming = families.filter({
-    has: page.locator('summary > span').getByText('programmation et logique', { exact: true }),
+    has: page.locator('summary > span', { hasText: /^programmation et logique$/ }),
   })
   await expect(programming).toHaveCount(1)
   await programming.locator(':scope > summary').click()
@@ -71,7 +71,7 @@ test('E2E-DOCS-04: directory levels are unique and nested correctly in the navig
   const categories = programming.locator(':scope > div > [role="group"] > details')
   await expect(categories).toHaveCount(5)
   const program = categories.filter({
-    has: page.locator('summary > span').getByText('programme', { exact: true }),
+    has: page.locator('summary > span', { hasText: /^programme$/ }),
   })
   await expect(program).toHaveCount(1)
   await program.locator(':scope > summary').click()
