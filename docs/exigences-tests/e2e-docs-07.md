@@ -22,7 +22,7 @@ Vérifier que ces deux éléments sont centrés verticalement dans le conteneur 
 
 - Fichier de test : [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
 - Nom / identification : `E2E-DOCS-07: documentation footer content is vertically centered on every screen size`
-- Résultat attendu : `align-items: center`, chaque élément reste à l'intérieur du footer et, lorsqu'ils sont sur la même ligne, leurs centres verticaux correspondent.
+- Résultat attendu : `align-items: center`, hauteur calculée de `45px`, `padding-top: 0px`, chaque élément reste à l'intérieur du footer et, lorsqu'ils sont sur la même ligne, leurs centres verticaux correspondent.
 
 ## Contraintes et limites
 
