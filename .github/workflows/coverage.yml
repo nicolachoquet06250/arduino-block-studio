@@ -35,6 +35,12 @@ jobs:
         run: npm run test:coverage
       - name: Construire l'application
         run: npm run build
+      - name: Vérifier les pages HTML statiques de documentation
+        run: |
+          test -s dist/docs/index.html
+          test -s dist/docs/technique/architecture/index.html
+          test -s dist/docs/blocks/programmation-et-logique/programme/initialisation-setup/index.html
+          test -s dist/404.html
       - name: Vérifier les ressources du compilateur AVR WASM
         run: |
           test -s dist/arduino-toolchain/tools/cc1plus.wasm
