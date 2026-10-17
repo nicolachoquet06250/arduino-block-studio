@@ -20,16 +20,16 @@ Intégrer dix blocs composables, avec modes, génération C++, tests et document
 
 | Bloc | Modes | Génération Arduino | Type de lecture |
 |---|---|---|---|
-| [Nombre aléatoire](../blocks/random_number.md) | max, range | `random()` | `long` |
-| [Fonctions mathématiques](../blocks/math_function.md) | abs, min, max, sqrt, pow, round | `math.h` | `float` |
-| [Limiter une valeur](../blocks/constrain_value.md) | long, float | `constrain()` | `long` / `float` |
-| [Tableau](../blocks/array_data.md) | declare, get, set | tableau `int` global | `int` |
-| [Chronomètre (micros)](../blocks/time_micros.md) | now, elapsed | `micros()` | `unsigned long` |
-| [Mesurer une impulsion](../blocks/pulse_measure.md) | HIGH, LOW | `pulseIn()` avec timeout | `unsigned long` |
-| [Données série disponibles](../blocks/serial_available.md) | count, boolean | `Serial.available()` | `int` / `bool` |
-| [Bouton avec anti-rebond](../blocks/button_debounce.md) | state, pressed, released | état persistant avec `millis()` | `bool` |
-| [Mémoire EEPROM](../blocks/eeprom_memory.md) | read, write, update | adaptateur direct aux registres ATmega328P compatible API `EEPROM` | `int` en lecture |
-| [Communication I²C](../blocks/i2c_bus.md) | begin, write, read | `Wire.h`, `Wire.begin()` | `int` en lecture |
+| [Nombre aléatoire](../blocks/donnees-et-operations/mathematiques/nombre-aleatoire.md) | max, range | `random()` | `long` |
+| [Fonctions mathématiques](../blocks/donnees-et-operations/mathematiques/fonctions-mathematiques.md) | abs, min, max, sqrt, pow, round | `math.h` | `float` |
+| [Limiter une valeur](../blocks/donnees-et-operations/mathematiques/limiter-une-valeur.md) | long, float | `constrain()` | `long` / `float` |
+| [Tableau](../blocks/donnees-et-operations/variables-et-memoire/tableau.md) | declare, get, set | tableau `int` global | `int` |
+| [Chronomètre (micros)](../blocks/materiel-et-controle/temps-et-temporisation/chronometre-micros.md) | now, elapsed | `micros()` | `unsigned long` |
+| [Mesurer une impulsion](../blocks/materiel-et-controle/capteurs-et-mesures/mesurer-une-impulsion.md) | HIGH, LOW | `pulseIn()` avec timeout | `unsigned long` |
+| [Données série disponibles](../blocks/communications/communication-serie/donnees-serie-disponibles.md) | count, boolean | `Serial.available()` | `int` / `bool` |
+| [Bouton avec anti-rebond](../blocks/materiel-et-controle/commandes-et-evenements/bouton-avec-anti-rebond.md) | state, pressed, released | état persistant avec `millis()` | `bool` |
+| [Mémoire EEPROM](../blocks/donnees-et-operations/variables-et-memoire/memoire-eeprom.md) | read, write, update | adaptateur direct aux registres ATmega328P compatible API `EEPROM` | `int` en lecture |
+| [Communication I²C](../blocks/communications/bus-de-communication/communication-i2c.md) | begin, write, read | `Wire.h`, `Wire.begin()` | `int` en lecture |
 
 Les blocs de lecture sont utilisables comme expressions sur les champs compatibles, notamment les variables, paramètres et appels de fonction. Les blocs d'écriture et de déclaration restent des instructions. Les modes utilisés comme expressions sont limités à la lecture afin d'éviter des effets de bord implicites.
 

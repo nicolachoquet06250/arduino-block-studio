@@ -1,0 +1,604 @@
+{
+  "version": 1,
+  "families": [
+    {
+      "key": "programming",
+      "label": "Programmation & logique",
+      "slug": "programmation-et-logique"
+    },
+    {
+      "key": "data",
+      "label": "Données & opérations",
+      "slug": "donnees-et-operations"
+    },
+    {
+      "key": "hardware",
+      "label": "Matériel & contrôle",
+      "slug": "materiel-et-controle"
+    },
+    {
+      "key": "display",
+      "label": "Affichage & interfaces",
+      "slug": "affichage-et-interfaces"
+    },
+    {
+      "key": "communication",
+      "label": "Communications",
+      "slug": "communications"
+    }
+  ],
+  "categories": [
+    {
+      "key": "program",
+      "label": "Programme",
+      "family": "programming",
+      "slug": "programme"
+    },
+    {
+      "key": "conditions",
+      "label": "Conditions",
+      "family": "programming",
+      "slug": "conditions"
+    },
+    {
+      "key": "loops",
+      "label": "Boucles",
+      "family": "programming",
+      "slug": "boucles"
+    },
+    {
+      "key": "functions",
+      "label": "Fonctions",
+      "family": "programming",
+      "slug": "fonctions"
+    },
+    {
+      "key": "state_machines",
+      "label": "Machines à états",
+      "family": "programming",
+      "slug": "machines-a-etats"
+    },
+    {
+      "key": "variables",
+      "label": "Variables & mémoire",
+      "family": "data",
+      "slug": "variables-et-memoire"
+    },
+    {
+      "key": "math",
+      "label": "Mathématiques",
+      "family": "data",
+      "slug": "mathematiques"
+    },
+    {
+      "key": "logic",
+      "label": "Logique & comparaisons",
+      "family": "data",
+      "slug": "logique-et-comparaisons"
+    },
+    {
+      "key": "bits",
+      "label": "Bits & conversions",
+      "family": "data",
+      "slug": "bits-et-conversions"
+    },
+    {
+      "key": "timing",
+      "label": "Temps & temporisation",
+      "family": "hardware",
+      "slug": "temps-et-temporisation"
+    },
+    {
+      "key": "pins",
+      "label": "Broches & E/S",
+      "family": "hardware",
+      "slug": "broches-et-e-s"
+    },
+    {
+      "key": "inputs",
+      "label": "Commandes & événements",
+      "family": "hardware",
+      "slug": "commandes-et-evenements"
+    },
+    {
+      "key": "sensors",
+      "label": "Capteurs & mesures",
+      "family": "hardware",
+      "slug": "capteurs-et-mesures"
+    },
+    {
+      "key": "actuators",
+      "label": "Actionneurs & moteurs",
+      "family": "hardware",
+      "slug": "actionneurs-et-moteurs"
+    },
+    {
+      "key": "led",
+      "label": "LED & matrices",
+      "family": "display",
+      "slug": "led-et-matrices"
+    },
+    {
+      "key": "lcd_text",
+      "label": "LCD — Écriture & texte",
+      "family": "display",
+      "slug": "lcd-ecriture-et-texte"
+    },
+    {
+      "key": "lcd_widgets",
+      "label": "LCD — Widgets & navigation",
+      "family": "display",
+      "slug": "lcd-widgets-et-navigation"
+    },
+    {
+      "key": "lcd_custom",
+      "label": "LCD — Personnalisation",
+      "family": "display",
+      "slug": "lcd-personnalisation"
+    },
+    {
+      "key": "serial",
+      "label": "Communication série",
+      "family": "communication",
+      "slug": "communication-serie"
+    },
+    {
+      "key": "buses",
+      "label": "Bus de communication",
+      "family": "communication",
+      "slug": "bus-de-communication"
+    }
+  ],
+  "blocks": {
+    "setup": {
+      "path": "programmation-et-logique/programme/initialisation-setup.md",
+      "category": "program",
+      "family": "programming",
+      "title": "Initialisation (Setup)"
+    },
+    "loop": {
+      "path": "programmation-et-logique/programme/boucle-infinie-loop.md",
+      "category": "program",
+      "family": "programming",
+      "title": "Boucle Infinie (Loop)"
+    },
+    "if": {
+      "path": "programmation-et-logique/conditions/si-if.md",
+      "category": "conditions",
+      "family": "programming",
+      "title": "Si (if)"
+    },
+    "else_if": {
+      "path": "programmation-et-logique/conditions/sinon-si-else-if.md",
+      "category": "conditions",
+      "family": "programming",
+      "title": "Sinon Si (else if)"
+    },
+    "else": {
+      "path": "programmation-et-logique/conditions/sinon-else.md",
+      "category": "conditions",
+      "family": "programming",
+      "title": "Sinon (else)"
+    },
+    "variable": {
+      "path": "donnees-et-operations/variables-et-memoire/variable.md",
+      "category": "variables",
+      "family": "data",
+      "title": "Variable"
+    },
+    "constant": {
+      "path": "donnees-et-operations/variables-et-memoire/constante.md",
+      "category": "variables",
+      "family": "data",
+      "title": "Constante"
+    },
+    "op_add": {
+      "path": "donnees-et-operations/mathematiques/addition-plus.md",
+      "category": "math",
+      "family": "data",
+      "title": "Addition (+)"
+    },
+    "op_subtract": {
+      "path": "donnees-et-operations/mathematiques/soustraction.md",
+      "category": "math",
+      "family": "data",
+      "title": "Soustraction (−)"
+    },
+    "op_multiply": {
+      "path": "donnees-et-operations/mathematiques/multiplication-multiplication.md",
+      "category": "math",
+      "family": "data",
+      "title": "Multiplication (×)"
+    },
+    "op_divide": {
+      "path": "donnees-et-operations/mathematiques/division-division.md",
+      "category": "math",
+      "family": "data",
+      "title": "Division (÷)"
+    },
+    "op_modulo": {
+      "path": "donnees-et-operations/mathematiques/modulo-pourcent.md",
+      "category": "math",
+      "family": "data",
+      "title": "Modulo (%)"
+    },
+    "function_def": {
+      "path": "programmation-et-logique/fonctions/definition-de-fonction.md",
+      "category": "functions",
+      "family": "programming",
+      "title": "Définition de fonction"
+    },
+    "function_call": {
+      "path": "programmation-et-logique/fonctions/fonction.md",
+      "category": "functions",
+      "family": "programming",
+      "title": "Fonction"
+    },
+    "function_return": {
+      "path": "programmation-et-logique/fonctions/return.md",
+      "category": "functions",
+      "family": "programming",
+      "title": "Return"
+    },
+    "param": {
+      "path": "programmation-et-logique/fonctions/param.md",
+      "category": "functions",
+      "family": "programming",
+      "title": "Param"
+    },
+    "analog_read": {
+      "path": "materiel-et-controle/broches-et-e-s/lire-entree-analogique.md",
+      "category": "pins",
+      "family": "hardware",
+      "title": "Lire entrée analogique"
+    },
+    "digital_read": {
+      "path": "materiel-et-controle/broches-et-e-s/lire-entree-numerique.md",
+      "category": "pins",
+      "family": "hardware",
+      "title": "Lire entrée numérique"
+    },
+    "for_loop": {
+      "path": "programmation-et-logique/boucles/boucle-pour-for.md",
+      "category": "loops",
+      "family": "programming",
+      "title": "Boucle Pour (for)"
+    },
+    "while_loop": {
+      "path": "programmation-et-logique/boucles/boucle-tant-que.md",
+      "category": "loops",
+      "family": "programming",
+      "title": "Boucle Tant que"
+    },
+    "op_compare": {
+      "path": "donnees-et-operations/logique-et-comparaisons/comparaison.md",
+      "category": "logic",
+      "family": "data",
+      "title": "Comparaison"
+    },
+    "op_logic": {
+      "path": "donnees-et-operations/logique-et-comparaisons/logique-et-ou-non.md",
+      "category": "logic",
+      "family": "data",
+      "title": "Logique ET/OU/NON"
+    },
+    "op_map": {
+      "path": "donnees-et-operations/mathematiques/convertir-plage-map.md",
+      "category": "math",
+      "family": "data",
+      "title": "Convertir plage (Map)"
+    },
+    "time_millis": {
+      "path": "materiel-et-controle/temps-et-temporisation/chronometre-millis.md",
+      "category": "timing",
+      "family": "hardware",
+      "title": "Chronomètre (millis)"
+    },
+    "serial_read": {
+      "path": "communications/communication-serie/lire-port-serie.md",
+      "category": "serial",
+      "family": "communication",
+      "title": "Lire port série"
+    },
+    "buzzer": {
+      "path": "materiel-et-controle/actionneurs-et-moteurs/buzzer-tone.md",
+      "category": "actuators",
+      "family": "hardware",
+      "title": "Buzzer (tone)"
+    },
+    "pin_mode": {
+      "path": "materiel-et-controle/broches-et-e-s/configurer-broche.md",
+      "category": "pins",
+      "family": "hardware",
+      "title": "Configurer Broche"
+    },
+    "digital_write": {
+      "path": "materiel-et-controle/broches-et-e-s/ecrire-broche-numerique.md",
+      "category": "pins",
+      "family": "hardware",
+      "title": "Ecrire Broche Numérique"
+    },
+    "analog_write": {
+      "path": "materiel-et-controle/broches-et-e-s/ecrire-pwm-gradation.md",
+      "category": "pins",
+      "family": "hardware",
+      "title": "Ecrire PWM / Gradation"
+    },
+    "delay": {
+      "path": "materiel-et-controle/temps-et-temporisation/attendre-pause.md",
+      "category": "timing",
+      "family": "hardware",
+      "title": "Attendre (Pause)"
+    },
+    "serial_begin": {
+      "path": "communications/communication-serie/initialiser-moniteur-serie.md",
+      "category": "serial",
+      "family": "communication",
+      "title": "Initialiser Moniteur Série"
+    },
+    "serial_print": {
+      "path": "communications/communication-serie/afficher-sur-moniteur-serie.md",
+      "category": "serial",
+      "family": "communication",
+      "title": "Afficher sur Moniteur Série"
+    },
+    "servo_write": {
+      "path": "materiel-et-controle/actionneurs-et-moteurs/pivoter-servomoteur.md",
+      "category": "actuators",
+      "family": "hardware",
+      "title": "Pivoter Servomoteur"
+    },
+    "matrix_draw": {
+      "path": "affichage-et-interfaces/led-et-matrices/matrice-led-8x8.md",
+      "category": "led",
+      "family": "display",
+      "title": "Matrice LED 8x8"
+    },
+    "matrix_custom": {
+      "path": "affichage-et-interfaces/led-et-matrices/matrice-led-8x8-custom.md",
+      "category": "led",
+      "family": "display",
+      "title": "Matrice LED 8x8 Custom"
+    },
+    "random_number": {
+      "path": "donnees-et-operations/mathematiques/nombre-aleatoire.md",
+      "category": "math",
+      "family": "data",
+      "title": "Nombre aléatoire"
+    },
+    "math_function": {
+      "path": "donnees-et-operations/mathematiques/fonctions-mathematiques.md",
+      "category": "math",
+      "family": "data",
+      "title": "Fonctions mathématiques"
+    },
+    "constrain_value": {
+      "path": "donnees-et-operations/mathematiques/limiter-une-valeur.md",
+      "category": "math",
+      "family": "data",
+      "title": "Limiter une valeur"
+    },
+    "array_data": {
+      "path": "donnees-et-operations/variables-et-memoire/tableau.md",
+      "category": "variables",
+      "family": "data",
+      "title": "Tableau"
+    },
+    "time_micros": {
+      "path": "materiel-et-controle/temps-et-temporisation/chronometre-micros.md",
+      "category": "timing",
+      "family": "hardware",
+      "title": "Chronomètre (micros)"
+    },
+    "pulse_measure": {
+      "path": "materiel-et-controle/capteurs-et-mesures/mesurer-une-impulsion.md",
+      "category": "sensors",
+      "family": "hardware",
+      "title": "Mesurer une impulsion"
+    },
+    "serial_available": {
+      "path": "communications/communication-serie/donnees-serie-disponibles.md",
+      "category": "serial",
+      "family": "communication",
+      "title": "Données série disponibles"
+    },
+    "button_debounce": {
+      "path": "materiel-et-controle/commandes-et-evenements/bouton-avec-anti-rebond.md",
+      "category": "inputs",
+      "family": "hardware",
+      "title": "Bouton avec anti-rebond"
+    },
+    "eeprom_memory": {
+      "path": "donnees-et-operations/variables-et-memoire/memoire-eeprom.md",
+      "category": "variables",
+      "family": "data",
+      "title": "Mémoire EEPROM"
+    },
+    "i2c_bus": {
+      "path": "communications/bus-de-communication/communication-i2c.md",
+      "category": "buses",
+      "family": "communication",
+      "title": "Communication I²C"
+    },
+    "switch_control": {
+      "path": "programmation-et-logique/conditions/selection-multiple-switch.md",
+      "category": "conditions",
+      "family": "programming",
+      "title": "Sélection multiple (switch)"
+    },
+    "switch_branch": {
+      "path": "programmation-et-logique/conditions/cas-case-default.md",
+      "category": "conditions",
+      "family": "programming",
+      "title": "Cas (case / default)"
+    },
+    "loop_control": {
+      "path": "programmation-et-logique/boucles/controle-de-boucle.md",
+      "category": "loops",
+      "family": "programming",
+      "title": "Contrôle de boucle"
+    },
+    "nonblocking_timer": {
+      "path": "materiel-et-controle/temps-et-temporisation/temporisateur-non-bloquant.md",
+      "category": "timing",
+      "family": "hardware",
+      "title": "Temporisateur non bloquant"
+    },
+    "external_interrupt": {
+      "path": "materiel-et-controle/commandes-et-evenements/interruption-externe.md",
+      "category": "inputs",
+      "family": "hardware",
+      "title": "Interruption externe"
+    },
+    "ultrasonic_distance": {
+      "path": "materiel-et-controle/capteurs-et-mesures/distance-ultrason-hc-sr04.md",
+      "category": "sensors",
+      "family": "hardware",
+      "title": "Distance ultrason HC-SR04"
+    },
+    "bit_manipulation": {
+      "path": "donnees-et-operations/bits-et-conversions/manipulation-de-bits.md",
+      "category": "bits",
+      "family": "data",
+      "title": "Manipulation de bits"
+    },
+    "spi_bus": {
+      "path": "communications/bus-de-communication/bus-spi.md",
+      "category": "buses",
+      "family": "communication",
+      "title": "Bus SPI"
+    },
+    "lcd_i2c": {
+      "path": "affichage-et-interfaces/lcd-ecriture-et-texte/ecran-lcd-i2c.md",
+      "category": "lcd_text",
+      "family": "display",
+      "title": "Écran LCD I²C"
+    },
+    "dc_motor": {
+      "path": "materiel-et-controle/actionneurs-et-moteurs/moteur-dc-pont-en-h.md",
+      "category": "actuators",
+      "family": "hardware",
+      "title": "Moteur DC (pont en H)"
+    },
+    "shift_register": {
+      "path": "materiel-et-controle/broches-et-e-s/registre-74hc595.md",
+      "category": "pins",
+      "family": "hardware",
+      "title": "Registre 74HC595"
+    },
+    "bitwise_logic": {
+      "path": "donnees-et-operations/bits-et-conversions/logique-bit-a-bit-ou-et-et.md",
+      "category": "bits",
+      "family": "data",
+      "title": "Logique bit à bit (| et &)"
+    },
+    "type_converter": {
+      "path": "donnees-et-operations/bits-et-conversions/convertisseur-de-types.md",
+      "category": "bits",
+      "family": "data",
+      "title": "Convertisseur de types"
+    },
+    "analog_joystick": {
+      "path": "materiel-et-controle/commandes-et-evenements/joystick-analogique.md",
+      "category": "inputs",
+      "family": "hardware",
+      "title": "Joystick analogique"
+    },
+    "rotary_encoder": {
+      "path": "materiel-et-controle/commandes-et-evenements/encodeur-rotatif.md",
+      "category": "inputs",
+      "family": "hardware",
+      "title": "Encodeur rotatif"
+    },
+    "stepper_motor": {
+      "path": "materiel-et-controle/actionneurs-et-moteurs/moteur-pas-a-pas.md",
+      "category": "actuators",
+      "family": "hardware",
+      "title": "Moteur pas à pas"
+    },
+    "neopixel_strip": {
+      "path": "affichage-et-interfaces/led-et-matrices/led-rgb-ws2812.md",
+      "category": "led",
+      "family": "display",
+      "title": "LED RGB WS2812"
+    },
+    "lcd_value": {
+      "path": "affichage-et-interfaces/lcd-ecriture-et-texte/valeur-dynamique-lcd.md",
+      "category": "lcd_text",
+      "family": "display",
+      "title": "Valeur dynamique LCD"
+    },
+    "lcd_format": {
+      "path": "affichage-et-interfaces/lcd-ecriture-et-texte/formatage-du-texte-lcd.md",
+      "category": "lcd_text",
+      "family": "display",
+      "title": "Formatage du texte LCD"
+    },
+    "lcd_glyph": {
+      "path": "affichage-et-interfaces/lcd-personnalisation/caractere-personnalise-lcd.md",
+      "category": "lcd_custom",
+      "family": "display",
+      "title": "Caractère personnalisé LCD"
+    },
+    "lcd_progress": {
+      "path": "affichage-et-interfaces/lcd-widgets-et-navigation/barre-de-progression-lcd.md",
+      "category": "lcd_widgets",
+      "family": "display",
+      "title": "Barre de progression LCD"
+    },
+    "lcd_menu": {
+      "path": "affichage-et-interfaces/lcd-widgets-et-navigation/menu-interactif-lcd.md",
+      "category": "lcd_widgets",
+      "family": "display",
+      "title": "Menu interactif LCD"
+    },
+    "lcd_page": {
+      "path": "affichage-et-interfaces/lcd-widgets-et-navigation/gestion-des-pages-lcd.md",
+      "category": "lcd_widgets",
+      "family": "display",
+      "title": "Gestion des pages LCD"
+    },
+    "lcd_scroll": {
+      "path": "affichage-et-interfaces/lcd-ecriture-et-texte/defilement-de-texte-lcd.md",
+      "category": "lcd_text",
+      "family": "display",
+      "title": "Défilement de texte LCD"
+    },
+    "lcd_cursor": {
+      "path": "affichage-et-interfaces/lcd-personnalisation/curseur-avance-lcd.md",
+      "category": "lcd_custom",
+      "family": "display",
+      "title": "Curseur avancé LCD"
+    },
+    "lcd_region": {
+      "path": "affichage-et-interfaces/lcd-ecriture-et-texte/gestion-des-zones-lcd.md",
+      "category": "lcd_text",
+      "family": "display",
+      "title": "Gestion des zones LCD"
+    },
+    "lcd_indicator": {
+      "path": "affichage-et-interfaces/lcd-widgets-et-navigation/indicateurs-d-etat-lcd.md",
+      "category": "lcd_widgets",
+      "family": "display",
+      "title": "Indicateurs d'état LCD"
+    },
+    "state_machine": {
+      "path": "programmation-et-logique/machines-a-etats/machine-a-etats.md",
+      "category": "state_machines",
+      "family": "programming",
+      "title": "Machine à états"
+    },
+    "state_branch": {
+      "path": "programmation-et-logique/machines-a-etats/etat-de-machine.md",
+      "category": "state_machines",
+      "family": "programming",
+      "title": "État de machine"
+    },
+    "state_transition": {
+      "path": "programmation-et-logique/machines-a-etats/transition-d-etat.md",
+      "category": "state_machines",
+      "family": "programming",
+      "title": "Transition d'état"
+    }
+  }
+}

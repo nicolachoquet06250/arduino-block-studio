@@ -1,23 +1,22 @@
 import { chromium } from '@playwright/test'
 import { spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, readdirSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { join, dirname } from 'node:path'
 
 const base = 'http://127.0.0.1:4173/arduino-block-studio/'
 const root = 'docs/blocks'
-const imageDir = join(root, 'images')
-const docs = readdirSync(root).filter(name => name.endsWith('.md') && name !== 'README.md')
+const manifest = JSON.parse(readFileSync('scripts/block-doc-paths.json', 'utf8'))
 const filterKeys = new Set((process.env.CAPTURE_KEYS ?? '').split(',').filter(Boolean))
-const blockSpecs = docs.map(file => {
-  const key = file.slice(0, -3)
-  const markdown = readFileSync(join(root, file), 'utf8')
+const blockSpecs = Object.entries(manifest.blocks).map(([key, info]) => {
+  const markdownPath = join(root, info.path)
+  const imageDir = join(dirname(markdownPath), 'images')
+  const markdown = readFileSync(markdownPath, 'utf8')
   const variants = [...markdown.matchAll(/!\[Bloc [^\]]+ en mode [^\]]+\]\(images\/([^)]+\.png)\)/g)]
     .map(match => ({ file: match[1], mode: match[1].slice(key.length + 1, -4) }))
   if (!variants.length) throw new Error('No mode images declared for ' + key)
-  return { key, variants }
+  return { key, variants, imageDir }
 })
-mkdirSync(imageDir, { recursive: true })
-
+if (blockSpecs.length !== 75) throw new Error('Expected 75 block documentation pages')
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], {
   stdio: 'ignore',
   env: { ...process.env, CI: 'true' },
@@ -34,9 +33,10 @@ async function waitForPreview() {
   throw new Error('Vite preview did not start')
 }
 const pauseAnimations = { animations: 'disabled', caret: 'hide', timeout: 20_000 }
-const screenshot = async (locator, filename) => {
+const screenshot = async (locator, filePath) => {
+  mkdirSync(dirname(filePath), { recursive: true })
   await locator.scrollIntoViewIfNeeded()
-  await locator.screenshot({ path: join(imageDir, filename), ...pauseAnimations })
+  await locator.screenshot({ path: filePath, ...pauseAnimations })
 }
 let browser
 try {
@@ -98,27 +98,27 @@ try {
     return card
   }
   await navigate()
-  for (const { key } of blockSpecs.filter(spec => !filterKeys.size || filterKeys.has(spec.key))) {
+  for (const { key, imageDir } of blockSpecs.filter(spec => !filterKeys.size || filterKeys.has(spec.key))) {
     if (key === 'function_def') {
-      await screenshot(page.getByRole('button', { name: '+ Nouvelle fonction' }), key + '-palette.png')
+      await screenshot(page.getByRole('button', { name: '+ Nouvelle fonction' }), join(imageDir, key + '-palette.png'))
     } else {
-      await screenshot(palette(key), key + '-palette.png')
+      await screenshot(palette(key), join(imageDir, key + '-palette.png'))
     }
   }
   const selected = blockSpecs.filter(spec => !filterKeys.size || filterKeys.has(spec.key))
   let captured = selected.length
-  for (const { key, variants } of selected) {
+  for (const { key, variants, imageDir } of selected) {
     for (const variant of variants) {
       await navigate()
       const card = await createBlock(key, variant.mode)
-      await screenshot(card, variant.file)
+      await screenshot(card, join(imageDir, variant.file))
       captured++
       console.log('Captured ' + key + ': ' + variant.mode)
     }
   }
   const expected = selected.length + selected.reduce((total, spec) => total + spec.variants.length, 0)
   if (captured !== expected || blockSpecs.length !== 75) throw new Error('Screenshot coverage mismatch')
-  for (const { key, variants } of blockSpecs) {
+  for (const { key, variants, imageDir } of blockSpecs) {
     for (const file of [key + '-palette.png', ...variants.map(variant => variant.file)]) {
       if (!existsSync(join(imageDir, file))) throw new Error('Missing screenshot ' + file)
     }
