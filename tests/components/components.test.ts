@@ -104,6 +104,38 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     expect(wrapper.find('[data-palette-key="delay"]').attributes('data-color')).toBe('delay')
   })
 
+  it('collapses and restores the desktop palette without destroying its blocks or changing mobile drawers', async () => {
+    const pinia = createPinia()
+    const wrapper = mount(App, { global: { plugins: [pinia] } })
+    await wrapper.vm.$nextTick()
+    const layout = wrapper.find('[data-desktop-palette]')
+    const desktopToggle = wrapper.find('button[aria-controls="mobile-palette"][aria-label="Replier le panneau Palette"]')
+    expect(layout.attributes('data-desktop-palette')).toBe('open')
+    expect(desktopToggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.findAll('[data-palette-key]').length).toBe(74)
+    const blockCount = useWorkspaceStore(pinia).blockCount
+
+    await desktopToggle.trigger('click')
+    expect(layout.attributes('data-desktop-palette')).toBe('closed')
+    expect(wrapper.find('button[aria-label="Déplier le panneau Palette"]').attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('#mobile-palette').exists()).toBe(true)
+    expect(wrapper.findAll('[data-palette-key]').length).toBe(74)
+    expect(useWorkspaceStore(pinia).blockCount).toBe(blockCount)
+
+    // The touch drawer state is independent from the desktop collapse state.
+    const mobileToggle = wrapper.find('button[aria-label="Afficher la palette de blocs"]')
+    await mobileToggle.trigger('click')
+    expect(mobileToggle.attributes('aria-expanded')).toBe('true')
+    expect(layout.attributes('data-desktop-palette')).toBe('closed')
+    await wrapper.find('button[aria-label="Fermer les panneaux"]').trigger('click')
+    expect(mobileToggle.attributes('aria-expanded')).toBe('false')
+
+    await wrapper.find('button[aria-label="Déplier le panneau Palette"]').trigger('click')
+    expect(layout.attributes('data-desktop-palette')).toBe('open')
+    expect(wrapper.find('button[aria-label="Replier le panneau Palette"]').attributes('aria-expanded')).toBe('true')
+    wrapper.unmount()
+  })
+
   it('toggles independent LED matrix pixels', async () => {
     const grid = Array(64).fill(0)
     const wrapper = mount(MatrixEditor, { props: { modelValue: grid } })
