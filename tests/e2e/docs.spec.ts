@@ -26,8 +26,14 @@ test('E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots', as
 
 test('E2E-DOCS-03: readers can search the whole tree and return to the editor', async ({ page }) => {
   await page.goto('docs/')
+  // DocsPage is lazy-loaded. Wait for mount before probing responsive controls.
+  const sidebar = page.locator('#docs-navigation')
+  await expect(sidebar).toBeAttached()
   const menu = page.getByRole('button', { name: 'Afficher le sommaire' })
-  if (await menu.isVisible()) await menu.click()
+  if (await menu.isVisible()) {
+    await menu.click()
+    await expect(sidebar).toBeVisible()
+  }
   const search = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
   await search.fill('EEPROM')
   const results = page.getByRole('navigation', { name: 'Pages de documentation' })
