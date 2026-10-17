@@ -21,7 +21,7 @@ Mettre à disposition 5 familles dépliables et 20 catégories, une recherche gl
 ### Comportement
 
 - La recherche en haut de la palette filtre immédiatement toutes les définitions affichables par nom, identifiant, catégorie, famille ou synonyme (p. ex. PWM, I²C, moteur). Elle est insensible à la casse et aux accents ; les mots peuvent être saisis dans n'importe quel ordre. Elle ne dépend pas de la catégorie actuellement sélectionnée ; vider le champ rétablit le filtre choisi.
-- La navigation regroupe les catégories dans 5 familles que l'on peut déplier/replier, ainsi que « Tous les blocs » et « Favoris ». La sélection reste dans `ui.category` ; l'ouverture des familles est mémorisée.
+- La navigation regroupe les catégories dans 5 familles que l'on peut déplier/replier, ainsi que « Tous les blocs » et « Favoris ». La sélection reste dans `ui.category` ; l'ouverture des familles est mémorisée. Sur les écrans larges, elle occupe une colonne gauche élargie, distincte de la liste de blocs : ses icônes restent alignées horizontalement avec leurs libellés, même lorsque ceux-ci passent sur deux lignes, sans débordement. Sur les petits écrans, le tiroir utilise une disposition empilée pour conserver la lisibilité des deux zones.
 - Les favoris sont choisis dans la commande « Gérer les favoris » indépendante des cartes de blocs. Ils sont enregistrés localement dans le navigateur, sans modification des boutons des blocs.
 - Un clic sur une carte ajoute le bloc ; glisser-déposer et appui tactile gardent le même comportement et les mêmes styles que précédemment.
 

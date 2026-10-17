@@ -18,7 +18,7 @@ Panneau gauche repliable mobile et tablette.
 
 ## Description
 
-À 1024 px et moins, la palette native devient un tiroir superposé, fermé au démarrage. Le bouton « Blocs » le déplie et le replie ; le fond masquant et la touche Échap ferment les tiroirs. Les catégories et couleurs existantes restent identiques.
+À 1024 px et moins, la palette native devient un tiroir superposé, fermé au démarrage. Le bouton « Blocs » le déplie et le replie ; le fond masquant et la touche Échap ferment les tiroirs. Le tiroir peut atteindre 448 px sur tablette ; sur un téléphone étroit, la navigation et la liste de blocs s'empilent et défilent séparément. Les icônes des catégories restent à gauche des libellés même lorsqu'ils passent sur deux lignes, sans dépasser de la colonne. Les cartes de blocs et leurs couleurs restent identiques.
 
 ## Contraintes et limites
 
