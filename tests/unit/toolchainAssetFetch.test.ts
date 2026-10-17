@@ -5,7 +5,7 @@ const assets = 'https://example.github.io/arduino-block-studio/arduino-toolchain
 const header = assets + 'assets/fs/sysroot/avr/include/avr/io.h'
 
 describe('AVR sysroot network resilience', () => {
-  it('AVR-FETCH-U01: retries a transient 503 then returns actual header bytes', async () => {
+  it('retries a transient 503 then returns actual header bytes', async () => {
     const nativeFetch = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response('Unavailable', { status: 503 }))
       .mockResolvedValueOnce(new Response('avr-register-definitions', { status: 200 }))
@@ -20,7 +20,7 @@ describe('AVR sysroot network resilience', () => {
     expect(onRetry).toHaveBeenCalledWith(header, 503, 1)
   })
 
-  it('AVR-FETCH-U02: preserves permanent 404 without retrying or substituting files', async () => {
+  it('preserves permanent 404 without retrying or substituting files', async () => {
     const nativeFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response('Missing', { status: 404 }))
     const safeFetch = createToolchainAssetFetch(nativeFetch, { assetsBase: assets })
     const result = await safeFetch(header)
@@ -28,7 +28,7 @@ describe('AVR sysroot network resilience', () => {
     expect(nativeFetch).toHaveBeenCalledOnce()
   })
 
-  it('AVR-FETCH-U03: keeps the last 503 visible after retry budget is exhausted', async () => {
+  it('keeps the last 503 visible after retry budget is exhausted', async () => {
     const nativeFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response('Unavailable', { status: 503 }))
     const safeFetch = createToolchainAssetFetch(nativeFetch, {
       assetsBase: assets, maxRetries: 2, retryDelay: async () => {},
@@ -38,7 +38,7 @@ describe('AVR sysroot network resilience', () => {
     expect(nativeFetch).toHaveBeenCalledTimes(3)
   })
 
-  it('AVR-FETCH-U04: bounds concurrent header downloads until response bodies are consumed', async () => {
+  it('bounds concurrent header downloads until response bodies are consumed', async () => {
     const inflight: Array<(response: Response) => void> = []
     let active = 0
     let peak = 0
@@ -64,7 +64,7 @@ describe('AVR sysroot network resilience', () => {
     expect(await all[9]!.text()).toBe('content-9')
   })
 
-  it('AVR-FETCH-U05: does not intercept Worker modules, WASM tools or unrelated URLs', async () => {
+  it('does not intercept Worker modules, WASM tools or unrelated URLs', async () => {
     const nativeFetch = vi.fn<typeof fetch>().mockResolvedValue(new Response('wasm'))
     const safeFetch = createToolchainAssetFetch(nativeFetch, { assetsBase: assets })
     const wasm = assets + 'tools/cc1plus.wasm'
@@ -75,7 +75,7 @@ describe('AVR sysroot network resilience', () => {
     expect(nativeFetch).toHaveBeenNthCalledWith(2, unrelated, undefined)
   })
 
-  it('AVR-FETCH-U06: retries HTTP 429 and transient network failures but never aborts', async () => {
+  it('retries HTTP 429 and transient network failures but never aborts', async () => {
     const nativeFetch = vi.fn<typeof fetch>()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValueOnce(new Response('Rate limited', { status: 429 }))
