@@ -29,6 +29,12 @@ export function createExample(name: ExampleKey): Block[] {
         node('m2', 'matrix_draw', { pattern: 'Sourire', brightness: 10 }), node('t2', 'delay', { ms: 800 }),
         node('m3', 'matrix_draw', { pattern: 'Flèche', brightness: 10 }), node('t3', 'delay', { ms: 800 }),
       ])]
+    case 'lcd_hello_world':
+      return [setup([
+        node('lcd-init', 'lcd_i2c', { mode: 'begin', address: 39, columns: 16 }),
+        node('lcd-cursor', 'lcd_i2c', { mode: 'cursor', column: 0, row: 0 }),
+        node('lcd-hello', 'lcd_i2c', { mode: 'print', message: 'Hello World' }),
+      ]), loop([])]
     case 'serial':
       return [setup([node('b1', 'serial_begin', { baud: 9600 }), node('sp1', 'serial_print', { msg: '--- System Ready ---' })]), loop([
         node('sp2', 'serial_print', { msg: 'Capteur A0 mesure : {A0}' }), node('t1', 'delay', { ms: 1000 }),
@@ -42,4 +48,5 @@ export const exampleMenu: { key: ExampleKey; title: string; icon: string; color:
   { key: 'matrix', title: 'Animation Matrice LED 8x8', icon: 'border-all', color: 'iconMatrix' },
   { key: 'buzzer', title: 'Servomoteur & Position', icon: 'music', color: 'iconServo' },
   { key: 'serial', title: 'Moniteur Série & Compteur', icon: 'terminal', color: 'iconSerial' },
+  { key: 'lcd_hello_world', title: 'Hello World (Écran LCD)', icon: 'display', color: 'iconMatrix' },
 ]

@@ -260,6 +260,9 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [LCD-COMP-02: LCD navigation remains displayed after menu actions and reset](../exigences-tests/lcd-comp-02.md) — [`tests/components/lcdPreview.test.ts`](../../tests/components/lcdPreview.test.ts)
 - [E2E-L11: browser compiles ten LCD blocks with the native Uno WebAssembly toolchain](../exigences-tests/e2e-l11.md) — [`tests/e2e/lcdAdvanced.spec.ts`](../../tests/e2e/lcdAdvanced.spec.ts)
 
+- [LCD-EXAMPLE-01 — Initialisation et affichage Hello World sur LCD](lcd-example-01.md) — [`tests/unit/workspace.test.ts`](../../tests/unit/workspace.test.ts)
+- [E2E-D20 — Sélection Hello World et simulation LCD](e2e-d20.md) — [`tests/e2e/lcdHelloWorldExample.spec.ts`](../../tests/e2e/lcdHelloWorldExample.spec.ts)
+
 ## Contraintes et limites
 
 Le registre est lié au code source ; exécuter les tests pour établir les résultats réels.

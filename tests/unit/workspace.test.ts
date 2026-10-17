@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { useSimulatorStore } from '@/stores/simulator'
+import { generateArduinoCode } from '@/services/arduinoCode'
 
 describe('workspace store (setup syntax)', () => {
   beforeEach(() => setActivePinia(createPinia()))
@@ -65,6 +67,32 @@ describe('workspace store (setup syntax)', () => {
     expect(store.blockCount).toBe(1)
     store.clearWorkspace()
     expect(store.blockCount).toBe(0)
+  })
+  it('LCD-EXAMPLE-01: LCD Hello World example initializes once and matches generated C++ and preview', () => {
+    const store = useWorkspaceStore()
+    store.loadExample('lcd_hello_world')
+    expect(store.blocks.map(block => block.key)).toEqual(['setup', 'loop'])
+    expect(store.blocks[0]?.children.map(block => block.fields.mode)).toEqual(['begin', 'cursor', 'print'])
+    expect(store.blocks[0]?.children.map(block => block.parentId)).toEqual(['s1', 's1', 's1'])
+    expect(store.blocks[1]?.children).toEqual([])
+    expect(store.blockCount).toBe(5)
+    expect(store.findBlock('lcd-init')?.fields).toEqual({ mode: 'begin', address: 39, columns: 16 })
+    expect(store.findBlock('lcd-hello')?.fields.message).toBe('Hello World')
+    const code = generateArduinoCode(store.blocks)
+    expect(code).toContain('#include <Wire.h>')
+    expect(code).toContain('ab_lcdBegin((uint8_t)constrain((int)(39), 1, 127), 16);')
+    expect(code).toContain('ab_lcdCursor((uint8_t)constrain((int)(0), 0, 19), (uint8_t)constrain((int)(0), 0, 3));')
+    expect(code).toContain('ab_lcdPrint("Hello World");')
+    expect(code.indexOf('ab_lcdBegin((uint8_t)')).toBeLessThan(code.indexOf('ab_lcdPrint("Hello World");'))
+    expect(code.indexOf('ab_lcdPrint("Hello World");')).toBeLessThan(code.indexOf('void loop() {'))
+    const simulator = useSimulatorStore()
+    for (const action of store.blocks[0]?.children ?? []) simulator.execute(action)
+    expect(simulator.lcdCells[0]?.trimEnd()).toBe('Hello World')
+    expect(simulator.lcdCells[1]).toBe(' '.repeat(16))
+    expect(simulator.lcdBacklight).toBe(true)
+    expect(store.updateField('lcd-hello', 'message', 'Changé')).toBe(true)
+    store.loadExample('lcd_hello_world')
+    expect(store.findBlock('lcd-hello')?.fields.message).toBe('Hello World')
   })
   it.each(['blink', 'potentiometer', 'matrix', 'buzzer', 'serial'] as const)('loads example %s', name => {
     const store = useWorkspaceStore()
