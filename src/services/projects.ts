@@ -82,7 +82,7 @@ function parseProject(value: unknown): StudioProject {
   }
   return {
     id: value.id, name: value.name.trim(), createdAt: value.createdAt,
-    updatedAt: value.updatedAt, blocks: structuredClone(value.blocks),
+    updatedAt: value.updatedAt, blocks: JSON.parse(JSON.stringify(value.blocks)) as Block[],
     activeFunctionId: active as string | null,
   }
 }
