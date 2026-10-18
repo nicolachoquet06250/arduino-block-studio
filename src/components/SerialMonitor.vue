@@ -46,7 +46,7 @@ onUnmounted(() => { void monitor.disconnect() })
       </button>
       <button id="serial-disconnect" type="button" :class="$style.secondary"
         :disabled="!monitor.connected" @click="monitor.disconnect()">Déconnecter</button>
-      <button id="serial-clear" type="button" :class="$style.secondary" @click="monitor.clear()">Effacer</button>
+      <button id="usb-serial-clear" type="button" :class="$style.secondary" @click="monitor.clear()">Effacer</button>
     </div>
     <p v-if="monitor.error" :class="$style.warning" role="alert">{{ monitor.error }}</p>
     <div ref="log" id="serial-log" :class="$style.log" role="log" aria-label="Messages série reçus" aria-live="off">
