@@ -123,7 +123,7 @@ export function wiringDevicesFromBlocks(blocks: readonly Block[], existing: read
       }
       if (type) {
         const definition=wiringDefinition(type)
-        if (definition.connectors.filter(c=>!['power','ground'].includes(c.kind)).every(c=>mapped[c.name] && connectorPins(c.kind).includes(mapped[c.name]))) {
+        if (definition.connectors.filter(c=>!['power','ground'].includes(c.kind)).every(c=>{ const pin=mapped[c.name]; return !!pin && connectorPins(c.kind).includes(pin) })) {
           const signature=type+'|'+definition.connectors.filter(c=>!['power','ground'].includes(c.kind)).map(c=>mapped[c.name]).join(':')
           if (!signatures.has(signature) && existing.length+found.length<40) {
             const node=createWiringDevice(type,'wire-'+block.id.replace(/[^a-zA-Z0-9_-]/g,'-'),existing.length+found.length)
