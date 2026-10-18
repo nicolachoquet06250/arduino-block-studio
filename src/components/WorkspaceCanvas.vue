@@ -218,4 +218,10 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 .addTab { padding:7px 12px; border:1px dashed var(--color-slate-600); border-radius:4px; font-size:11px; white-space:nowrap; color:var(--color-brand-400); }
 .renameInput { width:110px; background:var(--color-slate-950); border:1px solid var(--color-brand-500); color:var(--color-slate-100); font-size:12px; padding:7px; }
 @media(max-width:1024px) { .functionTabs { padding-top:45px; } .workspaceToolbar { top:100px; } .workspaceViewport { padding-top:60px; } }
+
+/* Phone-only: give more horizontal space to nested block cards. */
+@media (max-width: 600px) {
+  .workspaceViewport { padding-inline: 5px; }
+  .blockList { gap: 7px; padding: 4px; }
+}
 </style>
