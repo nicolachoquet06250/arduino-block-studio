@@ -2,7 +2,7 @@
 id: "SPEC-60"
 titre: "SPEC-60 — Validation du câblage et des broches Arduino Uno"
 type: "specification"
-statut: "en cours"
+statut: "implémenté"
 mise_a_jour: "2026-10-18"
 ---
 
@@ -22,11 +22,11 @@ Vérification réactive du blueprint incluant les expressions imbriquées, group
 
 ## Contraintes et limites
 
-Analyse fondée sur la cible Arduino Uno R3 uniquement ; elle n'inspecte pas un circuit électrique physique et n'interdit pas la compilation.
+Analyse fondée sur la cible Arduino Uno R3 uniquement ; elle n'inspecte pas un circuit électrique physique et n'interdit pas la compilation. Les conflits identifiés ne prouvent pas une panne matérielle et les broches dynamiques ne sont pas vérifiables avant exécution. Plusieurs commandes contrôlant le même périphérique ne sont pas considérées comme un conflit.
 
 ## Validation
 
-Tests unitaires de détection et faux positifs, test d'interface, traçabilité et GitHub Actions.
+Tests unitaires des faux positifs et conflits GPIO, SPI, I²C, Timer1, signaux courts et expressions imbriquées ; test composant du bouton de la zone de montage et de la navigation vers les blocs. Chaque scénario est documenté sous UNIT-PINS-01 à 07 et COMP-PINS-01 ; GitHub Actions et E2E doivent être verts avant fusion.
 
 ## Références
 
