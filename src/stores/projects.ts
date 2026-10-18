@@ -65,11 +65,12 @@ export const useProjectsStore = defineStore('projects', () => {
     const connector = device && wiringDefinition(device.type).connectors.find(c => c.name === signal)
     if (!device || !connector || !connectorPins(connector.kind).includes(pin)) return false
     const linked = device.linkedBlockId ? workspace.findBlock(device.linkedBlockId) : undefined
-    const field = linked && ({
+    const fieldMap: Record<WiringType, Record<string, string>> = {
       led: {SIG:'pin'}, button:{SIG:'pin'}, servo:{SIG:'pin'},
       buzzer:{SIG:'pin'}, potentiometer:{OUT:'pin'}, ultrasonic:{TRIG:'trig',ECHO:'echo'},
       lcd:{},
-    } satisfies Record<WiringType, Record<string,string>>)[device.type][signal]
+    }
+    const field = linked && fieldMap[device.type][signal]
     if (linked && field) {
       const value = pin.startsWith('D') ? Number(pin.slice(1)) : pin
       if (!workspace.updateField(linked.id, field, value)) return false
