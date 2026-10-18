@@ -25,80 +25,125 @@ const ui = useUiStore()
 const { toggle, stop, startDebug, pause, resume, step } = useSimulationClock()
 const { showToast } = useToast()
 const { visible: trashVisible, over: trashOver, drop: dropOnTrash } = useDragTrash()
-function trashDrop(event: DragEvent) {
-  event.preventDefault()
-  event.stopPropagation()
-  if (dropOnTrash(event.clientX, event.clientY)) showToast('Bloc supprimé.', 'success')
-}
+
+type HeaderMenu = 'project' | 'tools' | 'mobile'
+const openMenu = ref<HeaderMenu | null>(null)
 const examplesOpen = ref(false)
-const examplesDropdown = ref<HTMLElement | null>(null)
+const desktopMenus = ref<HTMLElement | null>(null)
+const mobileMenus = ref<HTMLElement | null>(null)
 
-function onDocumentPointerDown(event: PointerEvent) {
-  if (examplesOpen.value && !examplesDropdown.value?.contains(event.target as Node)) {
-    examplesOpen.value = false
-  }
+function closeMenus() { openMenu.value = null; examplesOpen.value = false }
+function toggleMenu(menu: HeaderMenu) {
+  if (openMenu.value === menu) closeMenus()
+  else { openMenu.value = menu; examplesOpen.value = false }
 }
-
+function toggleExamples() { examplesOpen.value = !examplesOpen.value }
+function onDocumentPointerDown(event: PointerEvent) {
+  const target = event.target as Node
+  if (openMenu.value && !desktopMenus.value?.contains(target) && !mobileMenus.value?.contains(target)) closeMenus()
+}
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeMenus()
+}
 onMounted(() => {
   document.addEventListener('pointerdown', onDocumentPointerDown)
+  document.addEventListener('keydown', onDocumentKeydown)
   debuggerStore.connect({ startDebug, pause, resume, step, stop })
 })
 onUnmounted(() => {
   document.removeEventListener('pointerdown', onDocumentPointerDown)
+  document.removeEventListener('keydown', onDocumentKeydown)
   debuggerStore.connect(null)
 })
 
 function loadExample(key: ExampleKey) {
   stop()
   workspace.loadExample(key)
-  examplesOpen.value = false
+  closeMenus()
   showToast('Exemple chargé.', 'success')
 }
+function openProjects() { closeMenus(); projects.open = true }
+function openWiring() { closeMenus(); ui.wiringOpen = true }
+function openLibraries() { closeMenus(); ui.librariesOpen = true }
+function openDebug() { closeMenus(); ui.rightTab = 'debug' }
 function clear() {
+  closeMenus()
   stop()
   workspace.clearWorkspace()
   showToast('Espace de travail effacé.')
 }
+function trashDrop(event: DragEvent) {
+  event.preventDefault()
+  event.stopPropagation()
+  if (dropOnTrash(event.clientX, event.clientY)) showToast('Bloc supprimé.', 'success')
+}
 </script>
 
 <template>
-  <header  :class="$style.siteHeader">
-    <div  :class="$style.brandSection">
+  <header :class="$style.siteHeader">
+    <div :class="$style.brandSection">
       <BrandMark suffix="Studio" />
       <span :class="$style.span2">v2.5</span>
     </div>
-    <div  :class="$style.headerActions">
-      <a :href="docsHref" :class="$style.docLink" aria-label="Documentation">
-        <i class="fa-solid fa-book-open" aria-hidden="true" />
-        <span :class="$style.docLinkLabel">Documentation</span>
-      </a>
-      <button id="btn-projects" type="button" :class="$style.docLink" @click="projects.open = true">
-        <i class="fa-solid fa-folder-open" aria-hidden="true" />
-        <span :class="$style.docLinkLabel">Projets</span>
-      </button>
-      <div ref="examplesDropdown" :class="$style.examplesDropdown">
-        <button  aria-haspopup="menu" aria-label="Exemples" :aria-expanded="examplesOpen" @click="examplesOpen = true" :class="$style.examplesTrigger">
-          <i class="fa-solid fa-folder-open"  :class="$style.i5" /><span>Exemples</span><i class="fa-solid fa-chevron-down"  :class="$style.i4" />
-        </button>
-        <div role="menu"  :class="[$style.examplesMenu, examplesOpen ? $style.state3 : $style.state4]">
-          <button v-for="example in exampleMenu" :key="example.key" role="menuitem"  @click="loadExample(example.key)" :class="$style.exampleItem">
-            <i class="fa-solid" :class="[$style.i3, [`fa-${example.icon}`, $style[example.color]]]" />{{ example.title }}
+    <div :class="$style.headerActions">
+      <nav ref="desktopMenus" :class="$style.desktopMenus" aria-label="Navigation principale">
+        <div :class="$style.menuAnchor">
+          <button id="btn-project-menu" type="button" :class="$style.navButton"
+            aria-haspopup="menu" aria-controls="header-project-menu"
+            :aria-expanded="openMenu === 'project'" @click="toggleMenu('project')">
+            <i class="fa-solid fa-folder-open" aria-hidden="true" />
+            <span>Projet</span>
+            <i class="fa-solid fa-chevron-down" :class="$style.chevron" aria-hidden="true" />
           </button>
+          <div v-if="openMenu === 'project'" id="header-project-menu" role="menu" :class="$style.dropdown">
+            <button id="btn-projects" type="button" role="menuitem" :class="$style.menuItem" @click="openProjects">
+              <i class="fa-solid fa-folder-open" aria-hidden="true" /><span>Projets</span>
+            </button>
+            <button id="btn-examples" type="button" :class="$style.menuItem"
+              aria-haspopup="menu" aria-controls="header-project-examples"
+              :aria-expanded="examplesOpen" @click="toggleExamples">
+              <i class="fa-solid fa-folder" :class="$style.examplesIcon" aria-hidden="true" />
+              <span>Exemples</span>
+              <i class="fa-solid fa-chevron-right" :class="$style.trailingIcon" aria-hidden="true" />
+            </button>
+            <div v-if="examplesOpen" id="header-project-examples" role="menu" :class="$style.submenu">
+              <button v-for="example in exampleMenu" :key="example.key" role="menuitem"
+                :class="$style.exampleItem" @click="loadExample(example.key)">
+                <i class="fa-solid" :class="['fa-' + example.icon, $style[example.color]]" aria-hidden="true" />
+                <span>{{ example.title }}</span>
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-      <button id="btn-wiring" type="button" :class="$style.docLink" @click="ui.wiringOpen = true">
-        <i class="fa-solid fa-diagram-project" aria-hidden="true" />
-        <span :class="$style.docLinkLabel">Câblage</span>
-      </button>
-      <button id="btn-libraries" type="button" :class="$style.docLink" @click="ui.librariesOpen = true">
-        <i class="fa-solid fa-book" aria-hidden="true" /> <span :class="$style.docLinkLabel">Bibliothèques</span>
-      </button>
-      <button id="btn-debug" type="button" :class="$style.docLink" @click="ui.rightTab = 'debug'">
-        <i class="fa-solid fa-bug" aria-hidden="true" /> <span :class="$style.docLinkLabel">Débogage</span>
-      </button>
-      <button id="btn-run" :aria-label="simulator.running ? 'Arrêter' : 'Simuler'"
+        <div :class="$style.menuAnchor">
+          <button id="btn-tools-menu" type="button" :class="$style.navButton"
+            aria-haspopup="menu" aria-controls="header-tools-menu"
+            :aria-expanded="openMenu === 'tools'" @click="toggleMenu('tools')">
+            <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true" />
+            <span>Outils</span>
+            <i class="fa-solid fa-chevron-down" :class="$style.chevron" aria-hidden="true" />
+          </button>
+          <div v-if="openMenu === 'tools'" id="header-tools-menu" role="menu" :class="$style.dropdown">
+            <button id="btn-wiring" type="button" role="menuitem" :class="$style.menuItem" @click="openWiring">
+              <i class="fa-solid fa-diagram-project" aria-hidden="true" /><span>Câblage</span>
+            </button>
+            <button id="btn-libraries" type="button" role="menuitem" :class="$style.menuItem" @click="openLibraries">
+              <i class="fa-solid fa-book" aria-hidden="true" /><span>Bibliothèques</span>
+            </button>
+            <button id="btn-debug" type="button" role="menuitem" :class="$style.menuItem" @click="openDebug">
+              <i class="fa-solid fa-bug" aria-hidden="true" /><span>Débogage</span>
+            </button>
+          </div>
+        </div>
+        <a :href="docsHref" :class="$style.navButton" aria-label="Documentation" title="Documentation">
+          <i class="fa-solid fa-book-open" aria-hidden="true" /><span>Aide</span>
+        </a>
+      </nav>
+
+      <button id="btn-run" type="button" :aria-label="simulator.running ? 'Arrêter' : 'Simuler'"
         :class="[$style.simulateButton, simulator.running ? $style.state1 : $style.state2]" @click="toggle">
-        <i class="fa-solid" :class="[$style.i2, simulator.running ? 'fa-stop' : 'fa-play']" /><span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
+        <i class="fa-solid" :class="simulator.running ? 'fa-stop' : 'fa-play'" aria-hidden="true" />
+        <span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
       </button>
       <button id="btn-compile" type="button" :aria-label="compiler.status === 'running' ? 'Compilation en cours' : 'Compiler'"
         :disabled="compiler.status === 'running' || usb.uploading" :aria-busy="compiler.status === 'running'"
@@ -112,13 +157,59 @@ function clear() {
         :class="[$style.clearButton, $style.usbButton, usb.selected ? $style.usbConnected : '']"
         @click="compiler.open = true">
         <i class="fa-solid fa-usb" aria-hidden="true" />
-        <span>{{ usb.selected ? 'Arduino connecté' : 'Arduino USB' }}</span>
+        <span :class="$style.usbLabel">Arduino USB</span>
       </button>
-      <button data-trash-trigger aria-label="Effacer" @click="clear" :class="$style.clearButton">
-        <i class="fa-solid fa-trash-can"  :class="$style.i1" /><span  :class="$style.span1">Effacer</span>
+      <button data-trash-trigger type="button" aria-label="Effacer" :class="$style.clearButton" @click="clear">
+        <i class="fa-solid fa-trash-can" aria-hidden="true" />
+        <span :class="$style.clearLabel">Effacer</span>
       </button>
+      <div ref="mobileMenus" :class="$style.mobileMenus">
+        <button id="btn-mobile-menu" type="button" :class="$style.clearButton"
+          aria-label="Ouvrir le menu" aria-haspopup="menu" aria-controls="header-mobile-menu"
+          :aria-expanded="openMenu === 'mobile'" @click="toggleMenu('mobile')">
+          <i class="fa-solid fa-bars" aria-hidden="true" />
+        </button>
+        <div v-if="openMenu === 'mobile'" id="header-mobile-menu" role="menu" :class="$style.mobileDropdown">
+          <div :class="$style.menuHeading">Projet</div>
+          <button type="button" role="menuitem" :class="$style.menuItem" @click="openProjects">
+            <i class="fa-solid fa-folder-open" aria-hidden="true" /><span>Projets</span>
+          </button>
+          <button id="btn-mobile-examples" type="button" :class="$style.menuItem"
+            aria-haspopup="menu" aria-controls="header-mobile-examples"
+            :aria-expanded="examplesOpen" @click="toggleExamples">
+            <i class="fa-solid fa-folder" :class="$style.examplesIcon" aria-hidden="true" />
+            <span>Exemples</span>
+            <i class="fa-solid fa-chevron-right" :class="$style.trailingIcon" aria-hidden="true" />
+          </button>
+          <div v-if="examplesOpen" id="header-mobile-examples" role="menu" :class="$style.submenu">
+            <button v-for="example in exampleMenu" :key="example.key" role="menuitem"
+              :class="$style.exampleItem" @click="loadExample(example.key)">
+              <i class="fa-solid" :class="['fa-' + example.icon, $style[example.color]]" aria-hidden="true" />
+              <span>{{ example.title }}</span>
+            </button>
+          </div>
+          <div :class="$style.menuDivider" />
+          <div :class="$style.menuHeading">Outils</div>
+          <button type="button" role="menuitem" :class="$style.menuItem" @click="openWiring">
+            <i class="fa-solid fa-diagram-project" aria-hidden="true" /><span>Câblage</span>
+          </button>
+          <button type="button" role="menuitem" :class="$style.menuItem" @click="openLibraries">
+            <i class="fa-solid fa-book" aria-hidden="true" /><span>Bibliothèques</span>
+          </button>
+          <button type="button" role="menuitem" :class="$style.menuItem" @click="openDebug">
+            <i class="fa-solid fa-bug" aria-hidden="true" /><span>Débogage</span>
+          </button>
+          <div :class="$style.menuDivider" />
+          <a :href="docsHref" role="menuitem" :class="$style.menuItem" @click="closeMenus">
+            <i class="fa-solid fa-book-open" aria-hidden="true" />
+            <span>Documentation</span>
+            <i class="fa-solid fa-arrow-up-right-from-square" :class="$style.trailingIcon" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
       <div v-if="trashVisible" id="trash-drop-zone" data-trash-drop-zone
-        aria-label="Déposer pour supprimer le bloc" :class="[$style.trashDropZone, trashOver ? $style.trashActive : '']"
+        aria-label="Déposer pour supprimer le bloc"
+        :class="[$style.trashDropZone, trashOver ? $style.trashActive : '']"
         @dragover.prevent.stop @drop="trashDrop">
         <i class="fa-solid fa-trash-can" aria-hidden="true" />
         <span>Déposer pour supprimer</span>
@@ -129,295 +220,104 @@ function clear() {
 
 <style module>
 .siteHeader {
-z-index: 20;
-display: flex;
-height: calc(var(--spacing) * 14);
-align-items: center;
-justify-content: space-between;
-border-bottom-style: var(--ui-border-style);
-border-bottom-width: 1px;
-border-color: var(--color-slate-800);
-background-color: var(--color-slate-900);
-padding-inline: calc(var(--spacing) * 4);
-
+  position:relative; z-index:40; display:flex; align-items:center; justify-content:space-between;
+  flex-shrink:0; height:56px; min-height:56px; gap:10px; padding-inline:16px;
+  border-bottom:1px solid var(--color-slate-800); background-color:var(--color-slate-900);
 }
-
 .brandSection {
-display: flex;
-align-items: center;
-gap: 12px;
-
+  display:flex; align-items:center; gap: 12px; flex-shrink:0;
 }
-
 .span2 {
-border-radius: 0.25rem;
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: color-mix(in srgb, #00979d 20%, transparent);
-@supports (color: color-mix(in lab, red, red)) {
-    border-color: color-mix(in oklab, var(--color-brand-500) 20%, transparent);
-  }
-background-color: var(--color-slate-800);
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 0.5);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
---ui-font-weight: var(--font-weight-semibold);
-font-weight: var(--font-weight-semibold);
-color: var(--color-brand-400);
-
+  border:1px solid color-mix(in srgb,var(--color-brand-500) 20%,transparent);
+  border-radius:4px; background:var(--color-slate-800); padding:2px 8px;
+  font-size:var(--text-xs); font-weight:600; color:var(--color-brand-400);
 }
-
 .headerActions {
-display: flex;
-align-items: center;
-gap: 12px;
-
+  display:flex; align-items:center; gap: 12px; min-width:0;
 }
-
-.docLink { display:flex; align-items:center; gap:8px; padding:7px 10px; color:var(--color-slate-300); border:1px solid var(--color-slate-700); background:var(--color-slate-800); border-radius:var(--radius-lg); font-size:12px; text-decoration:none; white-space:nowrap; }
-.docLink:hover { color:var(--color-brand-400); border-color:var(--color-brand-500); }
-@media (max-width:1050px) { .docLinkLabel { display:none; } }
-.examplesDropdown {
-position: relative;
-
+.desktopMenus { display:flex; align-items:center; gap:8px; }
+.menuAnchor { position:relative; }
+.navButton, .clearButton {
+  display:flex; align-items:center; justify-content:center; gap: 6px;
+  border:1px solid var(--color-slate-700); border-radius:var(--radius-lg);
+  background:var(--color-slate-800); color:var(--color-slate-200);
+  padding:7px 11px; font-size:12px; text-decoration:none; white-space:nowrap;
 }
-
-.examplesTrigger {
-display: flex;
-align-items: center;
-gap: 8px;
-border-radius: var(--radius-lg);
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
-padding-inline: calc(var(--spacing) * 3);
-padding-block: calc(var(--spacing) * 1.5);
-font-size: var(--text-sm);
-line-height: var(--ui-leading, var(--text-sm--line-height));
-color: var(--color-slate-200);
-transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
-transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
-transition-duration: var(--ui-duration, var(--default-transition-duration));
-&:hover {
-    @media (hover: hover) {
-      background-color: var(--color-slate-700);
-    }
-  }
-
+.navButton { gap: 8px; }
+.navButton:hover, .navButton[aria-expanded="true"], .clearButton:hover, .clearButton[aria-expanded="true"] {
+  color:var(--color-brand-400); border-color:var(--color-brand-500);
 }
-
-.i5 {
-color: var(--color-amber-400);
-
+.navButton:focus-visible, .clearButton:focus-visible, .menuItem:focus-visible, .exampleItem:focus-visible {
+  outline:2px solid var(--color-brand-400); outline-offset:2px;
 }
-
-.i4 {
-margin-left: calc(var(--spacing) * 1);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-opacity: 70%;
-
+.chevron { font-size:10px; color:var(--color-slate-400); }
+.dropdown, .mobileDropdown {
+  position:absolute; top:calc(100% + 7px); z-index:55;
+  width:246px; padding:6px; border:1px solid var(--color-slate-700);
+  border-radius:var(--radius-lg); background:var(--color-slate-900);
+  box-shadow:0 20px 35px rgb(0 0 0 / .38);
 }
-
-.examplesMenu {
-position: absolute;
-right: calc(var(--spacing) * 0);
-z-index: 50;
-margin-top: calc(var(--spacing) * 1);
-width: calc(var(--spacing) * 64);
-border-radius: var(--radius-lg);
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-900);
-padding-block: calc(var(--spacing) * 1);
---ui-shadow: 0 25px 50px -12px var(--ui-shadow-color, rgb(0 0 0 / 0.25));
-box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
-
+.dropdown { left:0; }
+.menuItem, .exampleItem {
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  min-height:37px; padding:8px 12px; border-radius:var(--radius-md);
+  color:var(--color-slate-200); font-size:12px; text-decoration:none;
 }
-
-.exampleItem {
-display: flex;
-width: 100%;
-align-items: center;
-padding-inline: calc(var(--spacing) * 4);
-padding-block: calc(var(--spacing) * 2);
-text-align: left;
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-slate-300);
-&:hover {
-    @media (hover: hover) {
-      background-color: var(--color-slate-800);
-    }
-  }
-&:hover {
-    @media (hover: hover) {
-      color: var(--color-white);
-    }
-  }
-
+.menuItem:hover, .exampleItem:hover { color:var(--color-white); background:var(--color-slate-800); }
+.menuItem > i:first-child, .exampleItem > i:first-child { width:17px; text-align:center; flex-shrink:0; }
+.menuItem > span, .exampleItem > span { flex:1; }
+.trailingIcon { margin-left:auto; font-size:11px; color:var(--color-slate-400); }
+.examplesIcon { color:var(--color-amber-400); }
+.submenu {
+  margin:4px 0 7px 17px; padding:4px 0 4px 7px;
+  border-left:1px solid var(--color-slate-700);
 }
-
-.i3 {
-width: calc(var(--spacing) * 5);
-
-}
-
-.simulateButton {
-display: flex;
-transform: var(--ui-rotate-x,) var(--ui-rotate-y,) var(--ui-rotate-z,) var(--ui-skew-x,) var(--ui-skew-y,);
-align-items: center;
-gap: 8px;
-border-radius: var(--radius-lg);
-padding-inline: calc(var(--spacing) * 4);
-padding-block: calc(var(--spacing) * 1.5);
-font-size: var(--text-sm);
-line-height: var(--ui-leading, var(--text-sm--line-height));
---ui-font-weight: var(--font-weight-medium);
-font-weight: var(--font-weight-medium);
-color: var(--color-white);
---ui-shadow: 0 10px 15px -3px var(--ui-shadow-color, rgb(0 0 0 / 0.1)), 0 4px 6px -4px var(--ui-shadow-color, rgb(0 0 0 / 0.1));
-box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
-transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
-transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
-transition-duration: var(--ui-duration, var(--default-transition-duration));
-&:active {
-    --ui-scale-x: 95%;
-    --ui-scale-y: 95%;
-    --ui-scale-z: 95%;
-    scale: var(--ui-scale-x) var(--ui-scale-y);
-  }
-
-}
-
-.i2 {
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-
-}
-
-.compileButton {
-  background-color: var(--color-brand-600);
-  --ui-shadow-color: rgb(0 151 157 / .2);
-}
-.compileButton:disabled { opacity: .7; cursor: progress; }
-.usbButton { color: var(--color-slate-300); }
-.usbConnected { color: var(--color-emerald-400); border-color: var(--color-brand-500); }
-.compileButton:not(:disabled):hover { background-color: var(--color-brand-500); }
-.clearButton {
-display: flex;
-align-items: center;
-gap: 6px;
-border-radius: var(--radius-lg);
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
-padding-inline: calc(var(--spacing) * 3);
-padding-block: calc(var(--spacing) * 1.5);
-font-size: var(--text-sm);
-line-height: var(--ui-leading, var(--text-sm--line-height));
-color: var(--color-slate-300);
-transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
-transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
-transition-duration: var(--ui-duration, var(--default-transition-duration));
-&:hover {
-    @media (hover: hover) {
-      background-color: color-mix(in srgb, oklch(39.6% 0.141 25.723) 40%, transparent);
-      @supports (color: color-mix(in lab, red, red)) {
-        background-color: color-mix(in oklab, var(--color-red-900) 40%, transparent);
-      }
-    }
-  }
-&:hover {
-    @media (hover: hover) {
-      color: var(--color-red-400);
-    }
-  }
-
-}
-
-.i1 {
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-
-}
-
-.span1 {
-display: none;
-@media (width >= 40rem) {
-    display: inline;
-  }
-
-}
-
-.state1 {
-background-color: var(--color-red-600);
-&:hover { @media(hover:hover){ background-color:#ef4444; } }
---ui-shadow-color:rgb(127 29 29 / .3);
-
-}
-
-.state2 {
-background-color: var(--color-emerald-600);
---ui-shadow-color: color-mix(in srgb, oklch(37.8% 0.077 168.94) 30%, transparent);
-@supports (color: color-mix(in lab, red, red)) {
-    --ui-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-emerald-900) 30%, transparent) var(--ui-shadow-alpha), transparent);
-  }
-&:hover {
-    @media (hover: hover) {
-      background-color: var(--color-emerald-500);
-    }
-  }
-
-}
-
-.state3 {
-display:block;
-
-}
-
-.state4 {
-display: none;
-
-}
-
-
+.exampleItem { font-size:11px; min-height:33px; padding:6px 8px; }
 .iconBlink { color:#facc15; }
 .iconPotentiometer { color:#2dd4bf; }
 .iconMatrix { color:#f472b6; }
 .iconServo { color:#c084fc; }
 .iconSerial { color:#4ade80; }
-.trashDropZone {
-  position: fixed;
-  right: 8px;
-  top: 62px;
-  z-index: 50;
-  width: min(230px, calc(100vw - 16px));
-  min-height: 84px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  border: 2px dashed var(--color-red-400);
-  border-radius: var(--radius-lg);
-  background-color: var(--color-slate-900);
-  color: var(--color-red-400);
-  font-size: var(--text-sm);
-  box-shadow: 0 12px 24px rgb(0 0 0 / 0.3);
+.simulateButton {
+  display:flex; align-items:center; justify-content:center; gap: 8px;
+  padding:7px 14px; border-radius:var(--radius-lg); color:white;
+  white-space:nowrap; font-size:12px; font-weight:600;
+  box-shadow:0 5px 12px rgb(0 0 0 / .12);
 }
-.trashActive { background-color: var(--color-red-900); color: var(--color-white); }
-@media (max-width: 640px) {
-  .siteHeader { padding-inline:8px; gap:6px; flex-shrink:0; }
-  .brandSection { gap:4px; min-width:0; }
-  .span2 { display:none; }
+.simulateButton:hover:not(:disabled) { filter:brightness(1.08); }
+.simulateButton:disabled { opacity:.65; cursor:progress; }
+.state1 { background:var(--color-red-600); }
+.state2 { background:var(--color-emerald-600); }
+.compileButton { background:var(--color-brand-600); }
+.usbButton { color:var(--color-slate-300); }
+.usbConnected { color:var(--color-emerald-400); border-color:var(--color-brand-500); }
+.usbLabel { white-space:nowrap; }
+.clearButton:hover:not(:disabled)[data-trash-trigger] { color:var(--color-red-400); border-color:var(--color-red-400); }
+.mobileMenus { display:none; position:relative; }
+.menuHeading { padding:9px 12px 4px; color:var(--color-slate-400); font-size:11px; font-weight:700; }
+.menuDivider { margin:7px 9px; border-top:1px solid var(--color-slate-700); }
+.trashDropZone {
+  position:fixed; right:8px; top:62px; z-index:65; width:min(230px,calc(100vw - 16px));
+  min-height:84px; display:flex; align-items:center; justify-content:center; gap:9px;
+  border:2px dashed var(--color-red-400); border-radius:var(--radius-lg);
+  background:var(--color-slate-900); color:var(--color-red-400); font-size:var(--text-sm);
+  box-shadow:0 12px 24px rgb(0 0 0 / .3);
+}
+.trashActive { background:var(--color-red-900); color:var(--color-white); }
+@media (max-width:1199px) {
+  .siteHeader { padding-inline:8px; gap:5px; }
   .headerActions { gap:5px; }
-  .examplesTrigger, .simulateButton, .clearButton { padding-inline:8px; min-height:32px; gap:5px; }
-  .examplesTrigger > span, .simulateButton > span, .clearButton > span { display:none; }
-  .usbButton > span { display:none; }
-  .examplesMenu { width:min(256px, calc(100vw - 12px)); }
+  .desktopMenus { display:none; }
+  .mobileMenus { display:block; }
+  .span2, .simulateButton > span, .usbLabel, .clearLabel { display:none; }
+  .simulateButton, .clearButton { width:36px; height:36px; padding:0; flex-shrink:0; }
+  .mobileDropdown {
+    right:0; left:auto; width:min(290px,calc(100vw - 16px));
+    max-height:calc(100dvh - 68px); overflow-y:auto;
+  }
+}
+@media (max-width:640px) {
+  .siteHeader { min-width:0; }
+  .brandSection { gap:4px; min-width:0; }
 }
 </style>
