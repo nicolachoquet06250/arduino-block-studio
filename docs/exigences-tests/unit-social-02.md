@@ -18,7 +18,11 @@ Le test UNIT-SOCIAL-02 contrôle les tags OG/Twitter, le logo officiel PNG, la c
 
 ## Description
 
-Le cas `UNIT-SOCIAL-02` est exécuté depuis `tests/unit/socialMetadata.test.ts` et vérifie directement la fonction de construction des métadonnées sociales.
+### Scénario associé
+
+- Fichier de test : [`tests/unit/socialMetadata.test.ts`](../../tests/unit/socialMetadata.test.ts)
+- Nom / identification : `UNIT-SOCIAL-02: embeds complete OG/Twitter tags using the real app logo and safe escaping`
+- Résultat attendu : toutes les assertions réussissent.
 
 ## Contraintes et limites
 
