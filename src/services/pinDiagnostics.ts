@@ -53,6 +53,14 @@ export function analyzePinResources(blocks: readonly Block[]): PinDiagnostic[] {
     const pin = (name: string) => physicalPin(get(name))
     const unique = (suffix: string) => `${title}:${suffix}`
     const pair = (a: string, b: string) => `${pin(a) ?? '?'}:${pin(b) ?? '?'}`
+    const distinct = (fields: string[]) => {
+      const selected = fields.map(name => ({name,pin:pin(name)})).filter((item): item is {name:string;pin:number}=>item.pin !== null)
+      if (new Set(selected.map(item => item.pin)).size !== selected.length) diagnostics.push({
+        id:`short-${id}-${key}`,severity:'error',title:'Broches de périphérique identiques',
+        message:`${title} utilise la même broche pour plusieurs signaux : ${fields.join(', ')}.`,
+        pin:selected.find(item => selected.filter(other => other.pin === item.pin).length > 1)?.pin === undefined ? null : pinLabel(selected.find(item => selected.filter(other => other.pin === item.pin).length > 1)!.pin),blockIds:[id],
+      })
+    }
     switch (key) {
       case 'pin_mode':
         claim(get('pin'),'Mode GPIO',id,'config','Configuration de broche',String(get('mode') ?? ''))
@@ -87,18 +95,21 @@ export function analyzePinResources(blocks: readonly Block[]): PinDiagnostic[] {
         claim(get('in1'),owner,id,'output','Moteur DC IN1')
         claim(get('in2'),owner,id,'output','Moteur DC IN2')
         claim(get('pwm'),owner,id,'output','Moteur DC PWM')
+        distinct(['in1','in2','pwm'])
         break
       }
       case 'stepper_motor': {
         const owner = unique(pair('stepPin','dirPin'))
         claim(get('stepPin'),owner,id,'output','Driver STEP')
         claim(get('dirPin'),owner,id,'output','Driver DIR')
+        distinct(['stepPin','dirPin'])
         break
       }
       case 'rotary_encoder': {
         const owner=unique(pair('pinA','pinB'))
         claim(get('pinA'),owner,id,'input','Encodeur A')
         claim(get('pinB'),owner,id,'input','Encodeur B')
+        distinct(['pinA','pinB'])
         break
       }
       case 'analog_joystick': {
@@ -106,18 +117,21 @@ export function analyzePinResources(blocks: readonly Block[]): PinDiagnostic[] {
         claim(get('xPin'),owner,id,'input','Joystick X')
         claim(get('yPin'),owner,id,'input','Joystick Y')
         claim(get('buttonPin'),owner,id,'input','Joystick bouton')
+        distinct(['xPin','yPin'])
         break
       }
       case 'ultrasonic_distance': {
         const owner=unique(pair('trig','echo'))
         claim(get('trig'),owner,id,'output','Ultrason TRIG')
         claim(get('echo'),owner,id,'input','Ultrason ECHO')
+        distinct(['trig','echo'])
         break
       }
       case 'shift_register': {
         const owner=unique(`${pin('dataPin') ?? '?'}:${pin('clockPin') ?? '?'}:${pin('latchPin') ?? '?'}`)
         for(const [field,label] of [['dataPin','74HC595 DATA'],['clockPin','74HC595 CLOCK'],['latchPin','74HC595 LATCH']])
           claim(get(field),owner,id,'output',label)
+        distinct(['dataPin','clockPin','latchPin'])
         break
       }
       case 'external_interrupt':
