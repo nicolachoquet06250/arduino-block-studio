@@ -22,7 +22,7 @@ Le lecteur présente une navigation hiérarchique **sans répertoire dupliqué**
 
 La racine `docs/README.md` devient `/docs/`, le fichier `docs/technique/architecture.md` devient `/docs/technique/architecture/` et les `README.md` imbriqués deviennent la route du répertoire. Ces chemins sont relatifs au préfixe Vite `/arduino-block-studio/` sur GitHub Pages.
 
-Le build crée une page HTML statique par route afin que l'accès direct aux URLs profondes fonctionne sans règle de réécriture côté serveur.
+Le build crée une page HTML statique par route afin que l'accès direct aux URLs profondes fonctionne sans règle de réécriture côté serveur. Ce HTML comprend désormais aussi les balises Open Graph et X/Twitter correspondant au titre, au résumé et à l'URL de chaque document ([spécification sociale](opengraph-social-sharing.md)), utilisables sans exécuter Vue.
 
 Le bandeau supérieur des pages de documentation réutilise le composant `BrandMark.vue` de l’éditeur avec le pictogramme officiel et « Arduino Block » sur la première ligne, mais « Doc » sur la deuxième. Le lien de marque conserve la navigation vers l’éditeur. Le pictogramme et le mot-symbole « Arduino Block / Doc » restent visibles jusque sur les écrans de smartphone, tandis que l’éditeur conserve sa règle existante de masquage du mot-symbole sous 420 px pour préserver ses nombreuses actions.
 
