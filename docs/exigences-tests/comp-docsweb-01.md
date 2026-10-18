@@ -22,7 +22,7 @@ Valider automatiquement : renders documentation with the original theme, Markdow
 
 - Fichier de test : [`tests/components/docsPage.test.ts`](../../tests/components/docsPage.test.ts)
 - Nom / identification : `COMP-DOCSWEB-01: renders documentation with the original theme, Markdown links and images`
-- Résultat attendu : toutes les assertions réussissent.
+- Résultat attendu : la documentation présente le logo officiel avec « Arduino Block » puis « Doc », son icône `icon-64.png`, un libellé accessible et un lien vers l’éditeur. Les liens Markdown et les images continuent de fonctionner.
 
 ## Contraintes et limites
 
