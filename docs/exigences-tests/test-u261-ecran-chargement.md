@@ -14,13 +14,13 @@ L'application Vue est servie sur une page HTML contenant un écran de chargement
 
 ## Objectifs
 
-Calcul du temps restant, de 0 à 500 ms, pour garder un loader honnête.
+Calcul du temps restant, de 0 à 1 000 ms, pour garder un loader honnête.
 
 ## Description
 
 ### Exigence vérifiable
 
-Le scénario **TEST-U261** doit satisfaire : Calcul du temps restant, de 0 à 500 ms, pour garder un loader honnête.
+Le scénario **TEST-U261** doit satisfaire : Calcul du temps restant, de 0 à 1 000 ms, pour garder un loader honnête.
 
 ### Implémentation du test
 
