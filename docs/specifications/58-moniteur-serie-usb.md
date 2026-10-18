@@ -2,7 +2,7 @@
 id: "SPEC-58"
 titre: "SPEC-58 — Moniteur série USB réel"
 type: "specification"
-statut: "en cours"
+statut: "implémenté"
 mise_a_jour: "2026-10-18"
 ---
 
@@ -26,7 +26,7 @@ Fonctionne sous Web Serial (Chromium et contexte sécurisé). Les tests avec des
 
 ## Validation
 
-Tests unitaires du tampon et des ressources USB ; test composant du panneau ; CI et Playwright.
+Tests unitaires du décodage fragmenté UTF-8, de la limitation mémoire et de l'exclusion du téléversement ; test composant de la navigation vers l'onglet. Contrôler la CI et Playwright avant fusion. Vérification matérielle à effectuer séparément.
 
 ## Références
 
