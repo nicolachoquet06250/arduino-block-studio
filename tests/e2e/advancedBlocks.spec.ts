@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test'
 
 test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are accessible', async ({ page }, testInfo) => {
   await page.goto('/')
-  if (testInfo.project.name !== 'desktop-chromium') {
+  if (testInfo.project.name === 'desktop-chromium') {
+    await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
+  } else {
     await page.getByRole('button', { name: 'Afficher la palette de blocs' }).click()
   }
   for (const key of ['analog_read','digital_read','for_loop','while_loop','op_compare',
