@@ -1,4 +1,5 @@
 import { lcdAdvancedHelpers, emitLcdBlock } from '@/services/lcdAdvanced'
+import { libraryHeaders, type ArduinoLibraryId } from '@/services/arduinoLibraries'
 import { matrixPatterns, normalizeGrid } from '@/data/matrixPatterns'
 import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '@/types/blocks'
 import { referencesIn } from '@/services/operations'
@@ -73,7 +74,7 @@ function typeOfSymbol(value: FieldValue | undefined): string {
 }
 
 /** Pure generator: creates a complete Arduino sketch from ordered statement and expression blocks. */
-export function generateArduinoCode(blocks: Block[], traceBlocks = false): string {
+export function generateArduinoCode(blocks: Block[], traceBlocks = false, libraries: readonly ArduinoLibraryId[] = []): string {
   const all = flatten(blocks)
   const functions = blocks.filter(block => block.key === 'function_def')
   const getFn = (id: string): Block | undefined => functions.find(fn => fn.id === id)
@@ -533,6 +534,7 @@ export function generateArduinoCode(blocks: Block[], traceBlocks = false): strin
   if (hasSPI || hasIRQ || hasNeo) headers.push('#include <avr/io.h>', '#include <avr/interrupt.h>')
   if (hasJoystick) headers.push('#include <math.h>')
   if (all.some(b => b.key === 'math_function' || Object.values(b.fields).some(v => hasBuiltin('math_function', v)))) headers.push('#include <math.h>')
+  for (const header of libraryHeaders(libraries)) if (!headers.includes(header)) headers.push(header)
   const globals: string[] = functions.map(fn => `${fnSignature(fn)};`)
   for (const [name, def] of variables) globals.push(`${def.type} ${symbolName('variable', name)} = 0;`)
   for (const [name, def] of constants) globals.push(`const ${def.type} ${symbolName('constant', name)} = ${expression(def.value)};`)
