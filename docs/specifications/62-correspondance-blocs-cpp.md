@@ -2,7 +2,7 @@
 id: "SPEC-62"
 titre: "SPEC-62 — Association blocs et lignes C++"
 type: "specification"
-statut: "en cours"
+statut: "implémenté"
 mise_a_jour: "2026-10-18"
 ---
 
@@ -26,7 +26,7 @@ Les déclarations globales, helpers Arduino et lignes générées automatiquemen
 
 ## Validation
 
-Tests de non-régression du code généré, des rangs de lignes, des blocs imbriqués et du composant Vue ; GitHub Actions et Playwright avant fusion.
+Tests unitaires de non-régression du C++ généré, des plages de lignes et des blocs imbriqués (UNIT-CODEMAP-01 à 03), tests Vue de navigation et sélection (COMP-CODEMAP-01 à 02), puis GitHub Actions et Playwright avant fusion.
 
 ## Références
 
