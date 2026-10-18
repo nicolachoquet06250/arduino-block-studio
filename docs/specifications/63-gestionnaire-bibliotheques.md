@@ -2,7 +2,7 @@
 id: "SPEC-63"
 titre: "SPEC-63 — Gestionnaire des bibliothèques Arduino"
 type: "specification"
-statut: "en cours"
+statut: "implémenté"
 mise_a_jour: "2026-10-18"
 ---
 
@@ -26,7 +26,7 @@ Ce catalogue **ne télécharge, n'installe, ni ne compile** de bibliothèques ti
 
 ## Validation
 
-Tests de catalogue, includes, import/export et interface. Typecheck, Vitest, couverture, build et E2E GitHub Actions. Fusion uniquement après réussite complète.
+Tests unitaires du catalogue, du C++ généré, de la sérialisation/import/export par projet (UNIT-LIBS-01 à 04), et test Vue de l'interface et du header (COMP-LIBS-01). Typecheck, Vitest, couverture, build et E2E GitHub Actions requis pour la fusion.
 
 ## Références
 
