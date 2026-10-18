@@ -24,7 +24,7 @@ describe('SPEC-62: sélection code-bloc', () => {
     const id=w.addBlock('delay',{ms:600})!
     const card=mount(WorkspaceBlock,{props:{block:w.findBlock(id)!}})
     const ui=useUiStore()
-    await card.find('button[aria-label="Voir le C++ de Attendre (Pause)"]').trigger('click')
+    await card.find('button[aria-label^="Voir le C++"]').trigger('click')
     expect(ui.rightTab).toBe('code')
     expect(useCodeNavigationStore().selectedBlockId).toBe(id)
     expect(card.attributes('draggable')).toBe('true')
