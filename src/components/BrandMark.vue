@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ suffix: 'Studio' | 'Doc' }>()
+defineProps<{ suffix: 'Studio' | 'Doc'; showMobileText?: boolean }>()
 
 const iconHref = import.meta.env.BASE_URL + 'icons/icon-64.png'
 </script>
@@ -7,7 +7,7 @@ const iconHref = import.meta.env.BASE_URL + 'icons/icon-64.png'
 <template>
   <div :class="$style.brandLogo" :aria-label="`Arduino Block ${suffix}`">
     <img :src="iconHref" :class="$style.brandIcon" width="44" height="44" alt="" aria-hidden="true" />
-    <span :class="$style.brandWordmark">
+    <span :class="[$style.brandWordmark, showMobileText ? $style.mobileWordmark : '']">
       <span :class="$style.brandWordmarkTitle">Arduino <span :class="$style.brandAccent">Block</span></span>
       <span :class="$style.brandWordmarkSuffix">{{ suffix }}</span>
     </span>
@@ -59,5 +59,6 @@ const iconHref = import.meta.env.BASE_URL + 'icons/icon-64.png'
 }
 @media (max-width: 420px) {
   .brandWordmark { display: none; }
+  .brandWordmark.mobileWordmark { display: flex; }
 }
 </style>

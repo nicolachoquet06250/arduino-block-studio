@@ -33,7 +33,7 @@ Le manifeste `public/manifest.webmanifest` fournit des chemins relatifs ; `index
 
 ### Rendu adaptatif
 
-Sur grand écran, le pictogramme est suivi de la marque en deux lignes ; sur écran très étroit, le texte de marque est masqué tout en conservant le nom accessible et le pictogramme.
+Sur grand écran, le pictogramme est suivi de la marque en deux lignes. Dans l’éditeur, le texte est masqué sous 420 px pour préserver les actions ; dans la documentation, où l’en-tête est moins chargé, « Arduino Block / Doc » reste visible sur mobile grâce à la propriété `showMobileText` du composant partagé.
 
 ## Contraintes et limites
 

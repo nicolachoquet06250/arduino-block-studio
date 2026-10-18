@@ -52,7 +52,7 @@ const breadcrumbs = computed(() => {
   <div :class="$style.shell">
     <header :class="$style.header">
       <a :href="editorHref" :class="$style.brand" aria-label="Arduino Block Doc — Éditeur">
-        <BrandMark suffix="Doc" />
+        <BrandMark suffix="Doc" show-mobile-text />
       </a>
       <div :class="$style.headerRight">
         <a :href="docsHomeHref" :class="$style.docsHome" aria-current="location">
