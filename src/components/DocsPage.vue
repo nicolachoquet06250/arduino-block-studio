@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import DocsNavTree from './DocsNavTree.vue'
+import BrandMark from './BrandMark.vue'
 import { docsEntries, docsHomeHref, editorHref, findDocsPage, makeDocsTree } from '@/services/docsCatalog'
 import { renderDocsMarkdown } from '@/services/docsMarkdown'
 
@@ -50,9 +51,8 @@ const breadcrumbs = computed(() => {
 <template>
   <div :class="$style.shell">
     <header :class="$style.header">
-      <a :href="editorHref" :class="$style.brand" aria-label="ArduinoBlock Studio — Éditeur">
-        <span :class="$style.logo"><i class="fa-solid fa-microchip" aria-hidden="true" />ArduinoBlock</span>
-        <span :class="$style.brandSuffix">Studio</span>
+      <a :href="editorHref" :class="$style.brand" aria-label="Arduino Block Doc — Éditeur">
+        <BrandMark suffix="Doc" />
       </a>
       <div :class="$style.headerRight">
         <a :href="docsHomeHref" :class="$style.docsHome" aria-current="location">
@@ -139,9 +139,8 @@ const breadcrumbs = computed(() => {
 <style module>
 .shell { display:flex; flex-direction:column; height:100vh; height:100dvh; min-width:0; background:var(--color-slate-950); color:var(--color-slate-100); }
 .header { height:56px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 22px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
-.brand { display:flex; align-items:center; gap:10px; text-decoration:none; min-width:0; white-space:nowrap; }
-.logo { display:flex; align-items:center; gap:7px; padding:6px 9px; border-radius:var(--radius-lg); background:var(--color-brand-500); color:var(--color-slate-950); font-weight:800; font-size:13px; letter-spacing:.025em; }
-.brandSuffix { color:var(--color-slate-400); font-size:12px; font-weight:600; }
+.brand { display:flex; align-items:center; text-decoration:none; min-width:0; }
+.brand:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:3px; }
 .headerRight { display:flex; gap:9px; align-items:center; }
 .docsHome, .editorLink { display:flex; align-items:center; gap:9px; padding:8px 12px; font-size:12px; text-decoration:none; border:1px solid var(--color-slate-700); color:var(--color-slate-300); background:var(--color-slate-800); border-radius:var(--radius-md); }
 .docsHome { border-color:color-mix(in srgb, var(--color-brand-500) 45%, transparent); color:var(--color-brand-400); }
@@ -223,7 +222,7 @@ const breadcrumbs = computed(() => {
 }
 @media (max-width:480px) {
   .header { padding:0 11px; }
-  .brandSuffix, .docsHome span, .editorLink span { display:none; }
+  .docsHome span, .editorLink span { display:none; }
   .docsHome, .editorLink { padding:8px 10px; }
   .headerRight { gap:5px; }
   .documentMeta > span:last-child { text-align:left; }
