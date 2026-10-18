@@ -30,6 +30,11 @@ function overCard(event: DragEvent) {
     @dragover="overCard" @dragleave.stop="hover = null" @drop="dropBeside($event, block)">
     <div  :class="$style.blockHeader" @pointerdown="startTouchBlockDrag($event, block.id)">
       <div  :class="$style.blockHeadline">
+        <i class="fa-solid fa-grip-vertical"  :class="$style.i1" />
+        <span  :class="$style.span1">{{ definition.title }}</span>
+        <BlockFields :block="block" />
+      </div>
+      <div :class="$style.headerActions">
         <button type="button" draggable="false"
           :class="[$style.breakpointButton, debuggerStore.breakpointIds.includes(block.id) && $style.breakpointActive]"
           :aria-label="debuggerStore.breakpointIds.includes(block.id) ? 'Retirer point d’arrêt' : 'Ajouter point d’arrêt'"
@@ -37,13 +42,11 @@ function overCard(event: DragEvent) {
           @click.stop="debuggerStore.toggleBreakpoint(block.id)">
           <i class="fa-solid fa-circle" aria-hidden="true" />
         </button>
-        <i class="fa-solid fa-grip-vertical"  :class="$style.i1" />
-        <span  :class="$style.span1">{{ definition.title }}</span>
-        <BlockFields :block="block" />
-      </div>
-      <button type="button" :aria-label="`Supprimer ${definition.title}`"  @click.stop="workspace.removeBlock(block.id)" :class="$style.deleteButton">
+      <button type="button" :aria-label="`Supprimer ${definition.title}`"
+  @click.stop="workspace.removeBlock(block.id)" :class="$style.deleteButton">
         <i class="fa-solid fa-xmark" />
       </button>
+      </div>
     </div>
     <MatrixEditor v-if="block.key === 'matrix_custom'"
       :model-value="Array.isArray(block.fields.grid) ? block.fields.grid : []"
@@ -91,6 +94,7 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 
 }
 
+.headerActions { display:flex; flex-shrink:0; align-items:center; gap:5px; margin-left:auto; }
 .debugCurrent { outline:2px solid var(--color-brand-500); outline-offset:2px; }
 .breakpointButton { color:var(--color-slate-700); padding:3px; font-size:9px; }
 .breakpointButton:hover,.breakpointActive { color:var(--color-red-400); }
