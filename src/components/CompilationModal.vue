@@ -48,6 +48,7 @@ const usb = useUsbUploaderStore()
           <p v-else-if="compiler.status !== 'success'" :class="$style.hint">
             Compile le programme avant le téléversement. L'installation remplace le programme actuellement présent sur la carte.
           </p>
+          <p v-if="usb.monitorActive" :class="$style.warning">Le moniteur série occupe le port USB. Déconnecte-le avant de téléverser.</p>
           <p :class="$style.hint">
             Le port doit être libre : ferme le moniteur série Arduino IDE avant de téléverser. Seule l'Arduino Uno R3 (ATmega328P) avec bootloader Optiboot est prise en charge.
           </p>
