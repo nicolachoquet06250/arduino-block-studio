@@ -203,7 +203,6 @@ function trashDrop(event: DragEvent) {
           <a :href="docsHref" role="menuitem" :class="$style.menuItem" @click="closeMenus">
             <i class="fa-solid fa-book-open" aria-hidden="true" />
             <span>Documentation</span>
-            <i class="fa-solid fa-arrow-up-right-from-square" :class="$style.trailingIcon" aria-hidden="true" />
           </a>
         </div>
       </div>
