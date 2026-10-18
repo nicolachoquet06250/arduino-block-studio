@@ -22,23 +22,23 @@ describe('initial loading screen coordination', () => {
   })
 
   it('calculates the minimum loading delay without showing fake progress', () => {
-    expect(remainingLoadingTime(100, 100)).toBe(500)
-    expect(remainingLoadingTime(100, 350)).toBe(250)
-    expect(remainingLoadingTime(100, 50)).toBe(500)
+    expect(remainingLoadingTime(100, 100)).toBe(1000)
+    expect(remainingLoadingTime(100, 350)).toBe(750)
+    expect(remainingLoadingTime(100, 50)).toBe(1000)
   })
 
-  it('adds no artificial waiting after startup already exceeds 500 ms', () => {
-    expect(remainingLoadingTime(100, 600)).toBe(0)
-    expect(remainingLoadingTime(100, 1300)).toBe(0)
+  it('adds no artificial waiting after startup already exceeds one second', () => {
+    expect(remainingLoadingTime(100, 1100)).toBe(0)
+    expect(remainingLoadingTime(100, 2300)).toBe(0)
   })
 
-  it('keeps the overlay visible for 500 ms even when the app boots immediately', async () => {
+  it('keeps the overlay visible for one second even when the app boots immediately', async () => {
     const splash = addSplash()
     vi.spyOn(performance, 'now').mockReturnValue(100)
     vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete')
     ;(window as Window & { __appLoadingStartedAt?: number }).__appLoadingStartedAt = 100
     const done = finishAppLoading()
-    await vi.advanceTimersByTimeAsync(499)
+    await vi.advanceTimersByTimeAsync(999)
     expect(splash.classList.contains('app-loading--hidden')).toBe(false)
     await vi.advanceTimersByTimeAsync(1)
     await done
@@ -50,11 +50,11 @@ describe('initial loading screen coordination', () => {
 
   it('waits for the real window load event if resources exceed the minimum time', async () => {
     const splash = addSplash()
-    vi.spyOn(performance, 'now').mockReturnValue(1000)
+    vi.spyOn(performance, 'now').mockReturnValue(1200)
     vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading')
     ;(window as Window & { __appLoadingStartedAt?: number }).__appLoadingStartedAt = 100
     const done = finishAppLoading()
-    await vi.advanceTimersByTimeAsync(600)
+    await vi.advanceTimersByTimeAsync(1100)
     expect(splash.classList.contains('app-loading--hidden')).toBe(false)
     window.dispatchEvent(new Event('load'))
     await done
