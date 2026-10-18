@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { useWorkspaceStore } from '@/stores/workspace'
 import AppHeader from '@/components/AppHeader.vue'
 import BlockPalette from '@/components/BlockPalette.vue'
 import WorkspaceCanvas from '@/components/WorkspaceCanvas.vue'
@@ -12,7 +11,6 @@ import { useUsbUploaderStore } from '@/stores/usbUploader'
 import { useProjectsStore } from '@/stores/projects'
 import ProjectsModal from '@/components/ProjectsModal.vue'
 
-const workspace = useWorkspaceStore()
 const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
 const desktopPaletteOpen = ref(false)
