@@ -71,12 +71,15 @@ describe('CSS Modules migration', () => {
       ['simulateButton', 8],
       ['clearButton', 6],
     ] as const) {
-      const start = header.indexOf(`.${selector} {`)
+      const source = selector === 'brandLogo' ? read('src/components/BrandMark.vue') : header
+      const start = source.indexOf(`.${selector} {`)
       expect(start, `.${selector}`).toBeGreaterThan(-1)
-      const declarations = header.slice(start, header.indexOf('\n}', start))
+      const declarations = source.slice(start, source.indexOf('\n}', start))
       expect(declarations, `.${selector}`).toContain(`gap: ${gap}px;`)
       expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
     }
+    expect(header).toContain('<BrandMark suffix="Studio" />')
+    expect(read('src/components/DocsPage.vue')).toContain('<BrandMark suffix="Doc" />')
     expect(header).toContain('gap: 12px;') // The navigation buttons keep their existing separation.
   })
 

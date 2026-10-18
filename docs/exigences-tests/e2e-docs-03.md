@@ -22,7 +22,7 @@ Valider automatiquement : readers can search the whole tree and return to the ed
 
 - Fichier de test : [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
 - Nom / identification : `E2E-DOCS-03: readers can search the whole tree and return to the editor`
-- Résultat attendu : toutes les assertions réussissent.
+- Résultat attendu : sur chaque profil responsive, le bandeau de documentation montre « Arduino Block Doc » avec le pictogramme officiel ; la recherche fonctionne et le retour vers l’éditeur rétablit « Arduino Block Studio ». 
 
 ## Contraintes et limites
 

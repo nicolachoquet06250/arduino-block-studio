@@ -29,6 +29,11 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
   // DocsPage is lazy-loaded. Wait for mount before probing responsive controls.
   const sidebar = page.locator('#docs-navigation')
   await expect(sidebar).toBeAttached()
+  const brand = page.locator('header a[aria-label="Arduino Block Doc — Éditeur"]')
+  await expect(brand).toContainText('Arduino Block')
+  await expect(brand).toContainText('Doc')
+  await expect(brand).not.toContainText('Studio')
+  await expect(brand.locator('img')).toHaveAttribute('src', /icons\/icon-64\.png/)
   const menu = page.getByRole('button', { name: 'Afficher le sommaire' })
   if (await menu.isVisible()) {
     await menu.click()
@@ -42,6 +47,7 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
   await expect(page.locator('[data-docs-markdown]')).toContainText('EEPROM')
   await page.getByRole('link', { name: /Éditeur/ }).first().click()
   await expect(page.locator('#mobile-palette')).toBeAttached()
+  await expect(page.locator('[aria-label="Arduino Block Studio"]')).toContainText('Studio')
   await expect(page.getByRole('link', { name: 'Documentation' })).toBeVisible()
 })
 

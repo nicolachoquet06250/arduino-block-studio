@@ -27,7 +27,9 @@ Utiliser une identité cohérente dans l'en-tête, les onglets navigateur et les
 - `public/apple-touch-icon.png` : raccourci iOS 180 × 180.
 - `public/icons/icon-{192,512}.png` et `public/icons/icon-maskable-512.png` : icônes du manifeste web, dont une version avec zone de sécurité pour les masques.
 
-Le manifeste `public/manifest.webmanifest` fournit des chemins relatifs ; `index.html` utilise `%BASE_URL%` pour les assets référencés directement par le navigateur. `src/components/AppHeader.vue` utilise `import.meta.env.BASE_URL` pour l'icône du composant.
+Le composant partagé `src/components/BrandMark.vue` affiche la marque dans l’en-tête de l’éditeur (suffixe « Studio ») et celui de la documentation (suffixe « Doc »), en conservant le même pictogramme, la même typographie et les mêmes règles responsive.
+
+Le manifeste `public/manifest.webmanifest` fournit des chemins relatifs ; `index.html` utilise `%BASE_URL%` pour les assets référencés directement par le navigateur. `src/components/BrandMark.vue` utilise `import.meta.env.BASE_URL` pour l'icône du composant.
 
 ### Rendu adaptatif
 
@@ -39,7 +41,7 @@ Le manifeste seul ne garantit ni service worker, ni mode hors ligne, ni toutes l
 
 ## Validation
 
-Vérifier le rendu de l'en-tête en test Vue, les liens du HTML et du manifeste, ainsi que la présence des images `public/` dans `dist/` après build. Vérifier les scénarios Playwright et GitHub Actions.
+Vérifier le rendu des deux en-têtes en test Vue et la distinction Studio / Doc, les liens du HTML et du manifeste, ainsi que la présence des images `public/` dans `dist/` après build. Vérifier les scénarios Playwright et GitHub Actions.
 
 ## Références
 
