@@ -10,7 +10,7 @@ mise_a_jour: "2026-10-18"
 
 ## Contexte
 
-Les ressources peuvent nécessiter plus de 500 ms.
+Les ressources peuvent nécessiter plus de 1 000 ms.
 
 ## Objectifs
 
@@ -20,7 +20,7 @@ Conserver le loader au-delà du seuil si la page n'est pas chargée.
 
 - Fichier de test : [`tests/unit/appLoading.test.ts`](../../tests/unit/appLoading.test.ts)
 - Nom / identification : `waits for the real window load event if resources exceed the minimum time`
-- Résultat attendu : le loader reste visible avant `window.load` même après 500 ms.
+- Résultat attendu : le loader reste visible avant `window.load` même après 1 000 ms.
 
 ## Contraintes et limites
 
