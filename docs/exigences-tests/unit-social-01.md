@@ -18,7 +18,11 @@ Le test UNIT-SOCIAL-01 validate URLs Markdown, titre et résumé à partir du fr
 
 ## Description
 
-Le cas `UNIT-SOCIAL-01` est exécuté depuis `tests/unit/socialMetadata.test.ts` et vérifie directement la fonction de construction des métadonnées sociales.
+### Scénario associé
+
+- Fichier de test : [`tests/unit/socialMetadata.test.ts`](../../tests/unit/socialMetadata.test.ts)
+- Nom / identification : `UNIT-SOCIAL-01: resolves every document URL and derives unique descriptions from Markdown`
+- Résultat attendu : toutes les assertions réussissent.
 
 ## Contraintes et limites
 
