@@ -40,7 +40,7 @@ export const useUiStore = defineStore('ui', () => {
   const favorites = ref<BlockKey[]>(readSavedList(
     favoriteStorageKey, Object.keys(blockDefinitions) as BlockKey[], [],
   ))
-  const rightTab = ref<'sim' | 'code' | 'serial' | 'plot'>('sim')
+  const rightTab = ref<'sim' | 'code' | 'serial' | 'plot' | 'debug'>('sim')
   const childModalParent = ref<string | null>(null)
   const pinDiagnosticsOpen = ref(false)
   const notices = ref<Notice[]>([])
