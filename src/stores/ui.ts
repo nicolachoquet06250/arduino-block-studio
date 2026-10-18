@@ -44,6 +44,7 @@ export const useUiStore = defineStore('ui', () => {
   const childModalParent = ref<string | null>(null)
   const pinDiagnosticsOpen = ref(false)
   const librariesOpen = ref(false)
+  const wiringOpen = ref(false)
   const notices = ref<Notice[]>([])
   let nextId = 1
 
@@ -69,6 +70,6 @@ export const useUiStore = defineStore('ui', () => {
   function dismiss(id: number) { notices.value = notices.value.filter(notice => notice.id !== id) }
   return {
     category, paletteSearch, expandedFamilies, favorites, toggleFamily, toggleFavorite,
-    rightTab, childModalParent, pinDiagnosticsOpen, librariesOpen, notices, notify, dismiss,
+    rightTab, childModalParent, pinDiagnosticsOpen, librariesOpen, wiringOpen, notices, notify, dismiss,
   }
 })
