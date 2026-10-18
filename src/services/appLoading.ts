@@ -1,5 +1,5 @@
 /** Minimum visible time for the initial HTML loading screen. */
-export const MIN_LOADING_SCREEN_MS = 500
+export const MIN_LOADING_SCREEN_MS = 1000
 
 /** The timer starts as soon as the splash markup has been parsed, before Vue loads. */
 export function remainingLoadingTime(startedAt: number, now: number): number {
@@ -11,7 +11,7 @@ function waitForWindowLoad(): Promise<void> {
   return new Promise(resolve => window.addEventListener('load', () => resolve(), { once: true }))
 }
 
-/** Hide the splash only once Vue is mounted, resources are loaded and 500 ms have elapsed. */
+/** Hide the splash only once Vue is mounted, resources are loaded and 1000 ms have elapsed. */
 export async function finishAppLoading(): Promise<void> {
   const splash = document.getElementById('app-loading')
   if (!splash) return
