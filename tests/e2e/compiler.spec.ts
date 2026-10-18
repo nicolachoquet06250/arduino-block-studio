@@ -163,7 +163,8 @@ test('E2E-C12: LCD Hello World compiles after a transient 503 on avr/io.h', asyn
       await route.continue()
     }
   })
-  await page.getByRole('button', { name: 'Exemples' }).click()
+  await page.locator('#btn-project-menu').click()
+  await page.locator('#btn-examples').click()
   await page.getByRole('menuitem', { name: 'Hello World (Écran LCD)' }).click()
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
   const status = page.locator('#compilation-status')
@@ -185,7 +186,8 @@ test('E2E-C13: retry button recompiles after a persistent AVR manifest 503', asy
     attempts++
     return route.fulfill({ status: 503, contentType: 'text/plain', body: 'CDN temporarily unavailable' })
   })
-  await page.getByRole('button', { name: 'Exemples' }).click()
+  await page.locator('#btn-project-menu').click()
+  await page.locator('#btn-examples').click()
   await page.getByRole('menuitem', { name: 'Hello World (Écran LCD)' }).click()
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
   await expect(page.locator('#compilation-status')).toContainText('Échec', { timeout: 90_000 })
