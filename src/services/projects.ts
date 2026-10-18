@@ -86,7 +86,7 @@ function parseProject(value: unknown): StudioProject {
     id: value.id, name: value.name.trim(), createdAt: value.createdAt,
     updatedAt: value.updatedAt, blocks: JSON.parse(JSON.stringify(value.blocks)) as Block[],
     activeFunctionId: active as string | null,
-    libraries: value.libraries === undefined ? [] : normalizeArduinoLibraries(value.libraries),
+    ...(value.libraries === undefined ? {} : { libraries: normalizeArduinoLibraries(value.libraries) }),
   }
 }
 export function parseProjectFile(raw: string): StudioProject {
