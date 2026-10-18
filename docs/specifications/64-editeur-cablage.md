@@ -2,7 +2,7 @@
 id: "SPEC-64"
 titre: "SPEC-64 — Éditeur de câblage Arduino Uno"
 type: "specification"
-statut: "en cours"
+statut: "implémenté"
 mise_a_jour: "2026-10-18"
 ---
 
@@ -28,7 +28,7 @@ Le schéma indique des connexions *logiques*. Il ne certifie pas la sécurité �
 
 ## Validation
 
-Tests unitaires de schémas, broches, synchronisation et import/export ; tests Vue de l'éditeur, du drag et des connexions ; CI GitHub Actions incluant Playwright avant fusion.
+Tests unitaires de validation du schéma, conflits, extraction des blocs, import/export par projet et synchronisation des signaux (UNIT-WIRING-01 à 05). Tests Vue de la création, de l'inspecteur et du glisser-déposer des périphériques (COMP-WIRING-01 à 02). GitHub Actions incluant Playwright exigée avant fusion.
 
 ## Références
 
