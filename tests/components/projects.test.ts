@@ -26,7 +26,7 @@ describe('SPEC-56: interface de gestion des projets', () => {
     expect(modal.find('[role="dialog"]').exists()).toBe(true)
     expect(modal.find('#projects-title').text()).toContain('Mes projets')
     await modal.find('#project-new-name').setValue('Test UI')
-    await modal.find('#project-create').trigger('click')
+    await modal.find('form').trigger('submit')
     expect(modal.text()).toContain('Test UI')
     expect(projects.projects).toHaveLength(2)
     await modal.find('button[aria-label="Fermer les projets"]').trigger('click')
