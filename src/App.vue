@@ -10,6 +10,7 @@ import CompilationModal from '@/components/CompilationModal.vue'
 import { useUsbUploaderStore } from '@/stores/usbUploader'
 import { useProjectsStore } from '@/stores/projects'
 import { useHistoryStore } from '@/stores/history'
+import { useUiStore } from '@/stores/ui'
 import ProjectsModal from '@/components/ProjectsModal.vue'
 import PinDiagnostics from '@/components/PinDiagnostics.vue'
 import LibrariesModal from '@/components/LibrariesModal.vue'
@@ -18,6 +19,7 @@ import WiringEditor from '@/components/WiringEditor.vue'
 const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
 const history = useHistoryStore()
+const ui = useUiStore()
 const desktopPaletteOpen = ref(false)
 const leftOpen = ref(false)
 const rightOpen = ref(false)
@@ -57,6 +59,20 @@ onUnmounted(() => {
           aria-controls="mobile-palette" :aria-expanded="leftOpen" @click="toggleLeft">
           <i class="fa-solid fa-bars" aria-hidden="true" /><span>Blocs</span>
         </button>
+        <div :class="$style.mobileHistory" aria-label="Commandes d'historique">
+          <button type="button" aria-label="Annuler la modification" :class="$style.historyButton"
+            :disabled="!history.canUndo" @click="history.undo()">
+            <i class="fa-solid fa-rotate-left" aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Rétablir la modification" :class="$style.historyButton"
+            :disabled="!history.canRedo" @click="history.redo()">
+            <i class="fa-solid fa-rotate-right" aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Afficher l'historique" :class="$style.historyButton"
+            :aria-expanded="ui.historyOpen" aria-controls="workspace-history-panel" @click="ui.historyOpen = !ui.historyOpen">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true" />
+          </button>
+        </div>
         <button type="button" :class="$style.drawerToggle" aria-label="Afficher le simulateur et le code"
           aria-controls="mobile-inspector" :aria-expanded="rightOpen" @click="toggleRight">
           <span>Simulateur</span><i class="fa-solid fa-sliders" aria-hidden="true" />
@@ -140,12 +156,21 @@ onUnmounted(() => {
   .mainLayout > main { min-width:0; }
   .drawerControls { position:absolute; display:flex; justify-content:space-between; top:12px; left:12px; right:12px; z-index:30; pointer-events:none; gap:8px; }
   .drawerToggle { display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background-color:var(--color-slate-900); color:var(--color-slate-200); font-size:var(--text-xs); box-shadow:0 2px 8px rgba(0,0,0,.2); pointer-events:auto; }
+  .mobileHistory { display:flex; align-items:center; gap:3px; pointer-events:auto; }
+  .historyButton { display:flex; align-items:center; justify-content:center; width:32px; height:32px; flex-shrink:0;
+    border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-800); color:var(--color-slate-300); font-size:12px; }
+  .historyButton:disabled { opacity:.35; cursor:not-allowed; }
+  .historyButton[aria-expanded="true"], .historyButton:hover:not(:disabled) { border-color:var(--color-brand-500); color:var(--color-brand-400); }
   .drawerToggle[aria-expanded="true"] { color:var(--color-brand-400); border-color:var(--color-brand-500); }
   .drawerBackdrop { display:block; position:absolute; inset:0; z-index:27; background:rgba(2,6,23,.5); }
   .leftDrawer, .rightDrawer { position:absolute !important; top:0; bottom:0; height:100%; overflow:hidden; z-index:28 !important; padding-top:44px; transition:transform .18s ease; }
   .leftDrawer { left:0; width:min(448px, calc(100vw - 30px)) !important; transform:translateX(-102%); visibility:hidden; }
   .rightDrawer { right:0; width:min(384px, calc(100vw - 30px)) !important; transform:translateX(102%); visibility:hidden; }
   .drawerVisible { transform:translateX(0); visibility:visible; }
+}
+@media (max-width:360px) {
+  .drawerControls { gap:3px; }
+  .drawerToggle[aria-label="Afficher le simulateur et le code"] span { display:none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .leftDrawer, .rightDrawer, .mainLayout, .desktopPaletteToggle, .mainLayout > main > nav[role="tablist"] { transition:none; }
