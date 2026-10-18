@@ -3,6 +3,8 @@ import { onMounted, onUnmounted, ref } from 'vue'
 import { exampleMenu } from '@/data/examples'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useSimulatorStore } from '@/stores/simulator'
+import { useDebuggerStore } from '@/stores/debugger'
+import { useUiStore } from '@/stores/ui'
 import { useSimulationClock } from '@/composables/useSimulationClock'
 import { useToast } from '@/composables/useToast'
 import { useDragTrash } from '@/composables/useDragTrash'
@@ -18,7 +20,9 @@ const compiler = useCompilerStore()
 const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
 const simulator = useSimulatorStore()
-const { toggle, stop } = useSimulationClock()
+const debuggerStore = useDebuggerStore()
+const ui = useUiStore()
+const { toggle, stop, startDebug, pause, resume, step } = useSimulationClock()
 const { showToast } = useToast()
 const { visible: trashVisible, over: trashOver, drop: dropOnTrash } = useDragTrash()
 function trashDrop(event: DragEvent) {
@@ -35,8 +39,14 @@ function onDocumentPointerDown(event: PointerEvent) {
   }
 }
 
-onMounted(() => document.addEventListener('pointerdown', onDocumentPointerDown))
-onUnmounted(() => document.removeEventListener('pointerdown', onDocumentPointerDown))
+onMounted(() => {
+  document.addEventListener('pointerdown', onDocumentPointerDown)
+  debuggerStore.connect({ startDebug, pause, resume, step, stop })
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
+  debuggerStore.connect(null)
+})
 
 function loadExample(key: ExampleKey) {
   stop()
@@ -79,6 +89,9 @@ function clear() {
       <button id="btn-run" :aria-label="simulator.running ? 'Arrêter' : 'Simuler'"
         :class="[$style.simulateButton, simulator.running ? $style.state1 : $style.state2]" @click="toggle">
         <i class="fa-solid" :class="[$style.i2, simulator.running ? 'fa-stop' : 'fa-play']" /><span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
+      </button>
+      <button id="btn-debug" type="button" :class="$style.docLink" @click="ui.rightTab = 'debug'">
+        <i class="fa-solid fa-bug" aria-hidden="true" /> <span :class="$style.docLinkLabel">Débogage</span>
       </button>
       <button id="btn-compile" type="button" :aria-label="compiler.status === 'running' ? 'Compilation en cours' : 'Compiler'"
         :disabled="compiler.status === 'running' || usb.uploading" :aria-busy="compiler.status === 'running'"
