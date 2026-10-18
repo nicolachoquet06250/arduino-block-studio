@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { useHistoryStore } from '@/stores/history'
 import type { Block } from '@/types/blocks'
 import {
   canCreateProject, createProjectId, parseProjectFile, readProjectCollection,
@@ -9,6 +10,7 @@ import {
 
 export const useProjectsStore = defineStore('projects', () => {
   const workspace = useWorkspaceStore()
+  const history = useHistoryStore()
   const open = ref(false)
   const initialized = ref(false)
   const error = ref('')
@@ -45,6 +47,7 @@ export const useProjectsStore = defineStore('projects', () => {
     } finally {
       restoring = false
     }
+    history.reset()
   }
   function initialize(): boolean {
     if (initialized.value) return true
