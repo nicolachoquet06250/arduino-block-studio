@@ -23,6 +23,7 @@ Regrouper les outils sans déplacer les actions principales et sans modifier les
 - Sur desktop, **Projet** contient le gestionnaire **Projets** et un sous-menu **Exemples** présentant les exemples existants ; **Outils** regroupe **Câblage**, **Bibliothèques** et **Débogage** ; **Documentation** demeure un accès direct.
 - **Simuler / Arrêter**, **Compiler**, **Arduino USB** et **Effacer** restent accessibles directement depuis le header, dans leur ordre original. Le bouton USB garde son libellé sur une ligne desktop.
 - Sur téléphone et tablette, ces actions principales restent visibles (icônes seules) et un menu hamburger se trouve **après le bouton corbeille**. Les catégories **Projet** et **Outils**, leurs actions, et **Documentation** sont présentées dans ce menu.
+- Toujours sur téléphone et tablette, les boutons **Annuler**, **Rétablir** et **Historique** quittent la barre d'onglets des fonctions pour se placer **entre Blocs et Simulateur**. Ils continuent d'utiliser le store partagé d'historique et le même panneau chronologique. Sur desktop, ces trois boutons restent à leur place actuelle.
 - Seul **Exemples** ouvre un véritable sous-menu et porte un chevron ; les actions ouvrant un dialogue ou un panneau n'en portent pas. La documentation peut porter une icône indiquant un lien externe.
 - Un clic hors du menu, la touche Échap et la sélection d'une action ferment les menus ; les contrôles exposent leur état accessible.
 - Les icônes existantes de Font Awesome, le véritable composant `BrandMark`, les tokens de couleur, la police Inter, la hauteur du header et la zone temporaire de suppression sont préservés.
@@ -34,7 +35,7 @@ Regrouper les outils sans déplacer les actions principales et sans modifier les
 
 ## Contraintes et limites
 
-La modification est localisée à `src/components/AppHeader.vue` ; la palette, l'éditeur de blocs et le panneau latéral ne doivent pas être redessinés.
+Le header est modifié dans `src/components/AppHeader.vue`. Le déplacement mobile des contrôles d'historique requiert `src/App.vue`, `src/components/WorkspaceCanvas.vue` et `src/stores/ui.ts`. La palette, les cartes de blocs et le panneau latéral ne doivent pas être redessinés.
 
 ## Validation
 
