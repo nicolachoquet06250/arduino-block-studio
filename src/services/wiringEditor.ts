@@ -1,0 +1,142 @@
+import { physicalPin, pinLabel } from '@/services/pinDiagnostics'
+import type { Block } from '@/types/blocks'
+
+export const DIGITAL_PINS = Array.from({ length: 14 }, (_, i) => 'D' + i)
+export const ANALOG_PINS = Array.from({ length: 6 }, (_, i) => 'A' + i)
+export const WIRING_PINS = [...DIGITAL_PINS, ...ANALOG_PINS, '5V', 'GND'] as const
+export type WiringType = 'led' | 'button' | 'servo' | 'buzzer' | 'potentiometer' | 'ultrasonic' | 'lcd'
+export type WiringSignalKind = 'digital' | 'analog' | 'power' | 'ground' | 'sda' | 'scl'
+export interface WiringConnector { name: string; kind: WiringSignalKind; defaultPin: string }
+export interface WiringDevice { id: string; type: WiringType; label: string; x: number; y: number; pins: Record<string, string>; linkedBlockId?: string }
+export interface WiringWarning { id: string; severity: 'warning' | 'error'; title: string; message: string; deviceIds: string[] }
+
+export const wiringCatalog: { type: WiringType; title: string; icon: string; connectors: WiringConnector[] }[] = [
+  { type:'led', title:'LED + résistance 220 Ω', icon:'fa-lightbulb', connectors:[{name:'SIG',kind:'digital',defaultPin:'D13'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
+  { type:'button', title:'Bouton poussoir', icon:'fa-toggle-on', connectors:[{name:'SIG',kind:'digital',defaultPin:'D2'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
+  { type:'servo', title:'Servomoteur', icon:'fa-gears', connectors:[{name:'SIG',kind:'digital',defaultPin:'D9'},{name:'5V',kind:'power',defaultPin:'5V'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
+  { type:'buzzer', title:'Buzzer', icon:'fa-volume-high', connectors:[{name:'SIG',kind:'digital',defaultPin:'D8'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
+  { type:'potentiometer', title:'Potentiomètre', icon:'fa-sliders', connectors:[{name:'OUT',kind:'analog',defaultPin:'A0'},{name:'5V',kind:'power',defaultPin:'5V'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
+  { type:'ultrasonic', title:'Capteur ultrasonique HC-SR04', icon:'fa-wave-square', connectors:[{name:'TRIG',kind:'digital',defaultPin:'D6'},{name:'ECHO',kind:'digital',defaultPin:'D7'},{name:'5V',kind:'power',defaultPin:'5V'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
+  { type:'lcd', title:'Afficheur LCD I²C', icon:'fa-display', connectors:[{name:'SDA',kind:'sda',defaultPin:'A4'},{name:'SCL',kind:'scl',defaultPin:'A5'},{name:'5V',kind:'power',defaultPin:'5V'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
+]
+const types = new Set(wiringCatalog.map(item => item.type))
+export function connectorPins(kind: WiringSignalKind): string[] {
+  if (kind === 'ground') return ['GND']
+  if (kind === 'power') return ['5V']
+  if (kind === 'analog') return ANALOG_PINS
+  if (kind === 'sda') return ['A4']
+  if (kind === 'scl') return ['A5']
+  return [...DIGITAL_PINS,...ANALOG_PINS]
+}
+export function isWiringType(value: unknown): value is WiringType {
+  return typeof value === 'string' && types.has(value as WiringType)
+}
+export function wiringDefinition(type: WiringType) {
+  return wiringCatalog.find(item => item.type === type)!
+}
+export function createWiringDevice(type: WiringType, id: string, index: number): WiringDevice {
+  const definition = wiringDefinition(type)
+  return {
+    id, type, label: definition.title,
+    x: index % 2 === 0 ? 45 : 635, y: Math.min(380, 55 + Math.floor(index / 2) * 86),
+    pins: Object.fromEntries(definition.connectors.map(c => [c.name, c.defaultPin])),
+  }
+}
+/** Reject malformed/unbounded imported schematics before they can reach Vue SVG output. */
+export function normalizeWiring(value: unknown): WiringDevice[] {
+  if (!Array.isArray(value) || value.length > 40) throw new Error('Schéma de câblage invalide (maximum 40 périphériques).')
+  const ids = new Set<string>()
+  return value.map(item => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Périphérique de câblage invalide.')
+    const raw = item as Record<string, unknown>
+    if (typeof raw.id !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(raw.id) || ids.has(raw.id) ||
+      !isWiringType(raw.type) || typeof raw.label !== 'string' || !raw.label.trim() || raw.label.length > 70 ||
+      typeof raw.x !== 'number' || !Number.isFinite(raw.x) || raw.x < 0 || raw.x > 850 ||
+      typeof raw.y !== 'number' || !Number.isFinite(raw.y) || raw.y < 0 || raw.y > 480 ||
+      typeof raw.pins !== 'object' || !raw.pins || Array.isArray(raw.pins) ||
+      (raw.linkedBlockId !== undefined && (typeof raw.linkedBlockId !== 'string' || raw.linkedBlockId.length > 128))) {
+      throw new Error('Périphérique de câblage invalide.')
+    }
+    const def = wiringDefinition(raw.type)
+    const pinValues = raw.pins as Record<string, unknown>
+    if (Object.keys(pinValues).length !== def.connectors.length || !def.connectors.every(c =>
+      typeof pinValues[c.name] === 'string' && connectorPins(c.kind).includes(pinValues[c.name] as string))) {
+      throw new Error('Broches de câblage incompatibles avec le composant.')
+    }
+    ids.add(raw.id)
+    return { id: raw.id, type: raw.type, label: raw.label.trim(), x: raw.x, y: raw.y,
+      pins: Object.fromEntries(def.connectors.map(c => [c.name, pinValues[c.name] as string])),
+      ...(raw.linkedBlockId ? { linkedBlockId: raw.linkedBlockId as string } : {}) }
+  })
+}
+export function boardPinPoint(pin: string): { x: number; y: number } | null {
+  if (pin === '5V') return { x: 385, y: 78 }
+  if (pin === 'GND') return { x: 454, y: 78 }
+  if (/^D(?:[0-9]|1[0-3])$/.test(pin)) return { x: 332, y: 139 + Number(pin.slice(1)) * 16 }
+  if (/^A[0-5]$/.test(pin)) return { x: 522, y: 154 + Number(pin.slice(1)) * 28 }
+  return null
+}
+export function wiringIssues(devices: readonly WiringDevice[]): WiringWarning[] {
+  const issues: WiringWarning[] = []
+  const claims = new Map<string, WiringDevice[]>()
+  for (const item of devices) {
+    const own = new Set<string>()
+    for (const conn of wiringDefinition(item.type).connectors) {
+      const pin = item.pins[conn.name]
+      if (!pin || pin === 'GND' || pin === '5V' || ['SDA','SCL'].includes(conn.name)) continue
+      if (own.has(pin)) issues.push({id:'same-'+item.id+'-'+pin,severity:'error',
+        title:'Signaux du même composant sur '+pin, message:item.label+' utilise '+pin+' pour plusieurs signaux.',deviceIds:[item.id]})
+      own.add(pin)
+      claims.set(pin,[...(claims.get(pin)??[]),item])
+      if (pin === 'D0' || pin === 'D1') issues.push({id:'uart-'+item.id+'-'+pin,severity:'warning',
+        title:'Port série réservé '+pin, message:'D0/D1 peuvent être occupées par la connexion USB UART.',deviceIds:[item.id]})
+    }
+  }
+  for (const [pin,list] of claims) {
+    const distinct=[...new Map(list.map(item=>[item.id,item])).values()]
+    if (distinct.length > 1) issues.push({id:'shared-'+pin,severity:'warning',
+      title:'Broche partagée '+pin, message:'Plusieurs périphériques utilisent '+pin+' : '+distinct.map(i=>i.label).join(', ')+'.',
+      deviceIds:distinct.map(item=>item.id)})
+  }
+  return issues
+}
+export function wiringDevicesFromBlocks(blocks: readonly Block[], existing: readonly WiringDevice[]): WiringDevice[] {
+  const found: WiringDevice[] = []
+  const signatures = new Set(existing.map(node => node.type+'|'+wiringDefinition(node.type).connectors.filter(c=>!['power','ground'].includes(c.kind)).map(c=>node.pins[c.name]).join(':')))
+  const scan = (tree: readonly Block[]) => {
+    for (const block of tree) {
+      let type: WiringType | null=null
+      const mapped: Record<string,string>={}
+      const f=block.fields
+      const asPin=(name:string) => {
+        const pin=physicalPin(f[name])
+        return pin === null ? null : pinLabel(pin)
+      }
+      switch(block.key) {
+        case 'digital_write': type='led'; mapped.SIG=asPin('pin')??''; break
+        case 'digital_read': case 'button_debounce': type='button'; mapped.SIG=asPin('pin')??''; break
+        case 'servo_write': type='servo'; mapped.SIG=asPin('pin')??''; break
+        case 'buzzer': type='buzzer'; mapped.SIG=asPin('pin')??''; break
+        case 'analog_read': type='potentiometer'; mapped.OUT=asPin('pin')??''; break
+        case 'ultrasonic_distance': type='ultrasonic'; mapped.TRIG=asPin('trig')??''; mapped.ECHO=asPin('echo')??''; break
+        case 'lcd_i2c': type='lcd'; mapped.SDA='A4'; mapped.SCL='A5'; break
+      }
+      if (type) {
+        const definition=wiringDefinition(type)
+        if (definition.connectors.filter(c=>!['power','ground'].includes(c.kind)).every(c=>{ const pin=mapped[c.name]; return !!pin && connectorPins(c.kind).includes(pin) })) {
+          const signature=type+'|'+definition.connectors.filter(c=>!['power','ground'].includes(c.kind)).map(c=>mapped[c.name]).join(':')
+          if (!signatures.has(signature) && existing.length+found.length<40) {
+            const node=createWiringDevice(type,'wire-'+block.id.replace(/[^a-zA-Z0-9_-]/g,'-'),existing.length+found.length)
+            node.linkedBlockId=block.id
+            node.pins={...node.pins,...mapped}
+            found.push(node)
+            signatures.add(signature)
+          }
+        }
+      }
+      scan(block.children)
+    }
+  }
+  scan(blocks)
+  return found
+}

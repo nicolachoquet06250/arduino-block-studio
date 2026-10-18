@@ -86,6 +86,10 @@ function clear() {
           </button>
         </div>
       </div>
+      <button id="btn-wiring" type="button" :class="$style.docLink" @click="ui.wiringOpen = true">
+        <i class="fa-solid fa-diagram-project" aria-hidden="true" />
+        <span :class="$style.docLinkLabel">Câblage</span>
+      </button>
       <button id="btn-libraries" type="button" :class="$style.docLink" @click="ui.librariesOpen = true">
         <i class="fa-solid fa-book" aria-hidden="true" /> <span :class="$style.docLinkLabel">Bibliothèques</span>
       </button>

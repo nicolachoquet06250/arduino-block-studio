@@ -1,4 +1,5 @@
 import { blockDefinitions } from '@/data/blocks'
+import { normalizeWiring, type WiringDevice } from '@/services/wiringEditor'
 import { normalizeArduinoLibraries, type ArduinoLibraryId } from '@/services/arduinoLibraries'
 import type { Block, BlockKey, FieldValue } from '@/types/blocks'
 
@@ -17,6 +18,7 @@ export interface StudioProject {
   blocks: Block[]
   activeFunctionId: string | null
   libraries?: ArduinoLibraryId[]
+  wiring?: WiringDevice[]
 }
 export interface ProjectCollection {
   version: 1
@@ -87,6 +89,7 @@ function parseProject(value: unknown): StudioProject {
     updatedAt: value.updatedAt, blocks: JSON.parse(JSON.stringify(value.blocks)) as Block[],
     activeFunctionId: active as string | null,
     ...(value.libraries === undefined ? {} : { libraries: normalizeArduinoLibraries(value.libraries) }),
+    ...(value.wiring === undefined ? {} : { wiring: normalizeWiring(value.wiring) }),
   }
 }
 export function parseProjectFile(raw: string): StudioProject {

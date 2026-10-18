@@ -1,0 +1,42 @@
+---
+id: "COMP-WIRING-02"
+titre: "Exigence de test — déplace un composant avec un pointeur sur le SVG et conserve les coordonnées"
+type: "specification"
+statut: "implémenté"
+mise_a_jour: "2026-10-18"
+---
+
+# Exigence de test — déplace un composant avec un pointeur sur le SVG et conserve les coordonnées
+
+## Contexte
+
+Le circuit logique Arduino Uno R3 est représenté en SVG et sauvegardé par projet.
+
+## Objectifs
+
+Vérifier : déplace un composant avec un pointeur sur le SVG et conserve les coordonnées.
+
+## Description
+
+### Exigence vérifiable
+
+**COMP-WIRING-02** valide un comportement de SPEC-64.
+
+### Scénario de test
+
+- Fichier de test : [`tests/components/wiringEditor.test.ts`](../../tests/components/wiringEditor.test.ts)
+- Nom / identification : `déplace un composant avec un pointeur sur le SVG et conserve les coordonnées`
+- Préconditions : composants ou projet Pinia initialisés.
+- Résultat attendu : connexions valides et représentation cohérente.
+
+## Contraintes et limites
+
+Le schéma n'est pas une simulation électrique ou une preuve de sécurité matérielle.
+
+## Validation
+
+`npm run test:requirements:check` et `npm run test:coverage`.
+
+## Références
+
+[Spécification](../specifications/64-editeur-cablage.md) · [Test](../../tests/components/wiringEditor.test.ts)
