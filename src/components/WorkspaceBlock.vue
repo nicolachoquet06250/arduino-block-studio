@@ -44,6 +44,9 @@ function overCard(event: DragEvent) {
           :class="[$style.breakpointButton, debuggerStore.breakpointIds.includes(block.id) && $style.breakpointActive]"
           :aria-label="debuggerStore.breakpointIds.includes(block.id) ? 'Retirer point d’arrêt' : 'Ajouter point d’arrêt'"
           :aria-pressed="debuggerStore.breakpointIds.includes(block.id)"
+          @pointerdown.stop
+          @touchstart.stop
+          @dragstart.stop.prevent
           @click.stop="debuggerStore.toggleBreakpoint(block.id)">
           <i class="fa-solid fa-circle" aria-hidden="true" />
         </button>
@@ -104,7 +107,27 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 .showCode:hover { color:var(--color-brand-400); }
 .codeSelected { outline:2px solid var(--color-brand-400); outline-offset:2px; }
 .debugCurrent { outline:2px solid var(--color-brand-500); outline-offset:2px; }
-.breakpointButton { color:var(--color-slate-700); padding:3px; font-size:9px; }
+.breakpointButton {
+  display:grid;
+  place-items:center;
+  flex:0 0 28px;
+  width:28px;
+  height:28px;
+  padding:0;
+  border-radius:var(--radius-md);
+  color:var(--color-slate-700);
+  font-size:10px;
+  touch-action:manipulation;
+  cursor:pointer;
+}
+@media (pointer:coarse) {
+  .breakpointButton {
+    flex-basis:36px;
+    width:36px;
+    height:36px;
+    font-size:12px;
+  }
+}
 .breakpointButton:hover,.breakpointActive { color:var(--color-red-400); }
 .blockHeader {
 gap: 8px;
