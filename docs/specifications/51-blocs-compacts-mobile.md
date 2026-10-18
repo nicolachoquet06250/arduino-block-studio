@@ -1,5 +1,5 @@
 ---
-id: "SPEC-51"
+id: "SPEC-51-MOBILE-COMPACT"
 titre: "Blocs compacts dans l'éditeur sur smartphone"
 type: "specification"
 statut: "implémenté"
