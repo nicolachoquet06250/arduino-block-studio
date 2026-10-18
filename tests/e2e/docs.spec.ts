@@ -1,6 +1,18 @@
 import { test, expect } from '@playwright/test'
 
 test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navigation', async ({ page }) => {
+  // Verify the HTTP response head itself: social crawlers do not run client-side Vue.
+  const editorResponse = await page.request.get('./')
+  const docsResponse = await page.request.get('docs/')
+  const editorHtml = await editorResponse.text()
+  const docsHtml = await docsResponse.text()
+  expect(editorHtml).toContain('property="og:type" content="website"')
+  expect(editorHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/"')
+  expect(editorHtml).toContain('name="twitter:card" content="summary"')
+  expect(docsHtml).toContain('property="og:title" content="Documentation ArduinoBlock Studio"')
+  expect(docsHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/docs/"')
+  expect(docsHtml).toContain('property="og:image" content="https://nicolachoquet06250.github.io/arduino-block-studio/icons/icon-512.png"')
+  expect(docsHtml).toContain('name="twitter:image:alt" content="Logo officiel Arduino Block Studio"')
   await page.goto('docs/')
   await expect(page.locator('#docs-main [data-docs-markdown] h1')).toContainText('Documentation')
   const firstInternal = page.locator('[data-docs-markdown] a[href*="/docs/"]').first()
@@ -13,6 +25,13 @@ test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navi
 })
 
 test('E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots', async ({ page }) => {
+  const htmlResponse = await page.request.get('docs/blocks/programmation-et-logique/programme/initialisation-setup/')
+  const serverHtml = await htmlResponse.text()
+  expect(serverHtml).toContain('property="og:type" content="article"')
+  expect(serverHtml).toContain('property="og:title" content="Bloc — Initialisation (Setup) — Arduino Block Studio"')
+  expect(serverHtml).toContain('property="article:section" content="blocks"')
+  expect(serverHtml).toContain('rel="canonical" href="https://nicolachoquet06250.github.io/arduino-block-studio/docs/blocks/programmation-et-logique/programme/initialisation-setup/"')
+  expect(serverHtml).toContain('name="twitter:card" content="summary"')
   await page.goto('docs/blocks/programmation-et-logique/programme/initialisation-setup/')
   const article = page.locator('[data-docs-markdown]')
   await expect(article.locator('h1')).toContainText('Initialisation')
