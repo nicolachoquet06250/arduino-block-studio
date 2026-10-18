@@ -2,7 +2,7 @@
 id: "SPEC-59"
 titre: "SPEC-59 — Graphiques série en temps réel"
 type: "specification"
-statut: "en cours"
+statut: "implémenté"
 mise_a_jour: "2026-10-18"
 ---
 
@@ -22,11 +22,11 @@ Onglet « Graphique » dans le panneau latéral existant, décodage des trames `
 
 ## Contraintes et limites
 
-Le tracé repose sur les 500 dernières entrées du moniteur. Le simulateur demeure indépendant et les données non numériques sont ignorées.
+Le tracé repose sur les 500 dernières entrées du moniteur. Le simulateur demeure indépendant et les données non numériques sont ignorées. Le délimiteur des couples nom/valeur est `:` ou `=` et les couples peuvent être séparés par `;`, `,` ou tabulation. Les nombres décimaux utilisent un point. Le CSV contient uniquement les valeurs reçues dans cette session navigateur.
 
 ## Validation
 
-Vitest pour le parseur, les valeurs et l'export ; test composant pour l'onglet. GitHub Actions verts avant fusion.
+Vitest : parseur, trames in/out, courbes, bornes, CSV et affichage réactif. Voir UNIT-SERIALPLOT-01 à 04 et COMP-SERIALPLOT-01. GitHub Actions et Playwright contrôlés avant fusion.
 
 ## Références
 
