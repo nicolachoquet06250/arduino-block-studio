@@ -67,7 +67,7 @@ describe('CSS Modules migration', () => {
     for (const [selector, gap] of [
       ['brandSection', 12],
       ['brandLogo', 8],
-      ['examplesTrigger', 8],
+      ['navButton', 8],
       ['simulateButton', 8],
       ['clearButton', 6],
     ] as const) {
