@@ -4,8 +4,11 @@ import { test, expect } from '@playwright/test'
 // Real AVR WASM compilations consume significant worker memory; never run concurrently.
 test.describe.configure({ mode: 'serial' })
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, testInfo) => {
   await page.goto('/')
+  if (testInfo.project.name === 'desktop-chromium') {
+    await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
+  }
 })
 
 test('E2E-C01: browser compiles Blink for Uno and downloads Intel HEX only on request', async ({ page }, testInfo) => {

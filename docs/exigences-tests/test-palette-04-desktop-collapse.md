@@ -20,7 +20,7 @@ Vérifier le bouton accessible de repli, la préservation de l'espace de travail
 
 ### Exigence vérifiable
 
-Le contrôle de palette desktop doit changer d'état ouvert/fermé, conserver les 74 cartes disponibles, puis revenir à l'état initial.
+Le contrôle de palette desktop doit démarrer fermé, s'ouvrir sur demande, conserver les 74 cartes disponibles, puis se replier sans altérer le tiroir mobile.
 
 ### Implémentation du test
 

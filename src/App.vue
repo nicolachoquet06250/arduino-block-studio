@@ -12,7 +12,7 @@ import { useUsbUploaderStore } from '@/stores/usbUploader'
 
 const workspace = useWorkspaceStore()
 const usb = useUsbUploaderStore()
-const desktopPaletteOpen = ref(true)
+const desktopPaletteOpen = ref(false)
 const leftOpen = ref(false)
 const rightOpen = ref(false)
 function closeDrawers() { leftOpen.value = false; rightOpen.value = false }

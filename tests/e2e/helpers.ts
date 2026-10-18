@@ -6,6 +6,8 @@ export const paletteBlock = (page: Page, key: string) => page.locator(`[data-pal
 export const cards = (page: Page) => page.locator('[data-block-id]')
 export const card = (page: Page, title: string) => page.locator('[data-block-id]').filter({ has: page.locator('span').getByText(title, { exact: true }) }).first()
 export async function openPalette(page: Page) {
+  const desktopToggle = page.getByRole('button', { name: 'Déplier le panneau Palette' })
+  if (await desktopToggle.isVisible()) await desktopToggle.click()
   const toggle = paletteToggle(page)
   if (await toggle.isVisible() && (await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
 }
