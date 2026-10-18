@@ -2,6 +2,8 @@ import { onScopeDispose, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useSimulatorStore } from '@/stores/simulator'
+import { useDebuggerStore } from '@/stores/debugger'
+import { blockDefinitions } from '@/data/blocks'
 import type { Block } from '@/types/blocks'
 
 interface Repeat {
@@ -12,6 +14,7 @@ interface Frame { blocks: Block[]; position: number; functionScope?: boolean; re
 export function useSimulationClock() {
   const workspace = useWorkspaceStore()
   const simulator = useSimulatorStore()
+  const debuggerStore = useDebuggerStore()
   const { running } = storeToRefs(simulator)
   let timer: ReturnType<typeof setTimeout> | undefined
   let disposed = false
@@ -29,11 +32,14 @@ export function useSimulationClock() {
       simulator.appendSerial('[Simulation arrêtée]')
     }
     simulator.reset()
+    debuggerStore.finish()
     callDepth = 0
     stack = []
     timers.clear()
   }
-  function schedule(ms: number) { timer = setTimeout(next, ms) }
+  function schedule(ms: number) {
+    if (!debuggerStore.paused) timer = setTimeout(() => next(false), ms)
+  }
   function push(blocks: Block[], functionScope = false) {
     if (blocks.length || functionScope) stack.push({blocks, position: 0, functionScope})
   }
@@ -125,8 +131,8 @@ export function useSimulationClock() {
     frame.position = 0
     return true
   }
-  function next() {
-    if (!running.value || disposed) return
+  function next(stepping = false) {
+    if (!running.value || disposed || (debuggerStore.paused && !stepping)) return
     simulator.tickStepper()
     simulator.tickLcd()
     let visited = 0
@@ -143,6 +149,14 @@ export function useSimulationClock() {
         leaveFrame(); continue
       }
       const block = frame.blocks[frame.position++]!
+      const label = blockDefinitions[block.key]?.title ?? block.key
+      if (debuggerStore.hit(block.id, label) && !stepping) {
+        frame.position--
+        if (timer !== undefined) clearTimeout(timer)
+        timer = undefined
+        return
+      }
+      debuggerStore.track(block.id, label)
       if (block.key === 'state_machine') {
         const branches = simulator.selectMachineBranches(block)
         for (const branch of [...branches].reverse()) push(branch.children)
@@ -184,14 +198,14 @@ export function useSimulationClock() {
       if (block.key === 'function_def' || block.key === 'param') continue
       if (block.key === 'setup' || block.key === 'loop') { push(block.children); continue }
       if (block.key === 'delay') {
-        schedule(Math.max(0, Math.min(60000, simulator.readNumber(block.fields.ms))))
+        if (!stepping) schedule(Math.max(0, Math.min(60000, simulator.readNumber(block.fields.ms))))
         return
       }
       simulator.execute(block)
-      schedule(250)
+      if (!stepping) schedule(250)
       return
     }
-    schedule(100)
+    if (!stepping) schedule(100)
   }
   // Setup executes synchronously without blocking; control flow is propagated through nested containers.
   type Signal = 'none' | 'return' | 'break' | 'continue'
@@ -273,21 +287,47 @@ export function useSimulationClock() {
     return 'none'
   }
   function executeSetup(blocks: Block[]) { executeImmediate(blocks) }
-  function start() {
+  function start(debugMode = false) {
     stop()
+    if (debugMode) debuggerStore.begin()
     phase = 'setup'
     const setup = workspace.blocks.filter(b => b.key === 'setup').flatMap(b => b.children)
     loopBlocks = [...workspace.blocks.filter(b => b.key === 'loop').flatMap(b => b.children),
       ...workspace.blocks.filter(b => b.key !== 'setup' && b.key !== 'loop' && b.key !== 'function_def')]
     stack = []
-    executeSetup(setup)
-    phase = 'loop'
+    if (debugMode) {
+      stack = [{ blocks: setup, position: 0 }]
+    } else {
+      executeSetup(setup)
+      phase = 'loop'
+    }
     running.value = true
     simulator.appendSerial('[Démarrage de la simulation...]')
+    if (!debugMode) schedule(0)
+  }
+  function pause() {
+    if (!running.value || !debuggerStore.enabled) return
+    debuggerStore.paused = true
+    if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+    debuggerStore.trace('Simulation en pause.', debuggerStore.currentBlockId)
+  }
+  function resume() {
+    if (!running.value || !debuggerStore.enabled) return
+    debuggerStore.paused = false
+    debuggerStore.trace('Reprise de la simulation.')
     schedule(0)
   }
+  function step() {
+    if (!running.value || !debuggerStore.enabled) { start(true) }
+    debuggerStore.paused = true
+    if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+    next(true)
+  }
+  function startDebug() { start(true) }
   function toggle() { if (running.value) stop(); else start() }
   watch(() => workspace.blocks, () => { if (running.value) start() }, { deep: true })
   onScopeDispose(() => { disposed = true; if (timer !== undefined) clearTimeout(timer); simulator.running = false })
-  return { start, stop, toggle }
+  return { start, stop, toggle, startDebug, pause, resume, step }
 }
