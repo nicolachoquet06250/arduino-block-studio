@@ -20,7 +20,7 @@ test('E2E-L01: splash appears before Vue and stays while application resources l
   await expect(splash).toHaveCount(0, { timeout: 20_000 })
   expect(scriptDelayed).toBe(true)
   const elapsed = await page.evaluate(() => performance.now() -
-    (window as Window & { __appLoadingStartedAt: number }).__appLoadingStartedAt)
+    (window as Window & { __appLoadingStartedAt?: number }).__appLoadingStartedAt!)
   expect(elapsed).toBeGreaterThanOrEqual(500)
   await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
 })
@@ -30,6 +30,6 @@ test('E2E-L02: documentation pages also wait for the initial splash before rende
   await expect(page.locator('#docs-main [data-docs-markdown] h1')).toContainText('Documentation')
   await expect(page.locator('#app-loading')).toHaveCount(0)
   const elapsed = await page.evaluate(() => performance.now() -
-    (window as Window & { __appLoadingStartedAt: number }).__appLoadingStartedAt)
+    (window as Window & { __appLoadingStartedAt?: number }).__appLoadingStartedAt!)
   expect(elapsed).toBeGreaterThanOrEqual(500)
 })
