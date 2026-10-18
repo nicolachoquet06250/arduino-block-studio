@@ -28,7 +28,7 @@ Le schéma indique des connexions *logiques*. Il ne certifie pas la sécurité �
 
 ## Validation
 
-Tests unitaires de validation du schéma, conflits, extraction des blocs, import/export par projet et synchronisation des signaux (UNIT-WIRING-01 à 05). Tests Vue de la création, de l'inspecteur et du glisser-déposer des périphériques (COMP-WIRING-01 à 02). GitHub Actions incluant Playwright exigée avant fusion.
+Tests unitaires de validation du schéma, conflits, extraction des blocs, import/export par projet et synchronisation des signaux (UNIT-WIRING-01 à 05). Tests Vue de la création, de l'inspecteur et du glisser-déposer des périphériques (COMP-WIRING-01 à 02). Scénario Playwright responsive E2E-WIRING-01 sur desktop, tablette et mobile. GitHub Actions complète exigée avant fusion.
 
 ## Références
 
