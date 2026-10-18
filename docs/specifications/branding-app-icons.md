@@ -29,7 +29,7 @@ Utiliser une identité cohérente dans l'en-tête, les onglets navigateur et les
 
 Le composant partagé `src/components/BrandMark.vue` affiche la marque dans l’en-tête de l’éditeur (suffixe « Studio ») et celui de la documentation (suffixe « Doc »), en conservant le même pictogramme, la même typographie et les mêmes règles responsive.
 
-Le manifeste `public/manifest.webmanifest` fournit des chemins relatifs ; `index.html` utilise `%BASE_URL%` pour les assets référencés directement par le navigateur. `src/components/AppHeader.vue` utilise `import.meta.env.BASE_URL` pour l'icône du composant.
+Le manifeste `public/manifest.webmanifest` fournit des chemins relatifs ; `index.html` utilise `%BASE_URL%` pour les assets référencés directement par le navigateur. `src/components/BrandMark.vue` utilise `import.meta.env.BASE_URL` pour l'icône du composant.
 
 ### Rendu adaptatif
 
