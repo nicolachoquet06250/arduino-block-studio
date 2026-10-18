@@ -5,6 +5,7 @@ import { useHistoryStore } from '@/stores/history'
 import { useCodeNavigationStore } from '@/stores/codeNavigation'
 import type { Block } from '@/types/blocks'
 import { isArduinoLibraryId, type ArduinoLibraryId } from '@/services/arduinoLibraries'
+import { createWiringDevice, wiringDevicesFromBlocks, wiringDefinition, connectorPins, isWiringType, type WiringDevice, type WiringType } from '@/services/wiringEditor'
 import {
   canCreateProject, createProjectId, parseProjectFile, readProjectCollection,
   serializeProject, writeProjectCollection, type ProjectCollection, type StudioProject,
@@ -28,6 +29,63 @@ export const useProjectsStore = defineStore('projects', () => {
     activeProject.value.libraries = current.includes(id) ? current.filter(x => x !== id) : [...current, id]
     activeProject.value.updatedAt = Date.now()
     return persist()
+  }
+  const wiringDevices = computed<WiringDevice[]>(() => activeProject.value?.wiring ?? [])
+  function addWiringDevice(type: WiringType): string | null {
+    if (!activeProject.value || !isWiringType(type) || wiringDevices.value.length >= 40) return null
+    const device = createWiringDevice(type, createProjectId(), wiringDevices.value.length)
+    activeProject.value.wiring = [...wiringDevices.value, device]
+    activeProject.value.updatedAt = Date.now()
+    persist()
+    return device.id
+  }
+  function removeWiringDevice(id: string): boolean {
+    if (!activeProject.value || !wiringDevices.value.some(d => d.id === id)) return false
+    activeProject.value.wiring = wiringDevices.value.filter(d => d.id !== id)
+    activeProject.value.updatedAt = Date.now()
+    return persist()
+  }
+  function renameWiringDevice(id: string, label: string): boolean {
+    const device = wiringDevices.value.find(d => d.id === id)
+    if (!device || !label.trim() || label.length > 70) return false
+    device.label = label.trim()
+    if (activeProject.value) activeProject.value.updatedAt = Date.now()
+    return persist()
+  }
+  function moveWiringDevice(id: string, x: number, y: number): boolean {
+    const device = wiringDevices.value.find(d => d.id === id)
+    if (!device || !Number.isFinite(x) || !Number.isFinite(y)) return false
+    device.x = Math.max(0, Math.min(680, Math.round(x)))
+    device.y = Math.max(0, Math.min(400, Math.round(y)))
+    if (activeProject.value) activeProject.value.updatedAt = Date.now()
+    return persist()
+  }
+  function setWiringPin(id: string, signal: string, pin: string): boolean {
+    const device = wiringDevices.value.find(d => d.id === id)
+    const connector = device && wiringDefinition(device.type).connectors.find(c => c.name === signal)
+    if (!device || !connector || !connectorPins(connector.kind).includes(pin)) return false
+    const linked = device.linkedBlockId ? workspace.findBlock(device.linkedBlockId) : undefined
+    const field = linked && ({
+      led: {SIG:'pin'}, button:{SIG:'pin'}, servo:{SIG:'pin'},
+      buzzer:{SIG:'pin'}, potentiometer:{OUT:'pin'}, ultrasonic:{TRIG:'trig',ECHO:'echo'},
+      lcd:{},
+    } satisfies Record<WiringType, Record<string,string>>)[device.type][signal]
+    if (linked && field) {
+      const value = pin.startsWith('D') ? Number(pin.slice(1)) : pin
+      if (!workspace.updateField(linked.id, field, value)) return false
+    }
+    device.pins[signal] = pin
+    if (activeProject.value) activeProject.value.updatedAt = Date.now()
+    return persist()
+  }
+  function syncWiringFromBlocks(): number {
+    if (!activeProject.value) return 0
+    const added = wiringDevicesFromBlocks(workspace.blocks, wiringDevices.value)
+    if (!added.length) return 0
+    activeProject.value.wiring = [...wiringDevices.value, ...added]
+    activeProject.value.updatedAt = Date.now()
+    persist()
+    return added.length
   }
   let restoring = false
 
@@ -164,6 +222,7 @@ export const useProjectsStore = defineStore('projects', () => {
   return {
     open, initialized, error, projects, activeProjectId, activeProject,
     selectedLibraries, toggleLibrary,
+    wiringDevices, addWiringDevice, removeWiringDevice, renameWiringDevice, moveWiringDevice, setWiringPin, syncWiringFromBlocks,
     initialize, createProject, selectProject, renameProject, deleteProject,
     importProject, exportCurrent, saveCurrent, close,
   }
