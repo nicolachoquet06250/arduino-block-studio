@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useUiStore } from '@/stores/ui'
+import { useDebuggerStore } from '@/stores/debugger'
 import { useBlockDnD } from '@/composables/useBlockDnD'
 import type { Block } from '@/types/blocks'
 import BlockFields from './BlockFields.vue'
@@ -12,6 +13,7 @@ import MatrixEditor from './MatrixEditor.vue'
 const props = defineProps<{ block: Block }>()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
+const debuggerStore = useDebuggerStore()
 const { hover, startBlockDrag, startTouchBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
 const definition = computed(() => blockDefinitions[props.block.key])
 function overCard(event: DragEvent) {
@@ -22,7 +24,7 @@ function overCard(event: DragEvent) {
 
 <template>
   <div :data-block-id="block.id" :data-color="definition.color" 
-    :class="[$style.blockCard, [blockColors[definition.color], hover === 'above' ? $style.state2 : '', hover === 'below' ? $style.state3 : '']]"
+    :class="[$style.blockCard, debuggerStore.currentBlockId === block.id && debuggerStore.enabled ? $style.debugCurrent : '', [blockColors[definition.color], hover === 'above' ? $style.state2 : '', hover === 'below' ? $style.state3 : '']]"
     draggable="true"
     @dragstart="startBlockDrag($event, block.id)" @dragend="hover = null"
     @dragover="overCard" @dragleave.stop="hover = null" @drop="dropBeside($event, block)">
@@ -32,9 +34,19 @@ function overCard(event: DragEvent) {
         <span  :class="$style.span1">{{ definition.title }}</span>
         <BlockFields :block="block" />
       </div>
-      <button type="button" :aria-label="`Supprimer ${definition.title}`"  @click.stop="workspace.removeBlock(block.id)" :class="$style.deleteButton">
+      <div :class="$style.headerActions">
+        <button type="button" draggable="false"
+          :class="[$style.breakpointButton, debuggerStore.breakpointIds.includes(block.id) && $style.breakpointActive]"
+          :aria-label="debuggerStore.breakpointIds.includes(block.id) ? 'Retirer point d’arrêt' : 'Ajouter point d’arrêt'"
+          :aria-pressed="debuggerStore.breakpointIds.includes(block.id)"
+          @click.stop="debuggerStore.toggleBreakpoint(block.id)">
+          <i class="fa-solid fa-circle" aria-hidden="true" />
+        </button>
+      <button type="button" :aria-label="`Supprimer ${definition.title}`"
+  @click.stop="workspace.removeBlock(block.id)" :class="$style.deleteButton">
         <i class="fa-solid fa-xmark" />
       </button>
+      </div>
     </div>
     <MatrixEditor v-if="block.key === 'matrix_custom'"
       :model-value="Array.isArray(block.fields.grid) ? block.fields.grid : []"
@@ -82,6 +94,10 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 
 }
 
+.headerActions { display:flex; flex-shrink:0; align-items:center; gap:5px; margin-left:auto; }
+.debugCurrent { outline:2px solid var(--color-brand-500); outline-offset:2px; }
+.breakpointButton { color:var(--color-slate-700); padding:3px; font-size:9px; }
+.breakpointButton:hover,.breakpointActive { color:var(--color-red-400); }
 .blockHeader {
 gap: 8px;
 display: flex;
