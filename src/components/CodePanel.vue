@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { useProjectsStore } from '@/stores/projects'
 import { useCodeExport } from '@/composables/useCodeExport'
 import { generateBlockCodeMap, blockAtCodeLine, codeRangeForBlock } from '@/services/codeMap'
 import { useCodeNavigationStore } from '@/stores/codeNavigation'
 const workspace = useWorkspaceStore()
+const projects = useProjectsStore()
 const nav = useCodeNavigationStore()
-const mapped = computed(() => generateBlockCodeMap(workspace.blocks))
+const mapped = computed(() => generateBlockCodeMap(workspace.blocks, projects.selectedLibraries))
 const code = computed(() => mapped.value.code)
 const lines = computed(() => code.value.split('\n'))
 const scrollBox = ref<HTMLElement | null>(null)
