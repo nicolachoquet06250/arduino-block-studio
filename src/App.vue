@@ -9,19 +9,31 @@ import ToastArea from '@/components/ToastArea.vue'
 import CompilationModal from '@/components/CompilationModal.vue'
 import { useUsbUploaderStore } from '@/stores/usbUploader'
 import { useProjectsStore } from '@/stores/projects'
+import { useHistoryStore } from '@/stores/history'
 import ProjectsModal from '@/components/ProjectsModal.vue'
 
 const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
+const history = useHistoryStore()
 const desktopPaletteOpen = ref(false)
 const leftOpen = ref(false)
 const rightOpen = ref(false)
 function closeDrawers() { leftOpen.value = false; rightOpen.value = false }
 function toggleLeft() { rightOpen.value = false; leftOpen.value = !leftOpen.value }
 function toggleRight() { leftOpen.value = false; rightOpen.value = !rightOpen.value }
-function onKeydown(event: KeyboardEvent) { if (event.key === 'Escape') closeDrawers() }
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeDrawers()
+  if (projects.open || !(event.ctrlKey || event.metaKey) || event.altKey) return
+  const element = event.target
+  if (element instanceof Element && element.closest('input, textarea, select, [contenteditable="true"]')) return
+  const key = event.key.toLowerCase()
+  if (key === 'z') {
+    if (event.shiftKey ? history.redo() : history.undo()) event.preventDefault()
+  } else if (key === 'y' && !event.shiftKey && history.redo()) event.preventDefault()
+}
 onMounted(() => {
   projects.initialize()
+  history.reset()
   window.addEventListener('keydown', onKeydown)
   void usb.startWatching()
 })
