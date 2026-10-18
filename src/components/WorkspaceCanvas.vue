@@ -2,10 +2,14 @@
 import { computed, ref } from 'vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useHistoryStore } from '@/stores/history'
+import { useUiStore } from '@/stores/ui'
+import { analyzePinResources } from '@/services/pinDiagnostics'
 import { useBlockDnD } from '@/composables/useBlockDnD'
 import WorkspaceBlock from './WorkspaceBlock.vue'
 const workspace = useWorkspaceStore()
 const history = useHistoryStore()
+const ui = useUiStore()
+const pinDiagnostics = computed(() => analyzePinResources(workspace.blocks))
 const historyOpen = ref(false)
 const { hover, acceptDrag, drop } = useBlockDnD()
 const editedId = ref<string | null>(null)
@@ -71,6 +75,11 @@ function onTabClick(id: string, event: MouseEvent) {
     </aside>
     <div  :class="$style.workspaceToolbar">
       <span  :class="$style.span1"><i class="fa-solid fa-hand-pointer"  :class="$style.i2" /> Zone de montage (Glisser / Déposer pour imbriquer)</span>
+      <button id="btn-pin-diagnostics" type="button"
+        :class="[$style.diagnosticsToggle, pinDiagnostics.some(item => item.severity === 'error') && $style.diagnosticsError]"
+        @click="ui.pinDiagnosticsOpen = true">
+        <i class="fa-solid fa-microchip" aria-hidden="true" /> Broches · {{ pinDiagnostics.length }}
+      </button>
       <span id="block-count"  :class="$style.blockCount">{{ workspace.blockCount }} bloc{{ workspace.blockCount > 1 ? 's' : '' }}</span>
     </div>
     <div id="workspace"  @dragover="acceptDrag($event)" @dragleave.self="hover = null" @drop.self="rootDrop" :class="$style.workspaceViewport">
@@ -257,6 +266,9 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 .historyEntry.historyActive { background:var(--color-slate-800); color:var(--color-brand-400); }
 .historyEntry small,.historyHint { color:var(--color-slate-500); font-size:10px; }
 @media (max-width:1024px) { .historyPanel { top:84px; } }
+.diagnosticsToggle { display:inline-flex; align-items:center; gap:6px; padding:3px 7px; color:var(--color-brand-400); background:var(--color-slate-800); border:1px solid var(--color-slate-700); border-radius:var(--radius-md); font-size:10px; white-space:nowrap; }
+.diagnosticsToggle:hover { border-color:var(--color-brand-500); }
+.diagnosticsError { color:var(--color-red-400); }
 /* Phone-only: give more horizontal space to nested block cards. */
 @media (max-width: 600px) {
   .workspaceViewport { padding-inline: 5px; }
