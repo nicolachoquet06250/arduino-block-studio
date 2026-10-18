@@ -2,7 +2,7 @@
 id: "SPEC-61"
 titre: "SPEC-61 — Débogage pas à pas"
 type: "specification"
-statut: "en cours"
+statut: "implémenté"
 mise_a_jour: "2026-10-18"
 ---
 
@@ -26,7 +26,7 @@ Les commandes C++ exécutées sur la carte physique ne sont pas déboguées. La 
 
 ## Validation
 
-Tests du store, transitions pause/reprise, points d'arrêt, panneau Vue et non-régression GitHub Actions.
+Tests du store, points d'arrêt, trace bornée et panneau Vue documentés dans UNIT-DEBUG-01 à 03 et COMP-DEBUG-01 à 02. Non-régression, typecheck, couverture et Playwright requis avant fusion.
 
 ## Références
 
