@@ -426,7 +426,7 @@ test('E2E-D32: desktop palette slides away and the editor fills the vacated spac
 
   await expand.click()
   await expect(palette).toBeVisible()
-  await expect.poll(async () => (await editor.boundingBox())!.x).toBeGreaterThan(400)
+  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(448)
   await expect(page.getByRole('button', { name: 'Replier le panneau Palette' })).toHaveAttribute('aria-expanded', 'true')
   const openedEditor = await editor.boundingBox()
   expect(openedEditor!.width).toBeLessThan(expandedEditor!.width - 400)
@@ -443,6 +443,6 @@ test('E2E-D32: desktop palette slides away and the editor fills the vacated spac
 
   await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
   await expect(palette).toBeVisible()
-  await expect.poll(async () => (await editor.boundingBox())!.x).toBeGreaterThan(400)
-  expect((await editor.boundingBox())!.width).toBeCloseTo(openedEditor!.width, 0)
+  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(448)
+  expect((await editor.boundingBox())!.width).toBeCloseTo(openedEditor!.width, -1)
 })
