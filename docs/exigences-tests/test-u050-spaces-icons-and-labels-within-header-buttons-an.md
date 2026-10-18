@@ -30,6 +30,8 @@ Le test **TEST-U050** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
 
+Le nouveau pictogramme et son mot-symbole conservent un espacement de **8 px** dans `.brandLogo`. La séparation des actions d'en-tête reste de 12 px ; les boutons conservent leurs propres espacements.
+
 ### Assertions mesurables
 
 Les vérifications observables du test associé comprennent :
