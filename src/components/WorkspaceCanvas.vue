@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { useHistoryStore } from '@/stores/history'
 import { useBlockDnD } from '@/composables/useBlockDnD'
 import WorkspaceBlock from './WorkspaceBlock.vue'
 const workspace = useWorkspaceStore()
+const history = useHistoryStore()
+const historyOpen = ref(false)
 const { hover, acceptDrag, drop } = useBlockDnD()
 const editedId = ref<string | null>(null)
 const editedName = ref('')
@@ -46,7 +49,26 @@ function onTabClick(id: string, event: MouseEvent) {
           @click.stop="workspace.deleteFunction(fn.id)">×</button>
       </div>
       <button type="button" :class="$style.addTab" @click="workspace.createFunction()">+ Nouvelle fonction</button>
+      <div :class="$style.historyControls">
+        <button type="button" :class="$style.historyButton" aria-label="Annuler la modification"
+          :disabled="!history.canUndo" @click="history.undo()"><i class="fa-solid fa-rotate-left" aria-hidden="true" /></button>
+        <button type="button" :class="$style.historyButton" aria-label="Rétablir la modification"
+          :disabled="!history.canRedo" @click="history.redo()"><i class="fa-solid fa-rotate-right" aria-hidden="true" /></button>
+        <button type="button" :class="$style.historyButton" aria-label="Afficher l'historique"
+          :aria-expanded="historyOpen" @click="historyOpen = !historyOpen"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true" /> Historique</button>
+      </div>
     </nav>
+    <aside v-if="historyOpen" :class="$style.historyPanel" aria-label="Historique des modifications">
+      <strong :class="$style.historyTitle">Historique des modifications</strong>
+      <button v-for="(entry, index) in history.timeline" :key="index" type="button"
+        :class="[$style.historyEntry, index === history.currentIndex && $style.historyActive]"
+        :aria-current="index === history.currentIndex ? 'step' : undefined"
+        @click="history.jumpTo(index)">
+        <span>{{ index === 0 ? 'État initial' : 'Modification ' + index }}</span>
+        <small>{{ new Date(entry.recordedAt).toLocaleTimeString('fr-FR') }}</small>
+      </button>
+      <p v-if="history.timeline.length === 1" :class="$style.historyHint">Aucune modification à annuler.</p>
+    </aside>
     <div  :class="$style.workspaceToolbar">
       <span  :class="$style.span1"><i class="fa-solid fa-hand-pointer"  :class="$style.i2" /> Zone de montage (Glisser / Déposer pour imbriquer)</span>
       <span id="block-count"  :class="$style.blockCount">{{ workspace.blockCount }} bloc{{ workspace.blockCount > 1 ? 's' : '' }}</span>
@@ -219,6 +241,22 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 .renameInput { width:110px; background:var(--color-slate-950); border:1px solid var(--color-brand-500); color:var(--color-slate-100); font-size:12px; padding:7px; }
 @media(max-width:1024px) { .functionTabs { padding-top:45px; } .workspaceToolbar { top:100px; } .workspaceViewport { padding-top:60px; } }
 
+.historyControls { display:flex; align-items:center; gap:4px; margin-left:auto; }
+.historyButton { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:6px 9px;
+  color:var(--color-slate-300); background:var(--color-slate-800); border:1px solid var(--color-slate-700);
+  border-radius:var(--radius-md); white-space:nowrap; font-size:var(--text-xs); }
+.historyButton:hover:not(:disabled) { border-color:var(--color-brand-500); color:var(--color-brand-400); }
+.historyButton:disabled { opacity:.35; cursor:not-allowed; }
+.historyPanel { position:absolute; top:44px; right:12px; z-index:25; width:min(290px,calc(100% - 24px)); max-height:360px;
+  overflow-y:auto; display:flex; flex-direction:column; gap:5px; padding:12px; border:1px solid var(--color-slate-700);
+  border-radius:var(--radius-lg); background:var(--color-slate-900); box-shadow:0 12px 30px rgba(0,0,0,.28); }
+.historyTitle { margin-bottom:5px; font-size:var(--text-xs); color:var(--color-slate-200); }
+.historyEntry { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px;
+  font-size:var(--text-xs); text-align:left; color:var(--color-slate-300); border-radius:var(--radius-md); }
+.historyEntry:hover { background:var(--color-slate-800); }
+.historyEntry.historyActive { background:var(--color-slate-800); color:var(--color-brand-400); }
+.historyEntry small,.historyHint { color:var(--color-slate-500); font-size:10px; }
+@media (max-width:1024px) { .historyPanel { top:84px; } }
 /* Phone-only: give more horizontal space to nested block cards. */
 @media (max-width: 600px) {
   .workspaceViewport { padding-inline: 5px; }
