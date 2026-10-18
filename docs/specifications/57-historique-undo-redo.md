@@ -2,7 +2,7 @@
 id: SPEC-57
 titre: "SPEC-57 — Historique des modifications et Undo / Redo"
 type: specification
-statut: en cours
+statut: implémenté
 mise_a_jour: 2026-10-18
 ---
 
@@ -22,11 +22,11 @@ Un historique borné mémorise des snapshots du blueprint. Les mutations d'une m
 
 ## Contraintes et limites
 
-L'historique est en mémoire et disparaît au rechargement ; le programme courant continue d'être sauvegardé par le système de projets.
+L'historique est en mémoire et disparaît au rechargement ; le programme courant continue d'être sauvegardé par le système de projets. Au plus 60 états précédents sont conservés. La sélection d'un onglet ne constitue pas une étape. Le panneau d'historique utilise les mêmes styles et jetons CSS que les onglets existants.
 
 ## Validation
 
-Vitest : ajout, déplacement, édition, Undo/Redo, nouvelle branche, isolation au changement de projet. Tests Vue : boutons et raccourcis.
+Vitest : ajout et édition, regroupement des mutations, Undo/Redo, branche alternative, navigation chronologique et isolation au changement de projet. Tests Vue : boutons, panneau et raccourcis. Cas tracés sous UNIT-HIST-01 à 06 et COMP-HIST-01 à 02.
 
 ## Références
 
