@@ -8,10 +8,10 @@ import { useToast } from '@/composables/useToast'
 import { useDragTrash } from '@/composables/useDragTrash'
 import { useCompilerStore } from '@/stores/compiler'
 import { useUsbUploaderStore } from '@/stores/usbUploader'
+import BrandMark from './BrandMark.vue'
 import type { ExampleKey } from '@/types/blocks'
 
 const docsHref = import.meta.env.BASE_URL + 'docs/'
-const brandIconHref = import.meta.env.BASE_URL + 'icons/icon-64.png'
 const workspace = useWorkspaceStore()
 const compiler = useCompilerStore()
 const usb = useUsbUploaderStore()
@@ -52,13 +52,7 @@ function clear() {
 <template>
   <header  :class="$style.siteHeader">
     <div  :class="$style.brandSection">
-      <div :class="$style.brandLogo" aria-label="Arduino Block Studio">
-        <img :src="brandIconHref" :class="$style.brandIcon" width="44" height="44" alt="" aria-hidden="true" />
-        <span :class="$style.brandWordmark">
-          <span :class="$style.brandWordmarkTitle">Arduino <span :class="$style.brandAccent">Block</span></span>
-          <span :class="$style.brandWordmarkStudio">Studio</span>
-        </span>
-      </div>
+      <BrandMark suffix="Studio" />
       <span :class="$style.span2">v2.5</span>
     </div>
     <div  :class="$style.headerActions">
@@ -127,42 +121,6 @@ display: flex;
 align-items: center;
 gap: 12px;
 
-}
-
-.brandLogo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex-shrink: 0;
-}
-.brandIcon {
-  display: block;
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-.brandWordmark {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  line-height: 1;
-  white-space: nowrap;
-}
-.brandWordmarkTitle {
-  font-size: 15px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  color: var(--color-slate-100);
-}
-.brandAccent { color: var(--color-brand-400); }
-.brandWordmarkStudio {
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--color-slate-100);
 }
 
 .span2 {
@@ -429,10 +387,6 @@ display: none;
 @media (max-width: 640px) {
   .siteHeader { padding-inline:8px; gap:6px; flex-shrink:0; }
   .brandSection { gap:4px; min-width:0; }
-  .brandLogo { gap:4px; }
-  .brandIcon { width:36px; height:36px; }
-  .brandWordmarkTitle { font-size:12px; }
-  .brandWordmarkStudio { font-size:11px; }
   .span2 { display:none; }
   .headerActions { gap:5px; }
   .examplesTrigger, .simulateButton, .clearButton { padding-inline:8px; min-height:32px; gap:5px; }
@@ -440,5 +394,4 @@ display: none;
   .usbButton > span { display:none; }
   .examplesMenu { width:min(256px, calc(100vw - 12px)); }
 }
-@media (max-width:420px) { .brandWordmark { display:none; } }
 </style>
