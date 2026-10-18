@@ -10,7 +10,6 @@ const workspace = useWorkspaceStore()
 const history = useHistoryStore()
 const ui = useUiStore()
 const pinDiagnostics = computed(() => analyzePinResources(workspace.blocks))
-const historyOpen = ref(false)
 const { hover, acceptDrag, drop } = useBlockDnD()
 const editedId = ref<string | null>(null)
 const editedName = ref('')
@@ -59,10 +58,10 @@ function onTabClick(id: string, event: MouseEvent) {
         <button type="button" :class="$style.historyButton" aria-label="Rétablir la modification"
           :disabled="!history.canRedo" @click="history.redo()"><i class="fa-solid fa-rotate-right" aria-hidden="true" /></button>
         <button type="button" :class="$style.historyButton" aria-label="Afficher l'historique"
-          :aria-expanded="historyOpen" @click="historyOpen = !historyOpen"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true" /> Historique</button>
+          :aria-expanded="ui.historyOpen" @click="ui.historyOpen = !ui.historyOpen"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true" /> Historique</button>
       </div>
     </nav>
-    <aside v-if="historyOpen" :class="$style.historyPanel" aria-label="Historique des modifications">
+    <aside v-if="ui.historyOpen" id="workspace-history-panel" :class="$style.historyPanel" aria-label="Historique des modifications">
       <strong :class="$style.historyTitle">Historique des modifications</strong>
       <button v-for="(entry, index) in history.timeline" :key="index" type="button"
         :class="[$style.historyEntry, index === history.currentIndex && $style.historyActive]"
@@ -265,7 +264,10 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 .historyEntry:hover { background:var(--color-slate-800); }
 .historyEntry.historyActive { background:var(--color-slate-800); color:var(--color-brand-400); }
 .historyEntry small,.historyHint { color:var(--color-slate-500); font-size:10px; }
-@media (max-width:1024px) { .historyPanel { top:84px; } }
+@media (max-width:1024px) {
+  .historyControls { display:none; }
+  .historyPanel { top:52px; left:50%; right:auto; transform:translateX(-50%); width:min(290px,calc(100% - 24px)); }
+}
 .diagnosticsToggle { display:inline-flex; align-items:center; gap:6px; padding:3px 7px; color:var(--color-brand-400); background:var(--color-slate-800); border:1px solid var(--color-slate-700); border-radius:var(--radius-md); font-size:10px; white-space:nowrap; }
 .diagnosticsToggle:hover { border-color:var(--color-brand-500); }
 .diagnosticsError { color:var(--color-red-400); }
