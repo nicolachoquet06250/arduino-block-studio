@@ -213,4 +213,20 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
 .number { width:55px; min-width:42px; font-size:11px; padding:3px; color:#cffafe; border:1px solid #0891b2; border-radius:3px; background:#0f172a; }
 .clear, .reference button { color:#fda4af; font-size:13px; font-weight:bold; padding:0 3px; cursor:pointer; }
 @media (pointer: coarse) { .number, .reference select { touch-action:auto; } }
+
+/* Nested expressions follow the same phone-only compact density. */
+@media (max-width: 600px) {
+  .expression { min-height: 26px; min-width: 0; }
+  .operation { gap: 3px; padding: 2px 4px; font-size: 10px; border-radius: 4px; }
+  .argument { gap: 3px; min-width: 0; }
+  .stackedArgument { gap: 2px; }
+  .inputCaption { font-size: 9px; }
+  .operation select { max-width: 110px; min-height: 28px; padding: 3px 4px; }
+  .operator { font-size: 12px; }
+  .reference { gap: 3px; padding: 2px 3px; font-size: 9px; }
+  .reference select { width: 74px; min-height: 28px; }
+  .number { width: 50px; min-height: 28px; padding: 3px 4px; }
+  .unitSuffix { font-size: 9px; }
+  .valueWithUnit { gap: 3px; }
+}
 </style>

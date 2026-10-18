@@ -158,3 +158,28 @@ test('E2E-R13: category text and icons fit the responsive drawer without horizon
   }
   await expect(paletteBlock(page, 'delay')).toBeVisible()
 })
+
+test('E2E-R14: compact block cards are restricted to phone-sized screens', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-chromium', 'Phone and tablet widths are checked in the same browser session')
+  const card = cards(page).first()
+  await expect(card).toBeVisible()
+  const measure = () => card.evaluate(element => {
+    const style = getComputedStyle(element)
+    const deleteButton = element.querySelector('button[aria-label^="Supprimer"]')
+    return {
+      gap: style.gap,
+      paddingTop: style.paddingTop,
+      deleteOpacity: deleteButton ? getComputedStyle(deleteButton).opacity : null,
+    }
+  })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(async () => (await measure()).gap).toBe('6px')
+  expect(await measure()).toEqual({ gap: '6px', paddingTop: '7px', deleteOpacity: '1' })
+
+  await page.setViewportSize({ width: 820, height: 900 })
+  await expect.poll(async () => (await measure()).gap).toBe('10px')
+  const tablet = await measure()
+  expect(tablet.gap).toBe('10px')
+  expect(tablet.paddingTop).toBe('12px')
+})

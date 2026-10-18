@@ -234,4 +234,48 @@ border-bottom-width:3px;
 
 @media (hover:hover) { .blockCard:hover .deleteButton { opacity:1; } }
 @media (pointer: coarse) { .blockHeader { touch-action:auto; } .blockHeadline input, .blockHeadline select { touch-action:auto; } }
+
+/* Compact cards are deliberately exclusive to phone-sized viewports.
+   Tablet and desktop keep their approved block layout untouched. */
+@media (max-width: 600px) {
+  .blockCard {
+    min-width: 0;
+    gap: 6px;
+    padding: 7px 8px;
+    border-left-width: 3px;
+    border-radius: 6px;
+    box-shadow: none;
+  }
+  .blockHeader { gap: 6px; align-items: flex-start; min-width: 0; }
+  .blockHeadline { flex: 1; min-width: 0; column-gap: 6px; row-gap: 4px; }
+  .i1 { font-size: 11px; }
+  .span1 { font-size: 11px; line-height: 1.3; }
+  /* Destructive action must stay discoverable without mouse hover. */
+  .deleteButton {
+    opacity: 1;
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 4px;
+    color: var(--color-slate-100);
+    background-color: rgb(15 23 42 / .25);
+  }
+  .childrenDropZone {
+    margin-left: 5px;
+    gap: 5px;
+    min-height: 34px;
+    padding: 5px 0 5px 8px;
+  }
+  .emptyChildren { padding: 5px 6px; font-size: 9px; line-height: 1.3; }
+  .addInstructionRow { padding-top: 0; }
+  .addInstructionButton {
+    min-height: 28px;
+    padding: 4px 7px;
+    font-size: 10px;
+    line-height: 1.2;
+  }
+}
 </style>

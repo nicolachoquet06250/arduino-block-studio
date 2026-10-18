@@ -20,7 +20,7 @@ Valider la présence des dix boutons de palette et des contrôles d'entrée num�
 
 ### Exigence et résultat attendu
 
-Les dix blocs restent accessibles. Une entrée digitale virtuelle peut être basculée et un octet série envoyé.
+Les dix blocs restent accessibles. Une entrée digitale virtuelle peut être basculée et un octet série envoyé. Les légendes et unités des champs gardent une taille de 10 px sur tablette et desktop, et passent à 9 px uniquement sur smartphone (≤ 600 px), en cohérence avec les blocs compacts.
 
 ### Réalisation automatisée
 

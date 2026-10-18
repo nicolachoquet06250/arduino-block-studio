@@ -299,4 +299,27 @@ color: var(--color-emerald-400);
 .referenceName { width:76px; min-width:0; background:#0f172a; padding:3px; border:1px solid #115e59; border-radius:3px; color:#fff; font:inherit; }
 .removeRef { color:#fda4af; font-weight:bold; padding:0 3px; }
  .argument { display:inline-flex; align-items:center; gap:4px; color:var(--color-slate-300); font-size:10px; }
+
+/* Keep field editors dense on phones without changing input semantics. */
+@media (max-width: 600px) {
+  .fieldSlot { min-width: 0; }
+  .labeledField { gap: 2px; }
+  .fieldCaption { font-size: 9px; line-height: 1.2; }
+  .fieldName1, .fieldName2, .fieldName3 {
+    min-height: 28px;
+    padding: 3px 6px;
+    font-size: 11px;
+    line-height: 1.25;
+    max-width: 100%;
+  }
+  .fieldName1 { width: 58px; }
+  .fieldName2 { width: 94px; }
+  .fieldName3 { max-width: 135px; }
+  .valueWithUnit { gap: 3px; }
+  .unitSuffix { font-size: 9px; }
+  .dropSlot { min-height: 28px; }
+  .referenceChip { gap: 3px; padding: 2px 4px; }
+  .referenceName { width: 68px; }
+  .argument { gap: 3px; }
+}
 </style>
