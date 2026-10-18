@@ -32,7 +32,7 @@ export const useProjectsStore = defineStore('projects', () => {
   function saveCurrent(): boolean {
     if (!initialized.value || restoring || !activeProject.value) return false
     const current = activeProject.value
-    current.blocks = structuredClone(workspace.blocks) as Block[]
+    current.blocks = JSON.parse(JSON.stringify(workspace.blocks)) as Block[]
     current.activeFunctionId = workspace.activeFunctionId
     current.updatedAt = Date.now()
     return persist()
@@ -40,7 +40,7 @@ export const useProjectsStore = defineStore('projects', () => {
   function restore(project: StudioProject): void {
     restoring = true
     try {
-      workspace.blocks = structuredClone(project.blocks)
+      workspace.blocks = JSON.parse(JSON.stringify(project.blocks)) as Block[]
       workspace.activeFunctionId = project.activeFunctionId
     } finally {
       restoring = false
@@ -58,7 +58,7 @@ export const useProjectsStore = defineStore('projects', () => {
         const now = Date.now()
         const initial: StudioProject = {
           id: createProjectId(), name: 'Mon projet', createdAt: now, updatedAt: now,
-          blocks: structuredClone(workspace.blocks), activeFunctionId: workspace.activeFunctionId,
+          blocks: JSON.parse(JSON.stringify(workspace.blocks)) as Block[], activeFunctionId: workspace.activeFunctionId,
         }
         collection.value = { version: 1, activeProjectId: initial.id, projects: [initial] }
         persist()
