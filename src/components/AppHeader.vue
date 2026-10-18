@@ -86,12 +86,12 @@ function clear() {
           </button>
         </div>
       </div>
+      <button id="btn-debug" type="button" :class="$style.docLink" @click="ui.rightTab = 'debug'">
+        <i class="fa-solid fa-bug" aria-hidden="true" /> <span :class="$style.docLinkLabel">Débogage</span>
+      </button>
       <button id="btn-run" :aria-label="simulator.running ? 'Arrêter' : 'Simuler'"
         :class="[$style.simulateButton, simulator.running ? $style.state1 : $style.state2]" @click="toggle">
         <i class="fa-solid" :class="[$style.i2, simulator.running ? 'fa-stop' : 'fa-play']" /><span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
-      </button>
-      <button id="btn-debug" type="button" :class="$style.docLink" @click="ui.rightTab = 'debug'">
-        <i class="fa-solid fa-bug" aria-hidden="true" /> <span :class="$style.docLinkLabel">Débogage</span>
       </button>
       <button id="btn-compile" type="button" :aria-label="compiler.status === 'running' ? 'Compilation en cours' : 'Compiler'"
         :disabled="compiler.status === 'running' || usb.uploading" :aria-busy="compiler.status === 'running'"
