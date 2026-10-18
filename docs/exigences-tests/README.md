@@ -18,9 +18,12 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
+- [E2E-R15 — menu mobile à droite de la corbeille, chevrons pour les sous-menus](e2e-r15-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
+- [E2E-R16 — commandes d'historique entre Blocs et Simulateur](e2e-r16-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
+
 - [E2E-R14 — Blocs compacts uniquement sur smartphone](e2e-r14-compact-blocks-mobile-only.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **322 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **324 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [UNIT-DOCSWEB-06 — detects Mermaid and code fence languages and clamps diagram zoom](./unit-docsweb-06.md) — [`tests/unit/docsBrowser.test.ts`](../../tests/unit/docsBrowser.test.ts)
 - [E2E-DOCS-05 — Mermaid diagrams support zoom, reset and drag-to-pan without showing source fences](./e2e-docs-05.md) — [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
