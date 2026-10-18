@@ -20,7 +20,7 @@ describe('documentation web Vue', () => {
       expect(brand.text()).toContain('Arduino Block')
       expect(brand.text()).toContain('Doc')
       expect(brand.text()).not.toContain('Studio')
-      expect(brand.get('[aria-label="Arduino Block Doc"]').exists()).toBe(true)
+      expect(brand.find('[aria-label="Arduino Block Doc"]').exists()).toBe(true)
       expect(brand.get('img').attributes('src')).toContain('/icons/icon-64.png')
       expect(brand.get('img').attributes('alt')).toBe('')
       expect(wrapper.text()).toContain('Éditeur')
