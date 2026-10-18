@@ -68,6 +68,8 @@ border-bottom-width: 2px;
 padding-block: calc(var(--spacing) * 3);
 
 }
+.inspectorTabs button { min-width:0; gap:5px; padding-inline:3px; font-size:10px; }
+.inspectorTabs span { overflow:hidden; text-overflow:ellipsis; }
 
 .state1 {
 border-color: var(--color-brand-500);
