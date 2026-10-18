@@ -47,7 +47,7 @@ describe('SPEC-63: bibliothèques AVR disponibles', () => {
     p.initialize()
     const json=JSON.parse(p.exportCurrent()!) as {project: {libraries?: unknown}}
     delete json.project.libraries
-    expect(parseProjectFile(JSON.stringify(json)).libraries).toEqual([])
+    expect(parseProjectFile(JSON.stringify(json)).libraries).toBeUndefined()
     json.project.libraries=['wire','bad']
     expect(() => parseProjectFile(JSON.stringify(json))).toThrow('invalides')
   })
