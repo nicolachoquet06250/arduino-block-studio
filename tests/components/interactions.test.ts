@@ -10,8 +10,9 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { useUiStore } from '@/stores/ui'
 import { useSimulatorStore } from '@/stores/simulator'
 import { useDragTrash } from '@/composables/useDragTrash'
+import { PROJECTS_STORAGE_KEY } from '@/services/projects'
 
-beforeEach(() => setActivePinia(createPinia()))
+beforeEach(() => { localStorage.removeItem(PROJECTS_STORAGE_KEY); setActivePinia(createPinia()) })
 
 function mountApp() {
   const pinia=createPinia()
