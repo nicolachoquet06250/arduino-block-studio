@@ -8,6 +8,7 @@ import { useToast } from '@/composables/useToast'
 import { useDragTrash } from '@/composables/useDragTrash'
 import { useCompilerStore } from '@/stores/compiler'
 import { useUsbUploaderStore } from '@/stores/usbUploader'
+import { useProjectsStore } from '@/stores/projects'
 import BrandMark from './BrandMark.vue'
 import type { ExampleKey } from '@/types/blocks'
 
@@ -15,6 +16,7 @@ const docsHref = import.meta.env.BASE_URL + 'docs/'
 const workspace = useWorkspaceStore()
 const compiler = useCompilerStore()
 const usb = useUsbUploaderStore()
+const projects = useProjectsStore()
 const simulator = useSimulatorStore()
 const { toggle, stop } = useSimulationClock()
 const { showToast } = useToast()
@@ -60,6 +62,10 @@ function clear() {
         <i class="fa-solid fa-book-open" aria-hidden="true" />
         <span :class="$style.docLinkLabel">Documentation</span>
       </a>
+      <button id="btn-projects" type="button" :class="$style.docLink" @click="projects.open = true">
+        <i class="fa-solid fa-folder-open" aria-hidden="true" />
+        <span :class="$style.docLinkLabel">Projets</span>
+      </button>
       <div ref="examplesDropdown" :class="$style.examplesDropdown">
         <button  aria-haspopup="menu" aria-label="Exemples" :aria-expanded="examplesOpen" @click="examplesOpen = true" :class="$style.examplesTrigger">
           <i class="fa-solid fa-folder-open"  :class="$style.i5" /><span>Exemples</span><i class="fa-solid fa-chevron-down"  :class="$style.i4" />

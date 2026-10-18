@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { useWorkspaceStore } from '@/stores/workspace'
 import AppHeader from '@/components/AppHeader.vue'
 import BlockPalette from '@/components/BlockPalette.vue'
 import WorkspaceCanvas from '@/components/WorkspaceCanvas.vue'
@@ -9,9 +8,11 @@ import AddChildModal from '@/components/AddChildModal.vue'
 import ToastArea from '@/components/ToastArea.vue'
 import CompilationModal from '@/components/CompilationModal.vue'
 import { useUsbUploaderStore } from '@/stores/usbUploader'
+import { useProjectsStore } from '@/stores/projects'
+import ProjectsModal from '@/components/ProjectsModal.vue'
 
-const workspace = useWorkspaceStore()
 const usb = useUsbUploaderStore()
+const projects = useProjectsStore()
 const desktopPaletteOpen = ref(false)
 const leftOpen = ref(false)
 const rightOpen = ref(false)
@@ -20,7 +21,7 @@ function toggleLeft() { rightOpen.value = false; leftOpen.value = !leftOpen.valu
 function toggleRight() { leftOpen.value = false; rightOpen.value = !rightOpen.value }
 function onKeydown(event: KeyboardEvent) { if (event.key === 'Escape') closeDrawers() }
 onMounted(() => {
-  if (workspace.blocks.length === 0) workspace.loadExample('blink')
+  projects.initialize()
   window.addEventListener('keydown', onKeydown)
   void usb.startWatching()
 })
@@ -59,7 +60,7 @@ onUnmounted(() => {
       <WorkspaceCanvas />
       <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, rightOpen ? $style.drawerVisible : '']" />
     </div>
-    <AddChildModal /><CompilationModal /><ToastArea />
+    <AddChildModal /><CompilationModal /><ProjectsModal /><ToastArea />
   </div>
 </template>
 
