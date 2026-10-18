@@ -1,0 +1,33 @@
+---
+id: "SPEC-62"
+titre: "SPEC-62 — Association blocs et lignes C++"
+type: "specification"
+statut: "en cours"
+mise_a_jour: "2026-10-18"
+---
+
+# Association bidirectionnelle entre blocs et code C++
+
+## Contexte
+
+Le code C++ généré est actuellement du texte non lié à ses blocs d'origine.
+
+## Objectifs
+
+Retrouver la portion C++ générée pour un bloc ; cliquer une ligne du code pour retrouver le bloc ; surligner la sélection sans perturber la compilation.
+
+## Description
+
+Une instrumentation facultative de génération place des marqueurs techniques sur les instructions pendant le calcul de la correspondance ; ces marqueurs sont supprimés du code visible et n'apparaissent jamais dans le firmware compilé. La sélection traverse les onglets de fonctions. Le code C++ et les blocs sont mis en évidence réciproquement.
+
+## Contraintes et limites
+
+Les déclarations globales, helpers Arduino et lignes générées automatiquement sans équivalent bloc ne sont pas liées à un bloc ; les expressions intégrées à une valeur sont rattachées à leur instruction. L'ordre des lignes doit rester identique au générateur C++ canonique.
+
+## Validation
+
+Tests de non-régression du code généré, des rangs de lignes, des blocs imbriqués et du composant Vue ; GitHub Actions et Playwright avant fusion.
+
+## Références
+
+[Générateur](../../src/services/arduinoCode.ts) · [Code](../../src/components/CodePanel.vue)
