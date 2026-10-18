@@ -1,4 +1,5 @@
 import { generateArduinoCode } from '@/services/arduinoCode'
+import type { ArduinoLibraryId } from '@/services/arduinoLibraries'
 import type { Block } from '@/types/blocks'
 
 export interface BlockCodeRange { blockId: string; startLine: number; endLine: number }
@@ -10,8 +11,8 @@ const marker = /^\s*\/\/ ABS-MAP-(BEGIN|END):(.+)$/
  * Inspect the optional generator markers while removing every marker before
  * displaying or copying C++. The compiler never sees this instrumented source.
  */
-export function generateBlockCodeMap(blocks: Block[]): BlockCodeMap {
-  const annotated = generateArduinoCode(blocks, true)
+export function generateBlockCodeMap(blocks: Block[], libraries: readonly ArduinoLibraryId[] = []): BlockCodeMap {
+  const annotated = generateArduinoCode(blocks, true, libraries)
   const emitted: string[] = []
   const open = new Map<string, number>()
   const ranges: BlockCodeRange[] = []
@@ -31,7 +32,7 @@ export function generateBlockCodeMap(blocks: Block[]): BlockCodeMap {
     } else emitted.push(line)
   }
   const unmarked = emitted.join('\n')
-  const source = generateArduinoCode(blocks)
+  const source = generateArduinoCode(blocks, false, libraries)
   if (unmarked !== source) {
     // Invariant: the visible C++ is always exactly the canonical generated code.
     // Normalize gap offsets when removed marker lines affected blank compression.

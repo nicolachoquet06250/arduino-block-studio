@@ -12,6 +12,7 @@ import { useProjectsStore } from '@/stores/projects'
 import { useHistoryStore } from '@/stores/history'
 import ProjectsModal from '@/components/ProjectsModal.vue'
 import PinDiagnostics from '@/components/PinDiagnostics.vue'
+import LibrariesModal from '@/components/LibrariesModal.vue'
 
 const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
@@ -73,7 +74,7 @@ onUnmounted(() => {
       <WorkspaceCanvas />
       <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, rightOpen ? $style.drawerVisible : '']" />
     </div>
-    <AddChildModal /><CompilationModal /><ProjectsModal /><PinDiagnostics /><ToastArea />
+    <AddChildModal /><CompilationModal /><ProjectsModal /><PinDiagnostics /><LibrariesModal /><ToastArea />
   </div>
 </template>
 

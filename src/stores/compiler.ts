@@ -2,6 +2,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import type { CompileOutput } from 'cpp-compiler'
 import { useWorkspaceStore } from '@/stores/workspace'
+import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
 import { generateArduinoCode } from '@/services/arduinoCode'
 import { compileFirmware, downloadFirmware, verifyFirmware } from '@/services/firmwareCompiler'
@@ -12,6 +13,7 @@ export type CompilationStatus = 'idle' | 'running' | 'success' | 'error'
 
 export const useCompilerStore = defineStore('compiler', () => {
   const workspace = useWorkspaceStore()
+  const projects = useProjectsStore()
   const { showToast } = useToast()
   const open = ref(false)
   const status = ref<CompilationStatus>('idle')
@@ -20,7 +22,7 @@ export const useCompilerStore = defineStore('compiler', () => {
   const result = shallowRef<CompileOutput | null>(null)
   const compiledSource = ref<string | null>(null)
   const firmwareCurrent = computed(() => status.value === 'success' && result.value !== null &&
-    compiledSource.value === generateArduinoCode(workspace.blocks))
+    compiledSource.value === generateArduinoCode(workspace.blocks, false, projects.selectedLibraries))
 
   function write(message: string) { logs.value.push(message) }
   function close() { open.value = false }

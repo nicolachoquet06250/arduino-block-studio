@@ -1,4 +1,5 @@
 import { blockDefinitions } from '@/data/blocks'
+import { normalizeArduinoLibraries, type ArduinoLibraryId } from '@/services/arduinoLibraries'
 import type { Block, BlockKey, FieldValue } from '@/types/blocks'
 
 export const PROJECTS_STORAGE_KEY = 'arduino-block-studio:projects:v1'
@@ -15,6 +16,7 @@ export interface StudioProject {
   updatedAt: number
   blocks: Block[]
   activeFunctionId: string | null
+  libraries?: ArduinoLibraryId[]
 }
 export interface ProjectCollection {
   version: 1
@@ -84,6 +86,7 @@ function parseProject(value: unknown): StudioProject {
     id: value.id, name: value.name.trim(), createdAt: value.createdAt,
     updatedAt: value.updatedAt, blocks: JSON.parse(JSON.stringify(value.blocks)) as Block[],
     activeFunctionId: active as string | null,
+    ...(value.libraries === undefined ? {} : { libraries: normalizeArduinoLibraries(value.libraries) }),
   }
 }
 export function parseProjectFile(raw: string): StudioProject {

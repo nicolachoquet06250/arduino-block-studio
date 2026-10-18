@@ -4,6 +4,7 @@ import { useWorkspaceStore } from '@/stores/workspace'
 import { useHistoryStore } from '@/stores/history'
 import { useCodeNavigationStore } from '@/stores/codeNavigation'
 import type { Block } from '@/types/blocks'
+import { isArduinoLibraryId, type ArduinoLibraryId } from '@/services/arduinoLibraries'
 import {
   canCreateProject, createProjectId, parseProjectFile, readProjectCollection,
   serializeProject, writeProjectCollection, type ProjectCollection, type StudioProject,
@@ -20,6 +21,14 @@ export const useProjectsStore = defineStore('projects', () => {
   const projects = computed(() => collection.value?.projects ?? [])
   const activeProjectId = computed(() => collection.value?.activeProjectId ?? null)
   const activeProject = computed(() => projects.value.find(p => p.id === activeProjectId.value) ?? null)
+  const selectedLibraries = computed<ArduinoLibraryId[]>(() => activeProject.value?.libraries ?? [])
+  function toggleLibrary(id: ArduinoLibraryId): boolean {
+    if (!isArduinoLibraryId(id) || !activeProject.value || !initialized.value) return false
+    const current = selectedLibraries.value
+    activeProject.value.libraries = current.includes(id) ? current.filter(x => x !== id) : [...current, id]
+    activeProject.value.updatedAt = Date.now()
+    return persist()
+  }
   let restoring = false
 
   function persist(): boolean {
@@ -154,6 +163,7 @@ export const useProjectsStore = defineStore('projects', () => {
 
   return {
     open, initialized, error, projects, activeProjectId, activeProject,
+    selectedLibraries, toggleLibrary,
     initialize, createProject, selectProject, renameProject, deleteProject,
     importProject, exportCurrent, saveCurrent, close,
   }
