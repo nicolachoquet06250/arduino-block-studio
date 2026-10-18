@@ -24,6 +24,8 @@ La racine `docs/README.md` devient `/docs/`, le fichier `docs/technique/architec
 
 Le build crée une page HTML statique par route afin que l'accès direct aux URLs profondes fonctionne sans règle de réécriture côté serveur.
 
+Le bandeau supérieur des pages de documentation réutilise le composant `BrandMark.vue` de l’éditeur avec le pictogramme officiel et « Arduino Block » sur la première ligne, mais « Doc » sur la deuxième. Le lien de marque conserve la navigation vers l’éditeur. Les mêmes adaptations responsive s’appliquent aux deux vues : sous 420 px, le pictogramme reste visible et le mot-symbole est masqué.
+
 Le pied de page de chaque fiche mesure `45px` de hauteur, sans padding supérieur. Il centre verticalement son libellé et son lien vers la source Markdown, y compris lorsque la largeur impose un retour à la ligne.
 
 ## Contraintes et limites
@@ -32,7 +34,7 @@ Le Markdown est rendu avec un parseur dédié et assaini avant injection dans le
 
 ## Validation
 
-Vérifier automatiquement l'exhaustivité du catalogue, les chemins relatifs, les images, la sécurité des liens et du HTML, la présence des pages dans `dist/` ainsi que les parcours desktop, tablette et mobile.
+Vérifier automatiquement l'exhaustivité du catalogue, les chemins relatifs, les images, la sécurité des liens et du HTML, la présence des pages dans `dist/` ainsi que les parcours desktop, tablette et mobile. Contrôler le pictogramme et le suffixe « Doc » sur les pages de documentation, le suffixe « Studio » dans l’éditeur, et le retour à l’éditeur depuis le lien de marque.
 
 ## Références
 
