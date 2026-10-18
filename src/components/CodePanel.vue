@@ -1,10 +1,34 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useCodeExport } from '@/composables/useCodeExport'
-import { generateArduinoCode } from '@/services/arduinoCode'
+import { generateBlockCodeMap, blockAtCodeLine, codeRangeForBlock } from '@/services/codeMap'
+import { useCodeNavigationStore } from '@/stores/codeNavigation'
 const workspace = useWorkspaceStore()
-const code = computed(() => generateArduinoCode(workspace.blocks))
+const nav = useCodeNavigationStore()
+const mapped = computed(() => generateBlockCodeMap(workspace.blocks))
+const code = computed(() => mapped.value.code)
+const lines = computed(() => code.value.split('\n'))
+const scrollBox = ref<HTMLElement | null>(null)
+const selectedRange = computed(() => nav.selectedBlockId ? codeRangeForBlock(mapped.value.ranges, nav.selectedBlockId) : null)
+function selectedLine(line: number): boolean {
+  return !!selectedRange.value && line >= selectedRange.value.startLine && line <= selectedRange.value.endLine
+}
+async function clickCodeLine(line: number) {
+  const id = blockAtCodeLine(mapped.value.ranges, line)
+  nav.selectLine(line, id)
+  if (!id) return
+  workspace.selectFunction(workspace.containingFunction(id))
+  await nextTick()
+  const found = [...document.querySelectorAll<HTMLElement>('[data-block-id]')].find(el => el.dataset.blockId === id)
+  found?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+}
+watch(() => nav.selectedBlockId, async id => {
+  if (!id) return
+  await nextTick()
+  const range = codeRangeForBlock(mapped.value.ranges, id)
+  if (range && scrollBox.value) scrollBox.value.querySelector(`[data-code-line="${range.startLine}"]`)?.scrollIntoView?.({ block: 'nearest' })
+})
 const { copyCode, downloadCode } = useCodeExport()
 </script>
 <template>
@@ -13,7 +37,10 @@ const { copyCode, downloadCode } = useCodeExport()
       <button  @click="copyCode(code)" :class="$style.button2"><i class="fa-solid fa-copy" /><span>Copier</span></button>
       <button  @click="downloadCode(code)" :class="$style.button1"><i class="fa-solid fa-download" /><span>Télécharger .ino</span></button>
     </div>
-    <pre  :class="$style.pre1"><code id="code-output">{{ code }}</code></pre>
+    <pre ref="scrollBox" :class="$style.pre1"><code id="code-output"><span v-for="(line, index) in lines" :key="index"
+      :data-code-line="index + 1"
+      :class="[selectedLine(index + 1) && $style.highlightedLine, $style.codeLine]"
+      @click="clickCodeLine(index + 1)">{{ line }}{{ index < lines.length - 1 ? '\n' : '' }}</span></code></pre>
   </div>
 </template>
 
@@ -101,6 +128,9 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 
 }
 
+.codeLine { cursor:pointer; }
+.codeLine:hover { background:var(--color-slate-800); }
+.highlightedLine { background:color-mix(in srgb, var(--color-brand-500) 20%, transparent); color:var(--color-slate-100); }
 .pre1 {
 flex: 1;
 overflow: auto;

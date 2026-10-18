@@ -73,7 +73,7 @@ function typeOfSymbol(value: FieldValue | undefined): string {
 }
 
 /** Pure generator: creates a complete Arduino sketch from ordered statement and expression blocks. */
-export function generateArduinoCode(blocks: Block[]): string {
+export function generateArduinoCode(blocks: Block[], traceBlocks = false): string {
   const all = flatten(blocks)
   const functions = blocks.filter(block => block.key === 'function_def')
   const getFn = (id: string): Block | undefined => functions.find(fn => fn.id === id)
@@ -289,6 +289,7 @@ export function generateArduinoCode(blocks: Block[]): string {
     const lines: string[] = []
     let pendingChain = false
     for (const block of list) {
+      const start = lines.length
       if (block.key === 'if') {
         lines.push(`${pad}if (${condition(block)}) {`, ...statementList(block.children, depth + 1, insideLoop), `${pad}}`)
         pendingChain = true
@@ -303,6 +304,10 @@ export function generateArduinoCode(blocks: Block[]): string {
       } else {
         lines.push(...statement(block, depth, insideLoop))
         pendingChain = false
+      }
+      if (traceBlocks && lines.length > start) {
+        lines.splice(start, 0, `${pad}// ABS-MAP-BEGIN:${block.id}`)
+        lines.push(`${pad}// ABS-MAP-END:${block.id}`)
       }
     }
     return lines
@@ -515,7 +520,10 @@ export function generateArduinoCode(blocks: Block[]): string {
   const explicitSetup = blocks.filter(b => b.key === 'setup')
   const explicitLoop = blocks.filter(b => b.key === 'loop')
   const implicit = blocks.filter(b => b.key !== 'setup' && b.key !== 'loop' && b.key !== 'function_def')
-  const setupStatements = explicitSetup.flatMap(b => statementList(b.children, 1))
+  const setupStatements = explicitSetup.flatMap(b => {
+    const lines = statementList(b.children, 1)
+    return traceBlocks && lines.length ? [`  // ABS-MAP-BEGIN:${b.id}`, ...lines, `  // ABS-MAP-END:${b.id}`] : lines
+  })
   const loopStatements = statementList([...explicitLoop.flatMap(b => b.children), ...implicit], 1)
   const headers = ['// Code C++ généré par ArduinoBlock Studio', '#include <Arduino.h>']
   if (hasServo) headers.push('#include <Servo.h>')
@@ -839,7 +847,8 @@ static ab_EEPROMClass EEPROM;`)
     const last = body[body.length - 1]
     // The implicit fallback is unnecessary after an explicit final return.
     const fallback = last?.key === 'function_return' ? [] : ['  return 0;']
-    return [`${fnSignature(fn)} {`, ...statementList(body, 1), ...fallback, '}'].join('\n')
+    const lines = [`${fnSignature(fn)} {`, ...statementList(body, 1), ...fallback, '}']
+    return (traceBlocks ? [`// ABS-MAP-BEGIN:${fn.id}`, ...lines, `// ABS-MAP-END:${fn.id}`] : lines).join('\n')
   })
   return [
     headers.join('\n'),

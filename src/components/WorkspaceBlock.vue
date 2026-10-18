@@ -5,6 +5,7 @@ import { blockDefinitions } from '@/data/blocks'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useUiStore } from '@/stores/ui'
 import { useDebuggerStore } from '@/stores/debugger'
+import { useCodeNavigationStore } from '@/stores/codeNavigation'
 import { useBlockDnD } from '@/composables/useBlockDnD'
 import type { Block } from '@/types/blocks'
 import BlockFields from './BlockFields.vue'
@@ -14,6 +15,8 @@ const props = defineProps<{ block: Block }>()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const debuggerStore = useDebuggerStore()
+const codeNavigation = useCodeNavigationStore()
+function showCode() { codeNavigation.selectBlock(props.block.id); ui.rightTab = 'code' }
 const { hover, startBlockDrag, startTouchBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
 const definition = computed(() => blockDefinitions[props.block.key])
 function overCard(event: DragEvent) {
@@ -24,7 +27,7 @@ function overCard(event: DragEvent) {
 
 <template>
   <div :data-block-id="block.id" :data-color="definition.color" 
-    :class="[$style.blockCard, debuggerStore.currentBlockId === block.id && debuggerStore.enabled ? $style.debugCurrent : '', [blockColors[definition.color], hover === 'above' ? $style.state2 : '', hover === 'below' ? $style.state3 : '']]"
+    :class="[$style.blockCard, debuggerStore.currentBlockId === block.id && debuggerStore.enabled ? $style.debugCurrent : '', codeNavigation.selectedBlockId === block.id ? $style.codeSelected : '', [blockColors[definition.color], hover === 'above' ? $style.state2 : '', hover === 'below' ? $style.state3 : '']]"
     draggable="true"
     @dragstart="startBlockDrag($event, block.id)" @dragend="hover = null"
     @dragover="overCard" @dragleave.stop="hover = null" @drop="dropBeside($event, block)">
@@ -35,6 +38,8 @@ function overCard(event: DragEvent) {
         <BlockFields :block="block" />
       </div>
       <div :class="$style.headerActions">
+        <button type="button" :class="$style.showCode" :aria-label="`Voir le C++ de ${definition.title}`"
+          @click.stop="showCode"><i class="fa-solid fa-code" aria-hidden="true" /></button>
         <button type="button" draggable="false"
           :class="[$style.breakpointButton, debuggerStore.breakpointIds.includes(block.id) && $style.breakpointActive]"
           :aria-label="debuggerStore.breakpointIds.includes(block.id) ? 'Retirer point d’arrêt' : 'Ajouter point d’arrêt'"
@@ -95,6 +100,9 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 }
 
 .headerActions { display:flex; flex-shrink:0; align-items:center; gap:5px; margin-left:auto; }
+.showCode { padding:4px; color:var(--color-slate-500); font-size:10px; }
+.showCode:hover { color:var(--color-brand-400); }
+.codeSelected { outline:2px solid var(--color-brand-400); outline-offset:2px; }
 .debugCurrent { outline:2px solid var(--color-brand-500); outline-offset:2px; }
 .breakpointButton { color:var(--color-slate-700); padding:3px; font-size:9px; }
 .breakpointButton:hover,.breakpointActive { color:var(--color-red-400); }
