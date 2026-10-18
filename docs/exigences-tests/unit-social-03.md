@@ -18,7 +18,11 @@ Le test UNIT-SOCIAL-03 vérifie le robots noindex et l’absence de canonical su
 
 ## Description
 
-Le cas `UNIT-SOCIAL-03` est exécuté depuis `tests/unit/socialMetadata.test.ts` et vérifie directement la fonction de construction des métadonnées sociales.
+### Scénario associé
+
+- Fichier de test : [`tests/unit/socialMetadata.test.ts`](../../tests/unit/socialMetadata.test.ts)
+- Nom / identification : `UNIT-SOCIAL-03: prevents an invalid URL from being indexed as the main page`
+- Résultat attendu : toutes les assertions réussissent.
 
 ## Contraintes et limites
 
