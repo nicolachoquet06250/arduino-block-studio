@@ -24,8 +24,8 @@ function toggleRight() { leftOpen.value = false; rightOpen.value = !rightOpen.va
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') closeDrawers()
   if (projects.open || !(event.ctrlKey || event.metaKey) || event.altKey) return
-  const element = event.target as HTMLElement | null
-  if (element?.closest('input, textarea, select, [contenteditable="true"]')) return
+  const element = event.target
+  if (element instanceof Element && element.closest('input, textarea, select, [contenteditable="true"]')) return
   const key = event.key.toLowerCase()
   if (key === 'z') {
     if (event.shiftKey ? history.redo() : history.undo()) event.preventDefault()
