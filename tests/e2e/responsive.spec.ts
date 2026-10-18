@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 })
 
 test('E2E-R01: viewport has no horizontal overflow and shows the original header', async ({ page }) => {
-  await expect(page.getByText('ArduinoBlock', { exact:true })).toBeVisible()
+  await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
   await expect(page.locator('main')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 })

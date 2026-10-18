@@ -35,7 +35,7 @@ Le test **E2E-R01** doit réussir dans son contexte d’exécution **mobile et t
 Les vérifications observables du test associé comprennent :
 
 ```typescript
-await expect(page.getByText('ArduinoBlock', { exact:true })).toBeVisible()
+await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
 await expect(page.locator('main')).toBeVisible()
 expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 ```

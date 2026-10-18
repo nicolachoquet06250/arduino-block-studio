@@ -50,6 +50,8 @@ expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(false)
 Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.
 
 
+Le même scénario vérifie également l'affichage du logo de marque dans l'en-tête : pictogramme accessible par l'identité textuelle « Arduino Block Studio », mot-symbole sur deux lignes et chemin de l'image relatif à la base Vite/GitHub Pages.
+
 ## Contraintes et limites
 
 Le test ne prouve que les règles exprimées par ses assertions ; aucune validation d’appareils physiques ou navigateurs non configurés n’est présumée.

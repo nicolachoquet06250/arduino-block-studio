@@ -11,6 +11,7 @@ import { useUsbUploaderStore } from '@/stores/usbUploader'
 import type { ExampleKey } from '@/types/blocks'
 
 const docsHref = import.meta.env.BASE_URL + 'docs/'
+const brandIconHref = import.meta.env.BASE_URL + 'icons/icon-64.png'
 const workspace = useWorkspaceStore()
 const compiler = useCompilerStore()
 const usb = useUsbUploaderStore()
@@ -51,10 +52,14 @@ function clear() {
 <template>
   <header  :class="$style.siteHeader">
     <div  :class="$style.brandSection">
-      <div  :class="$style.brandLogo">
-        <i class="fa-solid fa-microchip"  :class="$style.i6" /><span  :class="$style.span3">ArduinoBlock</span>
+      <div :class="$style.brandLogo" aria-label="Arduino Block Studio">
+        <img :src="brandIconHref" :class="$style.brandIcon" width="44" height="44" alt="" aria-hidden="true" />
+        <span :class="$style.brandWordmark">
+          <span :class="$style.brandWordmarkTitle">Arduino <span :class="$style.brandAccent">Block</span></span>
+          <span :class="$style.brandWordmarkStudio">Studio</span>
+        </span>
       </div>
-      <span  :class="$style.span2">Studio v2.5</span>
+      <span :class="$style.span2">v2.5</span>
     </div>
     <div  :class="$style.headerActions">
       <a :href="docsHref" :class="$style.docLink" aria-label="Documentation">
@@ -125,32 +130,39 @@ gap: 12px;
 }
 
 .brandLogo {
-display: flex;
-align-items: center;
-gap: 6px;
-border-radius: var(--radius-lg);
-background-color: var(--color-brand-500);
-padding: calc(var(--spacing) * 2);
---ui-font-weight: var(--font-weight-black);
-font-weight: var(--font-weight-black);
-color: var(--color-slate-950);
-
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
 }
-
-.i6 {
-font-size: var(--text-lg);
-line-height: var(--ui-leading, var(--text-lg--line-height));
-color: var(--color-slate-900);
-
+.brandIcon {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
-
-.span3 {
---ui-font-weight: var(--font-weight-bold);
-font-weight: var(--font-weight-bold);
---ui-tracking: var(--tracking-wider);
-letter-spacing: var(--tracking-wider);
-color: var(--color-slate-900);
-
+.brandWordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.brandWordmarkTitle {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  color: var(--color-slate-100);
+}
+.brandAccent { color: var(--color-brand-400); }
+.brandWordmarkStudio {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-slate-100);
 }
 
 .span2 {
@@ -417,8 +429,10 @@ display: none;
 @media (max-width: 640px) {
   .siteHeader { padding-inline:8px; gap:6px; flex-shrink:0; }
   .brandSection { gap:4px; min-width:0; }
-  .brandLogo { padding:6px; gap:4px; }
-  .span3 { font-size:12px; letter-spacing:0; }
+  .brandLogo { gap:4px; }
+  .brandIcon { width:36px; height:36px; }
+  .brandWordmarkTitle { font-size:12px; }
+  .brandWordmarkStudio { font-size:11px; }
   .span2 { display:none; }
   .headerActions { gap:5px; }
   .examplesTrigger, .simulateButton, .clearButton { padding-inline:8px; min-height:32px; gap:5px; }
@@ -426,4 +440,5 @@ display: none;
   .usbButton > span { display:none; }
   .examplesMenu { width:min(256px, calc(100vw - 12px)); }
 }
+@media (max-width:420px) { .brandWordmark { display:none; } }
 </style>
