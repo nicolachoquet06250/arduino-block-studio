@@ -129,7 +129,7 @@ export function analyzePinResources(blocks: readonly Block[]): PinDiagnostic[] {
       }
       case 'shift_register': {
         const owner=unique(`${pin('dataPin') ?? '?'}:${pin('clockPin') ?? '?'}:${pin('latchPin') ?? '?'}`)
-        for(const [field,label] of [['dataPin','74HC595 DATA'],['clockPin','74HC595 CLOCK'],['latchPin','74HC595 LATCH']])
+        for(const [field,label] of [['dataPin','74HC595 DATA'],['clockPin','74HC595 CLOCK'],['latchPin','74HC595 LATCH']] as const)
           claim(get(field),owner,id,'output',label)
         distinct(['dataPin','clockPin','latchPin'])
         break
