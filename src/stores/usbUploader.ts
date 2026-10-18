@@ -15,6 +15,8 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   const selected = shallowRef<UnoSerialPort | null>(null)
   const ports = shallowRef<UnoSerialPort[]>([])
   const uploading = ref(false)
+  const monitorActive = ref(false)
+  function setMonitorActive(value: boolean) { monitorActive.value = value }
   const status = ref<UsbUploadStatus>('idle')
   const progress = ref(0)
   const phase = ref<string>('')
@@ -22,7 +24,7 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   const connectionError = ref('')
   const portLabel = computed(() => selected.value ? unoPortLabel(selected.value) : '')
   const canUpload = computed(() => supported.value && selected.value !== null &&
-    compiler.firmwareCurrent && !uploading.value && compiler.status !== 'running')
+    compiler.firmwareCurrent && !uploading.value && !monitorActive.value && compiler.status !== 'running')
   let listening = false
 
   function log(message: string) { logs.value.push(message) }
@@ -85,6 +87,10 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   /** This must be called synchronously from a click, before any await. */
   async function choosePort() {
     const serial = getWebSerial()
+    if (monitorActive.value) {
+      connectionError.value = 'Ferme le moniteur série avant de changer de port.'
+      return false
+    }
     if (!serial) {
       connectionError.value = 'Web Serial indisponible : utilise Chrome ou Edge sur ordinateur, en HTTPS ou localhost.'
       supported.value = false
@@ -147,7 +153,7 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   }
 
   return {
-    supported, selected, ports, portLabel, uploading, status, progress, phase, logs,
+    supported, selected, ports, portLabel, uploading, monitorActive, setMonitorActive, status, progress, phase, logs,
     connectionError, canUpload, refresh, startWatching, stopWatching, choosePort, upload,
   }
 })
