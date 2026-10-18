@@ -86,6 +86,9 @@ function clear() {
           </button>
         </div>
       </div>
+      <button id="btn-libraries" type="button" :class="$style.docLink" @click="ui.librariesOpen = true">
+        <i class="fa-solid fa-book" aria-hidden="true" /> <span :class="$style.docLinkLabel">Bibliothèques</span>
+      </button>
       <button id="btn-debug" type="button" :class="$style.docLink" @click="ui.rightTab = 'debug'">
         <i class="fa-solid fa-bug" aria-hidden="true" /> <span :class="$style.docLinkLabel">Débogage</span>
       </button>
