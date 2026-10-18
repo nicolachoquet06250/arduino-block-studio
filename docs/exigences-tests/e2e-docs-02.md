@@ -22,7 +22,7 @@ Valider automatiquement : nested Markdown opens directly with real PNG screensho
 
 - Fichier de test : [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
 - Nom / identification : `E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots`
-- Résultat attendu : toutes les assertions réussissent.
+- Résultat attendu : les documents imbriqués s’affichent avec leurs captures et exposent un titre, une URL canonique et un type Open Graph propres à leur fiche.
 
 ## Contraintes et limites
 

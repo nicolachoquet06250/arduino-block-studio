@@ -22,7 +22,7 @@ Valider automatiquement : direct /docs/* URLs render Markdown, tables and intern
 
 - Fichier de test : [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
 - Nom / identification : `E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navigation`
-- Résultat attendu : toutes les assertions réussissent.
+- Résultat attendu : les parcours Markdown fonctionnent et le HTML des réponses éditeur/documentation contient des métadonnées Open Graph/X distinctes, l’image officielle et des URLs correctes.
 
 ## Contraintes et limites
 

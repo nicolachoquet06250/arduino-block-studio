@@ -3,6 +3,7 @@ import { defineConfig, configDefaults } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
+import { docsSocialMetadata, editorSocialMetadata, injectSocialMetadata, notFoundSocialMetadata, routeForDocsSource } from './src/services/socialMetadata'
 
 /**
  * GitHub Pages cannot rewrite SPA URLs. Emit a real index.html for every Markdown
@@ -23,21 +24,22 @@ function staticDocsRoutes() {
     closeBundle() {
       const htmlFile = join(dist, 'index.html')
       if (!existsSync(htmlFile)) throw new Error('Missing dist/index.html for documentation routes')
-      const html = readFileSync(htmlFile)
+      const template = readFileSync(htmlFile, 'utf8')
+      // Social crawlers inspect the HTTP HTML response without running Vue.
+      writeFileSync(htmlFile, injectSocialMetadata(template, editorSocialMetadata()))
       const outputPaths = new Set<string>()
       for (const file of walk(root)) {
         const relativePath = relative(root, file).split(sep).join('/')
-        let route = relativePath.slice(0, -3)
-        if (route === 'README') route = ''
-        else if (route.endsWith('/README')) route = route.slice(0, -7)
+        const route = routeForDocsSource(relativePath)
         const output = join(dist, 'docs', route, 'index.html')
         if (outputPaths.has(output)) throw new Error('Duplicate docs route: ' + output)
         outputPaths.add(output)
         mkdirSync(dirname(output), { recursive: true })
-        writeFileSync(output, html)
+        const metadata = docsSocialMetadata(relativePath, readFileSync(file, 'utf8'))
+        writeFileSync(output, injectSocialMetadata(template, metadata))
       }
-      // Graceful document-not-found view for unknown deep links.
-      writeFileSync(join(dist, '404.html'), html)
+      // The fallback must not advertise the homepage as its canonical page.
+      writeFileSync(join(dist, '404.html'), injectSocialMetadata(template, notFoundSocialMetadata()))
       if (!outputPaths.size) throw new Error('No documentation pages found')
       console.log('Generated ' + outputPaths.size + ' static /docs/* routes')
     },

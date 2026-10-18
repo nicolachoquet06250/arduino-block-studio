@@ -31,6 +31,10 @@ Le composant partagé `src/components/BrandMark.vue` affiche la marque dans l’
 
 Le manifeste `public/manifest.webmanifest` fournit des chemins relatifs ; `index.html` utilise `%BASE_URL%` pour les assets référencés directement par le navigateur. `src/components/BrandMark.vue` utilise `import.meta.env.BASE_URL` pour l'icône du composant.
 
+### Aperçus de partage
+
+Le PNG officiel `public/icons/icon-512.png` fournit l’image des aperçus Open Graph/X, au format carré `summary`. Les URLs absolues HTTPS, titres et descriptions sont configurés pour l’éditeur et chaque document par `src/services/socialMetadata.ts` lors du build : voir [la spécification des aperçus sociaux](opengraph-social-sharing.md).
+
 ### Rendu adaptatif
 
 Sur grand écran, le pictogramme est suivi de la marque en deux lignes. Dans l’éditeur, le texte est masqué sous 420 px pour préserver les actions ; dans la documentation, où l’en-tête est moins chargé, « Arduino Block / Doc » reste visible sur mobile grâce à la propriété `showMobileText` du composant partagé.
