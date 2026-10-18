@@ -21,6 +21,7 @@ describe('SPEC-57: commandes de l’historique', () => {
     expect(panel.find('button[aria-label="Annuler la modification"]').attributes('disabled')).toBeDefined()
     workspace.addBlock('setup')
     await nextTick()
+    await nextTick() // capture is batched into a microtask before the Vue render
     expect(panel.find('button[aria-label="Annuler la modification"]').attributes('disabled')).toBeUndefined()
     await panel.find('button[aria-label="Afficher l\'historique"]').trigger('click')
     expect(panel.find('aside[aria-label="Historique des modifications"]').exists()).toBe(true)
