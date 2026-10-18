@@ -3,6 +3,7 @@ import { useUiStore } from '@/stores/ui'
 import ArduinoSimulator from './ArduinoSimulator.vue'
 import CodePanel from './CodePanel.vue'
 import SerialMonitor from './SerialMonitor.vue'
+import SerialPlot from './SerialPlot.vue'
 const ui = useUiStore()
 </script>
 <template>
@@ -10,11 +11,13 @@ const ui = useUiStore()
     <div  :class="$style.inspectorTabs">
       <button id="tab-btn-sim"  :class="[$style.simulatorTab, ui.rightTab === 'sim' ? $style.state3 : $style.state4]" @click="ui.rightTab = 'sim'"><i class="fa-solid fa-vr-cardboard" /><span>Simulateur Arduino</span></button>
       <button id="tab-btn-serial" :class="[$style.codeTab, ui.rightTab === 'serial' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'serial'"><i class="fa-solid fa-terminal" /><span>Série USB</span></button>
+      <button id="tab-btn-plot" :class="[$style.codeTab, ui.rightTab === 'plot' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'plot'"><i class="fa-solid fa-chart-line" /><span>Graphique</span></button>
       <button id="tab-btn-code"  :class="[$style.codeTab, ui.rightTab === 'code' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'code'"><i class="fa-solid fa-code" /><span>Code C++ (.ino)</span></button>
     </div>
     <ArduinoSimulator v-show="ui.rightTab === 'sim'" />
     <CodePanel v-show="ui.rightTab === 'code'" />
     <SerialMonitor v-show="ui.rightTab === 'serial'" />
+    <SerialPlot v-show="ui.rightTab === 'plot'" />
   </aside>
 </template>
 
