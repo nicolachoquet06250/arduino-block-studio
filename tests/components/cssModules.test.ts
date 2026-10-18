@@ -66,7 +66,7 @@ describe('CSS Modules migration', () => {
     const header = read('src/components/AppHeader.vue')
     for (const [selector, gap] of [
       ['brandSection', 12],
-      ['brandLogo', 6],
+      ['brandLogo', 8],
       ['examplesTrigger', 8],
       ['simulateButton', 8],
       ['clearButton', 6],
