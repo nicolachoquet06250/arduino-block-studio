@@ -104,3 +104,19 @@ test('E2E-T07: native long-press drag of existing block deletes only on trash re
   await expect(cards(page)).toHaveCount(1)
   await expect(page.locator('#trash-drop-zone')).toBeHidden()
 })
+
+
+test('E2E-T08: tapping a breakpoint twice on touchscreens adds then removes it', async ({ page }) => {
+  await clearWorkspace(page)
+  await addBlock(page, 'delay')
+  const block = cards(page).first()
+  const add = block.getByRole('button', { name: 'Ajouter point d’arrêt' })
+  await expect(add).toHaveAttribute('aria-pressed', 'false')
+  await add.tap()
+  const remove = block.getByRole('button', { name: 'Retirer point d’arrêt' })
+  await expect(remove).toHaveAttribute('aria-pressed', 'true')
+  await remove.tap()
+  await expect(block.getByRole('button', { name: 'Ajouter point d’arrêt' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(cards(page)).toHaveCount(1)
+  await expect(page.locator('#trash-drop-zone')).toBeHidden()
+})

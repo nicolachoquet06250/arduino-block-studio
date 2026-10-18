@@ -32,4 +32,34 @@ describe('SPEC-61: interface débogage', () => {
     panel.unmount()
     d.connect(null)
   })
+  it('bascule un breakpoint deux fois avec les événements tactiles sans propager le drag', async () => {
+    const workspace = useWorkspaceStore()
+    const blockId = workspace.addBlock('delay', { ms: 20 })!
+    const card = mount(WorkspaceBlock, { props: { block: workspace.findBlock(blockId)! } })
+    const debuggerStore = useDebuggerStore()
+    let pointerBubbles = 0
+    let touchBubbles = 0
+    card.element.addEventListener('pointerdown', () => pointerBubbles++)
+    card.element.addEventListener('touchstart', () => touchBubbles++)
+
+    const add = card.find('button[aria-label="Ajouter point d’arrêt"]')
+    await add.trigger('pointerdown', { pointerType: 'touch', isPrimary: true, button: 0 })
+    await add.trigger('touchstart')
+    await add.trigger('click')
+    expect(pointerBubbles).toBe(0)
+    expect(touchBubbles).toBe(0)
+    expect(debuggerStore.breakpointIds).toEqual([blockId])
+    expect(card.find('button[aria-label="Retirer point d’arrêt"]').attributes('aria-pressed')).toBe('true')
+
+    const remove = card.find('button[aria-label="Retirer point d’arrêt"]')
+    await remove.trigger('pointerdown', { pointerType: 'touch', isPrimary: true, button: 0 })
+    await remove.trigger('touchstart')
+    await remove.trigger('click')
+    expect(pointerBubbles).toBe(0)
+    expect(touchBubbles).toBe(0)
+    expect(debuggerStore.breakpointIds).toEqual([])
+    expect(card.find('button[aria-label="Ajouter point d’arrêt"]').attributes('aria-pressed')).toBe('false')
+    card.unmount()
+  })
+
 })
