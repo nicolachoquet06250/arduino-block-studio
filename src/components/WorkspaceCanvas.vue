@@ -239,7 +239,10 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 @media (max-width: 480px) {
   .workspaceToolbar .span1 { max-width:120px; }
 }
- .functionTabs { display:flex; align-items:center; gap:3px; flex-shrink:0; padding:6px 10px 0; overflow-x:auto; min-height:42px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); scrollbar-width:thin; }
+ .functionTabs { display:flex; align-items:center; gap:3px; flex-shrink:0; padding:6px 10px 0; overflow-x:auto; min-height:42px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); scrollbar-width:thin; scrollbar-color:var(--color-slate-600) transparent; }
+.functionTabs::-webkit-scrollbar { height:3px; }
+.functionTabs::-webkit-scrollbar-thumb { background:var(--color-slate-600); border-radius:3px; }
+.functionTabs::-webkit-scrollbar-track { background:transparent; }
 .functionTab { display:flex; align-items:center; flex-shrink:0; background:var(--color-slate-800); border:1px solid var(--color-slate-700); border-bottom:0; border-radius:5px 5px 0 0; }
 .tab { flex-shrink:0; padding:8px 14px; font-size:12px; font-weight:600; white-space:nowrap; color:var(--color-slate-400); border-bottom:2px solid transparent; }
 .selected { color:var(--color-brand-400); border-bottom-color:var(--color-brand-500); }
