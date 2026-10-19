@@ -18,7 +18,7 @@ Retrouver la portion C++ générée pour un bloc ; cliquer une ligne du code pou
 
 ## Description
 
-Une instrumentation facultative de génération place des marqueurs techniques sur les instructions pendant le calcul de la correspondance ; ces marqueurs sont supprimés du code visible et n'apparaissent jamais dans le firmware compilé. La sélection traverse les onglets de fonctions. Le code C++ et les blocs sont mis en évidence réciproquement.
+Une instrumentation facultative de génération place des marqueurs techniques sur les instructions pendant le calcul de la correspondance ; ces marqueurs sont supprimés du code visible et n'apparaissent jamais dans le firmware compilé. Sur mobile et tablette (largeur jusqu’à 1024 px), le bouton de correspondance ouvre le tiroir de droite, sélectionne l’onglet C++ et révèle les lignes liées. Pour les structures (boucles, conditions et conteneurs), seules les lignes de début et de fin sont surlignées. La sélection traverse les onglets de fonctions. Le code C++ et les blocs sont mis en évidence réciproquement.
 
 ## Contraintes et limites
 
