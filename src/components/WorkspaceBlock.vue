@@ -17,6 +17,27 @@ const ui = useUiStore()
 const debuggerStore = useDebuggerStore()
 const codeNavigation = useCodeNavigationStore()
 function showCode() { codeNavigation.selectBlock(props.block.id); ui.rightTab = 'code' }
+
+// Touchscreens can suppress the synthesized click on a draggable card.
+// Toggle on pointerup instead, then ignore the compatibility click if emitted.
+let ignoreTouchClick = false
+let touchClickReset: ReturnType<typeof setTimeout> | undefined
+function toggleBreakpointOnPointerUp(event: PointerEvent) {
+  if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
+  if (!event.isPrimary || event.button !== 0) return
+  event.stopPropagation()
+  ignoreTouchClick = true
+  if (touchClickReset) clearTimeout(touchClickReset)
+  touchClickReset = setTimeout(() => { ignoreTouchClick = false }, 500)
+  debuggerStore.toggleBreakpoint(props.block.id)
+}
+function toggleBreakpointOnClick() {
+  if (ignoreTouchClick) {
+    ignoreTouchClick = false
+    return
+  }
+  debuggerStore.toggleBreakpoint(props.block.id)
+}
 const { hover, startBlockDrag, startTouchBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
 const definition = computed(() => blockDefinitions[props.block.key])
 function overCard(event: DragEvent) {
@@ -46,8 +67,9 @@ function overCard(event: DragEvent) {
           :aria-pressed="debuggerStore.breakpointIds.includes(block.id)"
           @pointerdown.stop
           @touchstart.stop
+          @pointerup.stop="toggleBreakpointOnPointerUp"
           @dragstart.stop.prevent
-          @click.stop="debuggerStore.toggleBreakpoint(block.id)">
+          @click.stop="toggleBreakpointOnClick">
           <i class="fa-solid fa-circle" aria-hidden="true" />
         </button>
       <button type="button" :aria-label="`Supprimer ${definition.title}`"
