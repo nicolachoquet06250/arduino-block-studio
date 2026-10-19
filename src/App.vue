@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import AppHeader from '@/components/AppHeader.vue'
 import BlockPalette from '@/components/BlockPalette.vue'
 import WorkspaceCanvas from '@/components/WorkspaceCanvas.vue'
@@ -23,6 +23,9 @@ const ui = useUiStore()
 const desktopPaletteOpen = ref(false)
 const editorMode = ref<'blocks' | 'wiring'>('blocks')
 const leftOpen = ref(false)
+watch(editorMode, mode => {
+  if (mode === 'wiring') { leftOpen.value = false; desktopPaletteOpen.value = false }
+})
 function closeDrawers() { leftOpen.value = false; ui.rightDrawerOpen = false }
 function toggleLeft() { ui.rightDrawerOpen = false; leftOpen.value = !leftOpen.value }
 function toggleRight() { leftOpen.value = false; ui.rightDrawerOpen = !ui.rightDrawerOpen }
@@ -51,11 +54,11 @@ onUnmounted(() => {
 <template>
   <div :class="$style.appShell">
     <AppHeader />
-    <div :class="[$style.mainLayout, !desktopPaletteOpen ? $style.paletteCollapsed : '']"
-      :data-desktop-palette="desktopPaletteOpen ? 'open' : 'closed'">
+    <div :class="[$style.mainLayout, (!desktopPaletteOpen || editorMode === 'wiring') ? $style.paletteCollapsed : '']"
+      :data-desktop-palette="desktopPaletteOpen && editorMode === 'blocks' ? 'open' : 'closed'">
       <!-- These controls and the overlay do not exist visually in the desktop layout. -->
       <nav :class="$style.drawerControls" aria-label="Panneaux de l'éditeur">
-        <button type="button" :class="$style.drawerToggle" aria-label="Afficher la palette de blocs"
+        <button v-if="editorMode === 'blocks'" type="button" :class="$style.drawerToggle" aria-label="Afficher la palette de blocs"
           aria-controls="mobile-palette" :aria-expanded="leftOpen" @click="toggleLeft">
           <i class="fa-solid fa-bars" aria-hidden="true" /><span>Blocs</span>
         </button>
@@ -78,7 +81,7 @@ onUnmounted(() => {
           <span>Simulateur</span><i class="fa-solid fa-sliders" aria-hidden="true" />
         </button>
       </nav>
-      <button type="button" :class="$style.desktopPaletteToggle"
+      <button v-if="editorMode === 'blocks'" type="button" :class="$style.desktopPaletteToggle"
         :aria-label="desktopPaletteOpen ? 'Replier le panneau Palette' : 'Déplier le panneau Palette'"
         aria-controls="mobile-palette" :aria-expanded="desktopPaletteOpen"
         @click="desktopPaletteOpen = !desktopPaletteOpen">
@@ -86,7 +89,7 @@ onUnmounted(() => {
       </button>
       <button v-if="leftOpen || ui.rightDrawerOpen" type="button" :class="$style.drawerBackdrop"
         aria-label="Fermer les panneaux" @click="closeDrawers" />
-      <BlockPalette id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
+      <BlockPalette v-if="editorMode === 'blocks'" id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
         @block-added="closeDrawers" @touch-drag-start="closeDrawers" />
       <div :class="$style.workspaceRegion">
         <div :class="$style.editorModeBar">
