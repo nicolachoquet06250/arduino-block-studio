@@ -36,7 +36,7 @@ describe('SPEC-62: liens blocs ↔ C++', () => {
     for (const [id, name] of [[setupId, 'setup'], [loopId, 'loop']] as const) {
       const range = codeRangeForBlock(map.ranges, id)
       expect(range).toBeTruthy()
-      const lines = map.code.split('\\n')
+      const lines = map.code.split('\n')
       expect(lines[range!.startLine - 1]).toBe(`void ${name}() {`)
       expect(lines[range!.endLine - 1]).toBe('}')
     }
