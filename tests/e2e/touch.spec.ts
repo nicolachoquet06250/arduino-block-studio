@@ -55,8 +55,12 @@ test('E2E-T06: swiping block palette immediately scrolls instead of starting dra
   await openPalette(page)
   const panel=page.locator('#palette-container')
   await expect(panel).toBeVisible()
-  const source=await showPaletteBlock(page,'delay')
+  // Utiliser une recherche large pour conserver une palette suffisamment longue à faire défiler.
+  await page.getByRole('searchbox', { name: 'Rechercher un bloc' }).fill('a')
+  const source=page.locator('[data-palette-key="delay"]')
+  await expect(source).toBeVisible()
   await source.scrollIntoViewIfNeeded()
+  expect(await panel.evaluate(el => el.scrollHeight)).toBeGreaterThan(await panel.evaluate(el => el.clientHeight))
   const initial=await panel.evaluate(el=>el.scrollTop)
   const bounds=await source.boundingBox()
   if (!bounds) throw Error('Palette card not visible')
