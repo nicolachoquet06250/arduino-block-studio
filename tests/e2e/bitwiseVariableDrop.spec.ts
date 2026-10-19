@@ -4,6 +4,7 @@ import { showPaletteBlock } from './helpers'
 test('E2E-B01: palette bitwise expression drops into default int variable', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Native palette drag is checked on desktop')
   await page.goto('/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
   await page.locator('[data-trash-trigger]').click()
   await (await showPaletteBlock(page, 'variable')).click()
