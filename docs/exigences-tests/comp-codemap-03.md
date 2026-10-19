@@ -6,7 +6,7 @@ statut: "implémenté"
 mise_a_jour: "2026-10-19"
 ---
 
-# Ouverture du tiroir C++ sur mobile et tablette
+# Exigence de test — Ouverture du tiroir C++ sur mobile et tablette
 
 ## Contexte
 
