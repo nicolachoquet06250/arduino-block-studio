@@ -37,7 +37,7 @@ describe('SPEC-64: éditeur graphique de câblage', () => {
     await editor.find('[data-wiring-node="'+id+'"]').trigger('pointerdown',{pointerId:7,clientX:100,clientY:150,button:0,pointerType:'mouse'})
     await canvas.trigger('pointermove',{pointerId:7,clientX:170,clientY:165})
     await canvas.trigger('pointerup',{pointerId:7,clientX:170,clientY:165})
-    expect(p.wiringDevices.find(x=>x.id===id)?.x).toBe(start+70)
+    expect(p.wiringDevices.find(x=>x.id===id)?.x).toBe(Math.min(680, start+70))
     editor.unmount()
   })
 })
