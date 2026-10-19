@@ -1,13 +1,14 @@
 import { test, expect } from '@playwright/test'
-import { addBlock, cards, clearWorkspace, inspectorToggle, openCodeTab, openInspector, openPalette, paletteToggle, paletteBlock } from './helpers'
+import { addBlock, cards, clearWorkspace, inspectorToggle, openCodeTab, openInspector, openPalette, paletteToggle, paletteBlock, showPaletteBlock } from './helpers'
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'desktop-chromium', 'Touch-oriented responsive layout')
   await page.goto('/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
 })
 
 test('E2E-R01: viewport has no horizontal overflow and shows the original header', async ({ page }) => {
-  await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
+  await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toBeVisible()
   await expect(page.locator('main')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
 })
@@ -22,7 +23,7 @@ test('E2E-R02: both original sidebars start collapsed', async ({ page }) => {
 test('E2E-R03: left drawer opens and closes without changing its category UI', async ({ page }) => {
   await openPalette(page)
   await expect(page.locator('#mobile-palette')).toBeVisible()
-  await expect(paletteBlock(page,'delay')).toBeVisible()
+  await expect(await showPaletteBlock(page,'delay')).toBeVisible()
   await page.getByRole('button', { name:'Fermer les panneaux' }).click({ position: {x:page.viewportSize()!.width-2,y:200} })
   await expect(page.locator('#mobile-palette')).toBeHidden()
 })
@@ -33,6 +34,7 @@ test('E2E-R04: right drawer exposes the simulator and code tabs', async ({ page 
   await expect(page.locator('#tab-btn-code')).toBeVisible()
   // Short mobile/tablet screens must scroll the simulator, not squeeze its middle card.
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 360 })
+  await page.locator('#tab-btn-sim').click()
   const components = page.locator('#sim-connected-components')
   await expect(components).toBeVisible()
   const middleStyle = await components.evaluate(element => {
@@ -89,6 +91,7 @@ test('E2E-R09: code generation works through the right drawer', async ({ page })
 test('E2E-R10: simulation can run with sidebars folded', async ({ page }) => {
   await page.locator('#btn-run').click()
   await openInspector(page)
+  await page.locator('#tab-btn-sim').click()
   await expect(page.locator('#sim-status-text')).toHaveText('En cours')
   await inspectorToggle(page).click()
   await page.locator('#btn-run').click()
@@ -156,7 +159,7 @@ test('E2E-R13: category text and icons fit the responsive drawer without horizon
   } else {
     expect(geometry.navRight).toBeLessThanOrEqual(geometry.blocksLeft + 1)
   }
-  await expect(paletteBlock(page, 'delay')).toBeVisible()
+  await expect(await showPaletteBlock(page, 'delay')).toBeVisible()
 })
 
 test('E2E-R14: compact block cards are restricted to phone-sized screens', async ({ page }, testInfo) => {
@@ -197,7 +200,7 @@ test('E2E-R15: mobile header places the burger after Effacer and reserves chevro
   await burger.click()
   const menu = header.locator('#header-mobile-menu')
   await expect(menu).toBeVisible()
-  for (const name of ['Projets','Exemples','Câblage','Bibliothèques','Débogage','Documentation']) {
+  for (const name of ['Projets','Exemples','Bibliothèques','Débogage','Documentation']) {
     await expect(menu.getByText(name, { exact: true })).toBeVisible()
   }
   expect(await menu.locator('i.fa-chevron-right').count()).toBe(1)
