@@ -163,6 +163,11 @@ color: var(--color-slate-300);
 
 }
 
+@media (max-width: 1024px) {
+  /* Reserve a gutter for standalone instruction-breakpoint buttons. */
+  .blockList { padding-left: 38px; }
+}
+
 .workspaceViewport {
 position: relative;
 min-height: 800px;
