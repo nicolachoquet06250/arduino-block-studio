@@ -5,6 +5,7 @@ test('E2E-L11: browser compiles ten LCD blocks with the native Uno WebAssembly t
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Compilation AVR réelle unique')
   test.setTimeout(240_000)
   await page.goto('/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
   await page.locator('[data-trash-trigger]').click()
   for(const key of [
