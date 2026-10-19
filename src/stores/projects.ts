@@ -1,5 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
+import { validateProjectWiring } from '@/services/wiringValidation'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { useHistoryStore } from '@/stores/history'
 import { useCodeNavigationStore } from '@/stores/codeNavigation'
@@ -30,6 +31,8 @@ export const useProjectsStore = defineStore('projects', () => {
     activeProject.value.updatedAt = Date.now()
     return persist()
   }
+  const wiringDiagnostics = computed(() => validateProjectWiring(workspace.blocks, wiringDevices.value))
+  const wiringErrors = computed(() => wiringDiagnostics.value.filter(issue => issue.severity === 'error'))
   const wiringDevices = computed<WiringDevice[]>(() => activeProject.value?.wiring ?? [])
   function addWiringDevice(type: WiringType): string | null {
     if (!activeProject.value || !isWiringType(type) || wiringDevices.value.length >= 40) return null
@@ -68,7 +71,7 @@ export const useProjectsStore = defineStore('projects', () => {
     const fieldMap: Record<WiringType, Record<string, string>> = {
       led: {SIG:'pin'}, button:{SIG:'pin'}, servo:{SIG:'pin'},
       buzzer:{SIG:'pin'}, potentiometer:{OUT:'pin'}, ultrasonic:{TRIG:'trig',ECHO:'echo'},
-      lcd:{},
+      lcd:{}, matrix:{},
     }
     const field = linked && fieldMap[device.type][signal]
     if (linked && field) {
@@ -78,6 +81,11 @@ export const useProjectsStore = defineStore('projects', () => {
     device.pins[signal] = pin
     if (activeProject.value) activeProject.value.updatedAt = Date.now()
     return persist()
+  }
+  function loadExampleWiring(): number {
+    if (!activeProject.value) return 0
+    activeProject.value.wiring = []
+    return syncWiringFromBlocks()
   }
   function syncWiringFromBlocks(): number {
     if (!activeProject.value) return 0
@@ -133,6 +141,7 @@ export const useProjectsStore = defineStore('projects', () => {
         const initial: StudioProject = {
           id: createProjectId(), name: 'Mon projet', createdAt: now, updatedAt: now,
           blocks: JSON.parse(JSON.stringify(workspace.blocks)) as Block[], activeFunctionId: workspace.activeFunctionId,
+          wiring: wiringDevicesFromBlocks(workspace.blocks, []),
         }
         collection.value = { version: 1, activeProjectId: initial.id, projects: [initial] }
         persist()
@@ -223,7 +232,7 @@ export const useProjectsStore = defineStore('projects', () => {
   return {
     open, initialized, error, projects, activeProjectId, activeProject,
     selectedLibraries, toggleLibrary,
-    wiringDevices, addWiringDevice, removeWiringDevice, renameWiringDevice, moveWiringDevice, setWiringPin, syncWiringFromBlocks,
+    wiringDevices, wiringDiagnostics, wiringErrors, loadExampleWiring, addWiringDevice, removeWiringDevice, renameWiringDevice, moveWiringDevice, setWiringPin, syncWiringFromBlocks,
     initialize, createProject, selectProject, renameProject, deleteProject,
     importProject, exportCurrent, saveCurrent, close,
   }

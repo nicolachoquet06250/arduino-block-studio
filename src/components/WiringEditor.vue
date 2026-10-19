@@ -4,7 +4,7 @@ import { useProjectsStore } from '@/stores/projects'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { DIGITAL_PINS, ANALOG_PINS, wiringCatalog, wiringDefinition,
-  connectorPins, boardPinPoint, wiringIssues, type WiringDevice, type WiringType } from '@/services/wiringEditor'
+  connectorPins, boardPinPoint, type WiringDevice, type WiringType } from '@/services/wiringEditor'
 import { analyzePinResources } from '@/services/pinDiagnostics'
 
 const projects = useProjectsStore()
@@ -18,7 +18,7 @@ let gesture: { id: string; pointerId: number; fromX: number; fromY: number; x: n
 const devices = computed<WiringDevice[]>(() => projects.wiringDevices.map(node =>
   draftPosition.value?.id === node.id ? { ...node, x: draftPosition.value.x, y: draftPosition.value.y } : node))
 const selected = computed(() => projects.wiringDevices.find(d => d.id === selectedId.value) ?? null)
-const issues = computed(() => wiringIssues(projects.wiringDevices))
+const issues = computed(() => projects.wiringDiagnostics)
 const blueprintWarnings = computed(() => analyzePinResources(workspace.blocks).filter(d => d.severity === 'error'))
 const digitalContacts = DIGITAL_PINS.map(name => ({name, point: boardPinPoint(name)!}))
 const analogContacts = ANALOG_PINS.map(name => ({name, point: boardPinPoint(name)!}))
@@ -218,7 +218,7 @@ function exportDiagram() {
           <p v-if="error" role="alert" :class="$style.warning">{{ error }}</p>
           <div :class="$style.diagnosticTitle"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true" /> Vérification</div>
           <p v-if="!issues.length && !blueprintWarnings.length" :class="$style.ok">
-            <i class="fa-solid fa-circle-check" aria-hidden="true" /> Aucun partage de signal détecté.
+            <i class="fa-solid fa-circle-check" aria-hidden="true" /> Aucune incompatibilité entre les blocs et le câblage détectée.
           </p>
           <p v-for="issue in issues" :key="issue.id" :class="$style.warning">{{ issue.title }} : {{ issue.message }}</p>
           <p v-for="issue in blueprintWarnings.slice(0, 4)" :key="issue.id" :class="$style.warning">Programme : {{ issue.title }}</p>

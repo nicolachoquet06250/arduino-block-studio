@@ -15,13 +15,13 @@ describe('SPEC-64: éditeur graphique de câblage', () => {
     expect(header.find('#btn-wiring').exists()).toBe(false)
     expect(editor.find('#wiring-canvas').exists()).toBe(true)
     await editor.find('[data-add-wiring="led"]').trigger('click')
-    expect(editor.findAll('[data-wiring-node]')).toHaveLength(1)
+    expect(editor.findAll('[data-wiring-node]')).toHaveLength(2)
     expect(editor.findAll('[data-wiring-wire]').length).toBeGreaterThan(0)
     expect(editor.find('#wire-pin-SIG').exists()).toBe(true)
     await editor.find('#wire-pin-SIG').setValue('D3')
-    expect(p.wiringDevices[0]?.pins.SIG).toBe('D3')
+    expect(p.wiringDevices.at(-1)?.pins.SIG).toBe('D3')
     await editor.find('#wiring-delete').trigger('click')
-    expect(p.wiringDevices).toHaveLength(0)
+    expect(p.wiringDevices).toHaveLength(1)
     expect(editor.find('[role="dialog"]').exists()).toBe(false)
     header.unmount();editor.unmount()
   })
@@ -33,11 +33,11 @@ describe('SPEC-64: éditeur graphique de câblage', () => {
     vi.spyOn(canvas.element,'getBoundingClientRect').mockReturnValue({
       x:0,y:0,width:850,height:480,top:0,left:0,right:850,bottom:480,toJSON:()=>({}),
     })
-    const start=p.wiringDevices[0]!.x
-    await editor.find('[data-wiring-node]').trigger('pointerdown',{pointerId:7,clientX:100,clientY:150,button:0,pointerType:'mouse'})
+    const start=p.wiringDevices.find(x=>x.id===id)!.x
+    await editor.find('[data-wiring-node="'+id+'"]').trigger('pointerdown',{pointerId:7,clientX:100,clientY:150,button:0,pointerType:'mouse'})
     await canvas.trigger('pointermove',{pointerId:7,clientX:170,clientY:165})
     await canvas.trigger('pointerup',{pointerId:7,clientX:170,clientY:165})
-    expect(p.wiringDevices.find(x=>x.id===id)?.x).toBe(start+70)
+    expect(p.wiringDevices.find(x=>x.id===id)?.x).toBe(Math.min(680, start+70))
     editor.unmount()
   })
 })

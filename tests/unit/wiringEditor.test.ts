@@ -43,11 +43,11 @@ describe('SPEC-64: modèle de câblage Arduino Uno', () => {
     expect(p.setWiringPin(id,'SIG','D3')).toBe(true)
     expect(p.moveWiringDevice(id,120,155)).toBe(true)
     const exported=p.exportCurrent()!
-    expect(parseProjectFile(exported).wiring?.[0]?.pins.SIG).toBe('D3')
+    expect(parseProjectFile(exported).wiring?.find(device => device.id === id)?.pins.SIG).toBe('D3')
     expect(p.createProject('Nouveau circuit')).toBe(true)
     expect(p.wiringDevices).toEqual([])
     expect(p.importProject(exported)).toBe(true)
-    expect(p.wiringDevices[0]?.x).toBe(120)
+    expect(p.wiringDevices.find(device => device.id === id)?.x).toBe(120)
     const old=JSON.parse(exported) as {project:Record<string,unknown>}
     delete old.project.wiring
     expect(parseProjectFile(JSON.stringify(old)).wiring).toBeUndefined()

@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
+import { useProjectsStore } from '@/stores/projects'
 import { useCompilerStore } from '@/stores/compiler'
 import { useToast } from '@/composables/useToast'
 import {
@@ -10,6 +11,7 @@ export type UsbUploadStatus = 'idle' | 'uploading' | 'success' | 'error'
 
 export const useUsbUploaderStore = defineStore('usbUploader', () => {
   const compiler = useCompilerStore()
+  const projects = useProjectsStore()
   const { showToast } = useToast()
   const supported = ref(getWebSerial() !== null)
   const selected = shallowRef<UnoSerialPort | null>(null)
@@ -24,7 +26,7 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   const connectionError = ref('')
   const portLabel = computed(() => selected.value ? unoPortLabel(selected.value) : '')
   const canUpload = computed(() => supported.value && selected.value !== null &&
-    compiler.firmwareCurrent && !uploading.value && !monitorActive.value && compiler.status !== 'running')
+    compiler.firmwareCurrent && projects.wiringErrors.length === 0 && !uploading.value && !monitorActive.value && compiler.status !== 'running')
   let listening = false
 
   function log(message: string) { logs.value.push(message) }
@@ -125,6 +127,12 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   }
 
   async function upload(): Promise<boolean> {
+    if (projects.wiringErrors.length) {
+      status.value = 'error'
+      logs.value = projects.wiringErrors.map(issue => issue.title + ' : ' + issue.message)
+      showToast('Câblage incompatible avec le programme. Corrige les erreurs avant le téléversement.', 'error')
+      return false
+    }
     if (!canUpload.value || !compiler.result || !selected.value) return false
     const port = selected.value
     const firmware = compiler.result

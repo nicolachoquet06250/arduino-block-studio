@@ -59,6 +59,7 @@ onUnmounted(() => {
 function loadExample(key: ExampleKey) {
   stop()
   workspace.loadExample(key)
+  projects.loadExampleWiring()
   closeMenus()
   showToast('Exemple chargé.', 'success')
 }
