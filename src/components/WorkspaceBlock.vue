@@ -66,6 +66,12 @@ function overCard(event: DragEvent) {
       <div :class="$style.headerActions">
         <button type="button" :class="$style.showCode" :aria-label="`Voir le C++ de ${definition.title}`"
           @pointerdown.stop @touchstart.stop @pointerup.stop @click.stop="showCode"><i class="fa-solid fa-code" aria-hidden="true" /></button>
+        <button type="button" draggable="false" :aria-label="`Supprimer ${definition.title}`"
+          :class="$style.deleteButton"
+          @pointerdown.stop @touchstart.stop @pointerup.stop @dragstart.stop.prevent
+          @click.stop="workspace.removeBlock(block.id)">
+          <i class="fa-solid fa-xmark" aria-hidden="true" />
+        </button>
         <button v-if="canBreakpoint" type="button" draggable="false"
           :class="[$style.breakpointButton, debuggerStore.breakpointIds.includes(block.id) && $style.breakpointActive]"
           :aria-label="debuggerStore.breakpointIds.includes(block.id) ? 'Retirer point d’arrêt' : 'Ajouter point d’arrêt'"
@@ -77,10 +83,6 @@ function overCard(event: DragEvent) {
           @click.stop="toggleBreakpointOnClick">
           <i class="fa-solid fa-circle" aria-hidden="true" />
         </button>
-      <button type="button" :aria-label="`Supprimer ${definition.title}`"
-  @click.stop="workspace.removeBlock(block.id)" :class="$style.deleteButton">
-        <i class="fa-solid fa-xmark" />
-      </button>
       </div>
     </div>
     <MatrixEditor v-if="block.key === 'matrix_custom'"
@@ -324,6 +326,23 @@ border-bottom-width:3px;
 
 /* Compact cards are deliberately exclusive to phone-sized viewports.
    Tablet and desktop keep their approved block layout untouched. */
+@media (max-width: 1024px) {
+  .deleteButton {
+    opacity: 1;
+    display: grid;
+    place-items: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--color-red-400);
+    background: var(--color-slate-900);
+    border: 1px solid var(--color-red-400);
+    border-radius: var(--radius-md);
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+}
 @media (max-width: 600px) {
   .blockCard {
     min-width: 0;
@@ -347,8 +366,8 @@ border-bottom-width:3px;
     height: 28px;
     padding: 0;
     border-radius: 4px;
-    color: var(--color-slate-100);
-    background-color: rgb(15 23 42 / .25);
+    color: var(--color-red-400);
+    background-color: var(--color-slate-900);
   }
   .childrenDropZone {
     margin-left: 5px;
