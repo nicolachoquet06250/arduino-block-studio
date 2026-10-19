@@ -15,9 +15,16 @@ export async function openInspector(page: Page) {
   const toggle = inspectorToggle(page)
   if (await toggle.isVisible() && (await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
 }
-export async function addBlock(page: Page, key: string) {
+/** Retrouve un bloc par la recherche globale, sans présélection de catégorie. */
+export async function showPaletteBlock(page: Page, key: string): Promise<Locator> {
   await openPalette(page)
-  await paletteBlock(page, key).click()
+  await page.getByRole('searchbox', { name: 'Rechercher un bloc' }).fill(key)
+  const block = paletteBlock(page, key)
+  await expect(block).toBeVisible()
+  return block
+}
+export async function addBlock(page: Page, key: string) {
+  await (await showPaletteBlock(page, key)).click()
 }
 export async function clearWorkspace(page: Page) {
   await page.locator('[data-trash-trigger]').click()

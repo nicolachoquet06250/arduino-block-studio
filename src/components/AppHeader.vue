@@ -63,7 +63,6 @@ function loadExample(key: ExampleKey) {
   showToast('Exemple chargé.', 'success')
 }
 function openProjects() { closeMenus(); projects.open = true }
-function openWiring() { closeMenus(); ui.wiringOpen = true }
 function openLibraries() { closeMenus(); ui.librariesOpen = true }
 function openDebug() { closeMenus(); ui.rightTab = 'debug' }
 function clear() {
@@ -124,9 +123,6 @@ function trashDrop(event: DragEvent) {
             <i class="fa-solid fa-chevron-down" :class="$style.chevron" aria-hidden="true" />
           </button>
           <div v-if="openMenu === 'tools'" id="header-tools-menu" role="menu" :class="$style.dropdown">
-            <button id="btn-wiring" type="button" role="menuitem" :class="$style.menuItem" @click="openWiring">
-              <i class="fa-solid fa-diagram-project" aria-hidden="true" /><span>Câblage</span>
-            </button>
             <button id="btn-libraries" type="button" role="menuitem" :class="$style.menuItem" @click="openLibraries">
               <i class="fa-solid fa-book" aria-hidden="true" /><span>Bibliothèques</span>
             </button>
@@ -190,9 +186,6 @@ function trashDrop(event: DragEvent) {
           </div>
           <div :class="$style.menuDivider" />
           <div :class="$style.menuHeading">Outils</div>
-          <button type="button" role="menuitem" :class="$style.menuItem" @click="openWiring">
-            <i class="fa-solid fa-diagram-project" aria-hidden="true" /><span>Câblage</span>
-          </button>
           <button type="button" role="menuitem" :class="$style.menuItem" @click="openLibraries">
             <i class="fa-solid fa-book" aria-hidden="true" /><span>Bibliothèques</span>
           </button>

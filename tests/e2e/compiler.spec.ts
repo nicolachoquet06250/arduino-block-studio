@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
+import { showPaletteBlock } from './helpers'
 
 // Real AVR WASM compilations consume significant worker memory; never run concurrently.
 test.describe.configure({ mode: 'serial' })
 
 test.beforeEach(async ({ page }, testInfo) => {
   await page.goto('/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   if (testInfo.project.name === 'desktop-chromium') {
     await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
   }
@@ -78,16 +80,16 @@ test('E2E-C08: browser compiles new EEPROM I2C array and math blocks for Uno', a
   test.skip(testInfo.project.name !== 'desktop-chromium', 'A single real AVR WASM advanced sketch compilation')
   test.setTimeout(180_000)
   await page.locator('[data-trash-trigger]').click()
-  await page.locator('[data-palette-key="array_data"]').click()
-  await page.locator('[data-palette-key="array_data"]').click()
+  await (await showPaletteBlock(page, 'array_data')).click()
+  await (await showPaletteBlock(page, 'array_data')).click()
   await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('set')
-  await page.locator('[data-palette-key="eeprom_memory"]').click()
+  await (await showPaletteBlock(page, 'eeprom_memory')).click()
   await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('update')
-  await page.locator('[data-palette-key="i2c_bus"]').click()
+  await (await showPaletteBlock(page, 'i2c_bus')).click()
   await page.locator('[data-block-id]').last().locator('select[aria-label="mode"]').selectOption('write')
-  await page.locator('[data-palette-key="button_debounce"]').click()
-  await page.locator('[data-palette-key="serial_print"]').click()
-  await page.locator('[data-palette-key="math_function"]').dragTo(
+  await (await showPaletteBlock(page, 'button_debounce')).click()
+  await (await showPaletteBlock(page, 'serial_print')).click()
+  await (await showPaletteBlock(page, 'math_function')).dragTo(
     page.locator('[data-block-id]').last().locator('[data-expression-field="msg"]'),
   )
   await expect(page.locator('[data-builtin-expression]')).toHaveCount(1)
@@ -109,10 +111,10 @@ test('E2E-C09: browser compiles eleven advanced blocks into a real Uno firmware'
     'switch_control', 'loop_control', 'nonblocking_timer', 'external_interrupt',
     'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'lcd_i2c', 'dc_motor', 'shift_register',
   ]) {
-    await page.locator('[data-palette-key="' + key + '"]').click()
+    await (await showPaletteBlock(page, key)).click()
   }
-  await page.locator('[data-palette-key="serial_print"]').click()
-  await page.locator('[data-palette-key="bitwise_logic"]').dragTo(
+  await (await showPaletteBlock(page, 'serial_print')).click()
+  await (await showPaletteBlock(page, 'bitwise_logic')).dragTo(
     page.locator('[data-block-id]').last().locator('[data-expression-field="msg"]'),
   )
   await expect(page.locator('[data-builtin-expression]')).toHaveCount(1)
@@ -131,13 +133,13 @@ test('E2E-C10: Uno WASM compiles joystick encoder stepper NeoPixel converter and
   test.setTimeout(240_000)
   await page.locator('[data-trash-trigger]').click()
   for (const key of ['analog_joystick','rotary_encoder','stepper_motor','neopixel_strip','state_machine','type_converter']) {
-    await page.locator('[data-palette-key="' + key + '"]').click()
+    await (await showPaletteBlock(page, key)).click()
   }
-  await page.locator('[data-palette-key="state_branch"]').dragTo(
+  await (await showPaletteBlock(page, 'state_branch')).dragTo(
     page.locator('[data-block-id]').filter({has:page.locator('[data-drop-inside]')}).last().locator('[data-drop-inside]'),
   )
-  await page.locator('[data-palette-key="serial_print"]').click()
-  await page.locator('[data-palette-key="type_converter"]').dragTo(
+  await (await showPaletteBlock(page, 'serial_print')).click()
+  await (await showPaletteBlock(page, 'type_converter')).dragTo(
     page.locator('[data-block-id]').last().locator('[data-expression-field="msg"]'),
   )
   await expect(page.locator('[data-builtin-expression]')).toHaveCount(1)

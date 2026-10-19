@@ -4,7 +4,6 @@ import { mount } from '@vue/test-utils'
 import AppHeader from '@/components/AppHeader.vue'
 import WiringEditor from '@/components/WiringEditor.vue'
 import { useProjectsStore } from '@/stores/projects'
-import { useUiStore } from '@/stores/ui'
 
 beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
 describe('SPEC-64: éditeur graphique de câblage', () => {
@@ -13,9 +12,7 @@ describe('SPEC-64: éditeur graphique de câblage', () => {
     const header=mount(AppHeader)
     const editor=mount(WiringEditor)
     expect(header.find('#btn-run').element.nextElementSibling).toBe(header.find('#btn-compile').element)
-    await header.find('#btn-tools-menu').trigger('click')
-    await header.find('#btn-wiring').trigger('click')
-    expect(useUiStore().wiringOpen).toBe(true)
+    expect(header.find('#btn-wiring').exists()).toBe(false)
     expect(editor.find('#wiring-canvas').exists()).toBe(true)
     await editor.find('[data-add-wiring="led"]').trigger('click')
     expect(editor.findAll('[data-wiring-node]')).toHaveLength(1)
@@ -25,14 +22,12 @@ describe('SPEC-64: éditeur graphique de câblage', () => {
     expect(p.wiringDevices[0]?.pins.SIG).toBe('D3')
     await editor.find('#wiring-delete').trigger('click')
     expect(p.wiringDevices).toHaveLength(0)
-    await editor.find('button[aria-label="Fermer le câblage"]').trigger('click')
     expect(editor.find('[role="dialog"]').exists()).toBe(false)
     header.unmount();editor.unmount()
   })
   it('déplace un composant avec un pointeur sur le SVG et conserve les coordonnées', async () => {
     const p=useProjectsStore();p.initialize()
     const id=p.addWiringDevice('button')!
-    useUiStore().wiringOpen=true
     const editor=mount(WiringEditor)
     const canvas=editor.find('#wiring-canvas')
     vi.spyOn(canvas.element,'getBoundingClientRect').mockReturnValue({

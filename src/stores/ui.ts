@@ -32,7 +32,7 @@ function saveList(key: string, values: string[]) {
 }
 
 export const useUiStore = defineStore('ui', () => {
-  const category = ref<Category>('all')
+  const category = ref<Category | null>(null)
   const paletteSearch = ref('')
   const expandedFamilies = ref<CategoryFamily[]>(readSavedList(
     expandedStorageKey, familyKeys, ['programming'],
@@ -42,11 +42,10 @@ export const useUiStore = defineStore('ui', () => {
   ))
   const historyOpen = ref(false)
   const rightDrawerOpen = ref(false)
-  const rightTab = ref<'sim' | 'code' | 'serial' | 'plot' | 'debug'>('sim')
+  const rightTab = ref<'sim' | 'code' | 'serial' | 'plot' | 'debug'>('code')
   const childModalParent = ref<string | null>(null)
   const pinDiagnosticsOpen = ref(false)
   const librariesOpen = ref(false)
-  const wiringOpen = ref(false)
   const notices = ref<Notice[]>([])
   let nextId = 1
 
@@ -72,6 +71,6 @@ export const useUiStore = defineStore('ui', () => {
   function dismiss(id: number) { notices.value = notices.value.filter(notice => notice.id !== id) }
   return {
     category, paletteSearch, expandedFamilies, favorites, toggleFamily, toggleFavorite,
-    rightTab, rightDrawerOpen, historyOpen, childModalParent, pinDiagnosticsOpen, librariesOpen, wiringOpen, notices, notify, dismiss,
+    rightTab, rightDrawerOpen, historyOpen, childModalParent, pinDiagnosticsOpen, librariesOpen, notices, notify, dismiss,
   }
 })

@@ -69,8 +69,7 @@ const visibleBlocks = computed(() => {
   // A typed query searches all blocks, regardless of the selected category.
   if (terms.value.length) return searchedBlocks.value
   return paletteEntries.filter(([key, definition]) =>
-    ui.category === 'all'
-    || (ui.category === 'favorites' && ui.favorites.includes(key))
+    (ui.category === 'favorites' && ui.favorites.includes(key))
     || definition.category === ui.category)
 })
 </script>
@@ -94,10 +93,6 @@ const visibleBlocks = computed(() => {
     </div>
     <div :class="$style.paletteContent">
       <nav aria-label="Catégories" :class="$style.categoryNavigation">
-        <button type="button" :class="[$style.categoryButton, ui.category === 'all' ? $style.state1 : $style.state2]"
-          :aria-pressed="ui.category === 'all'" @click="ui.category = 'all'">
-          <i class="fa-solid fa-layer-group" :class="$style.iconAll" aria-hidden="true" /><span :class="$style.categoryLabel">Tous les blocs</span>
-        </button>
         <div :class="$style.favoritesRow">
           <button type="button" :class="[$style.categoryButton, $style.favoriteCategory, ui.category === 'favorites' ? $style.state1 : $style.state2]"
             :aria-pressed="ui.category === 'favorites'" @click="ui.category = 'favorites'">
@@ -151,7 +146,7 @@ const visibleBlocks = computed(() => {
           <i class="fa-solid fa-plus"  :class="$style.i1" />
         </button>
         <p v-if="visibleBlocks.length === 0" :class="$style.emptyState" role="status">
-          {{ terms.length ? 'Aucun bloc ne correspond à cette recherche.' : 'Aucun bloc dans cette catégorie.' }}
+          {{ terms.length ? 'Aucun bloc ne correspond à cette recherche.' : ui.category === null ? 'Sélectionnez une catégorie' : 'Aucun bloc dans cette catégorie.' }}
         </p>
       </div>
     </div>

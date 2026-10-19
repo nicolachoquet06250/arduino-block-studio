@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test'
-import { addBlock, cards, clearWorkspace, openCodeTab, paletteBlock } from './helpers'
+import { addBlock, cards, clearWorkspace, openCodeTab, paletteBlock, showPaletteBlock } from './helpers'
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Desktop HTML5 mouse drag tests only')
   await page.goto('/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   // Other desktop scenarios need the palette open as they exercise its block cards.
   // D01 and D32 verify the initial collapsed state explicitly.
   if (!testInfo.title.startsWith('E2E-D01:') && !testInfo.title.startsWith('E2E-D32:')) {
@@ -13,7 +14,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 })
 
 test('E2E-D01: desktop starts with the palette collapsed and hides mobile drawer controls', async ({ page }) => {
-  await expect(page.locator('aside')).toHaveCount(2)
+  await expect(page.locator('aside')).toHaveCount(3)
   await expect(page.locator('#mobile-palette')).toBeHidden()
   await expect(page.locator('#mobile-inspector')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Déplier le panneau Palette' })).toHaveAttribute('aria-expanded', 'false')
@@ -32,8 +33,7 @@ test('E2E-D03: category filter shows only matrix blocks', async ({ page }) => {
   await page.getByRole('button', { name: 'LED & matrices' }).click()
   await expect(paletteBlock(page, 'matrix_custom')).toBeVisible()
   await expect(paletteBlock(page, 'delay')).toHaveCount(0)
-  await page.getByRole('button', { name: /Tous/ }).click()
-  await expect(paletteBlock(page, 'delay')).toBeVisible()
+  await expect(await showPaletteBlock(page, 'delay')).toBeVisible()
 })
 
 test('E2E-D04: clicking a palette card creates a block', async ({ page }) => {
@@ -62,7 +62,7 @@ test('E2E-D06: examples menu replaces the workspace with servo program', async (
   await expect(example).toBeHidden()
   await trigger.click()
   await expect(example).toBeVisible()
-  await page.locator('header').click({ position: { x: 1, y: 1 } })
+  await page.locator('header').first().click({ position: { x: 1, y: 1 } })
   await expect(example).toBeHidden()
   await expect(project).toHaveAttribute('aria-expanded', 'false')
   await project.click()
@@ -73,6 +73,7 @@ test('E2E-D06: examples menu replaces the workspace with servo program', async (
 })
 
 test('E2E-D07: simulation can be started and stopped', async ({ page }) => {
+  await page.locator('#tab-btn-sim').click()
   await page.locator('#btn-run').click()
   await expect(page.locator('#sim-status-text')).toHaveText('En cours')
   await page.locator('#btn-run').click()
@@ -105,14 +106,14 @@ test('E2E-D11: removing a block updates count', async ({ page }) => {
 
 test('E2E-D12: HTML5 drag from palette inserts block in empty workspace', async ({ page }) => {
   await clearWorkspace(page)
-  await paletteBlock(page, 'delay').dragTo(page.locator('#workspace-blocks'))
+  await (await showPaletteBlock(page, 'delay')).dragTo(page.locator('#workspace-blocks'))
   await expect(cards(page)).toHaveCount(1)
 })
 
 test('E2E-D13: HTML5 drag can nest a statement inside setup', async ({ page }) => {
   await clearWorkspace(page)
   await addBlock(page, 'setup')
-  await paletteBlock(page, 'delay').dragTo(page.locator('[data-drop-inside]').first())
+  await (await showPaletteBlock(page, 'delay')).dragTo(page.locator('[data-drop-inside]').first())
   await expect(page.locator('[data-drop-inside] [data-block-id]')).toHaveCount(1)
 })
 
@@ -128,7 +129,7 @@ test('E2E-D14: custom LED matrix pixels can be toggled and reset', async ({ page
 
 test('E2E-D15: palette maintains semantic colors of each block family', async ({ page }) => {
   for (const [key,color] of Object.entries({ setup:'setup', loop:'loop', pin_mode:'io', digital_write:'io', analog_write:'io', delay:'delay', serial_begin:'serial', serial_print:'serial', servo_write:'servo', matrix_draw:'matrix', matrix_custom:'matrix' })) {
-    await expect(paletteBlock(page,key)).toHaveAttribute('data-color',color)
+    await expect(await showPaletteBlock(page,key)).toHaveAttribute('data-color',color)
   }
 })
 
@@ -152,7 +153,7 @@ test('E2E-D16: an existing block exposes temporary trash zone and drops to delet
 })
 
 test('E2E-D17: dragging a new block from palette never offers trash deletion', async ({ page }) => {
-  const source = await paletteBlock(page, 'delay').boundingBox()
+  const source = await (await showPaletteBlock(page, 'delay')).boundingBox()
   const button = await page.locator('[data-trash-trigger]').boundingBox()
   if (!source || !button) throw Error('Missing palette or trash trigger')
   await page.mouse.move(source.x + 24, source.y + 20)
@@ -206,7 +207,7 @@ test('E2E-D20: palette arithmetic block can be dropped into a value field and ed
   await clearWorkspace(page)
   await addBlock(page, 'delay')
   const field=page.locator('[data-expression-field="ms"]').first()
-  await paletteBlock(page,'op_add').dragTo(field)
+  await (await showPaletteBlock(page,'op_add')).dragTo(field)
   await expect(page.locator('[data-arithmetic-expression]')).toHaveCount(1)
   const editor=page.locator('[data-arithmetic-expression]').first()
   await editor.locator('input[type="number"]').nth(0).fill('8')
@@ -278,7 +279,7 @@ test('E2E-D25: palette parameter dropped onto return value becomes a scoped usag
   await addBlock(page,'param')
   await addBlock(page,'function_return')
   const target=page.locator('[data-expression-field="value"]').last()
-  await paletteBlock(page,'param').dragTo(target)
+  await (await showPaletteBlock(page,'param')).dragTo(target)
   await expect(page.locator('[data-parameter-reference="true"]')).toHaveCount(1)
   await expect(page.locator('select[aria-label="Paramètre value"]')).toBeVisible()
   await openCodeTab(page)
@@ -293,7 +294,7 @@ test('E2E-D26: renaming a blueprint parameter updates generated C++ signature an
   await param.locator('select[aria-label="dataType"]').selectOption('float')
   await addBlock(page,'function_return')
   const returned = cards(page).last()
-  await paletteBlock(page,'param').dragTo(returned.locator('[data-expression-field="value"]'))
+  await (await showPaletteBlock(page,'param')).dragTo(returned.locator('[data-expression-field="value"]'))
   await expect(returned.locator('select[aria-label="Paramètre value"]')).toBeVisible()
   await openCodeTab(page)
   const code=page.locator('#code-output')
@@ -311,7 +312,7 @@ test('E2E-D27: function block dropped on a value field exposes editable paramete
   await page.locator('[data-function-tab="setup"]').click()
   await addBlock(page,'delay')
   const target=page.locator('[data-expression-field="ms"]').last()
-  await paletteBlock(page,'function_call').dragTo(target)
+  await (await showPaletteBlock(page,'function_call')).dragTo(target)
   const expression=page.locator('[data-function-expression]')
   await expect(expression).toHaveCount(1)
   await expression.locator('input[type="number"]').fill('8')
@@ -416,7 +417,7 @@ test('E2E-D31: category icons stay beside wrapped labels inside widened left col
     expect(label.labelWithinButton, label.name).toBe(true)
     expect(label.labelHeight, label.name).toBeLessThan(36) // No more than two text lines.
   }
-  await expect(paletteBlock(page, 'delay')).toBeVisible()
+  await expect(await showPaletteBlock(page, 'delay')).toBeVisible()
 })
 
 test('E2E-D32: desktop palette slides away and the editor fills the vacated space', async ({ page }) => {
@@ -435,7 +436,7 @@ test('E2E-D32: desktop palette slides away and the editor fills the vacated spac
   await expect(page.getByRole('button', { name: 'Replier le panneau Palette' })).toHaveAttribute('aria-expanded', 'true')
   const openedEditor = await editor.boundingBox()
   expect(openedEditor!.width).toBeLessThan(expandedEditor!.width - 400)
-  await expect(paletteBlock(page, 'delay')).toBeVisible()
+  await expect(await showPaletteBlock(page, 'delay')).toBeVisible()
 
   await page.getByRole('button', { name: 'Replier le panneau Palette' }).click()
   await expect(palette).toBeHidden()
