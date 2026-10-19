@@ -8,6 +8,24 @@ export interface BlockCodeMap { code: string; ranges: BlockCodeRange[] }
 const marker = /^\s*\/\/ ABS-MAP-(BEGIN|END):(.+)$/
 
 /**
+ * setup/loop are emitted as C++ functions, not as statement markers.
+ * Link their source IDs to the actual function delimiters.
+ */
+function addRootStructureRanges(blocks: Block[], result: BlockCodeMap): BlockCodeMap {
+  const lines = result.code.split('\n')
+  for (const key of ['setup', 'loop'] as const) {
+    const start = lines.findIndex(line => line.trim() === `void ${key}() {`)
+    if (start < 0) continue
+    const end = lines.findIndex((line, index) => index > start && line === '}')
+    if (end < 0) continue
+    for (const block of blocks.filter(item => item.key === key)) {
+      result.ranges.push({ blockId: block.id, startLine: start + 1, endLine: end + 1 })
+    }
+  }
+  return result
+}
+
+/**
  * Inspect the optional generator markers while removing every marker before
  * displaying or copying C++. The compiler never sees this instrumented source.
  */
