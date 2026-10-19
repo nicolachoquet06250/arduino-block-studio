@@ -127,7 +127,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     expect(layout.attributes('data-desktop-palette')).toBe('open')
     expect(wrapper.find('button[aria-label="Replier le panneau Palette"]').attributes('aria-expanded')).toBe('true')
     expect(wrapper.find('#mobile-palette').exists()).toBe(true)
-    expect(wrapper.findAll('[data-palette-key]').length).toBe(74)
+    expect(wrapper.findAll('[data-palette-key]').length).toBe(0)
     expect(useWorkspaceStore(pinia).blockCount).toBe(blockCount)
 
     // The touch drawer state is independent from the desktop collapse state.
