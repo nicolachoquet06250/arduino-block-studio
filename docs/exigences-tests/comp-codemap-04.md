@@ -6,7 +6,7 @@ statut: "implémenté"
 mise_a_jour: "2026-10-19"
 ---
 
-# Surbrillance des bornes de structures C++
+# Exigence de test — Surbrillance des bornes de structures C++
 
 ## Contexte
 
