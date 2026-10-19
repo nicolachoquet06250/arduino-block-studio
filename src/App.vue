@@ -21,6 +21,7 @@ const projects = useProjectsStore()
 const history = useHistoryStore()
 const ui = useUiStore()
 const desktopPaletteOpen = ref(false)
+const editorMode = ref<'blocks' | 'wiring'>('blocks')
 const leftOpen = ref(false)
 function closeDrawers() { leftOpen.value = false; ui.rightDrawerOpen = false }
 function toggleLeft() { ui.rightDrawerOpen = false; leftOpen.value = !leftOpen.value }
@@ -87,10 +88,20 @@ onUnmounted(() => {
         aria-label="Fermer les panneaux" @click="closeDrawers" />
       <BlockPalette id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
         @block-added="closeDrawers" @touch-drag-start="closeDrawers" />
-      <WorkspaceCanvas />
+      <div :class="$style.editorSwitch" role="group" aria-label="Mode d'édition">
+        <label :class="$style.modeControl">
+          <span :class="editorMode === 'blocks' ? $style.modeActive : ''">Blocs</span>
+          <input id="editor-mode-switch" type="checkbox" role="switch" aria-label="Mode câblage"
+            :checked="editorMode === 'wiring'" @change="editorMode = ($event.target as HTMLInputElement).checked ? 'wiring' : 'blocks'" />
+          <span :class="$style.switchTrack" aria-hidden="true"><span :class="$style.switchThumb" /></span>
+          <span :class="editorMode === 'wiring' ? $style.modeActive : ''">Câblage</span>
+        </label>
+      </div>
+      <WorkspaceCanvas v-show="editorMode === 'blocks'" />
+      <WiringEditor v-show="editorMode === 'wiring'" :class="$style.wiringWorkspace" />
       <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, ui.rightDrawerOpen ? $style.drawerVisible : '']" />
     </div>
-    <AddChildModal /><CompilationModal /><ProjectsModal /><PinDiagnostics /><LibrariesModal /><WiringEditor /><ToastArea />
+    <AddChildModal /><CompilationModal /><ProjectsModal /><PinDiagnostics /><LibrariesModal /><ToastArea />
   </div>
 </template>
 
@@ -98,6 +109,17 @@ onUnmounted(() => {
 .appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
+.editorSwitch { position:absolute; top:7px; left:50%; transform:translateX(-50%); z-index:26; display:flex; align-items:center; padding:5px 9px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background:var(--color-slate-900); box-shadow:0 3px 12px rgba(0,0,0,.3); }
+.modeControl { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--color-slate-400); cursor:pointer; white-space:nowrap; }
+.modeActive { color:var(--color-brand-400); font-weight:600; }
+.modeControl input { position:absolute; width:1px; height:1px; opacity:0; }
+.switchTrack { display:flex; align-items:center; width:34px; height:19px; padding:2px; border-radius:99px; background:var(--color-slate-600); transition:background .15s; }
+.switchThumb { width:15px; height:15px; background:white; border-radius:50%; transition:transform .15s; }
+.modeControl input:checked + .switchTrack { background:var(--color-brand-600); }
+.modeControl input:checked + .switchTrack .switchThumb { transform:translateX(15px); }
+.modeControl input:focus-visible + .switchTrack { outline:2px solid var(--color-brand-400); outline-offset:3px; }
+.wiringWorkspace { padding-top:47px; }
+
 
 @media (min-width: 1025px) {
   /* The palette slides on its own composited layer; the editor reclaims its space. */
@@ -153,6 +175,8 @@ onUnmounted(() => {
 
 @media (max-width: 1024px) {
   .mainLayout > main { min-width:0; }
+  .editorSwitch { top:54px; }
+  .wiringWorkspace { padding-top:96px; }
   .drawerControls { position:absolute; display:flex; justify-content:space-between; top:12px; left:12px; right:12px; z-index:30; pointer-events:none; gap:8px; }
   .drawerToggle { display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background-color:var(--color-slate-900); color:var(--color-slate-200); font-size:var(--text-xs); box-shadow:0 2px 8px rgba(0,0,0,.2); pointer-events:auto; }
   .mobileHistory { display:flex; align-items:center; gap:3px; pointer-events:auto; }
