@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { addBlock, cards, clearWorkspace, inspectorToggle, openCodeTab, openInspector, openPalette, paletteToggle, paletteBlock, showPaletteBlock } from './helpers'
+import { addBlock, cards, clearWorkspace, inspectorToggle, openCodeTab, openInspector, openPalette, paletteToggle, showPaletteBlock } from './helpers'
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'desktop-chromium', 'Touch-oriented responsive layout')
