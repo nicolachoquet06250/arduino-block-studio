@@ -12,6 +12,8 @@ test('E2E-L11: browser compiles ten LCD blocks with the native Uno WebAssembly t
     'lcd_i2c','lcd_value','lcd_format','lcd_glyph','lcd_progress',
     'lcd_menu','lcd_page','lcd_scroll','lcd_cursor','lcd_region','lcd_indicator',
   ]) await (await showPaletteBlock(page, key)).click()
+  // Le Code C++ est l'onglet par défaut depuis ICARE ; ouvrir le simulateur pour vérifier l'aperçu LCD.
+  await page.locator('#tab-btn-sim').click()
   await expect(page.locator('[data-testid="lcd-preview"]')).toBeVisible()
   await page.getByRole('button',{name:'Compiler',exact:true}).click()
   const status=page.locator('#compilation-status')
