@@ -7,6 +7,7 @@ test.describe.configure({ mode: 'serial' })
 
 test.beforeEach(async ({ page }, testInfo) => {
   await page.goto('/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   if (testInfo.project.name === 'desktop-chromium') {
     await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
   }
@@ -110,7 +111,7 @@ test('E2E-C09: browser compiles eleven advanced blocks into a real Uno firmware'
     'switch_control', 'loop_control', 'nonblocking_timer', 'external_interrupt',
     'ultrasonic_distance', 'bit_manipulation', 'spi_bus', 'lcd_i2c', 'dc_motor', 'shift_register',
   ]) {
-    await (await showPaletteBlock(page, '' + key + '')).click()
+    await (await showPaletteBlock(page, key)).click()
   }
   await (await showPaletteBlock(page, 'serial_print')).click()
   await (await showPaletteBlock(page, 'bitwise_logic')).dragTo(
@@ -132,7 +133,7 @@ test('E2E-C10: Uno WASM compiles joystick encoder stepper NeoPixel converter and
   test.setTimeout(240_000)
   await page.locator('[data-trash-trigger]').click()
   for (const key of ['analog_joystick','rotary_encoder','stepper_motor','neopixel_strip','state_machine','type_converter']) {
-    await (await showPaletteBlock(page, '' + key + '')).click()
+    await (await showPaletteBlock(page, key)).click()
   }
   await (await showPaletteBlock(page, 'state_branch')).dragTo(
     page.locator('[data-block-id]').filter({has:page.locator('[data-drop-inside]')}).last().locator('[data-drop-inside]'),
