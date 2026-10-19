@@ -10,11 +10,11 @@ const ui = useUiStore()
 <template>
   <aside  :class="$style.inspectorPanel">
     <div  :class="$style.inspectorTabs">
+      <button id="tab-btn-code"  :class="[$style.codeTab, ui.rightTab === 'code' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'code'"><i class="fa-solid fa-code" /><span>Code C++ (.ino)</span></button>
       <button id="tab-btn-sim"  :class="[$style.simulatorTab, ui.rightTab === 'sim' ? $style.state3 : $style.state4]" @click="ui.rightTab = 'sim'"><i class="fa-solid fa-vr-cardboard" /><span>Simulateur Arduino</span></button>
       <button id="tab-btn-serial" :class="[$style.codeTab, ui.rightTab === 'serial' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'serial'"><i class="fa-solid fa-terminal" /><span>Série USB</span></button>
       <button id="tab-btn-plot" :class="[$style.codeTab, ui.rightTab === 'plot' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'plot'"><i class="fa-solid fa-chart-line" /><span>Graphique</span></button>
       <button id="tab-btn-debug" :class="[$style.codeTab, ui.rightTab === 'debug' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'debug'"><i class="fa-solid fa-bug" /><span>Débogage</span></button>
-      <button id="tab-btn-code"  :class="[$style.codeTab, ui.rightTab === 'code' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'code'"><i class="fa-solid fa-code" /><span>Code C++ (.ino)</span></button>
     </div>
     <ArduinoSimulator v-show="ui.rightTab === 'sim'" />
     <CodePanel v-show="ui.rightTab === 'code'" />
