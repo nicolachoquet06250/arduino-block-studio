@@ -13,6 +13,7 @@ describe('SPEC-64: éditeur graphique de câblage', () => {
     const header=mount(AppHeader)
     const editor=mount(WiringEditor)
     expect(header.find('#btn-run').element.nextElementSibling).toBe(header.find('#btn-compile').element)
+    await header.find('#btn-tools-menu').trigger('click')
     await header.find('#btn-wiring').trigger('click')
     expect(useUiStore().wiringOpen).toBe(true)
     expect(editor.find('#wiring-canvas').exists()).toBe(true)

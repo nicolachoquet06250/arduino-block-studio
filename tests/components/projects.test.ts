@@ -22,6 +22,7 @@ describe('SPEC-56: interface de gestion des projets', () => {
     const compile = header.find('#btn-compile')
     expect(run.element.nextElementSibling).toBe(compile.element)
     expect(modal.find('[role="dialog"]').exists()).toBe(false)
+    await header.find('#btn-project-menu').trigger('click')
     await header.find('#btn-projects').trigger('click')
     expect(modal.find('[role="dialog"]').exists()).toBe(true)
     expect(modal.find('#projects-title').text()).toContain('Mes projets')

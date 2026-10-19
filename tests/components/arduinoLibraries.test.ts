@@ -14,6 +14,7 @@ describe('SPEC-63: interface de sélection de bibliothèques', () => {
     const header=mount(AppHeader)
     const modal=mount(LibrariesModal)
     expect(header.find('#btn-run').element.nextElementSibling).toBe(header.find('#btn-compile').element)
+    await header.find('#btn-tools-menu').trigger('click')
     await header.find('#btn-libraries').trigger('click')
     expect(useUiStore().librariesOpen).toBe(true)
     expect(modal.find('[role="dialog"]').exists()).toBe(true)

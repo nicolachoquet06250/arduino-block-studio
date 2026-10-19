@@ -321,47 +321,49 @@ describe('Vue component interactions and handlers', () => {
   it('component: examples dropdown remains open until outside click or example selection', async () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] }, attachTo: document.body })
-    const trigger = wrapper.find('[aria-label="Exemples"]')
-    const dropdown = wrapper.find('[role="menu"]').element.parentElement!
-
-    // Hovering and leaving the menu must not control its open state.
-    await wrapper.find('[aria-label="Exemples"]').trigger('mouseenter')
+    const project = wrapper.find('#btn-project-menu')
+    await project.trigger('click')
+    const trigger = wrapper.find('#btn-examples')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+    await trigger.trigger('mouseenter')
     expect(trigger.attributes('aria-expanded')).toBe('false')
     await trigger.trigger('click')
     expect(trigger.attributes('aria-expanded')).toBe('true')
-    dropdown.dispatchEvent(new Event('mouseleave'))
+    expect(wrapper.findAll('#header-project-examples [role="menuitem"]').length).toBeGreaterThan(1)
+
+    // Interactions inside the menu should not close the menu.
+    wrapper.find('#header-project-examples').element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     await nextTick()
     expect(trigger.attributes('aria-expanded')).toBe('true')
 
-    // Clicking the trigger again or within the dropdown should not close it.
-    await trigger.trigger('click')
-    expect(trigger.attributes('aria-expanded')).toBe('true')
-    wrapper.find('[role="menu"]').element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
-    await nextTick()
-    expect(trigger.attributes('aria-expanded')).toBe('true')
-
-    // The first pointerdown outside closes the menu.
+    // Only an actual submenu is marked by a chevron.
+    expect(trigger.find('i.fa-chevron-right').exists()).toBe(true)
+    for (const id of ['btn-projects']) {
+      expect(wrapper.find('#' + id).find('i.fa-chevron-right').exists()).toBe(false)
+    }
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
     await nextTick()
-    expect(trigger.attributes('aria-expanded')).toBe('false')
-    await trigger.trigger('click')
-    expect(trigger.attributes('aria-expanded')).toBe('true')
-    await wrapper.find('[role="menuitem"]').trigger('click')
-    expect(trigger.attributes('aria-expanded')).toBe('false')
+    expect(project.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('#header-project-examples').exists()).toBe(false)
 
+    await project.trigger('click')
+    await wrapper.find('#btn-examples').trigger('click')
+    await wrapper.find('#header-project-examples [role="menuitem"]').trigger('click')
+    expect(project.attributes('aria-expanded')).toBe('false')
     wrapper.unmount()
   })
   it('component: loading another example updates blocks and closes menu', async () => {
     const {wrapper,workspace,ui}=mountApp()
     await nextTick()
-    await wrapper.find('[aria-label="Exemples"]').trigger('click')
-    expect(wrapper.find('[aria-label="Exemples"]').attributes('aria-expanded')).toBe('true')
-    const example=wrapper.findAll('[role="menuitem"]').find(w=>w.text().includes('Servomoteur'))
+    await wrapper.find('#btn-project-menu').trigger('click')
+    await wrapper.find('#btn-examples').trigger('click')
+    expect(wrapper.find('#btn-examples').attributes('aria-expanded')).toBe('true')
+    const example=wrapper.findAll('#header-project-examples [role="menuitem"]').find(w=>w.text().includes('Servomoteur'))
     expect(example).toBeDefined()
     await example!.trigger('click')
     expect(workspace.blocks.length).toBe(2)
     expect(workspace.blocks.some(b=>b.children.some(c=>c.key==='servo_write'))).toBe(true)
-    expect(wrapper.find('[aria-label="Exemples"]').attributes('aria-expanded')).toBe('false')
+    expect(wrapper.find('#btn-project-menu').attributes('aria-expanded')).toBe('false')
     expect(ui.notices.at(-1)?.type).toBe('success')
     const toast=wrapper.find('[aria-label="Fermer : Exemple chargé."]')
     expect(toast.exists()).toBe(true)
