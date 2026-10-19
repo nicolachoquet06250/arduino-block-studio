@@ -50,7 +50,13 @@ export function validateProjectWiring(blocks: readonly Block[], devices: readonl
         }
         Object.values(obj).forEach(visit)
       }
-      Object.values(block.fields).forEach(visit)
+      Object.values(block.fields).forEach(value => {
+        visit(value)
+        if (typeof value === 'string') {
+          for (const [, analog] of value.matchAll(/\{A([0-5])\}/g))
+            requirePin('potentiometer', 'OUT', 'A' + analog, block.id)
+        }
+      })
       scan(block.children)
     }
   }
