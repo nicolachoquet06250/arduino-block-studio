@@ -69,7 +69,7 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
   await expect(page.locator('[data-docs-markdown]')).toContainText('EEPROM')
   await page.getByRole('link', { name: /Éditeur/ }).first().click()
   await expect(page.locator('#mobile-palette')).toBeAttached()
-  await expect(page.locator('[aria-label="Arduino Block Studio"]')).toContainText('Studio')
+  await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toContainText('Studio')
   const mobileHeaderMenu = page.locator('#btn-mobile-menu')
   if (await mobileHeaderMenu.isVisible()) {
     await mobileHeaderMenu.click()
