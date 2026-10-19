@@ -24,7 +24,7 @@ const desktopPaletteOpen = ref(false)
 const editorMode = ref<'blocks' | 'wiring'>('blocks')
 const leftOpen = ref(false)
 function closeDrawers() { leftOpen.value = false; ui.rightDrawerOpen = false }
-function toggleLeft() { ui.rightDrawerOpen = false; leftOpen.value = !leftOpen.value }
+function toggleLeft() { if (editorMode.value === 'wiring') return; ui.rightDrawerOpen = false; leftOpen.value = !leftOpen.value }
 function toggleRight() { leftOpen.value = false; ui.rightDrawerOpen = !ui.rightDrawerOpen }
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') closeDrawers()
@@ -51,11 +51,11 @@ onUnmounted(() => {
 <template>
   <div :class="$style.appShell">
     <AppHeader />
-    <div :class="[$style.mainLayout, !desktopPaletteOpen ? $style.paletteCollapsed : '']"
-      :data-desktop-palette="desktopPaletteOpen ? 'open' : 'closed'">
+    <div :class="[$style.mainLayout, (editorMode === 'wiring' || !desktopPaletteOpen) ? $style.paletteCollapsed : '']"
+      :data-desktop-palette="editorMode === 'wiring' ? 'closed' : desktopPaletteOpen ? 'open' : 'closed'">
       <!-- These controls and the overlay do not exist visually in the desktop layout. -->
       <nav :class="$style.drawerControls" aria-label="Panneaux de l'éditeur">
-        <button type="button" :class="$style.drawerToggle" aria-label="Afficher la palette de blocs"
+        <button v-if="editorMode === 'blocks'" type="button" :class="$style.drawerToggle" aria-label="Afficher la palette de blocs"
           aria-controls="mobile-palette" :aria-expanded="leftOpen" @click="toggleLeft">
           <i class="fa-solid fa-bars" aria-hidden="true" /><span>Blocs</span>
         </button>
@@ -78,7 +78,7 @@ onUnmounted(() => {
           <span>Simulateur</span><i class="fa-solid fa-sliders" aria-hidden="true" />
         </button>
       </nav>
-      <button type="button" :class="$style.desktopPaletteToggle"
+      <button v-if="editorMode === 'blocks'" type="button" :class="$style.desktopPaletteToggle"
         :aria-label="desktopPaletteOpen ? 'Replier le panneau Palette' : 'Déplier le panneau Palette'"
         aria-controls="mobile-palette" :aria-expanded="desktopPaletteOpen"
         @click="desktopPaletteOpen = !desktopPaletteOpen">
@@ -86,7 +86,7 @@ onUnmounted(() => {
       </button>
       <button v-if="leftOpen || ui.rightDrawerOpen" type="button" :class="$style.drawerBackdrop"
         aria-label="Fermer les panneaux" @click="closeDrawers" />
-      <BlockPalette id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
+      <BlockPalette v-if="editorMode === 'blocks'" id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
         @block-added="closeDrawers" @touch-drag-start="closeDrawers" />
       <div :class="$style.workspaceRegion">
         <div :class="$style.editorModeBar">
@@ -94,7 +94,7 @@ onUnmounted(() => {
             <label :class="$style.modeControl">
               <span :class="editorMode === 'blocks' ? $style.modeActive : ''">Blocs</span>
               <input id="editor-mode-switch" type="checkbox" role="switch" aria-label="Mode câblage"
-                :checked="editorMode === 'wiring'" @change="editorMode = ($event.target as HTMLInputElement).checked ? 'wiring' : 'blocks'" />
+                :checked="editorMode === 'wiring'" @change="editorMode = ($event.target as HTMLInputElement).checked ? 'wiring' : 'blocks'; closeDrawers()" />
               <span :class="$style.switchTrack" aria-hidden="true"><span :class="$style.switchThumb" /></span>
               <span :class="editorMode === 'wiring' ? $style.modeActive : ''">Câblage</span>
             </label>
