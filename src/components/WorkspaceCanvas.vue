@@ -284,4 +284,8 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
   .workspaceViewport { padding-inline: 5px; }
   .blockList { gap: 7px; padding: 4px; }
 }
+/* Keep a full tap-sized breakpoint gutter even on phone-sized compact cards. */
+@media (max-width: 1024px) {
+  .blockList { padding-left: 42px; }
+}
 </style>
