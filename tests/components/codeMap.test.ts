@@ -50,7 +50,7 @@ describe('SPEC-62: sélection code-bloc', () => {
 
   it('surligne seulement les lignes de début et fin des structures C++', async () => {
     const w = useWorkspaceStore()
-    const id = w.addBlock('if', { condition: true })!
+    const id = w.addBlock('if', { left: 1, operator: '==', right: 1 })!
     const panel = mount(CodePanel)
     const card = mount(WorkspaceBlock, { props: { block: w.findBlock(id)! } })
     await card.find('button[aria-label^="Voir le C++"]').trigger('click')
