@@ -6,7 +6,7 @@ statut: "implémenté"
 mise_a_jour: "2026-10-19"
 ---
 
-# Aucun breakpoint sur les blocs de structure
+# Exigence de test — Aucun breakpoint sur les blocs de structure
 
 ## Contexte
 
