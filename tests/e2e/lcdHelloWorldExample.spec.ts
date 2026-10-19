@@ -3,7 +3,9 @@ import { test, expect } from '@playwright/test'
 test('E2E-L12: selecting Hello World LCD loads the sketch and displays its message in simulation', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'LCD example menu and simulation tested in desktop Chromium')
   await page.goto('/')
-  await page.getByRole('button', { name: 'Exemples' }).click()
+  await page.locator('#btn-project-menu').click()
+  await page.locator('#btn-examples').click()
+  await page.locator('#btn-examples').click()
   const sample = page.getByRole('menuitem', { name: 'Hello World (Écran LCD)' })
   await expect(sample).toBeVisible()
   await sample.click()
