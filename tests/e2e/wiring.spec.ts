@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test('E2E-WIRING-01: édition du circuit Arduino Uno sur les formats desktop, tablette et mobile', async ({ page }) => {
   await page.goto('/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   await expect(page.locator('#editor-mode-switch')).not.toBeChecked()
   await page.locator('label').filter({ has: page.locator('#editor-mode-switch') }).click()
   await expect(page.locator('#editor-mode-switch')).toBeChecked()
