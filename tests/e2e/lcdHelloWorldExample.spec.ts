@@ -5,7 +5,6 @@ test('E2E-L12: selecting Hello World LCD loads the sketch and displays its messa
   await page.goto('/')
   await page.locator('#btn-project-menu').click()
   await page.locator('#btn-examples').click()
-  await page.locator('#btn-examples').click()
   const sample = page.getByRole('menuitem', { name: 'Hello World (Écran LCD)' })
   await expect(sample).toBeVisible()
   await sample.click()
