@@ -48,13 +48,13 @@ export function generateBlockCodeMap(blocks: Block[], libraries: readonly Arduin
         cursor++
       } else mapping.push(Math.max(1, Math.min(originalLines.length, cursor + 1)))
     }
-    return { code: source, ranges: ranges.map(r => ({
+    return addRootStructureRanges(blocks, { code: source, ranges: ranges.map(r => ({
       blockId: r.blockId,
       startLine: mapping[r.startLine - 1] ?? r.startLine,
       endLine: mapping[r.endLine - 1] ?? r.endLine,
-    })) }
+    })) })
   }
-  return { code: source, ranges }
+  return addRootStructureRanges(blocks, { code: source, ranges })
 }
 
 export function blockAtCodeLine(ranges: readonly BlockCodeRange[], line: number): string | null {
