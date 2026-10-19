@@ -2,14 +2,12 @@
 import { computed, ref } from 'vue'
 import { useProjectsStore } from '@/stores/projects'
 import { useWorkspaceStore } from '@/stores/workspace'
-import { useUiStore } from '@/stores/ui'
 import { DIGITAL_PINS, ANALOG_PINS, wiringCatalog, wiringDefinition,
   connectorPins, boardPinPoint, wiringIssues, type WiringDevice, type WiringType } from '@/services/wiringEditor'
 import { analyzePinResources } from '@/services/pinDiagnostics'
 
 const projects = useProjectsStore()
 const workspace = useWorkspaceStore()
-const ui = useUiStore()
 const canvas = ref<SVGSVGElement | null>(null)
 const selectedId = ref<string | null>(null)
 const error = ref('')
@@ -97,16 +95,13 @@ function exportDiagram() {
 </script>
 
 <template>
-  <div v-if="ui.wiringOpen" id="wiring-modal" :class="$style.overlay" @click.self="ui.wiringOpen = false">
-    <section role="dialog" aria-modal="true" aria-labelledby="wiring-title" :class="$style.dialog">
+  <div id="wiring-editor" :class="$style.overlay">
+    <section aria-labelledby="wiring-title" :class="$style.dialog">
       <header :class="$style.header">
         <div>
           <h3 id="wiring-title"><i class="fa-solid fa-diagram-project" aria-hidden="true" /> Éditeur de câblage</h3>
           <p :class="$style.subtitle">Arduino Uno R3 · {{ projects.activeProject?.name ?? 'Aucun projet' }} · {{ devices.length }} périphérique{{ devices.length > 1 ? 's' : '' }}</p>
         </div>
-        <button type="button" :class="$style.close" aria-label="Fermer le câblage" @click="ui.wiringOpen = false">
-          <i class="fa-solid fa-xmark" aria-hidden="true" />
-        </button>
       </header>
       <div :class="$style.toolbar">
         <button v-for="item in wiringCatalog" :key="item.type" type="button" :data-add-wiring="item.type"
@@ -229,15 +224,14 @@ function exportDiagram() {
       </div>
       <footer :class="$style.footer">
         <p>Schéma logique uniquement : vérifie toujours les résistances, tensions et courants avant tout montage physique.</p>
-        <button type="button" :class="$style.primary" @click="ui.wiringOpen = false">Fermer</button>
       </footer>
     </section>
   </div>
 </template>
 
 <style module>
-.overlay { position:fixed; inset:0; z-index:75; display:flex; align-items:center; justify-content:center; padding:12px; background:rgb(2 6 23 / .83); backdrop-filter:blur(4px); }
-.dialog { display:flex; flex-direction:column; width:100%; max-width:1160px; max-height:calc(100dvh - 24px); overflow:hidden; border:1px solid var(--color-slate-800); border-radius:var(--radius-xl); padding:18px; background:var(--color-slate-900); color:var(--color-slate-200); box-shadow:0 25px 60px rgb(0 0 0 / .35); gap:12px; }
+.overlay { display:flex; flex:1; min-width:0; min-height:0; overflow:hidden; background:var(--color-slate-950); }
+.dialog { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; width:100%; overflow:hidden; padding:18px; background:var(--color-slate-900); color:var(--color-slate-200); gap:12px; }
 .header,.toolbar,.actions,.footer { display:flex; align-items:center; gap:8px; }
 .header,.footer { justify-content:space-between; }
 .header h3 { display:flex; align-items:center; gap:9px; font-size:var(--text-sm); font-weight:var(--font-weight-semibold); }
