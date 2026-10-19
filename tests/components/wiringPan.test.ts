@@ -26,4 +26,25 @@ describe('SPEC-64: navigation de la grille', () => {
     expect(projects.wiringDevices.find(device => device.id === id)?.y).toBe(original.y)
     editor.unmount()
   })
+  it('active le déplacement tactile après un appui long', async () => {
+    vi.useFakeTimers()
+    try {
+      const projects = useProjectsStore()
+      projects.initialize()
+      const editor = mount(WiringEditor)
+      const canvas = editor.find('#wiring-canvas')
+      vi.spyOn(canvas.element, 'getBoundingClientRect').mockReturnValue({
+        x: 0, y: 0, width: 850, height: 480, top: 0, left: 0, right: 850, bottom: 480, toJSON: () => ({}),
+      })
+      await canvas.trigger('pointerdown', { pointerId: 3, pointerType: 'touch', clientX: 100, clientY: 100 })
+      vi.advanceTimersByTime(400)
+      await canvas.trigger('pointermove', { pointerId: 3, pointerType: 'touch', clientX: 140, clientY: 100 })
+      expect(canvas.attributes('viewBox')).toBe('-40 0 850 480')
+      await canvas.trigger('pointerup', { pointerId: 3, pointerType: 'touch' })
+      editor.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
 })
