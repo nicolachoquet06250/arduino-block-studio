@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
+import { showPaletteBlock } from './helpers'
 
 // Real AVR WASM compilations consume significant worker memory; never run concurrently.
 test.describe.configure({ mode: 'serial' })
