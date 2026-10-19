@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { showPaletteBlock } from './helpers'
 
 test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are accessible', async ({ page }, testInfo) => {
   await page.goto('/')
@@ -9,9 +10,9 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
   }
   for (const key of ['analog_read','digital_read','for_loop','while_loop','op_compare',
     'op_logic','op_map','time_millis','serial_read','buzzer']) {
-    await expect(page.locator(`[data-palette-key="${key}"]`)).toHaveCount(1)
+    await expect(await showPaletteBlock(page, key)).toHaveCount(1)
   }
-  await page.locator('[data-palette-key="buzzer"]').click()
+  await (await showPaletteBlock(page, 'buzzer')).click()
   const buzzerCaption = page.locator('[data-input-caption="frequency"]').first()
   await expect(buzzerCaption).toHaveText('Fréquence')
   const captionSize = page.viewportSize()!.width <= 600 ? '9px' : '10px'
@@ -26,6 +27,7 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
   if (testInfo.project.name !== 'desktop-chromium') {
     await page.getByRole('button', { name: 'Afficher le simulateur et le code' }).click()
   }
+  await page.locator('#tab-btn-sim').click()
   await expect(page.locator('#tab-sim')).toBeVisible()
   const rootCards = page.locator('#tab-sim > div')
   await expect(rootCards).toHaveCount(3)
