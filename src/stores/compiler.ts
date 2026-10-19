@@ -48,6 +48,13 @@ export const useCompilerStore = defineStore('compiler', () => {
     compiledSource.value = null
     logs.value = []
     const source = generateArduinoCode(workspace.blocks)
+    const wiringErrors = projects.wiringErrors
+    if (wiringErrors.length) {
+      status.value = 'error'
+      wiringErrors.forEach(issue => write('[Câblage] ' + issue.title + ' : ' + issue.message))
+      showToast('Corrige les erreurs de câblage avant de compiler.', 'error')
+      return
+    }
     write('Cible : Arduino Uno R3 (ATmega328P / 16 MHz)')
     write('Compilateur : avr-gcc WebAssembly (navigateur)')
     write(`Code C++ transmis : ${source.length} caractères`)
