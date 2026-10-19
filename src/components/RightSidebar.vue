@@ -48,12 +48,20 @@ font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
 --ui-font-weight: var(--font-weight-semibold);
 font-weight: var(--font-weight-semibold);
-
+min-width: 0;
+overflow-x: auto;
+overflow-y: hidden;
+scrollbar-width: thin;
+scrollbar-color: var(--color-slate-600) transparent;
 }
+.inspectorTabs::-webkit-scrollbar { height: 3px; }
+.inspectorTabs::-webkit-scrollbar-thumb { background: var(--color-slate-600); border-radius: 3px; }
+.inspectorTabs::-webkit-scrollbar-track { background: transparent; }
 
 .simulatorTab {
 display: flex;
-flex: 1;
+flex: 0 0 auto;
+white-space: nowrap;
 align-items: center;
 justify-content: center;
 gap: 8px;
@@ -65,7 +73,8 @@ padding-block: calc(var(--spacing) * 3);
 
 .codeTab {
 display: flex;
-flex: 1;
+flex: 0 0 auto;
+white-space: nowrap;
 align-items: center;
 justify-content: center;
 gap: 8px;
@@ -74,8 +83,9 @@ border-bottom-width: 2px;
 padding-block: calc(var(--spacing) * 3);
 
 }
-.inspectorTabs button { min-width:0; gap:5px; padding-inline:3px; font-size:10px; }
-.inspectorTabs span { overflow:hidden; text-overflow:ellipsis; }
+.inspectorTabs button { gap: 8px; padding: 12px 14px; font-size: 11px; }
+.inspectorTabs button i { flex-shrink: 0; }
+.inspectorTabs span { white-space: nowrap; }
 
 .state1 {
 border-color: var(--color-brand-500);
