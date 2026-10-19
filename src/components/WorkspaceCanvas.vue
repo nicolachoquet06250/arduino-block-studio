@@ -250,7 +250,7 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 .closeTab:hover { color:var(--color-red-400); }
 .addTab { padding:7px 12px; border:1px dashed var(--color-slate-600); border-radius:4px; font-size:11px; white-space:nowrap; color:var(--color-brand-400); }
 .renameInput { width:110px; background:var(--color-slate-950); border:1px solid var(--color-brand-500); color:var(--color-slate-100); font-size:12px; padding:7px; }
-@media(max-width:1024px) { .functionTabs { padding-top:45px; } .workspaceToolbar { top:100px; } .workspaceViewport { padding-top:60px; } }
+@media(max-width:1024px) { .functionTabs { padding-top:6px; } .workspaceToolbar { top:54px; } .workspaceViewport { padding-top:60px; } }
 
 .historyControls { display:flex; align-items:center; gap:4px; margin-left:auto; }
 .historyButton { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:6px 9px;
