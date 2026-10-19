@@ -136,6 +136,20 @@ export function wiringDevicesFromBlocks(blocks: readonly Block[], existing: read
           }
         }
       }
+      // Serial placeholders such as {A0} read an analog sensor in generated C++.
+      for (const value of Object.values(f)) {
+        if (typeof value !== 'string') continue
+        for (const [, index] of value.matchAll(/\{A([0-5])\}/g)) {
+          const analogPin = 'A' + index
+          const signature = 'potentiometer|' + analogPin
+          if (!signatures.has(signature) && existing.length + found.length < 40) {
+            const node = createWiringDevice('potentiometer', 'wire-analog-' + block.id + '-' + index, existing.length + found.length)
+            node.pins.OUT = analogPin
+            found.push(node)
+            signatures.add(signature)
+          }
+        }
+      }
       scan(block.children)
     }
   }
