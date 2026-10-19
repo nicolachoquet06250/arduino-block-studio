@@ -6,7 +6,7 @@ statut: "implémenté"
 mise_a_jour: "2026-10-19"
 ---
 
-# Bornes C++ des structures racine
+# Exigence de test — Bornes C++ des structures racine
 
 ## Contexte
 
@@ -20,8 +20,8 @@ Garantir que les boutons de navigation C++ ciblent les lignes d’ouverture et d
 
 **UNIT-CODEMAP-04** : les blocs Setup et Loop possèdent une plage C++ incluant leurs accolades.
 
-- Fichier : [`tests/unit/codeMap.test.ts`](../../tests/unit/codeMap.test.ts)
-- Scénario : `associe les bornes setup et loop aux blocs de structure racine`
+- Fichier de test : [`tests/unit/codeMap.test.ts`](../../tests/unit/codeMap.test.ts)
+- Nom / identification : `associe les bornes setup et loop aux blocs de structure racine`
 
 ## Contraintes et limites
 
