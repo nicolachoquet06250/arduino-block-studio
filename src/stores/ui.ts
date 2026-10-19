@@ -41,6 +41,7 @@ export const useUiStore = defineStore('ui', () => {
     favoriteStorageKey, Object.keys(blockDefinitions) as BlockKey[], [],
   ))
   const historyOpen = ref(false)
+  const rightDrawerOpen = ref(false)
   const rightTab = ref<'sim' | 'code' | 'serial' | 'plot' | 'debug'>('sim')
   const childModalParent = ref<string | null>(null)
   const pinDiagnosticsOpen = ref(false)
@@ -71,6 +72,6 @@ export const useUiStore = defineStore('ui', () => {
   function dismiss(id: number) { notices.value = notices.value.filter(notice => notice.id !== id) }
   return {
     category, paletteSearch, expandedFamilies, favorites, toggleFamily, toggleFavorite,
-    rightTab, historyOpen, childModalParent, pinDiagnosticsOpen, librariesOpen, wiringOpen, notices, notify, dismiss,
+    rightTab, rightDrawerOpen, historyOpen, childModalParent, pinDiagnosticsOpen, librariesOpen, wiringOpen, notices, notify, dismiss,
   }
 })
