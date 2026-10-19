@@ -22,17 +22,6 @@ function showCode() {
   ui.rightTab = 'code'
   codeNavigation.selectBlock(props.block.id)
 }
-let ignoreCodeClick = false
-function showCodeOnPointerUp(event: PointerEvent) {
-  if ((event.pointerType !== 'touch' && event.pointerType !== 'pen') || !event.isPrimary) return
-  ignoreCodeClick = true
-  showCode()
-}
-function showCodeOnClick() {
-  if (ignoreCodeClick) { ignoreCodeClick = false; return }
-  showCode()
-}
-
 // Touchscreens can suppress the synthesized click on a draggable card.
 // Toggle on pointerup instead, then ignore the compatibility click if emitted.
 let ignoreTouchClick = false
@@ -76,7 +65,7 @@ function overCard(event: DragEvent) {
       </div>
       <div :class="$style.headerActions">
         <button type="button" :class="$style.showCode" :aria-label="`Voir le C++ de ${definition.title}`"
-          @pointerdown.stop @touchstart.stop @pointerup.stop="showCodeOnPointerUp" @click.stop="showCodeOnClick"><i class="fa-solid fa-code" aria-hidden="true" /></button>
+          @pointerdown.stop @touchstart.stop @pointerup.stop @click.stop="showCode"><i class="fa-solid fa-code" aria-hidden="true" /></button>
         <button v-if="canBreakpoint" type="button" draggable="false"
           :class="[$style.breakpointButton, debuggerStore.breakpointIds.includes(block.id) && $style.breakpointActive]"
           :aria-label="debuggerStore.breakpointIds.includes(block.id) ? 'Retirer point d’arrêt' : 'Ajouter point d’arrêt'"
