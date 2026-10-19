@@ -5,10 +5,10 @@ const iconHref = import.meta.env.BASE_URL + 'icons/icon-64.png'
 </script>
 
 <template>
-  <div :class="$style.brandLogo" :aria-label="`Arduino Block ${suffix}`">
+  <div :class="$style.brandLogo" :aria-label="`Arduino Block - ICARE ${suffix}`">
     <img :src="iconHref" :class="$style.brandIcon" width="44" height="44" alt="" aria-hidden="true" />
     <span :class="[$style.brandWordmark, showMobileText ? $style.mobileWordmark : '']">
-      <span :class="$style.brandWordmarkTitle">Arduino <span :class="$style.brandAccent">Block</span></span>
+      <span :class="$style.brandWordmarkTitle">Arduino <span :class="$style.brandAccent">Block</span> - ICARE</span>
       <span :class="$style.brandWordmarkSuffix">{{ suffix }}</span>
     </span>
   </div>
