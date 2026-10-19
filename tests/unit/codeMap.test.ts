@@ -27,6 +27,21 @@ describe('SPEC-62: liens blocs ↔ C++', () => {
     expect(blockAtCodeLine(mapped.ranges,range!.startLine)).toBe(id)
     expect(blockAtCodeLine(mapped.ranges,1)).toBeNull()
   })
+  it('associe les bornes setup et loop aux blocs de structure racine', () => {
+    const w = useWorkspaceStore()
+    w.clearWorkspace()
+    const setupId = w.addBlock('setup')!
+    const loopId = w.addBlock('loop')!
+    const map = generateBlockCodeMap(w.blocks)
+    for (const [id, name] of [[setupId, 'setup'], [loopId, 'loop']] as const) {
+      const range = codeRangeForBlock(map.ranges, id)
+      expect(range).toBeTruthy()
+      const lines = map.code.split('\\n')
+      expect(lines[range!.startLine - 1]).toBe(`void ${name}() {`)
+      expect(lines[range!.endLine - 1]).toBe('}')
+    }
+  })
+
   it('choisit le bloc imbriqué le plus précis et n’altère pas une fonction utilisateur', () => {
     const w=useWorkspaceStore()
     w.clearWorkspace()
