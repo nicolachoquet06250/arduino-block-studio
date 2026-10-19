@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useProjectsStore } from '@/stores/projects'
+import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { DIGITAL_PINS, ANALOG_PINS, wiringCatalog, wiringDefinition,
   connectorPins, boardPinPoint, wiringIssues, type WiringDevice, type WiringType } from '@/services/wiringEditor'
 import { analyzePinResources } from '@/services/pinDiagnostics'
 
 const projects = useProjectsStore()
+const ui = useUiStore()
 const workspace = useWorkspaceStore()
 const canvas = ref<SVGSVGElement | null>(null)
 const selectedId = ref<string | null>(null)
