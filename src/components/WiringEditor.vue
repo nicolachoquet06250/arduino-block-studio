@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useProjectsStore } from '@/stores/projects'
 import { useUiStore } from '@/stores/ui'
 import { useWorkspaceStore } from '@/stores/workspace'
@@ -15,6 +15,47 @@ const selectedId = ref<string | null>(null)
 const error = ref('')
 const draftPosition = ref<{ id: string; x: number; y: number } | null>(null)
 let gesture: { id: string; pointerId: number; fromX: number; fromY: number; x: number; y: number } | null = null
+const viewport = ref({ x: 0, y: 0 })
+const viewBox = computed(() => `${viewport.value.x} ${viewport.value.y} 850 480`)
+let pan: { pointerId: number; fromX: number; fromY: number; x: number; y: number; active: boolean; touch: boolean } | null = null
+let holdTimer: ReturnType<typeof setTimeout> | null = null
+function clearHold() {
+  if (holdTimer !== null) clearTimeout(holdTimer)
+  holdTimer = null
+}
+function beginPan(event: PointerEvent) {
+  if (!canvas.value || (event.pointerType === 'mouse' && event.button !== 0) || gesture) return
+  pan = { pointerId: event.pointerId, fromX: event.clientX, fromY: event.clientY,
+    x: viewport.value.x, y: viewport.value.y, active: event.pointerType !== 'touch', touch: event.pointerType === 'touch' }
+  if (pan.touch) {
+    clearHold()
+    holdTimer = setTimeout(() => {
+      if (!pan || pan.pointerId !== event.pointerId) return
+      pan.active = true
+      canvas.value?.setPointerCapture?.(event.pointerId)
+    }, 350)
+  } else {
+    canvas.value.setPointerCapture?.(event.pointerId)
+  }
+}
+function movePan(event: PointerEvent) {
+  if (!pan || pan.pointerId !== event.pointerId || !canvas.value) return
+  const dx = event.clientX - pan.fromX, dy = event.clientY - pan.fromY
+  if (!pan.active) {
+    if (Math.hypot(dx, dy) > 8) { clearHold(); pan = null }
+    return
+  }
+  const rect = canvas.value.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  if (event.cancelable) event.preventDefault()
+  viewport.value = { x: pan.x - dx * 850 / rect.width, y: pan.y - dy * 480 / rect.height }
+}
+function endPan(event: PointerEvent) {
+  if (!pan || pan.pointerId !== event.pointerId) return
+  clearHold()
+  pan = null
+}
+onUnmounted(clearHold)
 const devices = computed<WiringDevice[]>(() => projects.wiringDevices.map(node =>
   draftPosition.value?.id === node.id ? { ...node, x: draftPosition.value.x, y: draftPosition.value.y } : node))
 const selected = computed(() => projects.wiringDevices.find(d => d.id === selectedId.value) ?? null)
@@ -62,6 +103,7 @@ function beginDrag(event: PointerEvent, node: WiringDevice) {
   canvas.value.setPointerCapture?.(event.pointerId)
 }
 function duringDrag(event: PointerEvent) {
+  movePan(event)
   if (!gesture || gesture.pointerId !== event.pointerId || !canvas.value) return
   const rect = canvas.value.getBoundingClientRect()
   if (!rect.width || !rect.height) return
@@ -72,6 +114,7 @@ function duringDrag(event: PointerEvent) {
   }
 }
 function endDrag(event: PointerEvent) {
+  endPan(event)
   if (!gesture || gesture.pointerId !== event.pointerId) return
   if (draftPosition.value) projects.moveWiringDevice(gesture.id, draftPosition.value.x, draftPosition.value.y)
   gesture = null
@@ -118,13 +161,13 @@ function exportDiagram() {
         <button id="wiring-export" type="button" :class="$style.secondary" @click="exportDiagram">
           <i class="fa-solid fa-file-export" aria-hidden="true" /> Exporter SVG
         </button>
-        <span :class="$style.help">Déplace les composants sur le plan puis modifie leurs broches dans l'inspecteur.</span>
+        <span :class="$style.help">Glisse le fond pour naviguer (appui long au toucher), ou glisse un composant pour le déplacer.</span>
       </div>
       <div :class="$style.layout">
         <div :class="$style.diagramViewport">
-          <svg ref="canvas" id="wiring-canvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 850 480"
+          <svg ref="canvas" id="wiring-canvas" xmlns="http://www.w3.org/2000/svg"  :viewBox="viewBox"
             aria-label="Schéma de câblage Arduino Uno avec fils et composants déplaçables"
-            @pointermove="duringDrag" @pointerup="endDrag" @pointercancel="endDrag">
+            @pointerdown="beginPan" @pointermove="duringDrag" @pointerup="endDrag" @pointercancel="endDrag">
             <defs>
               <pattern id="wiring-grid" width="18" height="18" patternUnits="userSpaceOnUse">
                 <circle cx="1" cy="1" r=".85" fill="#334155" />
@@ -250,8 +293,8 @@ function exportDiagram() {
 .secondary { display:inline-flex; gap:7px; align-items:center; padding:8px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-800); color:var(--color-slate-100); font-size:11px; }
 .secondary:hover { background:var(--color-slate-700); }
 .layout { display:grid; grid-template-columns:minmax(0,1fr) 238px; gap:12px; overflow:hidden; min-height:0; flex:1; }
-.diagramViewport { min-height:280px; overflow:auto; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:#0b1220; }
-.diagramViewport svg { display:block; width:100%; min-width:650px; height:auto; min-height:290px; touch-action:none; user-select:none; }
+.diagramViewport { min-height:280px; overflow:hidden; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:#0b1220; }
+.diagramViewport svg { display:block; width:100%; height:100%; min-height:290px; touch-action:none; user-select:none; }
 .draggable { cursor:grab; }
 .draggable:active { cursor:grabbing; }
 .inspector { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-height:0; overflow:auto; padding:12px; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:var(--color-slate-950); font-size:var(--text-xs); }
