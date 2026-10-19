@@ -13,7 +13,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
     await wrapper.vm.$nextTick()
-    const brand = wrapper.find('[aria-label="Arduino Block Studio"]')
+    const brand = wrapper.find('[aria-label="Arduino Block - ICARE Studio"]')
     expect(brand.exists()).toBe(true)
     expect(brand.text()).toContain('Arduino Block')
     expect(brand.text()).toContain('Studio')
@@ -28,6 +28,8 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     const wrapper = mount(App, { global: { plugins: [pinia] } })
     await wrapper.vm.$nextTick()
     const workspace = useWorkspaceStore(pinia)
+    useUiStore(pinia).category = 'timing'
+    await wrapper.vm.$nextTick()
     await wrapper.find('[data-palette-key="delay"]').trigger('click')
     expect(workspace.blockCount).toBe(8)
     await wrapper.find('#tab-btn-code').trigger('click')
@@ -117,7 +119,8 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     const desktopToggle = wrapper.find('button[aria-controls="mobile-palette"][aria-label="Déplier le panneau Palette"]')
     expect(layout.attributes('data-desktop-palette')).toBe('closed')
     expect(desktopToggle.attributes('aria-expanded')).toBe('false')
-    expect(wrapper.findAll('[data-palette-key]').length).toBe(74)
+    expect(wrapper.findAll('[data-palette-key]').length).toBe(0)
+    expect(wrapper.find('#palette-container').text()).toContain('Sélectionnez une catégorie')
     const blockCount = useWorkspaceStore(pinia).blockCount
 
     await desktopToggle.trigger('click')
@@ -169,6 +172,8 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
       ['servo_write', 'servo'], ['matrix_draw', 'matrix'], ['matrix_custom', 'matrix'],
     ] as const
     for (const [key, color] of cases) {
+      useUiStore(pinia).category = blockDefinitions[key].category
+      await wrapper.vm.$nextTick()
       expect(wrapper.find(`[data-palette-key="${key}"]`).attributes('data-color')).toBe(color)
       const id = workspace.addBlock(key)
       await wrapper.vm.$nextTick()
@@ -180,7 +185,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
     await wrapper.vm.$nextTick()
-    expect(wrapper.findAll('aside')).toHaveLength(2)
+    expect(wrapper.findAll('aside')).toHaveLength(3)
     expect(wrapper.find('#workspace').exists()).toBe(true)
     expect(wrapper.find('#workspace-blocks').exists()).toBe(true)
     expect(wrapper.find('main > div').exists()).toBe(true)
