@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 
 test('E2E-WIRING-01: édition du circuit Arduino Uno sur les formats desktop, tablette et mobile', async ({ page }) => {
   await page.goto('/')
+  await page.locator('#btn-tools-menu').click()
   await page.locator('#btn-wiring').click()
   await expect(page.locator('#wiring-modal')).toBeVisible()
   await expect(page.locator('#wiring-canvas')).toBeVisible()
