@@ -5,16 +5,26 @@ import { useProjectsStore } from '@/stores/projects'
 import { useCodeExport } from '@/composables/useCodeExport'
 import { generateBlockCodeMap, blockAtCodeLine, codeRangeForBlock } from '@/services/codeMap'
 import { useCodeNavigationStore } from '@/stores/codeNavigation'
+import { useUiStore } from '@/stores/ui'
+import { blockDefinitions } from '@/data/blocks'
 const workspace = useWorkspaceStore()
 const projects = useProjectsStore()
 const nav = useCodeNavigationStore()
+const ui = useUiStore()
 const mapped = computed(() => generateBlockCodeMap(workspace.blocks, projects.selectedLibraries))
 const code = computed(() => mapped.value.code)
 const lines = computed(() => code.value.split('\n'))
 const scrollBox = ref<HTMLElement | null>(null)
 const selectedRange = computed(() => nav.selectedBlockId ? codeRangeForBlock(mapped.value.ranges, nav.selectedBlockId) : null)
 function selectedLine(line: number): boolean {
-  return !!selectedRange.value && line >= selectedRange.value.startLine && line <= selectedRange.value.endLine
+  const range = selectedRange.value
+  if (!range) return false
+  const block = workspace.findBlock(range.blockId)
+  // Structure blocks enclose instructions; highlight just their C++ delimiters.
+  if (block && blockDefinitions[block.key].type === 'container') {
+    return line === range.startLine || line === range.endLine
+  }
+  return line >= range.startLine && line <= range.endLine
 }
 async function clickCodeLine(line: number) {
   const id = blockAtCodeLine(mapped.value.ranges, line)
@@ -25,11 +35,17 @@ async function clickCodeLine(line: number) {
   const found = [...document.querySelectorAll<HTMLElement>('[data-block-id]')].find(el => el.dataset.blockId === id)
   found?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
 }
-watch(() => nav.selectedBlockId, async id => {
+watch([() => nav.selectedBlockId, () => ui.rightTab, () => ui.rightDrawerOpen], async () => {
+  const id = nav.selectedBlockId
+  if (ui.rightTab !== 'code') return
   if (!id) return
   await nextTick()
   const range = codeRangeForBlock(mapped.value.ranges, id)
-  if (range && scrollBox.value) scrollBox.value.querySelector(`[data-code-line="${range.startLine}"]`)?.scrollIntoView?.({ block: 'nearest' })
+  if (range && scrollBox.value) {
+    const el = scrollBox.value.querySelector<HTMLElement>(`[data-code-line="${range.startLine}"]`)
+    // Scroll only the code viewport; never scroll the workspace or its drawer.
+    if (el) scrollBox.value.scrollTop = Math.max(0, el.offsetTop - scrollBox.value.offsetTop - scrollBox.value.clientHeight / 3)
+  }
 })
 const { copyCode, downloadCode } = useCodeExport()
 </script>

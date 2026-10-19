@@ -20,6 +20,14 @@ describe('SPEC-61: interface débogage', () => {
     expect(panel.text()).toContain(id)
     card.unmount();panel.unmount()
   })
+  it('ne propose aucun breakpoint sur les blocs de structure', () => {
+    const w = useWorkspaceStore()
+    const id = w.addBlock('if')!
+    const card = mount(WorkspaceBlock, { props: { block: w.findBlock(id)! } })
+    expect(card.find('button[aria-label*="point d’arrêt"]').exists()).toBe(false)
+    card.unmount()
+  })
+
   it('commande le démarrage et l’avancement avec le contrôleur simulé', async () => {
     const panel=mount(DebuggerPanel)
     const d=useDebuggerStore()

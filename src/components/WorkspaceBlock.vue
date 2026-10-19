@@ -16,8 +16,12 @@ const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const debuggerStore = useDebuggerStore()
 const codeNavigation = useCodeNavigationStore()
-function showCode() { codeNavigation.selectBlock(props.block.id); ui.rightTab = 'code' }
-
+function showCode() {
+  // The inspector is a drawer at this breakpoint, not an always-visible column.
+  if (window.matchMedia?.('(max-width: 1024px)').matches) ui.rightDrawerOpen = true
+  ui.rightTab = 'code'
+  codeNavigation.selectBlock(props.block.id)
+}
 // Touchscreens can suppress the synthesized click on a draggable card.
 // Toggle on pointerup instead, then ignore the compatibility click if emitted.
 let ignoreTouchClick = false
@@ -40,6 +44,7 @@ function toggleBreakpointOnClick() {
 }
 const { hover, startBlockDrag, startTouchBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
 const definition = computed(() => blockDefinitions[props.block.key])
+const canBreakpoint = computed(() => definition.value.type !== 'container')
 function overCard(event: DragEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   acceptDrag(event, event.clientY - rect.top < rect.height / 2 ? 'above' : 'below')
@@ -60,8 +65,8 @@ function overCard(event: DragEvent) {
       </div>
       <div :class="$style.headerActions">
         <button type="button" :class="$style.showCode" :aria-label="`Voir le C++ de ${definition.title}`"
-          @click.stop="showCode"><i class="fa-solid fa-code" aria-hidden="true" /></button>
-        <button type="button" draggable="false"
+          @pointerdown.stop @touchstart.stop @pointerup.stop @click.stop="showCode"><i class="fa-solid fa-code" aria-hidden="true" /></button>
+        <button v-if="canBreakpoint" type="button" draggable="false"
           :class="[$style.breakpointButton, debuggerStore.breakpointIds.includes(block.id) && $style.breakpointActive]"
           :aria-label="debuggerStore.breakpointIds.includes(block.id) ? 'Retirer point d’arrêt' : 'Ajouter point d’arrêt'"
           :aria-pressed="debuggerStore.breakpointIds.includes(block.id)"
@@ -142,12 +147,25 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
   touch-action:manipulation;
   cursor:pointer;
 }
-@media (pointer:coarse) {
+/* On collapsible-inspector layouts, breakpoints live outside the draggable card.
+   Their pointer events never reach the drag surface. */
+@media (max-width: 1024px) {
   .breakpointButton {
-    flex-basis:36px;
-    width:36px;
-    height:36px;
-    font-size:12px;
+    position: absolute;
+    left: -38px;
+    top: 4px;
+    z-index: 2;
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    font-size: 12px;
+    border: 1px solid var(--color-slate-700);
+    background: var(--color-slate-900);
+    border-radius: 6px;
+  }
+  .breakpointActive {
+    border-color: var(--color-red-400);
+    background: color-mix(in srgb, var(--color-red-400) 12%, var(--color-slate-900));
   }
 }
 .breakpointButton:hover,.breakpointActive { color:var(--color-red-400); }

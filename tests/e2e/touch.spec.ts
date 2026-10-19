@@ -112,6 +112,11 @@ test('E2E-T08: tapping a breakpoint twice on touchscreens adds then removes it',
   const block = cards(page).first()
   const add = block.getByRole('button', { name: 'Ajouter point d’arrêt' })
   await expect(add).toHaveAttribute('aria-pressed', 'false')
+  const buttonBounds = await add.boundingBox()
+  const blockBounds = await block.boundingBox()
+  expect(buttonBounds).not.toBeNull()
+  expect(blockBounds).not.toBeNull()
+  expect(buttonBounds!.x + buttonBounds!.width).toBeLessThanOrEqual(blockBounds!.x)
   await add.tap()
   const remove = block.getByRole('button', { name: 'Retirer point d’arrêt' })
   await expect(remove).toHaveAttribute('aria-pressed', 'true')
@@ -119,4 +124,19 @@ test('E2E-T08: tapping a breakpoint twice on touchscreens adds then removes it',
   await expect(block.getByRole('button', { name: 'Ajouter point d’arrêt' })).toHaveAttribute('aria-pressed', 'false')
   await expect(cards(page)).toHaveCount(1)
   await expect(page.locator('#trash-drop-zone')).toBeHidden()
+})
+
+test('E2E-T09: code navigation opens the inspector and highlights structure delimiters', async ({ page }) => {
+  await clearWorkspace(page)
+  await addBlock(page, 'if')
+  const block = cards(page).first()
+  await expect(block.getByRole('button', { name: /point d’arrêt/ })).toHaveCount(0)
+  await block.getByRole('button', { name: /Voir le C\+\+/ }).tap()
+  await expect(page.getByRole('button', { name: 'Afficher le simulateur et le code' })).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('#tab-code')).toBeVisible()
+  await expect(page.locator('#tab-btn-code')).toBeVisible()
+  await expect.poll(async () => page.locator('#code-output [data-code-line]').evaluateAll(els =>
+    els.filter(el => [...el.classList].some(c => c.includes('highlightedLine'))).length
+  )).toBe(2)
+  await expect(block.getByRole('button', { name: /point d’arrêt/ })).toHaveCount(0)
 })

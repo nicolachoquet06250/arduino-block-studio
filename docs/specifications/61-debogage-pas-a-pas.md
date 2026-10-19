@@ -22,7 +22,7 @@ Un store de débogage suit les points d'arrêt, l'instruction courante et les é
 
 ### Comportement tactile des points d’arrêt
 
-Le bouton de chaque bloc bascule le même point d’arrêt à chaque activation : un premier appui l’ajoute et un second appui le retire, sur écran tactile comme avec une souris ou au clavier. Les événements tactiles démarrant sur ce bouton ne déclenchent pas le déplacement du bloc. La cible de l’action est suffisamment large sur mobile et tablette, sans altérer la maquette desktop.
+Le bouton de chaque bloc d’instruction (hors blocs de structure / conteneurs) bascule le même point d’arrêt à chaque activation : un premier appui l’ajoute et un second appui le retire, sur écran tactile comme avec une souris ou au clavier. Les événements tactiles démarrant sur ce bouton ne déclenchent pas le déplacement du bloc. La cible de l’action est suffisamment large sur mobile et tablette, sans altérer la maquette desktop.
 
 ## Contraintes et limites
 

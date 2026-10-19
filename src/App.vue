@@ -22,10 +22,9 @@ const history = useHistoryStore()
 const ui = useUiStore()
 const desktopPaletteOpen = ref(false)
 const leftOpen = ref(false)
-const rightOpen = ref(false)
-function closeDrawers() { leftOpen.value = false; rightOpen.value = false }
-function toggleLeft() { rightOpen.value = false; leftOpen.value = !leftOpen.value }
-function toggleRight() { leftOpen.value = false; rightOpen.value = !rightOpen.value }
+function closeDrawers() { leftOpen.value = false; ui.rightDrawerOpen = false }
+function toggleLeft() { ui.rightDrawerOpen = false; leftOpen.value = !leftOpen.value }
+function toggleRight() { leftOpen.value = false; ui.rightDrawerOpen = !ui.rightDrawerOpen }
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape') closeDrawers()
   if (projects.open || !(event.ctrlKey || event.metaKey) || event.altKey) return
@@ -74,7 +73,7 @@ onUnmounted(() => {
           </button>
         </div>
         <button type="button" :class="$style.drawerToggle" aria-label="Afficher le simulateur et le code"
-          aria-controls="mobile-inspector" :aria-expanded="rightOpen" @click="toggleRight">
+          aria-controls="mobile-inspector" :aria-expanded="ui.rightDrawerOpen" @click="toggleRight">
           <span>Simulateur</span><i class="fa-solid fa-sliders" aria-hidden="true" />
         </button>
       </nav>
@@ -84,12 +83,12 @@ onUnmounted(() => {
         @click="desktopPaletteOpen = !desktopPaletteOpen">
         <i class="fa-solid" :class="desktopPaletteOpen ? 'fa-chevron-left' : 'fa-chevron-right'" aria-hidden="true" />
       </button>
-      <button v-if="leftOpen || rightOpen" type="button" :class="$style.drawerBackdrop"
+      <button v-if="leftOpen || ui.rightDrawerOpen" type="button" :class="$style.drawerBackdrop"
         aria-label="Fermer les panneaux" @click="closeDrawers" />
       <BlockPalette id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
         @block-added="closeDrawers" @touch-drag-start="closeDrawers" />
       <WorkspaceCanvas />
-      <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, rightOpen ? $style.drawerVisible : '']" />
+      <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, ui.rightDrawerOpen ? $style.drawerVisible : '']" />
     </div>
     <AddChildModal /><CompilationModal /><ProjectsModal /><PinDiagnostics /><LibrariesModal /><WiringEditor /><ToastArea />
   </div>
