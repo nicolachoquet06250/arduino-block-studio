@@ -22,7 +22,7 @@ L'atelier charge `vr/public/models/Atelier_Electronique.fbx` en mètres (facteur
 
 ## Contraintes et limites
 
-Le fichier FBX d'origine doit être présent dans le dépôt avant le déploiement. Les moteurs physiques ne doivent pas être confondus avec un moteur de collision des roues : les collisions chaise/bureau sont bornées par des limites spatiales dérivées du modèle. Les fonctionnalités de l'écran et du câblage 3D seront traitées dans des étapes ultérieures. Un casque Meta Quest est nécessaire pour valider le confort de l'assise.
+Le fichier FBX d'origine doit être présent dans le dépôt avant le déploiement. Pour l'intégrer : utiliser GitHub sur la branche `feat/vr-fbx-workshop-chair`, naviguer dans `vr/public/models/` et y déposer le fichier **`Atelier_Electronique.fbx`** (7 965 628 octets ; SHA‑256 `1f55231b96a68aa75a0ec934c8881c008ad6fd65f648687851430fccf198827a`). Le contrôle `npm run vr:build` rejette l'absence ou la corruption du FBX pour éviter une mise en production d'un atelier vide. Les moteurs physiques ne doivent pas être confondus avec un moteur de collision des roues : les collisions chaise/bureau sont bornées par des limites spatiales dérivées du modèle. Les fonctionnalités de l'écran et du câblage 3D seront traitées dans des étapes ultérieures. Un casque Meta Quest est nécessaire pour valider le confort de l'assise.
 
 ## Validation
 
