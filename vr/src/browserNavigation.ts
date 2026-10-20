@@ -181,7 +181,9 @@ export class BrowserNavigation {
     this.touchLookId = event.pointerId
     this.lastTouchX = event.clientX
     this.lastTouchY = event.clientY
-    this.surface.setPointerCapture?.(event.pointerId)
+    // Synthetic pointer events and some mobile browsers have no active native
+    // pointer yet; camera control must still work without capture support.
+    try { this.surface.setPointerCapture?.(event.pointerId) } catch { /* no active pointer */ }
   }
 
   private readonly moveTouchLook = (event: PointerEvent): void => {
@@ -222,7 +224,7 @@ export class BrowserNavigation {
     event.preventDefault()
     const button = event.currentTarget as HTMLButtonElement
     this.touchDirections.set(event.pointerId, button.dataset.move ?? '')
-    button.setPointerCapture?.(event.pointerId)
+    try { button.setPointerCapture?.(event.pointerId) } catch { /* no active pointer */ }
   }
 
   private readonly releaseDirection = (event: PointerEvent): void => {
