@@ -15,6 +15,7 @@ import { useSimulatorStore } from '@/stores/simulator'
 import { useWorkspaceStore } from '@/stores/workspace'
 import type { Block, BlockKey } from '@/types/blocks'
 import { cycleField, editableFields, fieldLabel, flattenBlocks, paginateText, wiringSummary } from './projection'
+import { createPersistentFloor } from './floor'
 import { SpatialCanvas } from './spatial'
 import './style.css'
 
@@ -45,6 +46,8 @@ editorButton.addEventListener('click', () => {
 })
 
 const world = await World.create(document.getElementById('scene-container') as HTMLDivElement, projectOptions)
+// Register a walkable collider before the initial render and keep it across loadLevel().
+const walkableFloor = createPersistentFloor(world)
 world.scene.add(new AmbientLight(0xffffff, 2))
 const canvas = new SpatialCanvas(world)
 let scene: SceneName = 'home'
@@ -521,6 +524,7 @@ window.addEventListener('beforeunload', () => {
   clock.stop()
   scope.stop()
   canvas.destroy()
+  walkableFloor.dispose()
   world.destroy()
 }, { once: true })
 
