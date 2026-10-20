@@ -72,6 +72,40 @@ describe('point d’entrée WebXR dans la carte VR', () => {
     stop()
   })
 
+
+  it('applique le CSS global aux derniers div sans masquer la scène, les actions et le loader', () => {
+    const html = readFileSync(resolve('vr/index.html'), 'utf8')
+    const criticalCss = html.match(/<style>([\\s\\S]*?)<\\/style>/)?.[1]
+    expect(criticalCss).toBeDefined()
+    expect(criticalCss).toMatch(/div:last-of-type\\s*\\{\\s*display:\\s*none;\\s*\\}/)
+
+    const style = document.createElement('style')
+    style.textContent = criticalCss!
+    document.head.append(style)
+    try {
+      const scene = document.getElementById('scene-container')!
+      const actions = document.createElement('div')
+      actions.className = 'vr-actions'
+      document.getElementById('vr-help')!.append(actions)
+      const progress = document.createElement('div')
+      progress.className = 'app-loading__progress'
+      document.getElementById('app-loading')!.append(progress)
+      const injected = document.createElement('div')
+      injected.id = 'sdk-injected-wrapper'
+      document.body.append(injected)
+
+      expect(getComputedStyle(injected).display).toBe('none')
+      expect(getComputedStyle(scene).display).toBe('block')
+      expect(getComputedStyle(actions).display).toBe('flex')
+      expect(getComputedStyle(progress).display).toBe('block')
+      injected.remove()
+      // #scene-container becomes the last div in body after removal.
+      expect(getComputedStyle(scene).display).toBe('block')
+    } finally {
+      style.remove()
+    }
+  })
+
   it('conserve le contrôle XR officiel et cache visuellement les boutons résiduels', () => {
     const html = readFileSync(resolve('vr/index.html'), 'utf8')
     const main = readFileSync(resolve('vr/src/main.ts'), 'utf8')
