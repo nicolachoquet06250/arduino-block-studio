@@ -10,7 +10,8 @@
       "mode": "vr",
       "features": {
         "handTracking": true
-      }
+      },
+      "offer": "none"
     },
     "input": {
       "canvasPointerEvents": true
@@ -44,8 +45,10 @@
   "dev": {
     "emulator": {
       "device": "metaQuest3",
-      "activation": "always",
-      "injectOnBuild": true
+      "activation": {
+        "source": "^iwer\\.localhost$"
+      },
+      "injectOnBuild": false
     }
   }
 }

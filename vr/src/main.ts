@@ -46,7 +46,8 @@ const clock = scope.run(() => useSimulationClock())!
 const info = document.getElementById('vr-status')!
 const enterButton = document.getElementById('enter-vr') as HTMLButtonElement
 const headsetBrowser = isHeadsetBrowser(navigator.userAgent)
-// Do not display the WebXR entry action on desktop/mobile browsers.
+// The headset affordance is device-dependent, not dependent on emulator visibility.
+document.documentElement.classList.toggle('vr-native-headset', headsetBrowser)
 enterButton.hidden = !headsetBrowser
 const editorButton = document.getElementById('open-editor') as HTMLButtonElement
 const vrLoader = new VrSceneLoading()
@@ -204,6 +205,13 @@ async function switchScene(next: SceneName) {
   scene = next
   if (next === 'home' || workshopReady) message = ''
   refresh()
+  // The browser FPS spawn at (0, 0) is almost against the desk collider:
+  // move only non-headset players back so forward walking has room immediately.
+  // Native headset origin and tracked-chair positioning remain unchanged.
+  if (next === 'workshop' && workshopReady && !headsetBrowser && !chairSession.isSeated &&
+      Math.hypot(world.player.position.x, world.player.position.z) < 0.2) {
+    world.player.position.z = 1.2
+  }
   // Wait until the model is attached, visible, and the scene has rendered:
   // importing main.ts and receiving the first HTML response is not enough.
   if (next === 'workshop' && workshopReady) await vrLoader.finish()
@@ -638,8 +646,10 @@ scope.run(() => {
 
 world.visibilityState.subscribe(state => {
   const immersed = state !== VisibilityState.NonImmersive
-  browserNavigation.setImmersive(immersed)
-  enterButton.hidden = !immersed && !headsetBrowser
+  // Non-headset browsers always own navigation, even if an XR emulator reports
+  // a misleading visibility state. Never expose the VR button on PC/mobile.
+  browserNavigation.setImmersive(headsetBrowser && immersed)
+  enterButton.hidden = !headsetBrowser
   enterButton.textContent = immersed ? 'Quitter la VR' : 'Entrer en VR'
   enterButton.onclick = immersed ? () => world.exitXR() : () => world.launchXR()
 })

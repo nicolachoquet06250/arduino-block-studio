@@ -74,6 +74,7 @@ export function slideOnObstacles(current: PointXZ, delta: PointXZ, canOccupy: (p
 
 export class BrowserNavigation {
   private readonly canvas: HTMLCanvasElement
+  private readonly surface: HTMLElement
   private readonly touchControls: HTMLElement | null
   private readonly keys = new Set<string>()
   private readonly touchDirections = new Map<number, string>()
@@ -96,17 +97,20 @@ export class BrowserNavigation {
     userAgent = navigator.userAgent,
   ) {
     this.canvas = world.renderer.domElement
+    // Capture before IWSDK canvas handlers can consume the same pointer events.
+    this.surface = document.getElementById('scene-container') ?? this.canvas.parentElement ?? this.canvas
     this.touchControls = document.getElementById('browser-touch-controls')
     this.touchButtons = Array.from(this.touchControls?.querySelectorAll<HTMLButtonElement>('[data-move]') ?? [])
     this.headset = isHeadsetBrowser(userAgent)
     this.yaw = world.camera.rotation.y
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, world.camera.rotation.x))
 
-    this.canvas.addEventListener('click', this.lockMouse)
-    this.canvas.addEventListener('pointerdown', this.startTouchLook)
-    this.canvas.addEventListener('pointermove', this.moveTouchLook)
-    this.canvas.addEventListener('pointerup', this.stopTouchLook)
-    this.canvas.addEventListener('pointercancel', this.stopTouchLook)
+    this.surface.addEventListener('pointerdown', this.lockMouse, true)
+    this.surface.addEventListener('click', this.lockMouse, true)
+    this.surface.addEventListener('pointerdown', this.startTouchLook, true)
+    this.surface.addEventListener('pointermove', this.moveTouchLook, true)
+    this.surface.addEventListener('pointerup', this.stopTouchLook, true)
+    this.surface.addEventListener('pointercancel', this.stopTouchLook, true)
     document.addEventListener('mousemove', this.moveMouse)
     window.addEventListener('keydown', this.keyDown)
     window.addEventListener('keyup', this.keyUp)
@@ -136,7 +140,14 @@ export class BrowserNavigation {
     this.touchControls.hidden = this.immersive || this.headset || !coarse
   }
 
-  private readonly lockMouse = (): void => {
+  private readonly lockMouse = (event: Event): void => {
+    // IWSDK may intercept/cancel the eventual click while handling pointer
+    // targets. Acquire Pointer Lock immediately on the trusted mouse down.
+    // Touch pointer-down stays available to start the mobile look gesture.
+    if (event.type === 'pointerdown' && (
+      (event as PointerEvent).pointerType !== 'mouse' ||
+      (event as PointerEvent).button !== 0
+    )) return
     if (this.headset || this.immersive || (window.matchMedia?.('(pointer: coarse)').matches ?? false)) return
     if (document.pointerLockElement === this.canvas) return
     try {
@@ -147,11 +158,25 @@ export class BrowserNavigation {
     }
   }
 
+  /** Observable navigation changes for the browser HUD and full-stack tests. */
+  private announceMovement(): void {
+    this.surface.dispatchEvent(new CustomEvent('vr:navigation', {
+      bubbles: true,
+      detail: {
+        yaw: this.yaw,
+        pitch: this.pitch,
+        x: this.world.player.position.x,
+        z: this.world.player.position.z,
+      },
+    }))
+  }
+
   private applyLook(dx: number, dy: number, sensitivity: number): void {
     const next = lookAngles(this.yaw, this.pitch, dx, dy, sensitivity)
     this.yaw = next.yaw
     this.pitch = next.pitch
     this.world.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
+    this.announceMovement()
   }
 
   private readonly moveMouse = (event: MouseEvent): void => {
@@ -164,7 +189,9 @@ export class BrowserNavigation {
     this.touchLookId = event.pointerId
     this.lastTouchX = event.clientX
     this.lastTouchY = event.clientY
-    this.canvas.setPointerCapture?.(event.pointerId)
+    // Synthetic pointer events and some mobile browsers have no active native
+    // pointer yet; camera control must still work without capture support.
+    try { this.surface.setPointerCapture?.(event.pointerId) } catch { /* no active pointer */ }
   }
 
   private readonly moveTouchLook = (event: PointerEvent): void => {
@@ -205,7 +232,7 @@ export class BrowserNavigation {
     event.preventDefault()
     const button = event.currentTarget as HTMLButtonElement
     this.touchDirections.set(event.pointerId, button.dataset.move ?? '')
-    button.setPointerCapture?.(event.pointerId)
+    try { button.setPointerCapture?.(event.pointerId) } catch { /* no active pointer */ }
   }
 
   private readonly releaseDirection = (event: PointerEvent): void => {
@@ -230,8 +257,11 @@ export class BrowserNavigation {
           ? browserWorkshopCanOccupy
           : (point: PointXZ) => floorCoversPosition(point.x, point.z)
         const next = slideOnObstacles({ x: origin.x, z: origin.z }, delta, canOccupy)
-        origin.x = next.x
-        origin.z = next.z
+        if (next.x !== origin.x || next.z !== origin.z) {
+          origin.x = next.x
+          origin.z = next.z
+          this.announceMovement()
+        }
       }
     }
     this.frame = window.requestAnimationFrame(this.update)
@@ -241,11 +271,12 @@ export class BrowserNavigation {
     this.disposed = true
     window.cancelAnimationFrame(this.frame)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.()
-    this.canvas.removeEventListener('click', this.lockMouse)
-    this.canvas.removeEventListener('pointerdown', this.startTouchLook)
-    this.canvas.removeEventListener('pointermove', this.moveTouchLook)
-    this.canvas.removeEventListener('pointerup', this.stopTouchLook)
-    this.canvas.removeEventListener('pointercancel', this.stopTouchLook)
+    this.surface.removeEventListener('pointerdown', this.lockMouse, true)
+    this.surface.removeEventListener('click', this.lockMouse, true)
+    this.surface.removeEventListener('pointerdown', this.startTouchLook, true)
+    this.surface.removeEventListener('pointermove', this.moveTouchLook, true)
+    this.surface.removeEventListener('pointerup', this.stopTouchLook, true)
+    this.surface.removeEventListener('pointercancel', this.stopTouchLook, true)
     document.removeEventListener('mousemove', this.moveMouse)
     window.removeEventListener('keydown', this.keyDown)
     window.removeEventListener('keyup', this.keyUp)

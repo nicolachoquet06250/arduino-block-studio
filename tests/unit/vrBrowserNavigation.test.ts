@@ -69,7 +69,15 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     const main = readFileSync(resolve('vr/src/main.ts'), 'utf8')
     const config = JSON.parse(readFileSync(resolve('vr/iwsdk.config.json'), 'utf8'))
     expect(html).toContain('id="enter-vr" type="button" hidden')
-    expect(main).toContain('enterButton.hidden = !immersed && !headsetBrowser')
+    expect(main).toContain('enterButton.hidden = !headsetBrowser')
+    expect(main).toContain('browserNavigation.setImmersive(headsetBrowser && immersed)')
+    expect(main).toContain("document.documentElement.classList.toggle('vr-native-headset', headsetBrowser)")
+    expect(html).toContain('html:not(.vr-native-headset) #enter-vr')
+    // Production must never inject the desktop XR emulator: it impersonates a
+    // headset and steals both the app's browser controls and pointer focus.
+    expect(config.dev.emulator.injectOnBuild).toBe(false)
+    expect(config.dev.emulator.activation).not.toBe('always')
+    expect(config.world.xr.offer).toBe('none')
     expect(main).toContain('world.launchXR()')
     expect(main).toContain('world.exitXR()')
     expect(config.world.features.locomotion.browserControls).toBe(false)
@@ -82,6 +90,14 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     const requestLock = vi.fn(() => { locked = canvas; return Promise.resolve() })
     Object.defineProperty(canvas, 'requestPointerLock', { configurable: true, value: requestLock })
     const navigation = new BrowserNavigation(world as never, () => 'workshop', () => false, 'Chrome Windows')
+    const down = new Event('pointerdown', { bubbles: true, cancelable: true })
+    Object.defineProperties(down, {
+      pointerType: { value: 'mouse' },
+      button: { value: 0 },
+    })
+    canvas.dispatchEvent(down)
+    expect(requestLock).toHaveBeenCalledOnce()
+    // Click fallback must not request a second lock after pointerdown.
     canvas.click()
     expect(requestLock).toHaveBeenCalledOnce()
     const move = new MouseEvent('mousemove')
