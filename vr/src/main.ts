@@ -2,7 +2,7 @@ import { AmbientLight, World, VisibilityState } from '@iwsdk/core'
 import projectOptions from 'virtual:iwsdk-project'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, watch } from 'vue'
-import { blockDefinitions, categories } from '@/data/blocks'
+import { blockDefinitions } from '@/data/blocks'
 import { exampleMenu } from '@/data/examples'
 import { generateArduinoCode } from '@/services/arduinoCode'
 import { wiringCatalog, wiringDefinition, connectorPins } from '@/services/wiringEditor'
@@ -12,7 +12,7 @@ import { useHistoryStore } from '@/stores/history'
 import { useProjectsStore } from '@/stores/projects'
 import { useSimulatorStore } from '@/stores/simulator'
 import { useWorkspaceStore } from '@/stores/workspace'
-import type { Block, BlockKey, FieldValue } from '@/types/blocks'
+import type { Block, BlockKey } from '@/types/blocks'
 import { cycleField, editableFields, fieldLabel, flattenBlocks, paginateText, wiringSummary } from './projection'
 import { SpatialCanvas } from './spatial'
 import './style.css'
@@ -33,8 +33,7 @@ projects.initialize()
 history.reset()
 
 const scope = effectScope()
-const clock = scope.run(() => useSimulationClock())
-if (!clock) throw new Error('Horloge de simulation indisponible.')
+const clock = scope.run(() => useSimulationClock())!
 
 const info = document.getElementById('vr-status')!
 const enterButton = document.getElementById('enter-vr') as HTMLButtonElement
@@ -57,7 +56,6 @@ let listPage = 0
 let palettePage = 0
 let codePage = 0
 let homePage = 0
-let projectPage = 0
 let catalogPage = 0
 let refreshQueued = false
 
