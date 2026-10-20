@@ -105,6 +105,7 @@ export class BrowserNavigation {
     this.yaw = world.camera.rotation.y
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, world.camera.rotation.x))
 
+    this.surface.addEventListener('pointerdown', this.lockMouse, true)
     this.surface.addEventListener('click', this.lockMouse, true)
     this.surface.addEventListener('pointerdown', this.startTouchLook, true)
     this.surface.addEventListener('pointermove', this.moveTouchLook, true)
@@ -139,7 +140,14 @@ export class BrowserNavigation {
     this.touchControls.hidden = this.immersive || this.headset || !coarse
   }
 
-  private readonly lockMouse = (): void => {
+  private readonly lockMouse = (event: Event): void => {
+    // IWSDK may intercept/cancel the eventual click while handling pointer
+    // targets. Acquire Pointer Lock immediately on the trusted mouse down.
+    // Touch pointer-down stays available to start the mobile look gesture.
+    if (event.type === 'pointerdown' && (
+      (event as PointerEvent).pointerType !== 'mouse' ||
+      (event as PointerEvent).button !== 0
+    )) return
     if (this.headset || this.immersive || (window.matchMedia?.('(pointer: coarse)').matches ?? false)) return
     if (document.pointerLockElement === this.canvas) return
     try {
@@ -263,6 +271,7 @@ export class BrowserNavigation {
     this.disposed = true
     window.cancelAnimationFrame(this.frame)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.()
+    this.surface.removeEventListener('pointerdown', this.lockMouse, true)
     this.surface.removeEventListener('click', this.lockMouse, true)
     this.surface.removeEventListener('pointerdown', this.startTouchLook, true)
     this.surface.removeEventListener('pointermove', this.moveTouchLook, true)
