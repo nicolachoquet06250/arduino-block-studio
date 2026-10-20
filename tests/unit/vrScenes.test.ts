@@ -16,7 +16,8 @@ describe('validité des scènes Meta IWSDK', () => {
     expect(stdout).toContain('workshop.iwsdk.scene.json')
   })
 
-  it.each(['home', 'workshop', 'studio'])('%s possède le format natif iwsdk.scene.v1', (name) => {
+  it('les trois scènes possèdent le format natif iwsdk.scene.v1', () => {
+    for (const name of ['home', 'workshop', 'studio']) {
     const scene = JSON.parse(readFileSync(resolve(scenesDir, `${name}.iwsdk.scene.json`), 'utf8'))
     expect(scene).toMatchObject({
       version: 'iwsdk.scene.v1',
@@ -26,6 +27,7 @@ describe('validité des scènes Meta IWSDK', () => {
     })
     expect(scene.components['com.iwsdk.components.DomeGradient']).toBeDefined()
     expect(scene.components['com.iwsdk.components.IBLGradient']).toBeDefined()
+    }
   })
 
   it('le manifeste démarre dans une scène présente sur disque', () => {
