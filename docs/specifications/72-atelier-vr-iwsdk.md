@@ -23,10 +23,10 @@ Permettre la sélection des projets, l'affichage d'une carte Arduino 3D, l'édit
 1. `vr/src/main.ts` charge `home.iwsdk.scene.json` et propose les projets de `useProjectsStore`.
 2. La sélection d'un projet lance `world.loadLevel` avec `workshop.iwsdk.scene.json`, affiche une carte Arduino et les blocs issus de `useWorkspaceStore`.
 3. La palette propose des types de blocs, en conservant les contraintes d'insertion et d'imbrication imposées par les méthodes du store.
-4. Le panneau de propriétés permet l'ajustement des valeurs numériques et listes, avec clavier virtuel rudimentaire pour certains textes, sélection, suppression et réordonnancement des blocs.
+4. Le panneau de propriétés permet l'ajustement des valeurs numériques et listes, avec clavier virtuel rudimentaire pour certains textes, sélection, suppression et réordonnancement des blocs par commandes ou geste de saisie.
 5. Le panneau C++ appelle `generateArduinoCode` ; la simulation utilise `useSimulationClock` et `useSimulatorStore`.
 6. Le câblage commun est édité par `useProjectsStore`, ses incohérences par `validateProjectWiring` ; l'historique et le débogueur proviennent des stores existants.
-7. IWSDK gère les cibles `RayInteractable` et `PokeInteractable` pour souris, manettes et mains. L'environnement intègre des niveaux natifs.
+7. Les options permettent de renommer, créer, supprimer, importer et exporter des projets, d'activer les bibliothèques et d'exporter le C++ en .ino ; la simulation permet l'envoi de texte série.\n8. IWSDK gère les cibles `RayInteractable` et `PokeInteractable` pour souris, manettes et mains. L'environnement intègre des niveaux natifs.
 
 ### Données et règles métier
 
