@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>ArduinoBlock Studio — Atelier VR</title>
+  </head>
+  <body>
+    <div id="scene-container" aria-label="Atelier Arduino immersif"></div>
+    <aside id="vr-help" aria-live="polite">
+      <strong>ArduinoBlock Studio VR</strong>
+      <span id="vr-status">Chargement de l'atelier…</span>
+      <div class="vr-actions">
+        <button id="enter-vr" type="button">Entrer en VR</button>
+        <button id="open-editor" type="button">Éditeur 2D complet</button>
+      </div>
+      <small>Souris ou manettes : viser puis sélectionner. Les panneaux sont aussi utilisables en mode navigateur.</small>
+    </aside>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
