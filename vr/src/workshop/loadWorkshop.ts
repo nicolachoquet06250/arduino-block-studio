@@ -9,8 +9,6 @@ import { CHAIR_LAYOUT } from './chairMotion'
 const FBX_URL = `${import.meta.env.BASE_URL}models/Atelier_Electronique.fbx`
 export const WORKSHOP_FBX_PATH = 'vr/public/models/Atelier_Electronique.fbx'
 
-type Entity = ReturnType<World['createTransformEntity']>
-
 export type LoadedWorkshop = {
   root: Group
   chair: Group
