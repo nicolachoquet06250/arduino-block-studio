@@ -1,5 +1,5 @@
 import { floorCoversPosition } from './floorLayout'
-import { chairCanOccupy } from './workshop/chairMotion'
+import { CHAIR_LAYOUT } from './workshop/chairMotion'
 
 export const MAX_PITCH = Math.PI / 3 // 60 degrees up or down
 const MOUSE_SENSITIVITY = 0.002
@@ -49,6 +49,17 @@ export function movementDelta(axis: Axis, yaw: number, seconds: number): PointXZ
     x: (Math.cos(yaw) * axis.right - Math.sin(yaw) * axis.forward) * scale,
     z: (-Math.sin(yaw) * axis.right - Math.cos(yaw) * axis.forward) * scale,
   }
+}
+
+/** Smaller standing-player capsule than the rolling chair; spawn (0,0) is clear. */
+export function browserWorkshopCanOccupy(position: PointXZ): boolean {
+  const { room, desk } = CHAIR_LAYOUT
+  const radius = 0.18
+  return Number.isFinite(position.x) && Number.isFinite(position.z) &&
+    position.x >= room.minX + radius && position.x <= room.maxX - radius &&
+    position.z >= room.minZ + radius && position.z <= room.maxZ - radius &&
+    !(position.x > desk.minX - radius && position.x < desk.maxX + radius &&
+      position.z > desk.minZ - radius && position.z < desk.maxZ + radius)
 }
 
 export function slideOnObstacles(current: PointXZ, delta: PointXZ, canOccupy: (point: PointXZ) => boolean): PointXZ {
@@ -216,7 +227,7 @@ export class BrowserNavigation {
         const delta = movementDelta(movementAxes(held), this.yaw, seconds)
         const origin = this.world.player.position
         const canOccupy = this.getScene() === 'workshop'
-          ? chairCanOccupy
+          ? browserWorkshopCanOccupy
           : (point: PointXZ) => floorCoversPosition(point.x, point.z)
         const next = slideOnObstacles({ x: origin.x, z: origin.z }, delta, canOccupy)
         origin.x = next.x
