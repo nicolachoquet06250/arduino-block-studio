@@ -22,6 +22,15 @@
         transition: opacity .22s ease, visibility .22s ease;
       }
       #app-loading * { box-sizing: border-box; }
+      /* IWSDK/WebXR may inject an extra central entry button at any time. */
+      #VRButton,
+      #scene-container > button,
+      button[aria-label="Enter VR"]:not(#enter-vr),
+      button[title="Enter VR"]:not(#enter-vr),
+      .vr-external-entry--hidden {
+        display: none !important;
+      }
+
       #app-loading .app-loading__content {
         display: flex;
         flex-direction: column;
@@ -33,6 +42,7 @@
         display: block;
         width: 110px;
         height: 110px;
+        object-fit: contain;
         margin-bottom: 23px;
       }
       #app-loading .app-loading__name {
@@ -100,16 +110,11 @@
     </style>
   </head>
   <body>
-    <div id="app-loading" role="status" aria-live="polite" aria-label="Chargement d'Arduino Block - ICARE Studio">
+    <div id="app-loading" role="status" aria-live="polite" aria-label="Chargement d'Arduino Block - ICARE Studio VR">
       <div class="app-loading__content">
-        <!-- Inline, self-contained Arduino circuitry icon: works offline in VR dev. -->
-        <svg class="app-loading__icon" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="8" y="8" width="94" height="94" rx="24" fill="#0d292e" stroke="#2dd4bf" stroke-width="2" />
-          <path d="M22 55c0-19 15-30 31-14l12 14c17 20 32 9 32-5s-15-24-31-7L52 57C35 75 22 72 22 55Z" fill="none" stroke="#2dd4bf" stroke-width="6" stroke-linecap="round" />
-          <path d="M36 50v11m-6-5h12m37-1h10" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round" />
-        </svg>
+        <img class="app-loading__icon" src="%BASE_URL%brand/pictogramme.webp" width="110" height="110" alt="" aria-hidden="true" fetchpriority="high" />
         <div class="app-loading__name">Arduino <span class="app-loading__accent">Block</span> - ICARE</div>
-        <div class="app-loading__studio">Studio</div>
+        <div class="app-loading__studio">Studio VR</div>
         <div class="app-loading__progress" role="progressbar" aria-label="Chargement de la scène 3D"></div>
         <p id="app-loading-status" class="app-loading__status">Initialisation de l'atelier VR…</p>
         <button id="app-loading-retry" class="app-loading__retry" type="button" hidden>Réessayer</button>
