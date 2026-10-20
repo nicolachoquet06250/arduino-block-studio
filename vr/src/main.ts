@@ -58,7 +58,10 @@ const canvas = new SpatialCanvas(world)
 const chairSession = new ChairSession(world, text => notice(text))
 let workshopModel: LoadedWorkshop | undefined
 let workshopLoad: Promise<LoadedWorkshop> | undefined
-let scene: SceneName = 'home'
+// Start in the authored room, not behind the legacy full-screen spatial UI.
+// The temporary editor remains available on demand until screen mapping phase 2.
+let workshopUiVisible = false
+let scene: SceneName = 'workshop'
 let panel: PanelName = 'blocks'
 let selectedBlockId: string | null = null
 let selectedWiringId: string | null = null
@@ -142,6 +145,7 @@ async function switchScene(next: SceneName) {
     await world.loadLevel(`${import.meta.env.BASE_URL}scenes/home.iwsdk.scene.json`)
   } else {
     if (!projects.activeProject) return
+    workshopUiVisible = false
     panel = 'blocks'
     keyboardTarget = null
     listPage = 0
@@ -258,6 +262,9 @@ function renderBar() {
     button(chairSession.isSeated ? 'Se lever' : 'S’asseoir', 2.15, 1.39, 0.78,
       () => chairSession.isSeated ? chairSession.stand() : chairSession.sit(),
       chairSession.isSeated ? 'green' : 'teal', 0.15)
+    button('Masquer les panneaux', 2.15, 1.13, 1.10, () => {
+      workshopUiVisible = false
+    }, 'raised', 0.15)
   }
   const tabs: { label: string; value: PanelName }[] = [
     { label: 'Blocs', value: 'blocks' }, { label: '+ Palette', value: 'palette' },
@@ -533,6 +540,28 @@ function renderProjects() {
   button('Retour aux options', 0, 0.16, 1.50, () => { panel = 'settings'; pendingDeleteProjectId = null })
 }
 function renderWorkshop() {
+  if (!workshopModel) {
+    // Do not silently replace a failed FBX load with the former floating room.
+    text('Le modèle 3D de l’atelier est indisponible.', 0, 1.20, 3.25, 29, 0.12)
+    button('Choisir un projet', 0, 0.89, 1.5, () => {
+      void switchScene('home')
+    }, 'azure', 0.20)
+    return
+  }
+  if (!workshopUiVisible) {
+    // Three small floating controls off the centre line leave the desk,
+    // ultrawide monitor and chair unobstructed on initial VR entry.
+    button('Afficher les blocs', -1.65, 1.18, 1.25, () => {
+      workshopUiVisible = true
+    }, 'teal', 0.18, -0.44)
+    button('Mes projets', -1.65, 0.91, 1.25, () => {
+      void switchScene('home')
+    }, 'raised', 0.18, -0.44)
+    button(chairSession.isSeated ? 'Se lever' : 'S’asseoir', -1.65, 0.64, 1.25,
+      () => chairSession.isSeated ? chairSession.stand() : chairSession.sit(),
+      chairSession.isSeated ? 'green' : 'azure', 0.18, -0.44)
+    return
+  }
   header('ATELIER ARDUINO', projects.activeProject?.name ?? 'Projet')
   // Layered workspace: focused two-column editing, not an infinitely wide wall.
   canvas.surface(0, 0.40, -2.18, 3.65, 2.15, 0x102537)
@@ -587,6 +616,15 @@ window.addEventListener('beforeunload', () => {
   world.destroy()
 }, { once: true })
 
-await world.loadLevel(`${import.meta.env.BASE_URL}scenes/home.iwsdk.scene.json`)
-render()
-info.textContent = 'Bibliothèque de projets prête.'
+// Enter the actual Blender room at startup. A project is automatically
+// available after projects.initialize(); the home catalogue is still reached
+// via “Mes projets” or the editor's home action.
+if (projects.activeProject) {
+  await switchScene('workshop')
+  if (workshopModel) info.textContent = 'Atelier 3D prêt · S’asseoir ou afficher les blocs.'
+} else {
+  await world.loadLevel(`${import.meta.env.BASE_URL}scenes/home.iwsdk.scene.json`)
+  scene = 'home'
+  render()
+  info.textContent = projects.error || 'Bibliothèque de projets prête.'
+}
