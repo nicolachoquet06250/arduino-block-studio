@@ -90,6 +90,14 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     const requestLock = vi.fn(() => { locked = canvas; return Promise.resolve() })
     Object.defineProperty(canvas, 'requestPointerLock', { configurable: true, value: requestLock })
     const navigation = new BrowserNavigation(world as never, () => 'workshop', () => false, 'Chrome Windows')
+    const down = new Event('pointerdown', { bubbles: true, cancelable: true })
+    Object.defineProperties(down, {
+      pointerType: { value: 'mouse' },
+      button: { value: 0 },
+    })
+    canvas.dispatchEvent(down)
+    expect(requestLock).toHaveBeenCalledOnce()
+    // Click fallback must not request a second lock after pointerdown.
     canvas.click()
     expect(requestLock).toHaveBeenCalledOnce()
     const move = new MouseEvent('mousemove')
