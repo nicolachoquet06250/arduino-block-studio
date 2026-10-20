@@ -3,7 +3,7 @@ import {
   advanceChair, chairCanOccupy, CHAIR_LAYOUT,
   initialChairState, sitOnChair, standFromChair,
 } from '../../vr/src/workshop/chairMotion'
-import { isArchitecturalWallName } from '../../vr/src/workshop/walls'
+import { isArchitecturalWallName, isObsoleteFrontWallMask } from '../../vr/src/workshop/walls'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -85,6 +85,45 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(source).toContain('isArchitecturalWallName(object.name)')
     expect(source).toContain('collider.matrix.copy(object.matrixWorld)')
     expect(source).toContain("deskCollider.name = 'solid-desk'")
+    expect(source).toContain('colliderEntity.addComponent(LocomotionEnvironment')
+  })
+
+  it('masque uniquement le mur avant de prévisualisation qui traverse la pièce', () => {
+    const obsoleteNames = [
+      'Mur avant | masque pour la vue ouverte',
+      'Mur_avant___masque_pour_la_vue_ouverte',
+      'Mur_avant___masque_pour_la_vue_ouverte.001',
+    ]
+    for (const name of obsoleteNames) {
+      expect(isObsoleteFrontWallMask(name)).toBe(true)
+      expect(isArchitecturalWallName(name)).toBe(false)
+    }
+
+    // Do not hide the *real* front wall, other outside walls, doors or desk.
+    for (const name of [
+      'Mur avant | fermeture de la piece',
+      'Mur_avant___fermeture_de_la_piece',
+      'Mur gauche | reservation double porte',
+      'Mur droit | reservation baie vitree',
+      'Mur arriere | enduit mineral',
+      'Porte bois | vantail droit',
+      'Bureau | chene massif et structure acier',
+    ]) {
+      expect(isObsoleteFrontWallMask(name)).toBe(false)
+    }
+    expect(isArchitecturalWallName('Mur avant | fermeture de la piece')).toBe(true)
+
+    // The author may remove the obsolete mesh directly in a later Blender
+    // export. That is ALSO valid: this safety filter must be idempotent.
+    const fbx = readFileSync(resolve('vr/public/models/Atelier_Electronique.fbx'))
+    expect(fbx.subarray(0, 18).toString('ascii')).toBe('Kaydara FBX Binary')
+    expect(fbx.byteLength).toBeGreaterThan(1_000_000)
+
+    const source = readFileSync(resolve('vr/src/workshop/loadWorkshop.ts'), 'utf8')
+    expect(source).toContain('if (!isObsoleteFrontWallMask(object.name)) return')
+    expect(source).toContain('part.visible = false')
+    expect(source).toContain('if (part instanceof Mesh) part.raycast = () => {}')
+    expect(source).toContain('!isArchitecturalWallName(object.name) || !object.visible')
     expect(source).toContain('colliderEntity.addComponent(LocomotionEnvironment')
   })
 

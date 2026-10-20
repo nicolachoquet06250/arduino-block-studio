@@ -5,7 +5,7 @@ import {
 } from '@iwsdk/core'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { CHAIR_LAYOUT } from './chairMotion'
-import { isArchitecturalWallName } from './walls'
+import { isArchitecturalWallName, isObsoleteFrontWallMask } from './walls'
 
 const FBX_URL = `${import.meta.env.BASE_URL}models/Atelier_Electronique.fbx`
 export const WORKSHOP_FBX_PATH = 'vr/public/models/Atelier_Electronique.fbx'
@@ -32,6 +32,19 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
   original.name = 'Atelier_Electronique (FBX)'
   original.scale.setScalar(0.01)
   original.updateMatrixWorld(true)
+
+  // Blender originally shipped an optional preview mask across the OPEN front
+  // of the room. With the real front wall now included in the FBX, that old
+  // mask appears as an enormous grey slab cutting through the interior.
+  // Hide ONLY the named preview mask and all its descendants; leave every
+  // genuine exterior wall, door and prop untouched.
+  original.traverse(object => {
+    if (!isObsoleteFrontWallMask(object.name)) return
+    object.traverse(part => {
+      part.visible = false
+      if (part instanceof Mesh) part.raycast = () => {}
+    })
+  })
 
   // FBXLoader sanitises spaces and punctuation in Blender object names.
   let chairPart = original.getObjectByName('Chaise_ergonomique___siege_independant')
