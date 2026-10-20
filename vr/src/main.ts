@@ -171,8 +171,11 @@ function removeSelected() {
 }
 function addBlock(key: BlockKey) {
   const current = activeBlock()
-  const parentId = current && blockDefinitions[current.key].type === 'container' ? current.id : null
-  const id = workspace.addBlock(key, {}, parentId)
+  const parentId = current && blockDefinitions[current.key].type === 'container' ? current.id : current?.parentId ?? null
+  const siblings = parentId ? workspace.findBlock(parentId)?.children : workspace.blocks
+  const index = current && blockDefinitions[current.key].type !== 'container'
+    ? (siblings?.findIndex(item => item.id === current.id) ?? -1) + 1 : -1
+  const id = workspace.addBlock(key, {}, parentId, index)
   if (!id) return notice('Insertion refusée : choisissez un conteneur compatible.')
   selectedBlockId = id
   panel = 'blocks'
@@ -189,7 +192,11 @@ function renderBar() {
   button('⌂', -1.78, 1.60, 0.24, () => { void switchScene('home') }, 'teal')
   tabs.forEach((tab, index) => {
     const x = -1.49 + index * 0.42
-    button(tab.label, x, 1.60, 0.39, () => { panel = tab.value; catalogPage = 0 }, panel === tab.value ? 'teal' : 'raised', 0.12)
+    button(tab.label, x, 1.60, 0.39, () => {
+      panel = tab.value
+      if (tab.value === 'settings') { selectedWiringId = null; selectedSignal = null; keyboardTarget = null }
+      catalogPage = 0
+    }, panel === tab.value ? 'teal' : 'raised', 0.12)
   })
   canvas.surface(0, -0.04, -2.08, 3.65, 0.25)
   text(message || `Projet : ${projects.activeProject?.name ?? '—'} · ${workspace.blockCount} blocs`, 0, -0.04, 3.38, 25)
@@ -298,6 +305,8 @@ function renderWiring() {
   wiringSummary(devices).slice(0, 7).forEach((label, index) => {
     button(label, -0.35, 0.99 - index * 0.165, 2.9, () => {
       selectedWiringId = devices[index]?.id ?? null
+      selectedSignal = null
+      catalogPage = 0
       panel = 'settings'
     }, selectedWiringId === devices[index]?.id ? 'teal' : 'raised', 0.125)
   })
@@ -425,7 +434,6 @@ scope.run(() => {
   watch(() => [simulator.led13, simulator.led9, simulator.potValue, simulator.running, simulator.serialLines.length, debuggerStore.currentBlockId], refresh)
 })
 
-enterButton.addEventListener('click', () => world.launchXR())
 world.visibilityState.subscribe(state => {
   enterButton.textContent = state === VisibilityState.NonImmersive ? 'Entrer en VR' : 'Quitter la VR'
   enterButton.onclick = state === VisibilityState.NonImmersive ? () => world.launchXR() : () => world.exitXR()
