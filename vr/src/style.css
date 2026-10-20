@@ -1,1 +1,8 @@
 *{box-sizing:border-box}html,body,#scene-container{height:100%;margin:0;width:100%;overflow:hidden}body{background:#08111e;color:#e2e8f0;font:14px system-ui,sans-serif}#scene-container{position:absolute;inset:0}#vr-help{position:fixed;left:16px;top:16px;z-index:4;max-width:350px;padding:16px;background:#111d2bf2;border:1px solid #335568;border-radius:15px;box-shadow:0 12px 44px #0008;display:flex;flex-direction:column;gap:10px}#vr-help strong{color:#7dd3fc}#vr-help small{color:#94a3b8;line-height:1.5}.vr-actions{display:flex;flex-wrap:wrap;gap:8px}.vr-actions button{background:#0891b2;color:white;border:0;border-radius:8px;padding:10px 12px;font-weight:650;cursor:pointer}.vr-actions button+button{background:#334155}#vr-help[hidden]{display:none}@media(max-width:600px){#vr-help{left:8px;right:8px;top:8px;max-width:none;padding:10px;gap:6px}}
+
+/* Hide only WebXR's extra central entry UI. Keep #vr-help #enter-vr, the
+ * application's single accessible XR launch/exit button, visible. */
+#VRButton,
+.vr-external-entry--hidden {
+  display: none !important;
+}
