@@ -93,5 +93,9 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
       await page.keyboard.up('z').catch(() => {})
     }
     await page.keyboard.press('Escape')
+    // Pointer Lock must actually be released, not immediately reacquired by
+    // the SDK click pipeline. A separate new press is required to lock again.
+    await expect.poll(() => page.evaluate(() =>
+      document.pointerLockElement === null)).toBe(true)
   }
 })
