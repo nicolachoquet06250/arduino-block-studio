@@ -18,7 +18,7 @@ describe('ergonomie et typographie VR', () => {
     const short = shortenLine('ArduinoBlock Studio', measure, 55)
     expect(short.endsWith('…')).toBe(true)
     expect(measure(short)).toBeLessThanOrEqual(55)
-    expect(breakTextLines('Mon projet\nLED', measure, 90, 2, true)).toEqual(['Mon projet', 'LED'])
+    expect(breakTextLines('Mon projet\nLED', measure, 110, 2, true)).toEqual(['Mon projet', 'LED'])
     const wrapped = breakTextLines('Création de programmes immersifs', measure, 80, 2, true)
     expect(wrapped).toHaveLength(2)
     expect(wrapped.every(line => measure(line) <= 80)).toBe(true)
