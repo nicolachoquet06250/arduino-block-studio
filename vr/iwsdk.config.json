@@ -45,7 +45,9 @@
   "dev": {
     "emulator": {
       "device": "metaQuest3",
-      "activation": "localhost",
+      "activation": {
+        "source": "^iwer\\.localhost$"
+      },
       "injectOnBuild": false
     }
   }
