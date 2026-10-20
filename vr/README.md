@@ -10,7 +10,7 @@ mise_a_jour: "2026-10-20"
 
 ## Contexte
 
-La version 2D utilise Vue 3, Vite 6 et Pinia ; ce prototype utilise le SDK Meta IWSDK et Vite 7 de façon isolée dans `vr/` pour préserver l'éditeur classique. Cette fonctionnalité est exclusivement conservée dans la branche `feat/immersive-vr-iwsdk`, non fusionnée dans `main`.
+La version 2D utilise Vue 3, Vite 6 et Pinia ; ce prototype utilise le SDK Meta IWSDK et Vite 7 de façon isolée dans `vr/` pour préserver l'éditeur classique. La phase initiale est dans `main` ; l'intégration FBX et les corrections de démarrage sont développées dans la branche `feat/vr-fbx-workshop-chair` (PR #72) jusqu'à validation.
 
 ## Objectifs
 
@@ -29,6 +29,10 @@ npm run vr:typecheck
 npm run vr:build
 npm run vr:dev
 ```
+
+La **scène initiale** est désormais l'atelier 3D fourni par l'utilisateur (FBX dans `vr/public/models/Atelier_Electronique.fbx`). Les grands panneaux spatiaux précédents ne s'affichent plus à l'entrée : les commandes compactes « Afficher les blocs », « Mes projets » et « S'asseoir » restent disponibles dans la pièce. « Afficher les blocs » ouvre les panneaux de l'éditeur provisoire ; « Masquer les panneaux » revient à la vue dégagée de la salle. « Mes projets » permet de revenir à la bibliothèque, puis d'ouvrir un autre projet. La projection sur l'écran réel du PC fera l'objet de l'étape suivante.
+
+**Développement local :** depuis la branche `feat/vr-fbx-workshop-chair`, exécuter `npm run vr:dev`, puis ouvrir la **racine du runtime** `https://localhost:5173/` (ou le port HTTPS affiché par Vite). Le plugin IWSDK ne lance plus automatiquement le workspace natif `/__iwsdk/workspace` : celui-ci peut échouer à initialiser ses services réseau en local et ne représente pas la vue applicative. Il reste accessible explicitement à `https://localhost:5173/__iwsdk/workspace` si besoin. Pour réactiver son ouverture automatique, définir `IWSDK_DEV_OPEN=true` avant le lancement. En cas de vieux rendu, vérifier la branche courante, fermer toutes les instances Vite et actualiser la racine du runtime.
 
 Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir l'URL de Vite puis activer « Entrer en VR » sur un casque WebXR compatible. Le plugin IWSDK fournit l'émulation Meta Quest au développement. `npm run vr:build` produit localement `dist-vr/` ; ce dossier n'est pas déployé seul.
 
@@ -49,7 +53,7 @@ Le modèle source `Atelier_Electronique.fbx` (fourni par l'utilisateur) doit êt
 
 Dans l'atelier, viser ou toucher la chaise — ou activer « S’asseoir » — installe le joueur sur son siège. Assis, le **joystick droit** déplace la chaise et l'origine du joueur sur le sol ; une nouvelle poussée **vers l'avant du joystick gauche** permet de se lever. L'accélération est bornée, le bureau et les murs sont protégés, et les actions de locomotion standard sont restaurées en mode debout. En hand tracking, la sélection de la chaise et les commandes « S'asseoir / Se lever » restent accessibles au pincement / toucher ; les joysticks ne sont disponibles que lorsque les manettes sont utilisées.
 
-Le chargement est mis en cache lors du passage de l'accueil à l'atelier, et les collisions statiques conservent le plancher, les murs et le bureau. Les changements d'interface de l'écran de PC et les prises/câbles manipulables seront traités dans des phases ultérieures. Le moteur ne simule pas encore la dynamique physique des roulettes ; le déplacement est une translation contrôlée avec collision approximative pour le confort VR.
+La scène FBX est chargée dès le démarrage, puis mise en cache lors des passages entre l'accueil et l'atelier, et les collisions statiques conservent le plancher, les murs et le bureau. Les changements d'interface de l'écran de PC et les prises/câbles manipulables seront traités dans des phases ultérieures. Le moteur ne simule pas encore la dynamique physique des roulettes ; le déplacement est une translation contrôlée avec collision approximative pour le confort VR.
 
 ### Architecture
 
