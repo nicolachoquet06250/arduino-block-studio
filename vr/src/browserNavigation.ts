@@ -109,6 +109,7 @@ export class BrowserNavigation {
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, world.camera.rotation.x))
 
     this.surface.addEventListener('pointerdown', this.lockMouse, true)
+    this.surface.addEventListener('click', this.lockMouse, true)
     document.addEventListener('pointerlockchange', this.pointerLockChanged)
     this.surface.addEventListener('pointerdown', this.startTouchLook, true)
     this.surface.addEventListener('pointermove', this.moveTouchLook, true)
@@ -156,11 +157,14 @@ export class BrowserNavigation {
     // IWSDK may intercept/cancel the eventual click while handling pointer
     // targets. Acquire Pointer Lock immediately on the trusted mouse down.
     // Touch pointer-down stays available to start the mobile look gesture.
-    if (event.type !== 'pointerdown' ||
-      (event as PointerEvent).pointerType !== 'mouse' ||
-      (event as PointerEvent).button !== 0) return
-    // This is a fresh intentional click; no click-event fallback may re-lock.
-    this.blockRelockUntilNextPress = false
+    if (event.type === 'pointerdown') {
+      if ((event as PointerEvent).pointerType !== 'mouse' ||
+          (event as PointerEvent).button !== 0) return
+      // Only a fresh deliberate press re-arms locking after Escape.
+      this.blockRelockUntilNextPress = false
+    } else if (event.type !== 'click') return
+    // The click fallback is needed in Chromium where a native pointerdown can
+    // be intercepted by SDK controls. It cannot re-lock on its own after Escape.
     if (this.headset || this.immersive || this.blockRelockUntilNextPress ||
         (window.matchMedia?.('(pointer: coarse)').matches ?? false)) return
     if (document.pointerLockElement === this.canvas) return
@@ -294,6 +298,7 @@ export class BrowserNavigation {
     window.cancelAnimationFrame(this.frame)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.()
     this.surface.removeEventListener('pointerdown', this.lockMouse, true)
+    this.surface.removeEventListener('click', this.lockMouse, true)
     document.removeEventListener('pointerlockchange', this.pointerLockChanged)
     this.surface.removeEventListener('pointerdown', this.startTouchLook, true)
     this.surface.removeEventListener('pointermove', this.moveTouchLook, true)
