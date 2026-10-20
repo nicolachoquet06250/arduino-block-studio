@@ -1,7 +1,7 @@
 import {
   BoxGeometry, CanvasTexture, CircleGeometry, Color, Group,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
-  RayInteractable, PokeInteractable, type World,
+  RayInteractable, PokeInteractable, DistanceGrabbable, Grabbed, type World,
 } from '@iwsdk/core'
 
 type Entity = ReturnType<World['createTransformEntity']>
@@ -55,12 +55,27 @@ function textSurface(text: string, width: number, height: number, fontSize = 31,
 export class SpatialCanvas {
   private entities: Entity[] = []
   private decorations: Group = new Group()
+  private draggables: { entity: Entity; y: number; wasGrabbed: boolean; released: (direction: -1 | 1) => void }[] = []
+  private stopXRTracking: () => void
 
   constructor(private readonly world: World) {
     this.world.scene.add(this.decorations)
+    this.stopXRTracking = this.world.onXRFrame(() => {
+      for (const item of this.draggables) {
+        const grabbed = item.entity.hasComponent(Grabbed)
+        if (grabbed) item.wasGrabbed = true
+        else if (item.wasGrabbed) {
+          item.wasGrabbed = false
+          const delta = (item.entity.object3D?.position.y ?? item.y) - item.y
+          if (delta > 0.17) item.released(-1)
+          else if (delta < -0.17) item.released(1)
+        }
+      }
+    })
   }
 
   reset(): void {
+    this.draggables = []
     for (const entity of this.entities) entity.dispose()
     this.entities = []
     this.decorations.traverse((object) => {
@@ -78,6 +93,7 @@ export class SpatialCanvas {
   }
 
   destroy(): void {
+    this.stopXRTracking()
     this.reset()
     this.decorations.removeFromParent()
   }
@@ -94,7 +110,7 @@ export class SpatialCanvas {
     this.decorations.add(mesh)
   }
 
-  button(text: string, x: number, y: number, z: number, w: number, h: number, action: Action, tone: keyof typeof palette = 'raised'): void {
+  button(text: string, x: number, y: number, z: number, w: number, h: number, action: Action, tone: keyof typeof palette = 'raised', onGrabRelease?: (direction: -1 | 1) => void): void {
     const background = new Mesh(
       new BoxGeometry(w, h, 0.045),
       new MeshStandardMaterial({ color: palette[tone], emissive: new Color(0x07111a), roughness: 0.55 }),
@@ -107,6 +123,10 @@ export class SpatialCanvas {
     const entity = this.world.createTransformEntity(background)
     entity.addComponent(RayInteractable)
     entity.addComponent(PokeInteractable)
+    if (onGrabRelease) {
+      entity.addComponent(DistanceGrabbable)
+      this.draggables.push({ entity, y, wasGrabbed: false, released: onGrabRelease })
+    }
     background.addEventListener('click', action)
     this.entities.push(entity)
   }
