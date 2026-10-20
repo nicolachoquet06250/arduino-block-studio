@@ -37,6 +37,7 @@ Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir
 - `vr/src/main.ts` démarre `World.create`, initialise Pinia et partage les stores 2D.
 - `vr/public/scenes/home.iwsdk.scene.json` est l'accueil, `vr/public/scenes/workshop.iwsdk.scene.json` l'atelier. Le changement passe par `world.loadLevel`.
 - `vr/src/spatial.ts` construit des panneaux et cibles interactives ECS avec `RayInteractable` et `PokeInteractable`.
+- `vr/src/floor.ts` crée un plancher 3D quadrillé de 24 × 24 m, surface à `y = 0`, avec `LocomotionEnvironment` statique et entité persistante : le joueur ne traverse pas le sol et le collider demeure lors des appels `world.loadLevel`.
 - `vr/src/projection.ts` expose une projection pure de l'arbre de blocs et du câblage.
 - Les projets sont locaux et communs aux deux expériences **uniquement si elles sont chargées depuis la même origine** (protocole, domaine et port).
 - `VITE_EDITOR_URL` permet de fournir l'URL de l'application 2D classique depuis le panneau VR.
@@ -50,6 +51,8 @@ L'atelier offre en immersion la visualisation Arduino, la palette de blocs, les 
 L'application n'émule pas le micrologiciel Arduino : le simulateur est pédagogique.
 
 ## Validation
+
+Vérifier également dans le navigateur (émulateur Quest) et dans le casque : le joueur doit apparaître debout au centre du plancher, pouvoir se déplacer dessus sans tomber, puis conserver la collision lorsqu’il ouvre un projet et revient à l’accueil. Les tests automatiques protègent la géométrie et la persistance mais ne simulent pas un casque réel.
 
 `npm run vr:typecheck`, `npm run vr:build`, `npm run test:unit`, et `npm run test:requirements:check`. Le workflow GitHub vérifie les deux builds indépendamment et conserve l'artefact VR, sans publication.
 
