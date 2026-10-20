@@ -30,7 +30,18 @@ npm run vr:build
 npm run vr:dev
 ```
 
-Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir l'URL de Vite puis activer « Entrer en VR » sur un casque WebXR compatible. Le plugin IWSDK fournit l'émulation Meta Quest au développement. Pour le déploiement, servir le contenu de `dist-vr/` sur HTTPS.
+Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir l'URL de Vite puis activer « Entrer en VR » sur un casque WebXR compatible. Le plugin IWSDK fournit l'émulation Meta Quest au développement. `npm run vr:build` produit localement `dist-vr/` ; ce dossier n'est pas déployé seul.
+
+### Publication GitHub Pages (2D + VR)
+
+Le pipeline `.github/workflows/coverage.yml` produit et valide **indépendamment** `dist/` (2D) et `dist-vr/` (VR). Le job `assemble-site` récupère les deux artefacts, place la VR sous `dist/vr/`, vérifie les scènes et chaque ressource VR référencée, puis archive un seul site GitHub Pages complet. La base Vite de production de la VR est `/arduino-block-studio/vr/` et celle de la 2D reste `/arduino-block-studio/`.
+
+Une fois la fonctionnalité fusionnée sur `main` et **uniquement si les builds, la couverture, les tests Playwright et l'assemblage réussissent**, le job `publish-build` publie ce site conjointement sur `gh-pages`. Une PR, y compris celle de la branche VR actuelle, **ne publie rien**.
+
+- **2D :** https://nicolachoquet06250.github.io/arduino-block-studio/
+- **VR :** https://nicolachoquet06250.github.io/arduino-block-studio/vr/
+
+Ces URL sont les destinations **préparées** par le pipeline ; la route VR ne sera disponible en production qu'après fusion sur `main` et réussite de son déploiement. Le bouton de retour de la VR renvoie à la racine 2D sur la même origine, permettant le partage du stockage local des projets.
 
 ### Architecture
 
@@ -62,7 +73,7 @@ L'application n'émule pas le micrologiciel Arduino : le simulateur est pédagog
 
 Vérifier également dans le navigateur (émulateur Quest) et dans le casque : le joueur doit apparaître debout au centre du plancher, pouvoir se déplacer dessus sans tomber, puis conserver la collision lorsqu’il ouvre un projet et revient à l’accueil. Les tests automatiques protègent la géométrie et la persistance mais ne simulent pas un casque réel.
 
-`npm run vr:typecheck`, `npm run vr:build`, `npm run test:unit`, et `npm run test:requirements:check`. Le workflow GitHub vérifie les deux builds indépendamment et conserve l'artefact VR, sans publication.
+`npm run vr:typecheck`, `npm run vr:build`, `npm run test:unit`, et `npm run test:requirements:check`. Le workflow valide les deux builds et leur assemblage dans `dist/vr/` sur les PR ; seul le push sur `main` déclenche la publication du site 2D + VR sur `gh-pages`.
 
 ## Références
 
