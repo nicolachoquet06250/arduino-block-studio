@@ -1,24 +1,58 @@
-# ArduinoBlock Studio VR — prototype IWSDK
+---
+id: "GUIDE-VR-IWSDK"
+titre: "Atelier VR Meta Immersive Web SDK"
+type: "guide"
+statut: "prototype"
+mise_a_jour: "2026-10-20"
+---
 
-Cette branche contient une interface immersive distincte de l'éditeur Vue 2D. Rien n'est fusionné dans `main`.
+# ArduinoBlock Studio VR — prototype Meta IWSDK
 
-## Démarrage
+## Contexte
 
-Depuis la racine du dépôt :
+La version 2D utilise Vue 3, Vite 6 et Pinia ; ce prototype utilise le SDK Meta IWSDK et Vite 7 de façon isolée dans `vr/` pour préserver l'éditeur classique. Cette fonctionnalité est exclusivement conservée dans la branche `feat/immersive-vr-iwsdk`, non fusionnée dans `main`.
 
-```bash
+## Objectifs
+
+Permettre de sélectionner les projets enregistrés dans un accueil immersif, puis de charger un atelier avec une carte Arduino et une programmation visuelle spatiale tout en réutilisant les stores et services 2D.
+
+## Description
+
+### Installation et lancement
+
+À la racine du dépôt :
+
+```sh
 npm install
+npm run vr:install
+npm run vr:typecheck
+npm run vr:build
 npm run vr:dev
 ```
 
-Ouvrir l'URL affichée par Vite, puis « Entrer en VR » sur un casque WebXR compatible ou utiliser l'émulation Meta Quest 3 du plugin IWSDK. `npm run vr:build` produit `dist-vr/` sans modifier le build 2D.
+Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir l'URL de Vite puis activer « Entrer en VR » sur un casque WebXR compatible. Le plugin IWSDK fournit l'émulation Meta Quest au développement. Pour le déploiement, servir le contenu de `dist-vr/` sur HTTPS.
 
-## Conception
+### Architecture
 
-Le runtime utilise **@iwsdk/core** (WebXR / ECS / Three.js) et les **stores Pinia existants** (projets, espace de travail, historique, simulation, débogueur). Les données restent enregistrées par la même clé `localStorage` lorsque la version VR est servie sous la même origine que l'éditeur 2D.
+- `vr/src/main.ts` démarre `World.create`, initialise Pinia et partage les stores 2D.
+- `vr/public/scenes/home.iwsdk.scene.json` est l'accueil, `vr/public/scenes/workshop.iwsdk.scene.json` l'atelier. Le changement passe par `world.loadLevel`.
+- `vr/src/spatial.ts` construit des panneaux et cibles interactives ECS avec `RayInteractable` et `PokeInteractable`.
+- `vr/src/projection.ts` expose une projection pure de l'arbre de blocs et du câblage.
+- Les projets sont locaux et communs aux deux expériences **uniquement si elles sont chargées depuis la même origine** (protocole, domaine et port).
+- `VITE_EDITOR_URL` permet de fournir l'URL de l'application 2D classique depuis le panneau VR.
 
-Deux ambiances sont produites dans une seule session XR : accueil (sélection des projets), puis atelier Arduino. Les commandes spatiales sont activables à la souris, au rayon des manettes, ou par les interactions des mains prises en charge par IWSDK.
+L'atelier offre en immersion la visualisation Arduino, la palette de blocs, les paramètres numériques et à listes, un clavier texte simplifié, la liste réordonnable, l'édition/suppression, le C++, la simulation pédagogique, les exemples, les avertissements et broches du câblage, les points d'arrêt et l'historique.
 
-L'atelier propose édition spatiale des blocs, ajout et suppression, réordonnancement, paramètres numériques/listes, code C++, commandes de simulation, sorties série et diagnostics de câblage. Les interfaces 2D avancées (édition textuelle libre, téléversement USB, compilation, import/export, etc.) restent disponibles via l'éditeur classique et **ne sont pas encore reproduites entièrement en interaction immersive**. Il s'agit d'un prototype fonctionnel et non d'une parité exhaustive.
+## Contraintes et limites
 
-L'exécution du code est une simulation pédagogique, pas une émulation réelle du microcontrôleur. La compatibilité et l'ergonomie doivent être validées sur un casque Meta Quest avant d'être considérées comme acquises.
+**Parité fonctionnelle encore partielle.** Le prototype ne reproduit pas la totalité des fenêtres avancées de l'éditeur 2D : compilation AVR, téléversement Web Serial/USB, import/export, documentation complète, graphiques et certains éditeurs spécialisés nécessitent le retour à l'interface 2D. Les blocs VR sont sélectionnés puis réordonnés à l'aide de commandes, sans système de connexion gestuelle par emboîtement comme Horizon Worlds. Une validation sur Meta Quest est nécessaire avant toute revendication de compatibilité matérielle.
+
+L'application n'émule pas le micrologiciel Arduino : le simulateur est pédagogique.
+
+## Validation
+
+`npm run vr:typecheck`, `npm run vr:build`, `npm run test:unit`, et `npm run test:requirements:check`. Le workflow GitHub vérifie les deux builds indépendamment et conserve l'artefact VR, sans publication.
+
+## Références
+
+[Code VR](src/main.ts) · [Spécification](../docs/specifications/72-atelier-vr-iwsdk.md) · [Test de projection](../tests/unit/vrProjection.test.ts) · [Documentation Meta IWSDK](https://developers.meta.com/vr/documentation/iwsdk/)
