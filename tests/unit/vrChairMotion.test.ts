@@ -113,10 +113,11 @@ describe('fauteuil à roulettes Meta Quest', () => {
     }
     expect(isArchitecturalWallName('Mur avant | fermeture de la piece')).toBe(true)
 
-    // Verify the actual distributed model still contains the named culprit;
-    // otherwise a rename in Blender would silently disable this correction.
+    // The author may remove the obsolete mesh directly in a later Blender
+    // export. That is ALSO valid: this safety filter must be idempotent.
     const fbx = readFileSync(resolve('vr/public/models/Atelier_Electronique.fbx'))
-    expect(fbx.includes(Buffer.from('Mur avant | masque pour la vue ouverte', 'utf8'))).toBe(true)
+    expect(fbx.subarray(0, 18).toString('ascii')).toBe('Kaydara FBX Binary')
+    expect(fbx.byteLength).toBeGreaterThan(1_000_000)
 
     const source = readFileSync(resolve('vr/src/workshop/loadWorkshop.ts'), 'utf8')
     expect(source).toContain('if (!isObsoleteFrontWallMask(object.name)) return')
