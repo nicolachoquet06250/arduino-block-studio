@@ -74,11 +74,11 @@ function refresh(): void {
   })
 }
 
-function button(text: string, x: number, y: number, width: number, onClick: () => void, color: 'raised' | 'teal' | 'azure' | 'danger' | 'green' = 'raised', h = 0.13, z = -1.91) {
+function button(text: string, x: number, y: number, width: number, onClick: () => void, color: 'raised' | 'teal' | 'azure' | 'danger' | 'green' = 'raised', h = 0.13, z = -1.91, onGrabRelease?: (direction: -1 | 1) => void) {
   canvas.button(text, x, y, z, width, h, () => {
     try { onClick() } catch (cause) { notice(cause instanceof Error ? cause.message : String(cause)) }
     refresh()
-  }, color)
+  }, color, onGrabRelease)
 }
 
 function text(label: string, x: number, y: number, width: number, size = 28, h = 0.08, z = -1.88) {
@@ -212,7 +212,11 @@ function renderBlockList() {
     const label = `${'↳'.repeat(Math.min(entry.depth, 2))} ${entry.title}`
     button(label, x, y, Math.max(1.12, 1.77 - entry.depth * 0.12), () => {
       selectedBlockId = entry.id
-    }, selectedBlockId === entry.id ? 'teal' : 'raised', 0.12)
+    }, selectedBlockId === entry.id ? 'teal' : 'raised', 0.12, -1.91, direction => {
+      selectedBlockId = entry.id
+      moveSelected(direction)
+      refresh()
+    })
     if (entry.preview) text(entry.preview, 0.15, y, 0.64, 22, 0.06)
   })
   button('◀', -1.40, -0.14, 0.28, () => { listPage = Math.max(0, listPage - 1) })
