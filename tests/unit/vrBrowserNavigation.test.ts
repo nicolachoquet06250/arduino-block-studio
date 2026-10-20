@@ -103,6 +103,7 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(requestLock).toHaveBeenCalledOnce()
     // Escape should release the browser pointer and the trailing click should
     // never immediately re-capture it. A fresh mouse press can lock again.
+    document.dispatchEvent(new Event('pointerlockchange'))
     locked = null
     document.dispatchEvent(new Event('pointerlockchange'))
     canvas.click()
