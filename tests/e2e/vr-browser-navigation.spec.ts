@@ -46,10 +46,21 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     })
     await expect.poll(async () => (await getLast())?.yaw ?? 0, { timeout: 15_000 }).not.toBe(0)
     const before = await getLast()
-    const up = page.locator('#browser-touch-controls [data-move="arrowup"]')
-    await up.dispatchEvent('pointerdown', { pointerId: 32, pointerType: 'touch', bubbles: true })
-    await page.waitForTimeout(260)
-    await up.dispatchEvent('pointerup', { pointerId: 32, pointerType: 'touch', bubbles: true })
+    // Resolve the button once within the loaded scene. On low-power WebGL
+    // workers Playwright locator actionability retries can outlive the test.
+    await page.evaluate(async () => {
+      const button = document.querySelector<HTMLButtonElement>(
+        '#browser-touch-controls [data-move="arrowup"]',
+      )
+      if (!button) throw new Error('La commande tactile « Avancer » manque au rendu VR')
+      button.dispatchEvent(new PointerEvent('pointerdown', {
+        pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
+      }))
+      await new Promise(resolve => window.setTimeout(resolve, 300))
+      button.dispatchEvent(new PointerEvent('pointerup', {
+        pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
+      }))
+    })
     await expect.poll(async () => {
       const after = await getLast()
       return after && before ? Math.hypot(after.x - before.x, after.z - before.z) : 0
@@ -58,7 +69,10 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     await expect(page.locator('#browser-touch-controls')).toBeHidden()
     // A real click must request browser Pointer Lock on the rendered canvas.
     // The top-left portion is occupied by the application help card.
-    await canvas.click({ position: { x: 650, y: 500 }, timeout: 15_000 })
+    // The WebGL canvas changes its rect during IWSDK render frames, so a
+    // locator click can wait forever for "stable". A real mouse click on the
+    // unobstructed viewport exercises native pointer lock without that wait.
+    await page.mouse.click(900, 600)
     await expect.poll(() => page.evaluate(() =>
       document.pointerLockElement?.tagName ?? '')).toBe('CANVAS')
     await page.mouse.move(260, 240)
