@@ -2,6 +2,9 @@ import { expect, test } from '@playwright/test'
 
 type NavigationSnapshot = { yaw: number; pitch: number; x: number; z: number }
 
+// Capturing WebGL screenshots on every trace frame stalls software GPUs in CI.
+test.use({ trace: 'off', screenshot: 'off' })
+
 test('permet la navigation réelle dans la scène VR publiée sur PC et mobile', async ({ page }) => {
   test.setTimeout(120_000)
 
@@ -27,7 +30,10 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
   if (coarse) {
     await expect(page.locator('#browser-touch-controls')).toBeVisible()
     // Real browser, real controller and rAF; emulate a finger drag on the canvas.
-    await canvas.evaluate((element) => {
+    await page.evaluate(() => {
+      const element = document.querySelector('#scene-container canvas') ??
+        document.getElementById('scene-container')
+      if (!element) throw new Error('La surface 3D est absente')
       element.dispatchEvent(new PointerEvent('pointerdown', {
         pointerId: 31, pointerType: 'touch', clientX: 400, clientY: 300, bubbles: true, cancelable: true,
       }))
@@ -38,7 +44,7 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
         pointerId: 31, pointerType: 'touch', bubbles: true,
       }))
     })
-    await expect.poll(async () => (await getLast())?.yaw ?? 0).not.toBe(0)
+    await expect.poll(async () => (await getLast())?.yaw ?? 0, { timeout: 15_000 }).not.toBe(0)
     const before = await getLast()
     const up = page.locator('#browser-touch-controls [data-move="arrowup"]')
     await up.dispatchEvent('pointerdown', { pointerId: 32, pointerType: 'touch', bubbles: true })
@@ -51,7 +57,8 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
   } else {
     await expect(page.locator('#browser-touch-controls')).toBeHidden()
     // A real click must request browser Pointer Lock on the rendered canvas.
-    await canvas.click({ position: { x: 100, y: 130 } })
+    // The top-left portion is occupied by the application help card.
+    await canvas.click({ position: { x: 650, y: 500 }, timeout: 15_000 })
     await expect.poll(() => page.evaluate(() =>
       document.pointerLockElement?.tagName ?? '')).toBe('CANVAS')
     await page.mouse.move(260, 240)
