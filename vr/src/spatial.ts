@@ -102,11 +102,8 @@ export class SpatialCanvas {
     this.scene = scene
   }
 
-  reset(): void {
-    this.draggables = []
-    for (const entity of this.entities) entity.dispose()
-    this.entities = []
-    this.decorations.traverse((object) => {
+  private disposeGraphics(group: Group | Mesh): void {
+    group.traverse((object) => {
       if (!(object instanceof Mesh)) return
       object.geometry.dispose()
       const materials = Array.isArray(object.material) ? object.material : [object.material]
@@ -117,6 +114,20 @@ export class SpatialCanvas {
         material.dispose()
       }
     })
+  }
+
+  reset(): void {
+    this.draggables = []
+    // Dynamic text is refreshed after each edit, so dispose attached textures
+    // on BOTH ECS buttons and decorative labels to avoid runaway GPU memory.
+    for (const entity of this.entities) {
+      if (entity.object3D instanceof Mesh || entity.object3D instanceof Group) {
+        this.disposeGraphics(entity.object3D)
+      }
+      entity.dispose()
+    }
+    this.entities = []
+    this.disposeGraphics(this.decorations)
     this.decorations.clear()
   }
 
