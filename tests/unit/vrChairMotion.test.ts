@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest'
+import {
+  advanceChair, chairCanOccupy, CHAIR_LAYOUT,
+  initialChairState, sitOnChair, standFromChair,
+} from '../../vr/src/workshop/chairMotion'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const centered = { x: 0, y: 0 }
+const forward = { x: 0, z: -1 }
+
+describe('fauteuil à roulettes Meta Quest', () => {
+  it('garde la chaise dans la pièce et hors du bureau', () => {
+    expect(chairCanOccupy(CHAIR_LAYOUT.spawn)).toBe(true)
+    expect(chairCanOccupy({ x: 0, z: -1.1 })).toBe(false)
+    expect(chairCanOccupy({ x: 2.3, z: 0.4 })).toBe(false)
+    let chair = sitOnChair(initialChairState())
+    for (let index = 0; index < 1000; index++)
+      chair = advanceChair(chair, { x: 0, y: -1 }, centered, forward, 0.016)
+    expect(chairCanOccupy(chair)).toBe(true)
+    expect(chair.z).toBeGreaterThan(CHAIR_LAYOUT.desk.maxZ)
+  })
+
+  it('déplace la chaise et le joueur sur le joystick droit', () => {
+    const chair = sitOnChair(initialChairState())
+    const moved = advanceChair(chair, { x: 0.75, y: -0.8 }, centered, forward, 0.05)
+    expect(moved.seated).toBe(true)
+    expect(moved.x).toBeGreaterThan(chair.x)
+    expect(moved.z).toBeLessThan(chair.z)
+    expect(advanceChair(chair, centered, centered, forward, 0.05).x).toBe(chair.x)
+    expect(advanceChair(chair, centered, centered, forward, 0.05).z).toBe(chair.z)
+  })
+
+  it('se lève sur une impulsion avant du joystick gauche', () => {
+    const seated = sitOnChair(initialChairState())
+    // Require a genuinely centred stick before arming the stand command.
+    const armed = advanceChair(seated, centered, centered, forward, 0.016)
+    expect(armed.leftArmed).toBe(true)
+    const stood = advanceChair(armed, centered, { x: 0, y: -0.95 }, forward, 0.016)
+    expect(stood.seated).toBe(false)
+    expect(stood.leftArmed).toBe(false)
+  })
+
+  it('n’interprète pas un stick maintenu comme une nouvelle impulsion', () => {
+    let chair = sitOnChair(initialChairState())
+    chair = advanceChair(chair, centered, { x: 0, y: -0.95 }, forward, 0.016)
+    expect(chair.seated).toBe(true)
+    chair = advanceChair(chair, centered, { x: 0, y: -0.95 }, forward, 0.016)
+    expect(chair.seated).toBe(true)
+    chair = advanceChair(chair, centered, centered, forward, 0.016)
+    expect(chair.leftArmed).toBe(true)
+  })
+
+  it('interdit le déplacement quand le joueur est debout', () => {
+    const standing = standFromChair(sitOnChair(initialChairState()))
+    expect(advanceChair(standing, { x: 1, y: -1 }, centered, forward, 1)).toBe(standing)
+  })
+
+  it('désactive la locomotion normale assis puis la rétablit debout', () => {
+    const src = readFileSync(resolve('vr/src/workshop/chairSession.ts'), 'utf8')
+    expect(src).toContain('locomotion.config.slidingSpeed.value = 0')
+    expect(src).toContain('locomotion.config.turningAngle.value = 0')
+    expect(src).toContain('locomotion.config.slidingSpeed.value = settings.slidingSpeed')
+    expect(src).toContain('locomotion.config.turningAngle.value = settings.turningAngle')
+    expect(src).toContain('locomotion.setPlayerPosition(next)')
+  })
+
+  it('charge le FBX depuis le workshop et isole la chaise indépendante', () => {
+    const src = readFileSync(resolve('vr/src/workshop/loadWorkshop.ts'), 'utf8')
+    const main = readFileSync(resolve('vr/src/main.ts'), 'utf8')
+    expect(src).toContain("models/Atelier_Electronique.fbx")
+    expect(src).toContain('new FBXLoader().loadAsync(FBX_URL)')
+    expect(src).toContain('original.scale.setScalar(0.01)')
+    expect(src).toContain('chair.attach(chairPart)')
+    expect(src).toContain('hitboxEntity.addComponent(PokeInteractable)')
+    expect(main).toContain("loadWorkshop(world, () => chairSession.sit())")
+    expect(main).toContain('chairSession.leaveWorkshop()')
+  })
+})

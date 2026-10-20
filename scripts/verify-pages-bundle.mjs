@@ -20,6 +20,7 @@ export function verifyPagesBundle(distDirectory) {
     'vr/scenes/home.iwsdk.scene.json',
     'vr/scenes/workshop.iwsdk.scene.json',
     'vr/scenes/studio.iwsdk.scene.json',
+    'vr/models/Atelier_Electronique.fbx',
   ]
 
   for (const path of required) {

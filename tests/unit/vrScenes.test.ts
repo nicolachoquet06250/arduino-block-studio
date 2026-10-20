@@ -32,6 +32,7 @@ describe('validité des scènes Meta IWSDK', () => {
 
   it('le manifeste démarre dans une scène présente sur disque', () => {
     const config = JSON.parse(readFileSync(resolve(projectRoot, 'vr/iwsdk.config.json'), 'utf8'))
-    expect(config.scene).toBe('./public/scenes/home.iwsdk.scene.json')
+    expect(config.scene).toBe('./public/scenes/workshop.iwsdk.scene.json')
+    expect(readFileSync(resolve(scenesDir, 'workshop.iwsdk.scene.json'), 'utf8')).toContain('iwsdk.scene.v1')
   })
 })

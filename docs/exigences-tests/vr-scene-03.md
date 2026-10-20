@@ -20,14 +20,14 @@ Prévenir une régression du chargement des scènes Meta IWSDK.
 
 ### Exigence vérifiable
 
-**VR-SCENE-03** : Le manifeste IWSDK pointe vers la scène d’accueil réellement présente dans public/scenes.
+**VR-SCENE-03** : Le manifeste IWSDK pointe vers la scène d’atelier réellement présente dans public/scenes.
 
 ### Scénario de test
 
 - Fichier de test : [`tests/unit/vrScenes.test.ts`](../../tests/unit/vrScenes.test.ts)
 - Nom / identification : `le manifeste démarre dans une scène présente sur disque`
 - Préconditions : les documents `vr/public/scenes/*.iwsdk.scene.json` sont accessibles.
-- Résultat attendu : les documents disposent du format natif IWSDK v1 et le projet possède un accueil chargeable.
+- Résultat attendu : les documents disposent du format natif IWSDK v1 et le projet démarre dans la scène d’atelier native et l’accueil reste accessible depuis le menu.
 
 ## Contraintes et limites
 

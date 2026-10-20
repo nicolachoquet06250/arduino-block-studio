@@ -15,8 +15,8 @@ export function validateScenes() {
   const config = JSON.parse(readFileSync(resolve(vrRoot, 'iwsdk.config.json'), 'utf8'))
   if (config.version !== 'iwsdk.project.v1') throw new Error('Version de manifeste IWSDK invalide.')
   const initialScene = resolve(vrRoot, config.scene)
-  if (initialScene !== resolve(scenesRoot, 'home.iwsdk.scene.json')) {
-    throw new Error('Le manifeste doit démarrer sur la scène home.')
+  if (initialScene !== resolve(scenesRoot, 'workshop.iwsdk.scene.json')) {
+    throw new Error('Le manifeste doit démarrer dans l’atelier FBX.')
   }
 
   for (const file of files) {

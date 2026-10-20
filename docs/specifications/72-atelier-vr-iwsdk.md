@@ -28,6 +28,14 @@ Permettre la sélection des projets, l'affichage d'une carte Arduino 3D, l'édit
 6. Le câblage commun est édité par `useProjectsStore`, ses incohérences par `validateProjectWiring` ; l'historique et le débogueur proviennent des stores existants.
 7. Les options permettent de renommer, créer, supprimer, importer et exporter des projets, d'activer les bibliothèques et d'exporter le C++ en .ino ; la simulation permet l'envoi de texte série.\n8. IWSDK gère les cibles `RayInteractable` et `PokeInteractable` pour souris, manettes et mains. L'environnement intègre des niveaux natifs.
 
+### Atelier 3D et locomotion assise (phase 1)
+
+Le passage d'un projet dans le mode atelier charge `vr/public/models/Atelier_Electronique.fbx` via `FBXLoader`. Le modèle Blender exporté en centimètres est réduit à l'échelle des mètres ; la chaise ergonomique indépendante est détachée comme rig mobile. Le plancher, les murs et le bureau constituent l'environnement statique de locomotion, avec des limites de déplacement spécifiques à la chaise.
+
+L'utilisateur peut sélectionner la chaise à la manette ou par hand tracking pour s'asseoir. Assis, les déplacements classiques et les rotations au joystick sont suspendus : l'axe du **joystick droit** déplace la chaise avec l'origine WebXR, et une nouvelle impulsion **vers l'avant du joystick gauche** commande le lever. L'état de locomotion initial est restauré debout. Les mains restent suivies physiquement par le casque, sans dédoublement d'avatar ou de caméra.
+
+Le modèle FBX d'origine est un prérequis strict des builds : `vr/scripts/check-workshop-fbx.mjs` refuse un modèle absent, invalide ou tronqué. La pièce et la chaise restent chargées pendant les changements de projet ; le bouton d'accueil les masque.
+
 ### Données et règles métier
 
 Le stockage `localStorage` est réutilisé lorsque le client VR et l'éditeur 2D sont servis depuis la même origine. Les types de blocs, valeurs, contraintes et champs conservent leurs définitions dans `src/data/blocks.ts` et `src/types/blocks.ts`. Les projections spatiales n'altèrent pas les sources.
@@ -52,7 +60,7 @@ La simulation reste pédagogique, sans exécution effective du firmware sur une 
 
 ## Validation
 
-Exécuter `npm run test:unit`, `npm run test:requirements:check`, `npm run agents:check`, `npm run vr:typecheck` et `npm run vr:build`. Le job `immersive-vr` archive `dist-vr/` ; `assemble-site` vérifie l'artefact commun `dist/` + `dist/vr/` et `publish-build` déploie uniquement depuis `main` après tous les contrôles. Tests de déploiement : `tests/unit/vrDeployment.test.ts`.
+Exécuter `npm run test:unit`, `npm run test:requirements:check`, `npm run agents:check`, `npm run vr:typecheck` et `npm run vr:build`. Le job `immersive-vr` contrôle aussi la présence du FBX, puis archive `dist-vr/` ; `assemble-site` vérifie l'artefact commun `dist/` + `dist/vr/` et `publish-build` déploie uniquement depuis `main` après tous les contrôles. Tests de déploiement : `tests/unit/vrDeployment.test.ts`.
 
 ## Références
 
