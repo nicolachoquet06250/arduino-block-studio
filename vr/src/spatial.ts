@@ -1,7 +1,7 @@
 import {
   BoxGeometry, CanvasTexture, CircleGeometry, Color, Group,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry,
-  RayInteractable, type World,
+  RayInteractable, PokeInteractable, type World,
 } from '@iwsdk/core'
 
 type Entity = ReturnType<World['createTransformEntity']>
@@ -106,6 +106,8 @@ export class SpatialCanvas {
     background.userData.vrAction = action
     const entity = this.world.createTransformEntity(background)
     entity.addComponent(RayInteractable)
+    entity.addComponent(PokeInteractable)
+    background.addEventListener('click', action)
     this.entities.push(entity)
   }
 
