@@ -74,6 +74,7 @@ export function slideOnObstacles(current: PointXZ, delta: PointXZ, canOccupy: (p
 
 export class BrowserNavigation {
   private readonly canvas: HTMLCanvasElement
+  private readonly surface: HTMLElement
   private readonly touchControls: HTMLElement | null
   private readonly keys = new Set<string>()
   private readonly touchDirections = new Map<number, string>()
@@ -96,17 +97,19 @@ export class BrowserNavigation {
     userAgent = navigator.userAgent,
   ) {
     this.canvas = world.renderer.domElement
+    // Capture before IWSDK canvas handlers can consume the same pointer events.
+    this.surface = document.getElementById('scene-container') ?? this.canvas.parentElement ?? this.canvas
     this.touchControls = document.getElementById('browser-touch-controls')
     this.touchButtons = Array.from(this.touchControls?.querySelectorAll<HTMLButtonElement>('[data-move]') ?? [])
     this.headset = isHeadsetBrowser(userAgent)
     this.yaw = world.camera.rotation.y
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, world.camera.rotation.x))
 
-    this.canvas.addEventListener('click', this.lockMouse)
-    this.canvas.addEventListener('pointerdown', this.startTouchLook)
-    this.canvas.addEventListener('pointermove', this.moveTouchLook)
-    this.canvas.addEventListener('pointerup', this.stopTouchLook)
-    this.canvas.addEventListener('pointercancel', this.stopTouchLook)
+    this.surface.addEventListener('click', this.lockMouse, true)
+    this.surface.addEventListener('pointerdown', this.startTouchLook, true)
+    this.surface.addEventListener('pointermove', this.moveTouchLook, true)
+    this.surface.addEventListener('pointerup', this.stopTouchLook, true)
+    this.surface.addEventListener('pointercancel', this.stopTouchLook, true)
     document.addEventListener('mousemove', this.moveMouse)
     window.addEventListener('keydown', this.keyDown)
     window.addEventListener('keyup', this.keyUp)
@@ -164,7 +167,7 @@ export class BrowserNavigation {
     this.touchLookId = event.pointerId
     this.lastTouchX = event.clientX
     this.lastTouchY = event.clientY
-    this.canvas.setPointerCapture?.(event.pointerId)
+    this.surface.setPointerCapture?.(event.pointerId)
   }
 
   private readonly moveTouchLook = (event: PointerEvent): void => {
@@ -241,11 +244,11 @@ export class BrowserNavigation {
     this.disposed = true
     window.cancelAnimationFrame(this.frame)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.()
-    this.canvas.removeEventListener('click', this.lockMouse)
-    this.canvas.removeEventListener('pointerdown', this.startTouchLook)
-    this.canvas.removeEventListener('pointermove', this.moveTouchLook)
-    this.canvas.removeEventListener('pointerup', this.stopTouchLook)
-    this.canvas.removeEventListener('pointercancel', this.stopTouchLook)
+    this.surface.removeEventListener('click', this.lockMouse, true)
+    this.surface.removeEventListener('pointerdown', this.startTouchLook, true)
+    this.surface.removeEventListener('pointermove', this.moveTouchLook, true)
+    this.surface.removeEventListener('pointerup', this.stopTouchLook, true)
+    this.surface.removeEventListener('pointercancel', this.stopTouchLook, true)
     document.removeEventListener('mousemove', this.moveMouse)
     window.removeEventListener('keydown', this.keyDown)
     window.removeEventListener('keyup', this.keyUp)
