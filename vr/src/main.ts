@@ -205,6 +205,13 @@ async function switchScene(next: SceneName) {
   scene = next
   if (next === 'home' || workshopReady) message = ''
   refresh()
+  // The browser FPS spawn at (0, 0) is almost against the desk collider:
+  // move only non-headset players back so forward walking has room immediately.
+  // Native headset origin and tracked-chair positioning remain unchanged.
+  if (next === 'workshop' && workshopReady && !headsetBrowser && !chairSession.isSeated &&
+      Math.hypot(world.player.position.x, world.player.position.z) < 0.2) {
+    world.player.position.z = 1.2
+  }
   // Wait until the model is attached, visible, and the scene has rendered:
   // importing main.ts and receiving the first HTML response is not enough.
   if (next === 'workshop' && workshopReady) await vrLoader.finish()
