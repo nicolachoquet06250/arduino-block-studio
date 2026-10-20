@@ -119,9 +119,9 @@ export class SpatialCanvas {
   }
 
   board(ledOn: boolean, pwmOn: boolean): void {
-    const boardX = -1.37
-    const boardY = 1.45
-    const boardZ = -2.16
+    const boardX = -2.38
+    const boardY = 0.88
+    const boardZ = -2.46
     this.surface(boardX, boardY, boardZ, 1.13, 0.74, 0x007d79)
     this.surface(boardX + 0.04, boardY - 0.03, boardZ + 0.031, 0.32, 0.28, 0x17212d)
     this.surface(boardX - 0.55, boardY + 0.2, boardZ + 0.03, 0.22, 0.18, 0xa3aeb9)
