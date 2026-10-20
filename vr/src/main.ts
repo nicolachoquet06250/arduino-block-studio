@@ -5,6 +5,7 @@ import { effectScope, watch } from 'vue'
 import { blockDefinitions } from '@/data/blocks'
 import { exampleMenu } from '@/data/examples'
 import { generateArduinoCode } from '@/services/arduinoCode'
+import { arduinoLibraries } from '@/services/arduinoLibraries'
 import { wiringCatalog, wiringDefinition, connectorPins } from '@/services/wiringEditor'
 import { useSimulationClock } from '@/composables/useSimulationClock'
 import { useDebuggerStore } from '@/stores/debugger'
@@ -18,10 +19,11 @@ import { SpatialCanvas } from './spatial'
 import './style.css'
 
 type SceneName = 'home' | 'workshop'
-type PanelName = 'blocks' | 'code' | 'sim' | 'wiring' | 'debug' | 'examples' | 'palette' | 'settings'
+type PanelName = 'blocks' | 'code' | 'sim' | 'wiring' | 'debug' | 'examples' | 'palette' | 'settings' | 'libraries' | 'projects'
 type KeyboardTarget =
   | { kind: 'field'; id: string; name: string }
   | { kind: 'project'; id: string }
+  | { kind: 'serial' }
 
 setActivePinia(createPinia())
 const projects = useProjectsStore()
@@ -50,6 +52,7 @@ let panel: PanelName = 'blocks'
 let selectedBlockId: string | null = null
 let selectedWiringId: string | null = null
 let selectedSignal: string | null = null
+let pendingDeleteProjectId: string | null = null
 let keyboardTarget: KeyboardTarget | null = null
 let message = ''
 let listPage = 0
@@ -58,6 +61,33 @@ let codePage = 0
 let homePage = 0
 let catalogPage = 0
 let refreshQueued = false
+
+function downloadFile(name: string, content: string, mime = 'text/plain'): void {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = name
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function importProject(): void {
+  const picker = document.createElement('input')
+  picker.type = 'file'
+  picker.accept = '.json,application/json'
+  picker.onchange = () => {
+    const file = picker.files?.[0]
+    if (!file) return
+    void file.text().then(raw => {
+      if (!projects.importProject(raw)) return notice(projects.error || 'Import refusé.')
+      history.reset()
+      void switchScene('workshop')
+    }).catch(error => notice(String(error)))
+  }
+  picker.click()
+}
 
 function notice(text: string): void {
   message = text
@@ -281,9 +311,10 @@ function renderCode() {
   button('◀', -0.75, -0.16, 0.36, () => { codePage-- })
   text(`${selection.page + 1} / ${selection.pages}`, 0, -0.16, 0.75)
   button('▶', 0.75, -0.16, 0.36, () => { codePage++ })
-  button('Copier le C++', 1.32, -0.16, 0.84, () => {
+  button('Copier le C++', 1.10, -0.16, 0.71, () => {
     void navigator.clipboard?.writeText(cpp).then(() => notice('C++ copié.'), () => notice('Copie refusée.'))
   }, 'teal')
+  button('Exporter .ino', 1.72, -0.16, 0.59, () => downloadFile('arduino-block-studio.ino', cpp), 'green')
 }
 function renderSimulation() {
   text('Simulation pédagogique Arduino', 0, 1.39, 3.1, 34)
@@ -295,6 +326,7 @@ function renderSimulation() {
   text(`Potentiomètre A0 : ${simulator.potValue}`, 0, 0.68, 3.05, 28)
   button('− A0', -0.8, 0.49, 0.6, () => { simulator.potValue = Math.max(0, simulator.potValue - 64) }, 'azure')
   button('+ A0', 0.8, 0.49, 0.6, () => { simulator.potValue = Math.min(1023, simulator.potValue + 64) }, 'azure')
+  button('Écrire série', 0, 0.39, 0.95, () => { keyboardTarget = { kind: 'serial' }; panel = 'settings' }, 'teal')
   const serial = simulator.serialLines.slice(-5)
   serial.forEach((line, index) => text(String(line), 0, 0.25 - index * 0.09, 3.1, 22, 0.065))
 }
@@ -352,13 +384,16 @@ function renderKeyboard() {
   if (!target) return
   const current = target.kind === 'project'
     ? projects.projects.find(project => project.id === target.id)?.name ?? ''
-    : String(workspace.findBlock(target.id)?.fields[target.name] ?? '')
+    : target.kind === 'serial' ? simulator.serialInput
+      : String(workspace.findBlock(target.id)?.fields[target.name] ?? '')
   text('Clavier virtuel · Modifier le texte', 0, 1.40, 3.25, 32)
   text(current.slice(-46) || '(vide)', 0, 1.25, 3.0, 27)
   const keys = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _-.:'.split('')
   const apply = (value: string) => {
     if (target.kind === 'project') {
       if (!projects.renameProject(target.id, value)) return notice('Nom de projet refusé.')
+    } else if (target.kind === 'serial') {
+      simulator.serialInput = value.slice(0, 256)
     } else if (!workspace.updateField(target.id, target.name, value)) return notice('Valeur non autorisée.')
   }
   keys.forEach((key, i) => {
@@ -367,7 +402,11 @@ function renderKeyboard() {
     button(key === ' ' ? '␣' : key, -1.38 + col * 0.305, 1.04 - row * 0.19, 0.26, () => apply(current + key), 'azure', 0.14)
   })
   button('← Effacer', -0.64, 0.04, 1.02, () => apply(current.slice(0, -1)), 'danger')
-  button('✓ Terminer', 0.65, 0.04, 1.02, () => { keyboardTarget = null; panel = 'blocks' }, 'green')
+  button(target.kind === 'serial' ? '✓ Envoyer' : '✓ Terminer', 0.65, 0.04, 1.02, () => {
+    if (target.kind === 'serial') simulator.sendSerial()
+    keyboardTarget = null
+    panel = target.kind === 'serial' ? 'sim' : 'blocks'
+  }, 'green')
 }
 function renderSettings() {
   if (keyboardTarget) return renderKeyboard()
@@ -401,7 +440,9 @@ function renderSettings() {
   button('Renommer le projet', -0.87, 1.14, 1.56, () => {
     if (projects.activeProject) keyboardTarget = { kind: 'project', id: projects.activeProject.id }
   }, 'azure')
-  button('Retour éditeur 2D', 0.91, 1.14, 1.56, () => editorButton.click(), 'teal')
+  button('Éditeur 2D complet', 0.91, 1.14, 1.56, () => editorButton.click(), 'teal')
+  button('Bibliothèques', -0.90, -0.10, 1.45, () => { panel = 'libraries' }, 'azure')
+  button('Gestion de projets', 0.90, -0.10, 1.45, () => { panel = 'projects' }, 'azure')
   wiringCatalog.forEach((item, index) => {
     const x = index % 2 ? 0.87 : -0.87
     const y = 0.92 - Math.floor(index / 2) * 0.23
@@ -410,6 +451,38 @@ function renderSettings() {
       if (id) { selectedWiringId = id; panel = 'wiring' }
     }, 'raised', 0.18)
   })
+}
+function renderLibraries() {
+  text('Bibliothèques Arduino du projet', 0, 1.39, 3.05, 35)
+  arduinoLibraries.forEach((library, index) => {
+    const selected = projects.selectedLibraries.includes(library.id)
+    button(`${selected ? '☑' : '☐'} ${library.name} · ${library.header}`, 0, 1.14 - index * 0.27, 2.7, () => {
+      if (!projects.toggleLibrary(library.id)) notice('Bibliothèque indisponible pour ce projet.')
+    }, selected ? 'teal' : 'raised', 0.20)
+  })
+  button('Retour aux options', 0, -0.13, 1.36, () => { panel = 'settings' }, 'azure')
+}
+function renderProjects() {
+  text('Gérer et exporter les projets', 0, 1.39, 3.1, 35)
+  button('Exporter projet JSON', -0.82, 1.12, 1.48, () => {
+    const project = projects.exportCurrent()
+    if (project) downloadFile('arduino-block-studio.json', project, 'application/json')
+  }, 'teal', 0.18)
+  button('Importer projet JSON', 0.83, 1.12, 1.48, importProject, 'azure', 0.18)
+  button('Créer un projet', -0.82, 0.84, 1.48, newProject, 'green', 0.18)
+  button('Bibliothèque de projets', 0.83, 0.84, 1.48, () => { void switchScene('home') }, 'azure', 0.18)
+  const current = projects.activeProject
+  if (current) {
+    const confirming = pendingDeleteProjectId === current.id
+    button(confirming ? '⚠ Confirmer suppression' : 'Supprimer ce projet', 0, 0.47, 1.98, () => {
+      if (!confirming) { pendingDeleteProjectId = current.id; return notice('Confirmer la suppression du projet.') }
+      if (!projects.deleteProject(current.id)) return notice('Dernier projet : suppression interdite.')
+      pendingDeleteProjectId = null
+      history.reset()
+      void switchScene('home')
+    }, 'danger', 0.19)
+  }
+  button('Retour aux options', 0, 0.16, 1.50, () => { panel = 'settings'; pendingDeleteProjectId = null })
 }
 function renderWorkshop() {
   header('ATELIER ARDUINO · VR', projects.activeProject?.name ?? 'Projet')
@@ -424,6 +497,8 @@ function renderWorkshop() {
     case 'debug': renderDebug(); break
     case 'examples': renderExamples(); break
     case 'settings': renderSettings(); break
+    case 'libraries': renderLibraries(); break
+    case 'projects': renderProjects(); break
   }
 }
 function render() {
