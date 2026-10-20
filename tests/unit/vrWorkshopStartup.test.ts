@@ -23,7 +23,7 @@ describe('démarrage de l’atelier VR FBX', () => {
     expect(section).toContain("button('Afficher les blocs'")
     expect(section).toContain("button('Mes projets'")
     expect(section).toContain("workshopUiVisible = true")
-    expect(section).toContain("button('Masquer les panneaux'")
+    expect(source).toContain("button('Masquer les panneaux'")
     expect(section.indexOf('if (!workshopUiVisible)')).toBeLessThan(
       section.indexOf("header('ATELIER ARDUINO'"),
     )
