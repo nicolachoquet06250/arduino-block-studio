@@ -4,13 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/validate-scenes.mjs",
+    "predev": "node scripts/validate-scenes.mjs && node scripts/check-workshop-fbx.mjs",
     "dev": "vite --host 0.0.0.0",
     "test:scenes": "node scripts/validate-scenes.mjs",
-    "prebuild": "node scripts/validate-scenes.mjs",
+    "prebuild": "node scripts/validate-scenes.mjs && node scripts/check-workshop-fbx.mjs",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check:workshop": "node scripts/check-workshop-fbx.mjs"
   },
   "dependencies": {
     "@iwsdk/core": "^1.0.1",
