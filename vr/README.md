@@ -1,0 +1,80 @@
+---
+id: "GUIDE-VR-IWSDK"
+titre: "Atelier VR Meta Immersive Web SDK"
+type: "guide"
+statut: "prototype"
+mise_a_jour: "2026-10-20"
+---
+
+# ArduinoBlock Studio VR — prototype Meta IWSDK
+
+## Contexte
+
+La version 2D utilise Vue 3, Vite 6 et Pinia ; ce prototype utilise le SDK Meta IWSDK et Vite 7 de façon isolée dans `vr/` pour préserver l'éditeur classique. Cette fonctionnalité est exclusivement conservée dans la branche `feat/immersive-vr-iwsdk`, non fusionnée dans `main`.
+
+## Objectifs
+
+Permettre de sélectionner les projets enregistrés dans un accueil immersif, puis de charger un atelier avec une carte Arduino et une programmation visuelle spatiale tout en réutilisant les stores et services 2D.
+
+## Description
+
+### Installation et lancement
+
+À la racine du dépôt :
+
+```sh
+npm install
+npm run vr:install
+npm run vr:typecheck
+npm run vr:build
+npm run vr:dev
+```
+
+Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir l'URL de Vite puis activer « Entrer en VR » sur un casque WebXR compatible. Le plugin IWSDK fournit l'émulation Meta Quest au développement. `npm run vr:build` produit localement `dist-vr/` ; ce dossier n'est pas déployé seul.
+
+### Publication GitHub Pages (2D + VR)
+
+Le pipeline `.github/workflows/coverage.yml` produit et valide **indépendamment** `dist/` (2D) et `dist-vr/` (VR). Le job `assemble-site` récupère les deux artefacts, place la VR sous `dist/vr/`, vérifie les scènes et chaque ressource VR référencée, puis archive un seul site GitHub Pages complet. La base Vite de production de la VR est `/arduino-block-studio/vr/` et celle de la 2D reste `/arduino-block-studio/`.
+
+Une fois la fonctionnalité fusionnée sur `main` et **uniquement si les builds, la couverture, les tests Playwright et l'assemblage réussissent**, le job `publish-build` publie ce site conjointement sur `gh-pages`. Une PR, y compris celle de la branche VR actuelle, **ne publie rien**.
+
+- **2D :** https://nicolachoquet06250.github.io/arduino-block-studio/
+- **VR :** https://nicolachoquet06250.github.io/arduino-block-studio/vr/
+
+Ces URL sont les destinations **préparées** par le pipeline ; la route VR ne sera disponible en production qu'après fusion sur `main` et réussite de son déploiement. Le bouton de retour de la VR renvoie à la racine 2D sur la même origine, permettant le partage du stockage local des projets.
+
+### Architecture
+
+- `vr/src/main.ts` démarre `World.create`, initialise Pinia et partage les stores 2D.
+- `vr/public/scenes/home.iwsdk.scene.json` est l'accueil, `vr/public/scenes/workshop.iwsdk.scene.json` l'atelier. Le changement passe par `world.loadLevel`.
+- `vr/src/spatial.ts` construit des panneaux et cibles interactives ECS avec `RayInteractable` et `PokeInteractable`.
+- `vr/src/textMetrics.ts` dimensionne chaque texture Canvas selon le ratio réel de son plane et une densité en pixels/mètre, avec troncature contrôlée et retour à la ligne : les textes ne sont plus étirés horizontalement.
+- `vr/src/spatialLayout.ts` rapproche et réduit tous les panneaux, textes, boutons et zones cliquables avec une transformation homogène, propre à l’accueil et à l’atelier.
+- `vr/src/floor.ts` crée un plancher 3D quadrillé de 24 × 24 m, surface à `y = 0`, avec `LocomotionEnvironment` statique et entité persistante : le joueur ne traverse pas le sol et le collider demeure lors des appels `world.loadLevel`.
+- `vr/src/projection.ts` expose une projection pure de l'arbre de blocs et du câblage.
+- Les projets sont locaux et communs aux deux expériences **uniquement si elles sont chargées depuis la même origine** (protocole, domaine et port).
+- `VITE_EDITOR_URL` permet de fournir l'URL de l'application 2D classique depuis le panneau VR.
+
+L'atelier offre en immersion la visualisation Arduino, la palette de blocs, les paramètres numériques et à listes, un clavier texte simplifié, la liste réordonnable par boutons et par saisie/déplacement gestuel, l'édition/suppression, le C++ exportable en .ino, la simulation pédagogique et sa console série, les exemples, les avertissements et broches du câblage, les points d'arrêt, l'historique, le choix des bibliothèques et l'import/export JSON des projets.
+
+## Refonte ergonomique de l'interface
+
+L'accueil présente une bibliothèque de projets en cartes sur deux colonnes, avec commandes d'accès rapides et pagination. L'atelier conserve la palette, les blocs, le code C++, la simulation, le câblage, le debug et les autres panneaux derrière une navigation compacte ; le panneau de blocs et ses réglages sont regroupés en deux colonnes. Les cibles interactives IWSDK sont redimensionnées au même facteur que les surfaces visibles, pour conserver leur alignement en VR.
+
+Pour valider l'aspect sur casque, vérifier l'absence d'étirement des glyphes, la netteté des étiquettes, la distance et la lisibilité de chaque bouton, ainsi que la sélection des projets et des blocs au rayon et au toucher. Le navigateur et l'émulateur peuvent avoir une perception d'échelle différente d'un casque réel.
+
+## Contraintes et limites
+
+**Parité fonctionnelle encore partielle.** Le prototype ne reproduit pas la totalité des fenêtres avancées de l'éditeur 2D : compilation AVR, téléversement Web Serial/USB, import/export, documentation complète, graphiques et certains éditeurs spécialisés nécessitent le retour à l'interface 2D. Les blocs VR sont sélectionnés puis réordonnés par commandes ou saisie gestuelle verticale, sans système de connexion magnétique par emboîtement comme Horizon Worlds. Une validation sur Meta Quest est nécessaire avant toute revendication de compatibilité matérielle.
+
+L'application n'émule pas le micrologiciel Arduino : le simulateur est pédagogique.
+
+## Validation
+
+Vérifier également dans le navigateur (émulateur Quest) et dans le casque : le joueur doit apparaître debout au centre du plancher, pouvoir se déplacer dessus sans tomber, puis conserver la collision lorsqu’il ouvre un projet et revient à l’accueil. Les tests automatiques protègent la géométrie et la persistance mais ne simulent pas un casque réel.
+
+`npm run vr:typecheck`, `npm run vr:build`, `npm run test:unit`, et `npm run test:requirements:check`. Le workflow valide les deux builds et leur assemblage dans `dist/vr/` sur les PR ; seul le push sur `main` déclenche la publication du site 2D + VR sur `gh-pages`.
+
+## Références
+
+[Code VR](src/main.ts) · [Spécification](../docs/specifications/72-atelier-vr-iwsdk.md) · [Test de projection](../tests/unit/vrProjection.test.ts) · [Documentation Meta IWSDK](https://developers.meta.com/vr/documentation/iwsdk/)

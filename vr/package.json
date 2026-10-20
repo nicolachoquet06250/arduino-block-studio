@@ -1,0 +1,31 @@
+{
+  "name": "arduino-block-studio-immersive-vr",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/validate-scenes.mjs",
+    "dev": "vite --host 0.0.0.0",
+    "test:scenes": "node scripts/validate-scenes.mjs",
+    "prebuild": "node scripts/validate-scenes.mjs",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@iwsdk/core": "^1.0.1",
+    "pinia": "^3.0.3",
+    "three": "npm:super-three@0.181.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@iwsdk/vite-plugin-dev": "^1.0.1",
+    "@types/node": "^22.15.30",
+    "@types/three": "^0.181.0",
+    "typescript": "~5.8.3",
+    "vite": "^7.1.4"
+  },
+  "overrides": {
+    "three": "npm:super-three@0.181.0"
+  }
+}

@@ -27,7 +27,12 @@
     "test:e2e:mobile": "playwright test --project=mobile-chromium",
     "prepare:compiler": "node scripts/copy-compiler-assets.mjs",
     "predev": "npm run prepare:compiler",
-    "prebuild": "npm run prepare:compiler"
+    "prebuild": "npm run prepare:compiler",
+    "vr:dev": "npm --prefix vr run dev",
+    "vr:build": "npm --prefix vr run build",
+    "vr:preview": "npm --prefix vr run preview",
+    "vr:typecheck": "npm --prefix vr run typecheck",
+    "vr:install": "npm --prefix vr install --no-audit --no-fund"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",
