@@ -9,7 +9,10 @@ async function bootstrap(): Promise<void> {
   const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/'
   const pathname = window.location.pathname
   try {
-    if (pathname === base + 'docs' || pathname.startsWith(base + 'docs/')) {
+    if (pathname === base + 'vr' || pathname.startsWith(base + 'vr/')) {
+      const { default: ImmersiveStudio } = await import('./components/ImmersiveStudio.vue')
+      createApp(ImmersiveStudio).use(createPinia()).mount('#app')
+    } else if (pathname === base + 'docs' || pathname.startsWith(base + 'docs/')) {
       // Keep the editor's initial bundle free of Markdown and documentation parsers.
       const { default: DocsPage } = await import('./components/DocsPage.vue')
       createApp(DocsPage).mount('#app')
