@@ -1,5 +1,6 @@
 import {
-  Box3, BoxGeometry, Group, Mesh, MeshBasicMaterial, PokeInteractable,
+  Box3, BoxGeometry, EnvironmentType, Group, LocomotionEnvironment,
+  Mesh, MeshBasicMaterial, PokeInteractable,
   RayInteractable, Vector3, type World,
 } from '@iwsdk/core'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
@@ -33,20 +34,47 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
   original.scale.setScalar(0.01)
   original.updateMatrixWorld(true)
 
-  const chairPart = original.getObjectByName('Chaise_ergonomique___siege_independant') ??
-    original.getObjectByProperty('name', 'Chaise ergonomique | siege independant') ??
-    original.children.find(object => /chaise.*ergonomique/i.test(object.name))
+  // FBXLoader sanitises spaces and punctuation in Blender object names.
+  let chairPart = original.getObjectByName('Chaise_ergonomique___siege_independant')
+  original.traverse(object => {
+    if (!chairPart && /chaise.*ergonomique/i.test(object.name)) chairPart = object
+  })
   if (!chairPart) {
     throw new Error('Le FBX ne contient pas la chaise ergonomique indépendante attendue.')
   }
 
   const chairWorld = chairPart.getWorldPosition(new Vector3())
-  const desk = original.getObjectByProperty('name', 'Bureau | chene massif et structure acier') ??
-    original.children.find(object => /bureau.*chene/i.test(object.name))
+  let desk = original.children.find(object => /bureau.*chene/i.test(object.name))
+  original.traverse(object => {
+    if (!desk && /bureau.*chene/i.test(object.name)) desk = object
+  })
   const deskBounds = desk ? new Box3().setFromObject(desk) : new Box3(
     new Vector3(-1.65, 0.0, -2.2),
     new Vector3(1.65, 1.0, -0.65),
   )
+
+  // Coarse non-rendering collision shells keep the player inside the authored
+  // 5.36 x 5.36 m room and stop walking through the solid desk. We intentionally
+  // leave the FBX mesh itself untouched to preserve its appearance.
+  const collisionShell = new Group()
+  collisionShell.name = 'Static workshop collision (walls and desk)'
+  const shellMaterial = new MeshBasicMaterial({
+    color: 0x000000, transparent: true, opacity: 0, depthWrite: false,
+  })
+  const addBox = (name: string, width: number, height: number, depth: number,
+    x: number, y: number, z: number) => {
+    const block = new Mesh(new BoxGeometry(width, height, depth), shellMaterial)
+    block.name = name
+    block.position.set(x, y, z)
+    collisionShell.add(block)
+  }
+  addBox('wall-left', 0.16, 2.86, 5.35, -2.69, 1.43, 0)
+  addBox('wall-right', 0.16, 2.86, 5.35, 2.69, 1.43, 0)
+  addBox('wall-rear', 5.35, 2.86, 0.16, 0, 1.43, -2.69)
+  addBox('wall-front', 5.35, 2.86, 0.16, 0, 1.43, 2.69)
+  addBox('solid-desk', 3.25, 0.83, 1.35, 0, 0.42, -1.42)
+  const colliderEntity = world.createTransformEntity(collisionShell, { persistent: true })
+  colliderEntity.addComponent(LocomotionEnvironment, { type: EnvironmentType.STATIC })
 
   const rootEntity = world.createTransformEntity(original, { persistent: true })
   const chair = new Group()
@@ -91,7 +119,8 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
       hitboxEntity.dispose()
       chairEntity.dispose()
       rootEntity.dispose()
-      const all = [original, chair]
+      colliderEntity.dispose()
+      const all = [original, chair, collisionShell]
       for (const parent of all) {
         parent.traverse(object => {
           if (!(object instanceof Mesh)) return
