@@ -46,25 +46,30 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     })
     await expect.poll(async () => (await getLast())?.yaw ?? 0, { timeout: 15_000 }).not.toBe(0)
     const before = await getLast()
-    // Resolve the button once within the loaded scene. On low-power WebGL
-    // workers Playwright locator actionability retries can outlive the test.
-    await page.evaluate(async () => {
-      const button = document.querySelector<HTMLButtonElement>(
-        '#browser-touch-controls [data-move="arrowup"]',
-      )
+    // A fixed 300 ms press is not enough when the software WebGL renderer
+    // monopolizes Chromium's main thread (notably tablet emulation in CI).
+    // Hold the touch until the *real player position* changes, then release it.
+    // This still fails if the control never produces an actual displacement.
+    const buttonSelector = '#browser-touch-controls [data-move="arrowup"]'
+    await page.evaluate(selector => {
+      const button = document.querySelector<HTMLButtonElement>(selector)
       if (!button) throw new Error('La commande tactile « Avancer » manque au rendu VR')
       button.dispatchEvent(new PointerEvent('pointerdown', {
         pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
       }))
-      await new Promise(resolve => window.setTimeout(resolve, 300))
-      button.dispatchEvent(new PointerEvent('pointerup', {
-        pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
-      }))
-    })
-    await expect.poll(async () => {
-      const after = await getLast()
-      return after && before ? Math.hypot(after.x - before.x, after.z - before.z) : 0
-    }).toBeGreaterThan(0.02)
+    }, buttonSelector)
+    try {
+      await expect.poll(async () => {
+        const after = await getLast()
+        return after && before ? Math.hypot(after.x - before.x, after.z - before.z) : 0
+      }, { timeout: 20_000, intervals: [100, 250, 500] }).toBeGreaterThan(0.02)
+    } finally {
+      await page.evaluate(selector => {
+        document.querySelector(selector)?.dispatchEvent(new PointerEvent('pointerup', {
+          pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
+        }))
+      }, buttonSelector).catch(() => {})
+    }
   } else {
     await expect(page.locator('#browser-touch-controls')).toBeHidden()
     // A real click must request browser Pointer Lock on the rendered canvas.
@@ -79,12 +84,14 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     await expect.poll(async () => (await getLast())?.yaw ?? 0).not.toBe(0)
     const before = await getLast()
     await page.keyboard.down('z')
-    await page.waitForTimeout(300)
-    await page.keyboard.up('z')
-    await expect.poll(async () => {
-      const after = await getLast()
-      return after && before ? Math.hypot(after.x - before.x, after.z - before.z) : 0
-    }).toBeGreaterThan(0.02)
+    try {
+      await expect.poll(async () => {
+        const after = await getLast()
+        return after && before ? Math.hypot(after.x - before.x, after.z - before.z) : 0
+      }, { timeout: 20_000, intervals: [100, 250, 500] }).toBeGreaterThan(0.02)
+    } finally {
+      await page.keyboard.up('z').catch(() => {})
+    }
     await page.keyboard.press('Escape')
   }
 })
