@@ -167,7 +167,7 @@ async function switchScene(next: SceneName) {
   const grid = walkableFloor.object3D?.children.find(object => object.type === 'GridHelper')
   if (grid) grid.visible = next === 'home'
   scene = next
-  if (!message.startsWith('Atelier 3D indisponible')) message = ''
+  if (next === 'home' || !message.startsWith('Atelier 3D indisponible')) message = ''
   refresh()
 }
 
@@ -255,7 +255,7 @@ function addBlock(key: BlockKey) {
 }
 function renderBar() {
   if (workshopModel) {
-    button(chairSession.isSeated ? 'Se lever' : 'S’asseoir', 1.35, 1.36, 0.78,
+    button(chairSession.isSeated ? 'Se lever' : 'S’asseoir', 2.15, 1.39, 0.78,
       () => chairSession.isSeated ? chairSession.stand() : chairSession.sit(),
       chairSession.isSeated ? 'green' : 'teal', 0.15)
   }
