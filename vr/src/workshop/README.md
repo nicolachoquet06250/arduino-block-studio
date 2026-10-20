@@ -1,7 +1,33 @@
+---
+id: "GUIDE-VR-CHAIR-FBX"
+titre: "Atelier 3D FBX et chaise roulante en VR"
+type: "guide"
+statut: "en développement"
+mise_a_jour: "2026-10-20"
+---
+
 # Atelier 3D et chaise à roulettes
 
-L'atelier VR utilise le modèle `Atelier_Electronique.fbx` fourni par l'utilisateur. Il conserve l'interface 2D des projets et l'éditeur de blocs existant dans un premier temps ; ce lot concerne le chargement de la pièce, le sol et la locomotion assise.
+## Contexte
 
-La chaise doit pouvoir être sélectionnée pour s'asseoir. En position assise, le joystick droit déplace la chaise et la position virtuelle du joueur ensemble ; une impulsion avant du joystick gauche déclenche la sortie de la chaise. Debout, les contrôles de locomotion habituels restent disponibles.
+Le projet utilise le FBX fourni par l'utilisateur pour remplacer l'atelier artificiel par son environnement Blender.
 
-L'asset binaire sera converti au format glTF/GLB compatible WebXR, sans modifier la géométrie ni les matériaux de la pièce lors de l'import.
+## Objectifs
+
+Utiliser la salle 3D fournie, permettre de s'asseoir dans la chaise indépendante, puis de la déplacer avec le joueur.
+
+## Description
+
+L'atelier charge `vr/public/models/Atelier_Electronique.fbx` en mètres (facteur 0,01 pour l'export Blender en centimètres). La chaise est isolée afin de pouvoir être animée sans déplacer la pièce. En position assise, le joystick droit commande le déplacement et une nouvelle impulsion du joystick gauche vers l'avant permet de se lever. Le contrôleur gère le retour aux commandes de locomotion habituelles. Un bouton accessible au rayon ou au toucher permet aussi de s'asseoir ou de se lever avec le hand tracking.
+
+## Contraintes et limites
+
+Le fichier FBX d'origine doit être présent dans le dépôt avant le déploiement. Les moteurs physiques ne doivent pas être confondus avec un moteur de collision des roues : les collisions chaise/bureau sont bornées par des limites spatiales dérivées du modèle. Les fonctionnalités de l'écran et du câblage 3D seront traitées dans des étapes ultérieures. Un casque Meta Quest est nécessaire pour valider le confort de l'assise.
+
+## Validation
+
+`npm run vr:typecheck`, `npm run vr:build`, `npm run test:unit`, `npm run test:requirements:check` et contrôle GitHub Actions jusqu'au succès.
+
+## Références
+
+[Chargement FBX](loadWorkshop.ts) · [Locomotion assise](chairSession.ts) · [Mouvements](chairMotion.ts) · [Tests](../../../tests/unit/vrChairMotion.test.ts)
