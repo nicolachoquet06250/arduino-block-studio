@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
-  BrowserNavigation, isHeadsetBrowser, lookAngles, MAX_PITCH,
+  BrowserNavigation, browserWorkshopCanOccupy, isHeadsetBrowser, lookAngles, MAX_PITCH,
   movementAxes, movementDelta, slideOnObstacles,
 } from '../../vr/src/browserNavigation'
 
@@ -50,6 +50,9 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(movementAxes(new Set(['s', 'arrowleft']))).toEqual({ forward: -1, right: -1 })
     expect(movementAxes(new Set(['arrowup', 'arrowdown']))).toEqual({ forward: 0, right: 0 })
     expect(movementDelta({ forward: 1, right: 0 }, 0, 0.05).z).toBeLessThan(0)
+    expect(browserWorkshopCanOccupy({ x: 0, z: 0 })).toBe(true)
+    expect(browserWorkshopCanOccupy({ x: 0, z: -0.5 })).toBe(false)
+    expect(browserWorkshopCanOccupy({ x: 3, z: 0 })).toBe(false)
     const turned = movementDelta({ forward: 1, right: 0 }, Math.PI / 2, 0.05)
     expect(turned.x).toBeCloseTo(-0.1125)
     expect(turned.z).toBeCloseTo(0)
