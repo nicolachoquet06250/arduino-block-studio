@@ -41,11 +41,11 @@ Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir
 - Les projets sont locaux et communs aux deux expériences **uniquement si elles sont chargées depuis la même origine** (protocole, domaine et port).
 - `VITE_EDITOR_URL` permet de fournir l'URL de l'application 2D classique depuis le panneau VR.
 
-L'atelier offre en immersion la visualisation Arduino, la palette de blocs, les paramètres numériques et à listes, un clavier texte simplifié, la liste réordonnable, l'édition/suppression, le C++, la simulation pédagogique, les exemples, les avertissements et broches du câblage, les points d'arrêt et l'historique.
+L'atelier offre en immersion la visualisation Arduino, la palette de blocs, les paramètres numériques et à listes, un clavier texte simplifié, la liste réordonnable par boutons et par saisie/déplacement gestuel, l'édition/suppression, le C++ exportable en .ino, la simulation pédagogique et sa console série, les exemples, les avertissements et broches du câblage, les points d'arrêt, l'historique, le choix des bibliothèques et l'import/export JSON des projets.
 
 ## Contraintes et limites
 
-**Parité fonctionnelle encore partielle.** Le prototype ne reproduit pas la totalité des fenêtres avancées de l'éditeur 2D : compilation AVR, téléversement Web Serial/USB, import/export, documentation complète, graphiques et certains éditeurs spécialisés nécessitent le retour à l'interface 2D. Les blocs VR sont sélectionnés puis réordonnés à l'aide de commandes, sans système de connexion gestuelle par emboîtement comme Horizon Worlds. Une validation sur Meta Quest est nécessaire avant toute revendication de compatibilité matérielle.
+**Parité fonctionnelle encore partielle.** Le prototype ne reproduit pas la totalité des fenêtres avancées de l'éditeur 2D : compilation AVR, téléversement Web Serial/USB, import/export, documentation complète, graphiques et certains éditeurs spécialisés nécessitent le retour à l'interface 2D. Les blocs VR sont sélectionnés puis réordonnés par commandes ou saisie gestuelle verticale, sans système de connexion magnétique par emboîtement comme Horizon Worlds. Une validation sur Meta Quest est nécessaire avant toute revendication de compatibilité matérielle.
 
 L'application n'émule pas le micrologiciel Arduino : le simulateur est pédagogique.
 
