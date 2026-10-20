@@ -119,9 +119,10 @@ function text(label: string, x: number, y: number, width: number, size = 28, h =
 }
 
 function header(title: string, subtitle: string) {
-  canvas.surface(0, 1.89, -2.04, 3.7, 0.45)
-  text(title, 0, 1.99, 3.38, 44, 0.12, -1.99)
-  text(subtitle, 0, 1.82, 3.38, 26, 0.08, -1.99)
+  // A compact raised header instead of the old 3.7 m panoramic banner.
+  canvas.surface(0, 1.96, -2.10, 3.34, 0.38, 0x183a50)
+  text(title, 0, 2.04, 3.02, 42, 0.11, -2.02)
+  text(subtitle, 0, 1.87, 3.04, 28, 0.085, -2.02)
 }
 
 async function switchScene(next: SceneName) {
@@ -158,25 +159,35 @@ function newProject() {
 }
 
 function renderHome() {
-  header('ARDUINOBLOCK STUDIO', 'Vos projets · Espace de création immersive')
-  text('Choisissez un projet ou créez votre premier atelier', 0, 1.60, 3.05, 25)
+  // Project library: deliberate hierarchy, compact cards, generous negative space.
+  header('ARDUINOBLOCK STUDIO', 'ATELIER IMMERSIF  ·  META QUEST')
+  canvas.surface(0, 0.59, -2.13, 3.32, 1.98, 0x112539)
+  text('MES PROJETS', -0.95, 1.48, 1.22, 32, 0.095)
+  text('Sélectionnez un atelier', 0.80, 1.48, 1.54, 24, 0.085)
+
   const items = projects.projects
   const pages = Math.max(1, Math.ceil(items.length / 8))
   homePage = Math.max(0, Math.min(pages - 1, homePage))
-  items.slice(homePage * 8, homePage * 8 + 8).forEach((project, index) => {
+  const shown = items.slice(homePage * 8, homePage * 8 + 8)
+  shown.forEach((project, index) => {
     const col = index % 2
     const row = Math.floor(index / 2)
-    const x = col ? 0.87 : -0.87
-    const y = 1.38 - row * 0.29
-    button(`${project.id === projects.activeProjectId ? '● ' : ''}${project.name}`, x, y, 1.56, () => projectSelection(project.id), project.id === projects.activeProjectId ? 'teal' : 'raised', 0.20)
+    const x = col ? 0.83 : -0.83
+    const y = 1.24 - row * 0.27
+    const active = project.id === projects.activeProjectId
+    button(`${active ? '●  ' : ''}${project.name}`, x, y, 1.52,
+      () => projectSelection(project.id), active ? 'teal' : 'raised', 0.205, -1.91)
   })
-  button('◀', -0.46, 0.17, 0.28, () => { homePage = Math.max(0, homePage - 1) })
-  text(`${homePage + 1} / ${pages}`, 0, 0.17, 0.5)
-  button('▶', 0.46, 0.17, 0.28, () => { homePage = Math.min(pages - 1, homePage + 1) })
-  button('+ Nouveau projet', -0.92, -0.08, 1.54, newProject, 'green', 0.19)
-  button('Ouvrir le dernier', 0.90, -0.08, 1.54, () => {
+  if (!shown.length) text('Aucun projet dans cette page', 0, 0.85, 2.4, 29, 0.11)
+
+  button('◀', -0.50, 0.17, 0.30, () => { homePage = Math.max(0, homePage - 1) })
+  text(`${homePage + 1} / ${pages}`, 0, 0.17, 0.47, 27, 0.075)
+  button('▶', 0.50, 0.17, 0.30, () => { homePage = Math.min(pages - 1, homePage + 1) })
+
+  button('+ Nouveau projet', -0.83, -0.19, 1.49, newProject, 'green', 0.205)
+  button('Reprendre mon projet', 0.83, -0.19, 1.49, () => {
     if (projects.activeProjectId) projectSelection(projects.activeProjectId)
-  }, 'azure', 0.19)
+  }, 'azure', 0.205)
 }
 
 function activeBlock(): Block | undefined {
@@ -222,18 +233,20 @@ function renderBar() {
     { label: 'Câblage', value: 'wiring' }, { label: 'Debug', value: 'debug' },
     { label: 'Exemples', value: 'examples' }, { label: 'Options', value: 'settings' },
   ]
-  button('⌂', -1.78, 1.60, 0.24, () => { void switchScene('home') }, 'teal')
+  button('⌂', -1.78, 1.60, 0.25, () => { void switchScene('home') }, 'teal', 0.16)
   tabs.forEach((tab, index) => {
-    const x = -1.49 + index * 0.42
-    button(tab.label, x, 1.60, 0.39, () => {
+    const x = -1.47 + index * 0.42
+    button(tab.label, x, 1.60, 0.395, () => {
       panel = tab.value
       if (tab.value === 'settings') { selectedWiringId = null; selectedSignal = null; keyboardTarget = null }
       catalogPage = 0
-    }, panel === tab.value ? 'teal' : 'raised', 0.12)
+    }, panel === tab.value ? 'teal' : 'raised', 0.16)
   })
-  canvas.surface(0, -0.04, -2.08, 3.65, 0.25)
-  text(message || `Projet : ${projects.activeProject?.name ?? '—'} · ${workspace.blockCount} blocs`, 0, -0.04, 3.38, 25)
+  // Detached status rail, outside the lowest editor controls.
+  canvas.surface(0, -0.81, -2.12, 3.54, 0.18, 0x183447)
+  text(message || `Projet : ${projects.activeProject?.name ?? '—'} · ${workspace.blockCount} blocs`, 0, -0.81, 3.22, 25, 0.085, -2.00)
 }
+
 function renderBlockList() {
   const entries = flattenBlocks(workspace.blocks)
   const pages = Math.max(1, Math.ceil(entries.length / 8))
@@ -250,7 +263,7 @@ function renderBlockList() {
       moveSelected(direction)
       refresh()
     })
-    if (entry.preview) text(entry.preview, 0.15, y, 0.64, 22, 0.06)
+    if (entry.preview) text(entry.preview, -0.88, y - 0.059, 1.27, 21, 0.055)
   })
   button('◀', -1.40, -0.14, 0.28, () => { listPage = Math.max(0, listPage - 1) })
   text(`${listPage + 1}/${pages}`, -0.92, -0.14, 0.4)
@@ -488,7 +501,15 @@ function renderProjects() {
   button('Retour aux options', 0, 0.16, 1.50, () => { panel = 'settings'; pendingDeleteProjectId = null })
 }
 function renderWorkshop() {
-  header('ATELIER ARDUINO · VR', projects.activeProject?.name ?? 'Projet')
+  header('ATELIER ARDUINO', projects.activeProject?.name ?? 'Projet')
+  // Layered workspace: focused two-column editing, not an infinitely wide wall.
+  canvas.surface(0, 0.40, -2.18, 3.65, 2.15, 0x102537)
+  if (panel === 'blocks') {
+    canvas.surface(-0.91, 0.43, -2.11, 1.79, 1.98, 0x173249)
+    canvas.surface(0.91, 0.43, -2.11, 1.76, 1.98, 0x183247)
+  } else {
+    canvas.surface(0, 0.43, -2.11, 3.49, 1.98, 0x173149)
+  }
   canvas.board(Boolean(simulator.led13), Boolean(simulator.led9))
   renderBar()
   switch (panel) {
@@ -504,8 +525,10 @@ function renderWorkshop() {
     case 'projects': renderProjects(); break
   }
 }
+
 function render() {
   canvas.reset()
+  canvas.setScene(scene)
   if (scene === 'home') renderHome()
   else renderWorkshop()
 }
