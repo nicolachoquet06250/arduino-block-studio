@@ -32,6 +32,14 @@ Permettre la sélection des projets, l'affichage d'une carte Arduino 3D, l'édit
 
 Le stockage `localStorage` est réutilisé lorsque le client VR et l'éditeur 2D sont servis depuis la même origine. Les types de blocs, valeurs, contraintes et champs conservent leurs définitions dans `src/data/blocks.ts` et `src/types/blocks.ts`. Les projections spatiales n'altèrent pas les sources.
 
+### Déploiement conjoint sur GitHub Pages
+
+Le build VR est produit séparément dans `dist-vr/` afin d'isoler ses dépendances IWSDK. Le pipeline rassemble la distribution principale `dist/` et les ressources VR à l'emplacement `dist/vr/` au sein d'un artefact GitHub Pages unifié. La configuration Vite VR utilise la base de production `/arduino-block-studio/vr/` et conserve une base relative en développement ; tous les fichiers référencés par l'index VR sont vérifiés avant publication.
+
+Les routes cibles sont `/arduino-block-studio/` pour l'éditeur 2D et `/arduino-block-studio/vr/` pour la VR. Le bouton de retour mène à l'éditeur 2D sur la même origine afin que les projets du stockage local soient partagés.
+
+L'assemblage est validé sur les PR sans publication. La publication sur `gh-pages` n'est possible que sur un **push sur `main`**, après succès du build 2D, du build VR, des E2E et de la vérification du site assemblé.
+
 ### Erreurs et cas limites
 
 Les ajouts et changements refusés par le store affichent un message. L'absence d'accès au casque est contournée par l'émulation ou l'affichage navigateur. Les projets manquants n'activent pas la scène atelier.
@@ -44,7 +52,7 @@ La simulation reste pédagogique, sans exécution effective du firmware sur une 
 
 ## Validation
 
-Exécuter `npm run test:unit`, `npm run test:requirements:check`, `npm run agents:check`, `npm run vr:typecheck` et `npm run vr:build`. Le job `immersive-vr` archive `dist-vr/` depuis la PR, sans publier.
+Exécuter `npm run test:unit`, `npm run test:requirements:check`, `npm run agents:check`, `npm run vr:typecheck` et `npm run vr:build`. Le job `immersive-vr` archive `dist-vr/` ; `assemble-site` vérifie l'artefact commun `dist/` + `dist/vr/` et `publish-build` déploie uniquement depuis `main` après tous les contrôles. Tests de déploiement : `tests/unit/vrDeployment.test.ts`.
 
 ## Références
 
