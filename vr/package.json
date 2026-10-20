@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/validate-scenes.mjs",
     "dev": "vite --host 0.0.0.0",
+    "test:scenes": "node scripts/validate-scenes.mjs",
+    "prebuild": "node scripts/validate-scenes.mjs",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit"
