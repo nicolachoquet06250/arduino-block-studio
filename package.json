@@ -27,7 +27,11 @@
     "test:e2e:mobile": "playwright test --project=mobile-chromium",
     "prepare:compiler": "node scripts/copy-compiler-assets.mjs",
     "predev": "npm run prepare:compiler",
-    "prebuild": "npm run prepare:compiler"
+    "prebuild": "npm run prepare:compiler",
+    "vr:dev": "vite --config vr/vite.config.ts",
+    "vr:build": "vite build --config vr/vite.config.ts",
+    "vr:preview": "vite preview --config vr/vite.config.ts",
+    "vr:typecheck": "tsc -p vr/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",
@@ -37,7 +41,9 @@
     "marked": "^15.0.12",
     "dompurify": "^3.2.6",
     "mermaid": "^11.12.0",
-    "highlight.js": "^11.11.1"
+    "highlight.js": "^11.11.1",
+    "@iwsdk/core": "^1.0.1",
+    "three": "npm:super-three@0.181.0"
   },
   "devDependencies": {
     "@types/node": "^22.15.30",
@@ -49,6 +55,11 @@
     "vite": "^6.3.5",
     "vitest": "3.2.4",
     "vue-tsc": "^2.2.8",
-    "@playwright/test": "^1.56.1"
+    "@playwright/test": "^1.56.1",
+    "@iwsdk/vite-plugin-dev": "^1.0.1",
+    "@types/three": "^0.181.0"
+  },
+  "overrides": {
+    "three": "npm:super-three@0.181.0"
   }
 }
