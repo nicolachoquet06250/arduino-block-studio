@@ -17,6 +17,8 @@ import type { Block, BlockKey } from '@/types/blocks'
 import { cycleField, editableFields, fieldLabel, flattenBlocks, paginateText, wiringSummary } from './projection'
 import { createPersistentFloor } from './floor'
 import { SpatialCanvas } from './spatial'
+import { ChairSession } from './workshop/chairSession'
+import { loadWorkshop, type LoadedWorkshop } from './workshop/loadWorkshop'
 import './style.css'
 
 type SceneName = 'home' | 'workshop'
@@ -53,6 +55,9 @@ const world = await World.create(document.getElementById('scene-container') as H
 const walkableFloor = createPersistentFloor(world)
 world.scene.add(new AmbientLight(0xffffff, 2))
 const canvas = new SpatialCanvas(world)
+const chairSession = new ChairSession(world, text => notice(text))
+let workshopModel: LoadedWorkshop | undefined
+let workshopLoad: Promise<LoadedWorkshop> | undefined
 let scene: SceneName = 'home'
 let panel: PanelName = 'blocks'
 let selectedBlockId: string | null = null
@@ -130,6 +135,7 @@ function header(title: string, subtitle: string) {
 
 async function switchScene(next: SceneName) {
   if (next === 'home') {
+    chairSession.leaveWorkshop()
     if (simulator.running) clock.stop()
     projects.saveCurrent()
     keyboardTarget = null
@@ -141,9 +147,27 @@ async function switchScene(next: SceneName) {
     listPage = 0
     selectedBlockId = null
     await world.loadLevel(`${import.meta.env.BASE_URL}scenes/workshop.iwsdk.scene.json`)
+    // Keep the authored room and its independently animated chair across
+    // project changes. FBX geometry is loaded once and reused thereafter.
+    try {
+      if (!workshopLoad) {
+        workshopLoad = loadWorkshop(world, () => chairSession.sit()).catch(error => {
+          workshopLoad = undefined
+          throw error
+        })
+      }
+      workshopModel = await workshopLoad
+      workshopModel.setVisible(true)
+      chairSession.bindWorkshop(workshopModel)
+    } catch (error) {
+      message = `Atelier 3D indisponible : ${error instanceof Error ? error.message : String(error)}`
+      info.textContent = message
+    }
   }
+  const grid = walkableFloor.object3D?.children.find(object => object.type === 'GridHelper')
+  if (grid) grid.visible = next === 'home'
   scene = next
-  message = ''
+  if (!message.startsWith('Atelier 3D indisponible')) message = ''
   refresh()
 }
 
@@ -230,6 +254,11 @@ function addBlock(key: BlockKey) {
   listPage = Math.floor(Math.max(0, position) / 8)
 }
 function renderBar() {
+  if (workshopModel) {
+    button(chairSession.isSeated ? 'Se lever' : 'S’asseoir', 1.35, 1.36, 0.78,
+      () => chairSession.isSeated ? chairSession.stand() : chairSession.sit(),
+      chairSession.isSeated ? 'green' : 'teal', 0.15)
+  }
   const tabs: { label: string; value: PanelName }[] = [
     { label: 'Blocs', value: 'blocks' }, { label: '+ Palette', value: 'palette' },
     { label: 'C++', value: 'code' }, { label: 'Simulation', value: 'sim' },
@@ -513,7 +542,9 @@ function renderWorkshop() {
   } else {
     canvas.surface(0, 0.43, -2.11, 3.49, 1.98, 0x173149)
   }
-  canvas.board(Boolean(simulator.led13), Boolean(simulator.led9))
+  // The FBX already contains an independent Arduino and a desk; avoid
+  // rendering the old floating duplicate board in the physical room.
+  if (!workshopModel) canvas.board(Boolean(simulator.led13), Boolean(simulator.led9))
   renderBar()
   switch (panel) {
     case 'blocks': renderBlockList(); renderBlockSettings(); break
@@ -549,6 +580,8 @@ world.visibilityState.subscribe(state => {
 window.addEventListener('beforeunload', () => {
   clock.stop()
   scope.stop()
+  chairSession.dispose()
+  workshopModel?.dispose()
   canvas.destroy()
   walkableFloor.dispose()
   world.destroy()
