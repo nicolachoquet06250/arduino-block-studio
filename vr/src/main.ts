@@ -46,7 +46,8 @@ const clock = scope.run(() => useSimulationClock())!
 const info = document.getElementById('vr-status')!
 const enterButton = document.getElementById('enter-vr') as HTMLButtonElement
 const headsetBrowser = isHeadsetBrowser(navigator.userAgent)
-// Do not display the WebXR entry action on desktop/mobile browsers.
+// The headset affordance is device-dependent, not dependent on emulator visibility.
+document.documentElement.classList.toggle('vr-native-headset', headsetBrowser)
 enterButton.hidden = !headsetBrowser
 const editorButton = document.getElementById('open-editor') as HTMLButtonElement
 const vrLoader = new VrSceneLoading()
@@ -638,8 +639,10 @@ scope.run(() => {
 
 world.visibilityState.subscribe(state => {
   const immersed = state !== VisibilityState.NonImmersive
-  browserNavigation.setImmersive(immersed)
-  enterButton.hidden = !immersed && !headsetBrowser
+  // Non-headset browsers always own navigation, even if an XR emulator reports
+  // a misleading visibility state. Never expose the VR button on PC/mobile.
+  browserNavigation.setImmersive(headsetBrowser && immersed)
+  enterButton.hidden = !headsetBrowser
   enterButton.textContent = immersed ? 'Quitter la VR' : 'Entrer en VR'
   enterButton.onclick = immersed ? () => world.exitXR() : () => world.launchXR()
 })
