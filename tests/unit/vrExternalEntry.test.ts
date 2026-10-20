@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { hideExternalVrEntryButtons } from '../../vr/src/externalVrEntry'
-
 describe('point d’entrée WebXR dans la carte VR', () => {
   beforeEach(() => {
     document.body.innerHTML = `
@@ -72,12 +71,11 @@ describe('point d’entrée WebXR dans la carte VR', () => {
     stop()
   })
 
-
   it('applique le CSS global aux derniers div sans masquer la scène, les actions et le loader', () => {
     const html = readFileSync(resolve('vr/index.html'), 'utf8')
-    const criticalCss = html.match(/<style>([\\s\\S]*?)<\\/style>/)?.[1]
+    const criticalCss = html.match(/<style>([\s\S]*?)<\/style>/)?.[1]
     expect(criticalCss).toBeDefined()
-    expect(criticalCss).toMatch(/div:last-of-type\\s*\\{\\s*display:\\s*none;\\s*\\}/)
+    expect(criticalCss).toMatch(/div:last-of-type\s*\{\s*display:\s*none;\s*\}/)
 
     const style = document.createElement('style')
     style.textContent = criticalCss!
