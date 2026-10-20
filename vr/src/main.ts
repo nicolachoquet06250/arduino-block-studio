@@ -42,7 +42,10 @@ const info = document.getElementById('vr-status')!
 const enterButton = document.getElementById('enter-vr') as HTMLButtonElement
 const editorButton = document.getElementById('open-editor') as HTMLButtonElement
 editorButton.addEventListener('click', () => {
-  window.location.href = import.meta.env.BASE_URL.replace(/vr\/?$/, '') || '/'
+  // On GitHub Pages, /arduino-block-studio/vr/ returns to /arduino-block-studio/.
+  // Resolving the configured Vite base keeps custom host deployments workable.
+  const vrBase = new URL(import.meta.env.BASE_URL, window.location.href)
+  window.location.href = import.meta.env.VITE_EDITOR_URL || new URL('../', vrBase).href
 })
 
 const world = await World.create(document.getElementById('scene-container') as HTMLDivElement, projectOptions)
