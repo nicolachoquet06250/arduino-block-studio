@@ -1,0 +1,17 @@
+{
+  "components": {
+    "com.iwsdk.components.DomeGradient": {
+      "sky": [0.025, 0.05, 0.12, 1],
+      "equator": [0.08, 0.13, 0.22, 1],
+      "ground": [0.02, 0.05, 0.08, 1],
+      "intensity": 1
+    },
+    "com.iwsdk.components.IBLGradient": {
+      "sky": [0.6, 0.76, 0.9, 1],
+      "equator": [0.25, 0.37, 0.55, 1],
+      "ground": [0.12, 0.2, 0.25, 1],
+      "intensity": 1
+    }
+  },
+  "nodes": []
+}
