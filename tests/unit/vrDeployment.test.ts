@@ -29,6 +29,7 @@ beforeEach(() => {
   put('arduino-toolchain/assets/manifest.json', '{"version":1}')
   put('vr/index.html', `<script type="module" src="${vrEntry}"></script>`)
   put('vr/assets/main-abc.js', 'console.log("VR")')
+  put('vr/models/Atelier_Electronique.fbx', 'FBX binary fixture')
   for (const name of ['home', 'workshop', 'studio']) {
     put(`vr/scenes/${name}.iwsdk.scene.json`, '{"version":"iwsdk.scene.v1"}')
   }
