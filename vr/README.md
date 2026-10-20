@@ -47,6 +47,14 @@ Une fois la fonctionnalité fusionnée sur `main` et **uniquement si les builds,
 
 Ces URL sont les destinations **préparées** par le pipeline ; la route VR ne sera disponible en production qu'après fusion sur `main` et réussite de son déploiement. Le bouton de retour de la VR renvoie à la racine 2D sur la même origine, permettant le partage du stockage local des projets.
 
+### Loader de la scène immersive
+
+À l'ouverture de la route VR, **le même écran de chargement que sur l'application 2D** est affiché immédiatement dans `vr/index.html` (identité Arduino Block - ICARE Studio, fond sombre, barre teal animée, durée minimale d'une seconde). Il reste au-dessus du rendu IWSDK pendant l'initialisation du monde, le chargement du niveau d'atelier, le téléchargement du FBX et le chargement de ses textures. L'overlay ne disparaît qu'une fois le modèle instancié, rendu visible et les premières images calculées.
+
+Si le chargement échoue, l'écran reste visible avec l'erreur et un bouton **Réessayer** ; on ne dévoile pas d'environnement VR vide ou partiellement chargé. Le même loader réapparaît si l'utilisateur retourne à un projet depuis la bibliothèque, même si la scène FBX est déjà en cache. Si aucun projet n'existe encore, il se ferme après le chargement de la bibliothèque afin de permettre la création d'un projet.
+
+Le module `vr/src/loading.ts` réutilise la durée de chargement minimale déclarée par `src/services/appLoading.ts`. La barre de chargement est volontairement indéterminée (aucun pourcentage inventé). Des tests de régression couvrent les succès, les erreurs, le retour à l'atelier et la concurrence des chargements.
+
 ### Atelier FBX et déplacement assis (phase 1)
 
 Le modèle source `Atelier_Electronique.fbx` (fourni par l'utilisateur) doit être placé dans `vr/public/models/` avant de lancer `npm run vr:dev` ou `npm run vr:build`. Le chargeur FBX conserve la géométrie et les matériaux Blender, convertit les centimètres en mètres et extrait la chaise ergonomique indépendante.
