@@ -1,0 +1,69 @@
+import { expect, test } from '@playwright/test'
+
+type NavigationSnapshot = { yaw: number; pitch: number; x: number; z: number }
+
+test('permet la navigation réelle dans la scène VR publiée sur PC et mobile', async ({ page }) => {
+  test.setTimeout(120_000)
+
+  await page.addInitScript(() => {
+    const target = window as Window & { __vrNavEvents?: NavigationSnapshot[] }
+    target.__vrNavEvents = []
+    document.addEventListener('vr:navigation', (event: Event) => {
+      target.__vrNavEvents?.push((event as CustomEvent<NavigationSnapshot>).detail)
+    })
+  })
+
+  await page.goto('./vr/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#enter-vr')).toBeHidden()
+  const canvas = page.locator('#scene-container canvas').first()
+  await expect(canvas).toBeVisible({ timeout: 90_000 })
+  await expect(page.locator('#app-loading')).toHaveClass(/app-loading--hidden/, { timeout: 90_000 })
+  await expect(page.locator('#enter-vr')).toBeHidden()
+
+  const getLast = () => page.evaluate(() =>
+    (window as Window & { __vrNavEvents?: NavigationSnapshot[] }).__vrNavEvents?.at(-1) ?? null)
+  const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
+
+  if (coarse) {
+    await expect(page.locator('#browser-touch-controls')).toBeVisible()
+    // Real browser, real controller and rAF; emulate a finger drag on the canvas.
+    await canvas.evaluate((element) => {
+      element.dispatchEvent(new PointerEvent('pointerdown', {
+        pointerId: 31, pointerType: 'touch', clientX: 400, clientY: 300, bubbles: true, cancelable: true,
+      }))
+      element.dispatchEvent(new PointerEvent('pointermove', {
+        pointerId: 31, pointerType: 'touch', clientX: 470, clientY: 315, bubbles: true, cancelable: true,
+      }))
+      element.dispatchEvent(new PointerEvent('pointerup', {
+        pointerId: 31, pointerType: 'touch', bubbles: true,
+      }))
+    })
+    await expect.poll(async () => (await getLast())?.yaw ?? 0).not.toBe(0)
+    const before = await getLast()
+    const up = page.locator('#browser-touch-controls [data-move="arrowup"]')
+    await up.dispatchEvent('pointerdown', { pointerId: 32, pointerType: 'touch', bubbles: true })
+    await page.waitForTimeout(260)
+    await up.dispatchEvent('pointerup', { pointerId: 32, pointerType: 'touch', bubbles: true })
+    await expect.poll(async () => {
+      const after = await getLast()
+      return after && before ? Math.hypot(after.x - before.x, after.z - before.z) : 0
+    }).toBeGreaterThan(0.02)
+  } else {
+    await expect(page.locator('#browser-touch-controls')).toBeHidden()
+    // A real click must request browser Pointer Lock on the rendered canvas.
+    await canvas.click({ position: { x: 100, y: 130 } })
+    await expect.poll(() => page.evaluate(() =>
+      document.pointerLockElement?.tagName ?? '')).toBe('CANVAS')
+    await page.mouse.move(260, 240)
+    await expect.poll(async () => (await getLast())?.yaw ?? 0).not.toBe(0)
+    const before = await getLast()
+    await page.keyboard.down('z')
+    await page.waitForTimeout(300)
+    await page.keyboard.up('z')
+    await expect.poll(async () => {
+      const after = await getLast()
+      return after && before ? Math.hypot(after.x - before.x, after.z - before.z) : 0
+    }).toBeGreaterThan(0.02)
+    await page.keyboard.press('Escape')
+  }
+})
