@@ -61,6 +61,37 @@ jobs:
           path: coverage/
           if-no-files-found: ignore
 
+  immersive-vr:
+    name: Construire le prototype Meta IWSDK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Installer les dépendances 2D partagées
+        run: npm install --no-audit --no-fund
+      - name: Installer les dépendances IWSDK
+        run: npm run vr:install
+      - name: Vérifier les types VR
+        run: npm run vr:typecheck
+      - name: Construire les scènes immersives
+        run: npm run vr:build
+      - name: Vérifier les ressources VR
+        run: |
+          test -s dist-vr/index.html
+          test -s dist-vr/scenes/home.iwsdk.scene.json
+          test -s dist-vr/scenes/workshop.iwsdk.scene.json
+      - name: Archiver le prototype VR
+        uses: actions/upload-artifact@v4
+        with:
+          name: arduino-block-studio-vr
+          path: dist-vr/
+          if-no-files-found: error
+          retention-days: 7
+
   e2e:
     name: Playwright E2E (desktop, tablette et mobile)
     needs: coverage
