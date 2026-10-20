@@ -43,6 +43,14 @@ Une fois la fonctionnalité fusionnée sur `main` et **uniquement si les builds,
 
 Ces URL sont les destinations **préparées** par le pipeline ; la route VR ne sera disponible en production qu'après fusion sur `main` et réussite de son déploiement. Le bouton de retour de la VR renvoie à la racine 2D sur la même origine, permettant le partage du stockage local des projets.
 
+### Atelier FBX et déplacement assis (phase 1)
+
+Le modèle source `Atelier_Electronique.fbx` (fourni par l'utilisateur) doit être placé dans `vr/public/models/` avant de lancer `npm run vr:dev` ou `npm run vr:build`. Le chargeur FBX conserve la géométrie et les matériaux Blender, convertit les centimètres en mètres et extrait la chaise ergonomique indépendante.
+
+Dans l'atelier, viser ou toucher la chaise — ou activer « S’asseoir » — installe le joueur sur son siège. Assis, le **joystick droit** déplace la chaise et l'origine du joueur sur le sol ; une nouvelle poussée **vers l'avant du joystick gauche** permet de se lever. L'accélération est bornée, le bureau et les murs sont protégés, et les actions de locomotion standard sont restaurées en mode debout. En hand tracking, la sélection de la chaise et les commandes « S'asseoir / Se lever » restent accessibles au pincement / toucher ; les joysticks ne sont disponibles que lorsque les manettes sont utilisées.
+
+Le chargement est mis en cache lors du passage de l'accueil à l'atelier, et les collisions statiques conservent le plancher, les murs et le bureau. Les changements d'interface de l'écran de PC et les prises/câbles manipulables seront traités dans des phases ultérieures. Le moteur ne simule pas encore la dynamique physique des roulettes ; le déplacement est une translation contrôlée avec collision approximative pour le confort VR.
+
 ### Architecture
 
 - `vr/src/main.ts` démarre `World.create`, initialise Pinia et partage les stores 2D.
@@ -73,7 +81,7 @@ L'application n'émule pas le micrologiciel Arduino : le simulateur est pédagog
 
 Vérifier également dans le navigateur (émulateur Quest) et dans le casque : le joueur doit apparaître debout au centre du plancher, pouvoir se déplacer dessus sans tomber, puis conserver la collision lorsqu’il ouvre un projet et revient à l’accueil. Les tests automatiques protègent la géométrie et la persistance mais ne simulent pas un casque réel.
 
-`npm run vr:typecheck`, `npm run vr:build`, `npm run test:unit`, et `npm run test:requirements:check`. Le workflow valide les deux builds et leur assemblage dans `dist/vr/` sur les PR ; seul le push sur `main` déclenche la publication du site 2D + VR sur `gh-pages`.
+`npm run vr:typecheck`, `npm run vr:build`, `npm run test:unit`, `npm run test:requirements:check` et validation en casque Quest. Le build VR refusera volontairement de s'exécuter tant que le FBX original manque dans `vr/public/models/`. Le workflow valide les deux builds et leur assemblage dans `dist/vr/` sur les PR ; seul le push sur `main` déclenche la publication du site 2D + VR sur `gh-pages`.
 
 ## Références
 
