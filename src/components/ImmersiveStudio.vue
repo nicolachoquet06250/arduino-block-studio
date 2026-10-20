@@ -62,7 +62,7 @@ async function mountWorld() {
     for (let i = 0; i < 14; i++) add(0.03, 0.06, 0.07, 0x141b27, -1.025 + i * 0.049, 0.88, -1.42)
     const dynamic: InstanceType<typeof THREE.Mesh>[] = []
     function refresh() {
-      for (const mesh of dynamic) { mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose() }
+      for (const mesh of dynamic) { mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as InstanceType<typeof THREE.MeshStandardMaterial>).dispose() }
       dynamic.length = 0
       blocks.value.slice(0, 60).forEach(({ block, depth }, index) => {
         const colorByCategory: Record<string, number> = {
@@ -74,14 +74,14 @@ async function mountWorld() {
           0.42 + depth * 0.14, 1.42 - index * 0.13, -1.72, true)
         dynamic.push(mesh)
       })
-      projects.wiringDevices.slice(0, 12).forEach((device, index) => {
+      projects.wiringDevices.slice(0, 12).forEach((_, index) => {
         const mesh = add(0.15, 0.1, 0.15, 0xd4b865,
           -0.65 + (index % 4) * 0.24, 0.83, -2.05 + Math.floor(index / 4) * 0.19, true)
         dynamic.push(mesh)
       })
     }
     runtime = { refresh, dispose: () => {
-      for (const mesh of meshes) { mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose() }
+      for (const mesh of meshes) { mesh.removeFromParent(); mesh.geometry.dispose(); (mesh.material as InstanceType<typeof THREE.MeshStandardMaterial>).dispose() }
       // SDK world lifecycle API differs across SDK versions: close the session if active.
       void world.renderer.xr.getSession()?.end()
     } }
