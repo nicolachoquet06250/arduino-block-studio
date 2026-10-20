@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { resolve, join } from 'node:path'
+import { resolve, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SITE_BASE = '/arduino-block-studio/'
@@ -43,7 +43,7 @@ export function verifyPagesBundle(distDirectory) {
     throw new Error(`2D entrypoint must use the ${SITE_BASE} base`)
   }
 
-  const assetPaths = [...indexVr.matchAll(/\\b(?:src|href)=["']([^"']+)["']/g)]
+  const assetPaths = [...indexVr.matchAll(/\b(?:src|href)=["']([^"']+)["']/g)]
     .map(match => match[1])
     .filter(path => path?.includes('/assets/'))
 
@@ -56,7 +56,7 @@ export function verifyPagesBundle(distDirectory) {
     }
     const relative = url.slice(VR_BASE.length)
     const absolute = resolve(dist, 'vr', relative)
-    if (!absolute.startsWith(resolve(dist, 'vr') + '/') ||
+    if (!absolute.startsWith(resolve(dist, 'vr') + sep) ||
         !existsSync(absolute) || !statSync(absolute).isFile()) {
       throw new Error(`Missing VR asset in packaged output: ${relative}`)
     }
