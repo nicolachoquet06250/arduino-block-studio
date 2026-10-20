@@ -89,7 +89,11 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => locked })
     const requestLock = vi.fn(() => { locked = canvas; return Promise.resolve() })
     Object.defineProperty(canvas, 'requestPointerLock', { configurable: true, value: requestLock })
-    const navigation = new BrowserNavigation(world as never, () => 'workshop', () => false, 'Chrome Windows')
+    const moveRig = vi.fn((x: number, z: number) => {
+      world.player.position.x = x
+      world.player.position.z = z
+    })
+    const navigation = new BrowserNavigation(world as never, () => 'workshop', () => false, 'Chrome Windows', moveRig)
     const down = new Event('pointerdown', { bubbles: true, cancelable: true })
     Object.defineProperties(down, {
       pointerType: { value: 'mouse' },
@@ -97,9 +101,14 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     })
     canvas.dispatchEvent(down)
     expect(requestLock).toHaveBeenCalledOnce()
-    // Click fallback must not request a second lock after pointerdown.
+    // Escape should release the browser pointer and the trailing click should
+    // never immediately re-capture it. A fresh mouse press can lock again.
+    locked = null
+    document.dispatchEvent(new Event('pointerlockchange'))
     canvas.click()
     expect(requestLock).toHaveBeenCalledOnce()
+    canvas.dispatchEvent(down)
+    expect(requestLock).toHaveBeenCalledTimes(2)
     const move = new MouseEvent('mousemove')
     Object.defineProperties(move, {
       movementX: { value: -500 },
@@ -111,6 +120,7 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     frames[0]!(1000)
     frames[1]!(1016)
     expect(world.player.position.x).toBeLessThan(0)
+    expect(moveRig).toHaveBeenCalled()
     navigation.setImmersive(true)
     const count = world.camera.rotation.set.mock.calls.length
     document.dispatchEvent(move)
