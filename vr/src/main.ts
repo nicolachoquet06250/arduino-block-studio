@@ -179,8 +179,8 @@ function addBlock(key: BlockKey) {
   if (!id) return notice('Insertion refusée : choisissez un conteneur compatible.')
   selectedBlockId = id
   panel = 'blocks'
-  const index = flattenBlocks(workspace.blocks).findIndex(item => item.id === id)
-  listPage = Math.floor(Math.max(0, index) / 8)
+  const position = flattenBlocks(workspace.blocks).findIndex(item => item.id === id)
+  listPage = Math.floor(Math.max(0, position) / 8)
 }
 function renderBar() {
   const tabs: { label: string; value: PanelName }[] = [
