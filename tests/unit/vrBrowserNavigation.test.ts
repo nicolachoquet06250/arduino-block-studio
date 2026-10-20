@@ -89,16 +89,16 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     document.dispatchEvent(move)
     expect(world.camera.rotation.set).toHaveBeenCalledWith(MAX_PITCH, 1, 0, 'YXZ')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true }))
-    frames[0](1000)
-    frames[1](1016)
+    frames[0]!(1000)
+    frames[1]!(1016)
     expect(world.player.position.x).toBeLessThan(0)
     navigation.setImmersive(true)
     const count = world.camera.rotation.set.mock.calls.length
     document.dispatchEvent(move)
-    frames[2](1032)
+    frames[2]!(1032)
     expect(world.camera.rotation.set).toHaveBeenCalledTimes(count)
     navigation.dispose()
-    delete (document as Document & { pointerLockElement?: Element | null }).pointerLockElement
+    Reflect.deleteProperty(document, 'pointerLockElement')
   })
 
   it('autorise le regard tactile et des flèches de déplacement sur téléphone', () => {
