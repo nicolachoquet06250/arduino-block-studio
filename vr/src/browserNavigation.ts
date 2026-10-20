@@ -1,4 +1,3 @@
-import type { World } from '@iwsdk/core'
 import { floorCoversPosition } from './floorLayout'
 import { chairCanOccupy } from './workshop/chairMotion'
 
@@ -10,6 +9,16 @@ const WALK_SPEED = 2.25
 type Scene = 'home' | 'workshop'
 type Axis = { forward: number; right: number }
 type PointXZ = { x: number; z: number }
+
+/** Structural IWSDK camera/player surface: shared 2D tests do not install @iwsdk/core. */
+type BrowserWorld = {
+  renderer: { domElement: HTMLCanvasElement }
+  camera: {
+    rotation: { x: number; y: number; set(x: number, y: number, z: number, order: 'YXZ'): unknown }
+    position: { x: number; z: number }
+  }
+  player: { position: { x: number; z: number } }
+}
 
 export function isHeadsetBrowser(agent: string): boolean {
   return /OculusBrowser|Meta Quest|Quest(?:\s|\d|\/)|PicoBrowser|PICO|Vive Focus/i.test(agent)
@@ -70,7 +79,7 @@ export class BrowserNavigation {
   private disposed = false
 
   constructor(
-    private readonly world: World,
+    private readonly world: BrowserWorld,
     private readonly getScene: () => Scene,
     private readonly isSeated: () => boolean,
     userAgent = navigator.userAgent,
