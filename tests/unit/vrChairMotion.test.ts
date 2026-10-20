@@ -3,6 +3,7 @@ import {
   advanceChair, chairCanOccupy, CHAIR_LAYOUT,
   initialChairState, sitOnChair, standFromChair,
 } from '../../vr/src/workshop/chairMotion'
+import { isArchitecturalWallName } from '../../vr/src/workshop/walls'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -63,6 +64,28 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(src).toContain('locomotion.config.slidingSpeed.value = settings.slidingSpeed')
     expect(src).toContain('locomotion.config.turningAngle.value = settings.turningAngle')
     expect(src).toContain('locomotion.setPlayerPosition(next)')
+  })
+
+  it('ne crée plus de mur artificiel au milieu de la scène 3D', () => {
+    for (const name of [
+      'Mur arriere | enduit mineral | sommets modeles',
+      'Mur_avant___fermeture_de_la_piece',
+      'Mur gauche | reservation double porte',
+      'Mur droit | reservation baie vitree',
+    ]) {
+      expect(isArchitecturalWallName(name)).toBe(true)
+    }
+    expect(isArchitecturalWallName('Mur | prises secteur et interrupteur')).toBe(false)
+    expect(isArchitecturalWallName('Bureau | chene massif et structure acier')).toBe(false)
+
+    const source = readFileSync(resolve('vr/src/workshop/loadWorkshop.ts'), 'utf8')
+    for (const name of ['wall-front', 'wall-rear', 'wall-left', 'wall-right']) {
+      expect(source).not.toContain(`addBox('${name}'`)
+    }
+    expect(source).toContain('isArchitecturalWallName(object.name)')
+    expect(source).toContain('collider.matrix.copy(object.matrixWorld)')
+    expect(source).toContain("deskCollider.name = 'solid-desk'")
+    expect(source).toContain('colliderEntity.addComponent(LocomotionEnvironment')
   })
 
   it('charge le FBX depuis le workshop et isole la chaise indépendante', () => {
