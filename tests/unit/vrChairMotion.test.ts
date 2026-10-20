@@ -113,6 +113,11 @@ describe('fauteuil à roulettes Meta Quest', () => {
     }
     expect(isArchitecturalWallName('Mur avant | fermeture de la piece')).toBe(true)
 
+    // Verify the actual distributed model still contains the named culprit;
+    // otherwise a rename in Blender would silently disable this correction.
+    const fbx = readFileSync(resolve('vr/public/models/Atelier_Electronique.fbx'))
+    expect(fbx.includes(Buffer.from('Mur avant | masque pour la vue ouverte', 'utf8'))).toBe(true)
+
     const source = readFileSync(resolve('vr/src/workshop/loadWorkshop.ts'), 'utf8')
     expect(source).toContain('if (!isObsoleteFrontWallMask(object.name)) return')
     expect(source).toContain('part.visible = false')
