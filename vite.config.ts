@@ -27,6 +27,9 @@ function staticDocsRoutes() {
       const template = readFileSync(htmlFile, 'utf8')
       // Social crawlers inspect the HTTP HTML response without running Vue.
       writeFileSync(htmlFile, injectSocialMetadata(template, editorSocialMetadata()))
+      // GitHub Pages serves /vr/ directly without an SPA rewrite.
+      mkdirSync(join(dist, 'vr'), { recursive: true })
+      writeFileSync(join(dist, 'vr', 'index.html'), injectSocialMetadata(template, editorSocialMetadata()))
       const outputPaths = new Set<string>()
       for (const file of walk(root)) {
         const relativePath = relative(root, file).split(sep).join('/')
