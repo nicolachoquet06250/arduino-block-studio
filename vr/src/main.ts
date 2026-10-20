@@ -18,6 +18,7 @@ import { cycleField, editableFields, fieldLabel, flattenBlocks, paginateText, wi
 import { createPersistentFloor } from './floor'
 import { SpatialCanvas } from './spatial'
 import { VrSceneLoading } from './loading'
+import { hideExternalVrEntryButtons } from './externalVrEntry'
 import { ChairSession } from './workshop/chairSession'
 import { loadWorkshop, type LoadedWorkshop } from './workshop/loadWorkshop'
 import './style.css'
@@ -46,6 +47,8 @@ const enterButton = document.getElementById('enter-vr') as HTMLButtonElement
 const editorButton = document.getElementById('open-editor') as HTMLButtonElement
 const vrLoader = new VrSceneLoading()
 vrLoader.begin('Initialisation de l’environnement VR…')
+// The card owns the only visible XR launch button; remove injected duplicates.
+const stopExternalVrEntryCleanup = hideExternalVrEntryButtons()
 editorButton.addEventListener('click', () => {
   // On GitHub Pages, /arduino-block-studio/vr/ returns to /arduino-block-studio/.
   // Resolving the configured Vite base keeps custom host deployments workable.
@@ -626,6 +629,7 @@ world.visibilityState.subscribe(state => {
   enterButton.onclick = state === VisibilityState.NonImmersive ? () => world.launchXR() : () => world.exitXR()
 })
 window.addEventListener('beforeunload', () => {
+  stopExternalVrEntryCleanup()
   clock.stop()
   scope.stop()
   chairSession.dispose()
