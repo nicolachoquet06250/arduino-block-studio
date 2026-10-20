@@ -89,12 +89,15 @@ export class BrowserNavigation {
   private frame = 0
   private lastFrame = 0
   private disposed = false
+  private blockRelockUntilNextPress = false
+  private lastPointerLockState = false
 
   constructor(
     private readonly world: BrowserWorld,
     private readonly getScene: () => Scene,
     private readonly isSeated: () => boolean,
     userAgent = navigator.userAgent,
+    private readonly moveRig?: (x: number, z: number) => void,
   ) {
     this.canvas = world.renderer.domElement
     // Capture before IWSDK canvas handlers can consume the same pointer events.
@@ -106,14 +109,14 @@ export class BrowserNavigation {
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, world.camera.rotation.x))
 
     this.surface.addEventListener('pointerdown', this.lockMouse, true)
-    this.surface.addEventListener('click', this.lockMouse, true)
+    document.addEventListener('pointerlockchange', this.pointerLockChanged)
     this.surface.addEventListener('pointerdown', this.startTouchLook, true)
     this.surface.addEventListener('pointermove', this.moveTouchLook, true)
     this.surface.addEventListener('pointerup', this.stopTouchLook, true)
     this.surface.addEventListener('pointercancel', this.stopTouchLook, true)
     document.addEventListener('mousemove', this.moveMouse)
-    window.addEventListener('keydown', this.keyDown)
-    window.addEventListener('keyup', this.keyUp)
+    window.addEventListener('keydown', this.keyDown, true)
+    window.addEventListener('keyup', this.keyUp, true)
     window.addEventListener('blur', this.clearKeys)
     document.addEventListener('visibilitychange', this.clearKeys)
     for (const button of this.touchButtons) {
@@ -140,15 +143,26 @@ export class BrowserNavigation {
     this.touchControls.hidden = this.immersive || this.headset || !coarse
   }
 
+  private readonly pointerLockChanged = (): void => {
+    const locked = document.pointerLockElement === this.canvas
+    if (this.lastPointerLockState && !locked) {
+      // Escape releases pointer lock; the subsequent click must never grab it again.
+      this.blockRelockUntilNextPress = true
+    }
+    this.lastPointerLockState = locked
+  }
+
   private readonly lockMouse = (event: Event): void => {
     // IWSDK may intercept/cancel the eventual click while handling pointer
     // targets. Acquire Pointer Lock immediately on the trusted mouse down.
     // Touch pointer-down stays available to start the mobile look gesture.
-    if (event.type === 'pointerdown' && (
+    if (event.type !== 'pointerdown' ||
       (event as PointerEvent).pointerType !== 'mouse' ||
-      (event as PointerEvent).button !== 0
-    )) return
-    if (this.headset || this.immersive || (window.matchMedia?.('(pointer: coarse)').matches ?? false)) return
+      (event as PointerEvent).button !== 0) return
+    // This is a fresh intentional click; no click-event fallback may re-lock.
+    this.blockRelockUntilNextPress = false
+    if (this.headset || this.immersive || this.blockRelockUntilNextPress ||
+        (window.matchMedia?.('(pointer: coarse)').matches ?? false)) return
     if (document.pointerLockElement === this.canvas) return
     try {
       // requestPointerLock may return void on browsers that predate its Promise API.
@@ -213,6 +227,11 @@ export class BrowserNavigation {
         event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
         (event.target instanceof HTMLElement && event.target.isContentEditable)) return
     const key = event.key.toLowerCase()
+    if (key === 'escape') {
+      this.blockRelockUntilNextPress = true
+      this.clearKeys()
+      return
+    }
     if (!['w', 'z', 's', 'q', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) return
     event.preventDefault()
     this.keys.add(key)
@@ -258,8 +277,11 @@ export class BrowserNavigation {
           : (point: PointXZ) => floorCoversPosition(point.x, point.z)
         const next = slideOnObstacles({ x: origin.x, z: origin.z }, delta, canOccupy)
         if (next.x !== origin.x || next.z !== origin.z) {
-          origin.x = next.x
-          origin.z = next.z
+          // IWSDK LocomotionSystem maintains the player rig and teleports its
+          // tracked reference space; assigning player.position directly is
+          // overwritten by the SDK on the next frame.
+          if (this.moveRig) this.moveRig(next.x, next.z)
+          else { origin.x = next.x; origin.z = next.z }
           this.announceMovement()
         }
       }
@@ -272,14 +294,14 @@ export class BrowserNavigation {
     window.cancelAnimationFrame(this.frame)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.()
     this.surface.removeEventListener('pointerdown', this.lockMouse, true)
-    this.surface.removeEventListener('click', this.lockMouse, true)
+    document.removeEventListener('pointerlockchange', this.pointerLockChanged)
     this.surface.removeEventListener('pointerdown', this.startTouchLook, true)
     this.surface.removeEventListener('pointermove', this.moveTouchLook, true)
     this.surface.removeEventListener('pointerup', this.stopTouchLook, true)
     this.surface.removeEventListener('pointercancel', this.stopTouchLook, true)
     document.removeEventListener('mousemove', this.moveMouse)
-    window.removeEventListener('keydown', this.keyDown)
-    window.removeEventListener('keyup', this.keyUp)
+    window.removeEventListener('keydown', this.keyDown, true)
+    window.removeEventListener('keyup', this.keyUp, true)
     window.removeEventListener('blur', this.clearKeys)
     document.removeEventListener('visibilitychange', this.clearKeys)
     for (const button of this.touchButtons) {
