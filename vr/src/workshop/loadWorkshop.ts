@@ -5,6 +5,7 @@ import {
 } from '@iwsdk/core'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { CHAIR_LAYOUT } from './chairMotion'
+import { isArchitecturalWallName } from './walls'
 
 const FBX_URL = `${import.meta.env.BASE_URL}models/Atelier_Electronique.fbx`
 export const WORKSHOP_FBX_PATH = 'vr/public/models/Atelier_Electronique.fbx'
@@ -51,26 +52,37 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
     new Vector3(1.65, 1.0, -0.65),
   )
 
-  // Coarse non-rendering collision shells keep the player inside the authored
-  // 5.36 x 5.36 m room and stop walking through the solid desk. We intentionally
-  // leave the FBX mesh itself untouched to preserve its appearance.
+  // Use the REAL Blender wall meshes as locomotion geometry. The previous
+  // four synthetic 5.35 m wall boxes were misplaced when the FBX was updated:
+  // notably the front box behaved as an invisible wall inside the new room.
+  // Do not add or render any procedural walls here.
   const collisionShell = new Group()
-  collisionShell.name = 'Static workshop collision (walls and desk)'
+  collisionShell.name = 'Static workshop collision (FBX walls and desk)'
   const shellMaterial = new MeshBasicMaterial({
     color: 0x000000, transparent: true, opacity: 0, depthWrite: false,
   })
-  const addBox = (name: string, width: number, height: number, depth: number,
-    x: number, y: number, z: number) => {
-    const block = new Mesh(new BoxGeometry(width, height, depth), shellMaterial)
-    block.name = name
-    block.position.set(x, y, z)
-    collisionShell.add(block)
+  let wallCount = 0
+  original.traverse(object => {
+    if (!(object instanceof Mesh) || !isArchitecturalWallName(object.name) || !object.visible) return
+    // Reuse the mesh geometry in the collision proxy, preserving its global
+    // Blender transform (including the cm -> m conversion). The visible model
+    // is unchanged and remains the single source of wall geometry.
+    const collider = new Mesh(object.geometry, shellMaterial)
+    collider.name = `FBX wall collider: ${object.name}`
+    collider.matrixAutoUpdate = false
+    collider.matrix.copy(object.matrixWorld)
+    collisionShell.add(collider)
+    wallCount += 1
+  })
+  if (wallCount === 0) {
+    console.warn('Aucun mur FBX trouvé pour la collision ; les murs ne sont pas bloquants.')
   }
-  addBox('wall-left', 0.16, 2.86, 5.35, -2.69, 1.43, 0)
-  addBox('wall-right', 0.16, 2.86, 5.35, 2.69, 1.43, 0)
-  addBox('wall-rear', 5.35, 2.86, 0.16, 0, 1.43, -2.69)
-  addBox('wall-front', 5.35, 2.86, 0.16, 0, 1.43, 2.69)
-  addBox('solid-desk', 3.25, 0.83, 1.35, 0, 0.42, -1.42)
+
+  // Retain the desk collider and the persistent floor independently.
+  const deskCollider = new Mesh(new BoxGeometry(3.25, 0.83, 1.35), shellMaterial)
+  deskCollider.name = 'solid-desk'
+  deskCollider.position.set(0, 0.42, -1.42)
+  collisionShell.add(deskCollider)
   const colliderEntity = world.createTransformEntity(collisionShell, { persistent: true })
   colliderEntity.addComponent(LocomotionEnvironment, { type: EnvironmentType.STATIC })
 
@@ -118,7 +130,10 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
       chairEntity.dispose()
       rootEntity.dispose()
       colliderEntity.dispose()
-      const all = [original, chair, collisionShell]
+      // Wall proxies borrow geometries from the FBX: do not double-dispose them.
+      deskCollider.geometry.dispose()
+      shellMaterial.dispose()
+      const all = [original, chair]
       for (const parent of all) {
         parent.traverse(object => {
           if (!(object instanceof Mesh)) return
