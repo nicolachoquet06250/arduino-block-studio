@@ -34,7 +34,7 @@ La **scène initiale** est désormais l'atelier 3D fourni par l'utilisateur (FBX
 
 **Développement local :** depuis la branche `feat/vr-fbx-workshop-chair`, exécuter `npm run vr:dev`, puis ouvrir la **racine du runtime** `https://localhost:5173/` (ou le port HTTPS affiché par Vite). Le plugin IWSDK ne lance plus automatiquement le workspace natif `/__iwsdk/workspace` : celui-ci peut échouer à initialiser ses services réseau en local et ne représente pas la vue applicative. Il reste accessible explicitement à `https://localhost:5173/__iwsdk/workspace` si besoin. Pour réactiver son ouverture automatique, définir `IWSDK_DEV_OPEN=true` avant le lancement. En cas de vieux rendu, vérifier la branche courante, fermer toutes les instances Vite et actualiser la racine du runtime.
 
-Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir l'URL de Vite puis activer « Entrer en VR » sur un casque WebXR compatible. Le plugin IWSDK fournit l'émulation Meta Quest au développement. `npm run vr:build` produit localement `dist-vr/` ; ce dossier n'est pas déployé seul.
+Le SDK nécessite Node.js 22 (ou une version prise en charge par Vite 7). Ouvrir l'URL de Vite puis activer **« Entrer en VR » dans la carte de l'application**, seul point d'entrée WebXR visible. Le bouton « Enter VR » supplémentaire que certains runtimes ou émulateurs injectent au centre de la page est automatiquement masqué, sans modifier le mécanisme natif d'entrée/sortie de l'immersion. Le plugin IWSDK fournit l'émulation Meta Quest au développement. `npm run vr:build` produit localement `dist-vr/` ; ce dossier n'est pas déployé seul.
 
 ### Publication GitHub Pages (2D + VR)
 
