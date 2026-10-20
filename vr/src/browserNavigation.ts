@@ -150,11 +150,25 @@ export class BrowserNavigation {
     }
   }
 
+  /** Observable navigation changes for the browser HUD and full-stack tests. */
+  private announceMovement(): void {
+    this.surface.dispatchEvent(new CustomEvent('vr:navigation', {
+      bubbles: true,
+      detail: {
+        yaw: this.yaw,
+        pitch: this.pitch,
+        x: this.world.player.position.x,
+        z: this.world.player.position.z,
+      },
+    }))
+  }
+
   private applyLook(dx: number, dy: number, sensitivity: number): void {
     const next = lookAngles(this.yaw, this.pitch, dx, dy, sensitivity)
     this.yaw = next.yaw
     this.pitch = next.pitch
     this.world.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
+    this.announceMovement()
   }
 
   private readonly moveMouse = (event: MouseEvent): void => {
@@ -233,8 +247,11 @@ export class BrowserNavigation {
           ? browserWorkshopCanOccupy
           : (point: PointXZ) => floorCoversPosition(point.x, point.z)
         const next = slideOnObstacles({ x: origin.x, z: origin.z }, delta, canOccupy)
-        origin.x = next.x
-        origin.z = next.z
+        if (next.x !== origin.x || next.z !== origin.z) {
+          origin.x = next.x
+          origin.z = next.z
+          this.announceMovement()
+        }
       }
     }
     this.frame = window.requestAnimationFrame(this.update)
