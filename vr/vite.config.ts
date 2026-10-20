@@ -5,10 +5,11 @@ import { iwsdkDev } from '@iwsdk/vite-plugin-dev'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root,
   plugins: [iwsdkDev()],
-  base: './',
+  // Match the 2D GitHub Pages project base; keep relative paths in the dev server.
+  base: command === 'build' ? '/arduino-block-studio/vr/' : './',
   resolve: {
     alias: { '@': resolve(root, '../src') },
     dedupe: ['vue', 'pinia', 'three'],
@@ -27,4 +28,4 @@ export default defineConfig({
     esbuildOptions: { target: 'esnext' },
   },
   esbuild: { target: 'esnext' },
-})
+}))
