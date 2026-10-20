@@ -3,6 +3,7 @@ import {
   Mesh, MeshBasicMaterial, PokeInteractable,
   RayInteractable, Vector3, type World,
 } from '@iwsdk/core'
+import { LoadingManager } from 'three'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { CHAIR_LAYOUT } from './chairMotion'
 import { isArchitecturalWallName, isObsoleteFrontWallMask } from './walls'
@@ -28,7 +29,18 @@ export type LoadedWorkshop = {
  * visible installation error rather than a fake room silently replacing it.
  */
 export async function loadWorkshop(world: World, onChairSelected: () => void): Promise<LoadedWorkshop> {
-  const original = await new FBXLoader().loadAsync(FBX_URL)
+  // FBXLoader resolves when the scene hierarchy is parsed, but texture
+  // decoders may still be loading. Share a Three.js LoadingManager so the
+  // splash cannot disappear while FBX materials are incomplete.
+  const manager = new LoadingManager()
+  const assetsReady = new Promise<void>((resolve, reject) => {
+    manager.onLoad = () => resolve()
+    manager.onError = url => reject(new Error(`Ressource FBX introuvable : ${url}`))
+  })
+  const [original] = await Promise.all([
+    new FBXLoader(manager).loadAsync(FBX_URL),
+    assetsReady,
+  ])
   original.name = 'Atelier_Electronique (FBX)'
   original.scale.setScalar(0.01)
   original.updateMatrixWorld(true)

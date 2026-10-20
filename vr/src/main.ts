@@ -17,6 +17,7 @@ import type { Block, BlockKey } from '@/types/blocks'
 import { cycleField, editableFields, fieldLabel, flattenBlocks, paginateText, wiringSummary } from './projection'
 import { createPersistentFloor } from './floor'
 import { SpatialCanvas } from './spatial'
+import { VrSceneLoading } from './loading'
 import { ChairSession } from './workshop/chairSession'
 import { loadWorkshop, type LoadedWorkshop } from './workshop/loadWorkshop'
 import './style.css'
@@ -43,6 +44,8 @@ const clock = scope.run(() => useSimulationClock())!
 const info = document.getElementById('vr-status')!
 const enterButton = document.getElementById('enter-vr') as HTMLButtonElement
 const editorButton = document.getElementById('open-editor') as HTMLButtonElement
+const vrLoader = new VrSceneLoading()
+vrLoader.begin('Initialisation de l’environnement VR…')
 editorButton.addEventListener('click', () => {
   // On GitHub Pages, /arduino-block-studio/vr/ returns to /arduino-block-studio/.
   // Resolving the configured Vite base keeps custom host deployments workable.
@@ -50,7 +53,12 @@ editorButton.addEventListener('click', () => {
   window.location.href = import.meta.env.VITE_EDITOR_URL || new URL('../', vrBase).href
 })
 
-const world = await World.create(document.getElementById('scene-container') as HTMLDivElement, projectOptions)
+const world = await World.create(
+  document.getElementById('scene-container') as HTMLDivElement, projectOptions,
+).catch(error => {
+  vrLoader.fail(error)
+  throw error
+})
 // Register a walkable collider before the initial render and keep it across loadLevel().
 const walkableFloor = createPersistentFloor(world)
 world.scene.add(new AmbientLight(0xffffff, 2))
@@ -137,6 +145,7 @@ function header(title: string, subtitle: string) {
 }
 
 async function switchScene(next: SceneName) {
+  let workshopReady = false
   if (next === 'home') {
     chairSession.leaveWorkshop()
     if (simulator.running) clock.stop()
@@ -145,15 +154,19 @@ async function switchScene(next: SceneName) {
     await world.loadLevel(`${import.meta.env.BASE_URL}scenes/home.iwsdk.scene.json`)
   } else {
     if (!projects.activeProject) return
+    // Start BEFORE loading the IWSDK level, not after the FBX download.
+    // The splash also covers transitions back from the project library.
+    vrLoader.begin('Préparation de la scène immersive…')
     workshopUiVisible = false
     panel = 'blocks'
     keyboardTarget = null
     listPage = 0
     selectedBlockId = null
-    await world.loadLevel(`${import.meta.env.BASE_URL}scenes/workshop.iwsdk.scene.json`)
-    // Keep the authored room and its independently animated chair across
-    // project changes. FBX geometry is loaded once and reused thereafter.
     try {
+      await world.loadLevel(`${import.meta.env.BASE_URL}scenes/workshop.iwsdk.scene.json`)
+      // Keep the authored room and its independently animated chair across
+      // project changes. FBX geometry is loaded once and reused thereafter.
+      vrLoader.setStatus('Chargement du modèle 3D de l’atelier…')
       if (!workshopLoad) {
         workshopLoad = loadWorkshop(world, () => chairSession.sit()).catch(error => {
           workshopLoad = undefined
@@ -163,16 +176,22 @@ async function switchScene(next: SceneName) {
       workshopModel = await workshopLoad
       workshopModel.setVisible(true)
       chairSession.bindWorkshop(workshopModel)
+      workshopReady = true
+      vrLoader.setStatus('Affichage de l’atelier 3D…')
     } catch (error) {
       message = `Atelier 3D indisponible : ${error instanceof Error ? error.message : String(error)}`
       info.textContent = message
+      vrLoader.fail(error)
     }
   }
   const grid = walkableFloor.object3D?.children.find(object => object.type === 'GridHelper')
   if (grid) grid.visible = next === 'home'
   scene = next
-  if (next === 'home' || !message.startsWith('Atelier 3D indisponible')) message = ''
+  if (next === 'home' || workshopReady) message = ''
   refresh()
+  // Wait until the model is attached, visible, and the scene has rendered:
+  // importing main.ts and receiving the first HTML response is not enough.
+  if (next === 'workshop' && workshopReady) await vrLoader.finish()
 }
 
 function projectSelection(id: string) {
@@ -623,8 +642,14 @@ if (projects.activeProject) {
   await switchScene('workshop')
   if (workshopModel) info.textContent = 'Atelier 3D prêt · S’asseoir ou afficher les blocs.'
 } else {
-  await world.loadLevel(`${import.meta.env.BASE_URL}scenes/home.iwsdk.scene.json`)
-  scene = 'home'
-  render()
-  info.textContent = projects.error || 'Bibliothèque de projets prête.'
+  // No project yet: the project library is a valid ready screen without FBX.
+  try {
+    await world.loadLevel(`${import.meta.env.BASE_URL}scenes/home.iwsdk.scene.json`)
+    scene = 'home'
+    render()
+    info.textContent = projects.error || 'Bibliothèque de projets prête.'
+    await vrLoader.finish()
+  } catch (error) {
+    vrLoader.fail(error)
+  }
 }
