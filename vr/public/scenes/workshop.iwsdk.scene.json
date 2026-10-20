@@ -1,4 +1,6 @@
 {
+  "version": "iwsdk.scene.v1",
+  "units": "meters",
   "components": {
     "com.iwsdk.components.DomeGradient": {
       "sky": [
@@ -43,5 +45,6 @@
       "intensity": 1
     }
   },
+  "resources": {},
   "nodes": []
 }
