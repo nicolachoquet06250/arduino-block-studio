@@ -19,6 +19,7 @@ import { createPersistentFloor } from './floor'
 import { SpatialCanvas } from './spatial'
 import { VrSceneLoading } from './loading'
 import { hideExternalVrEntryButtons } from './externalVrEntry'
+import { BrowserNavigation, isHeadsetBrowser } from './browserNavigation'
 import { ChairSession } from './workshop/chairSession'
 import { loadWorkshop, type LoadedWorkshop } from './workshop/loadWorkshop'
 import './style.css'
@@ -44,6 +45,9 @@ const clock = scope.run(() => useSimulationClock())!
 
 const info = document.getElementById('vr-status')!
 const enterButton = document.getElementById('enter-vr') as HTMLButtonElement
+const headsetBrowser = isHeadsetBrowser(navigator.userAgent)
+// Do not display the WebXR entry action on desktop/mobile browsers.
+enterButton.hidden = !headsetBrowser
 const editorButton = document.getElementById('open-editor') as HTMLButtonElement
 const vrLoader = new VrSceneLoading()
 vrLoader.begin('Initialisation de l’environnement VR…')
@@ -73,6 +77,14 @@ let workshopLoad: Promise<LoadedWorkshop> | undefined
 // The temporary editor remains available on demand until screen mapping phase 2.
 let workshopUiVisible = false
 let scene: SceneName = 'workshop'
+const browserNavigation = new BrowserNavigation(world, () => scene, () => chairSession.isSeated)
+if (!headsetBrowser) {
+  const help = document.querySelector<HTMLElement>('#vr-help small')
+  const touch = window.matchMedia?.('(pointer: coarse)').matches ?? navigator.maxTouchPoints > 0
+  if (help) help.textContent = touch
+    ? 'Glisser sur la scène pour regarder · flèches tactiles pour se déplacer.'
+    : 'Cliquer dans la scène pour verrouiller la souris · ZQWS / ZQSD / WASD ou flèches pour marcher · Échap pour libérer la souris.'
+}
 let panel: PanelName = 'blocks'
 let selectedBlockId: string | null = null
 let selectedWiringId: string | null = null
@@ -625,11 +637,15 @@ scope.run(() => {
 })
 
 world.visibilityState.subscribe(state => {
-  enterButton.textContent = state === VisibilityState.NonImmersive ? 'Entrer en VR' : 'Quitter la VR'
-  enterButton.onclick = state === VisibilityState.NonImmersive ? () => world.launchXR() : () => world.exitXR()
+  const immersed = state !== VisibilityState.NonImmersive
+  browserNavigation.setImmersive(immersed)
+  enterButton.hidden = !immersed && !headsetBrowser
+  enterButton.textContent = immersed ? 'Quitter la VR' : 'Entrer en VR'
+  enterButton.onclick = immersed ? () => world.exitXR() : () => world.launchXR()
 })
 window.addEventListener('beforeunload', () => {
   stopExternalVrEntryCleanup()
+  browserNavigation.dispose()
   clock.stop()
   scope.stop()
   chairSession.dispose()

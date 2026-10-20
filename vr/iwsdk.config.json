@@ -34,7 +34,7 @@
     "features": {
       "spatialUI": true,
       "locomotion": {
-        "browserControls": true
+        "browserControls": false
       },
       "grabbing": {
         "useHandPinchForGrab": true

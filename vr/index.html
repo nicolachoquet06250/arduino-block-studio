@@ -29,6 +29,7 @@
       #scene-container { display: block; }
       #vr-help .vr-actions { display: flex; }
       #app-loading .app-loading__progress { display: block; }
+      #enter-vr[hidden], #browser-touch-controls[hidden] { display: none !important; }
       /* IWSDK/WebXR may inject an extra central entry button at any time. */
       #VRButton,
       #scene-container > button,
@@ -133,11 +134,17 @@
       <strong>ArduinoBlock Studio VR</strong>
       <span id="vr-status">Chargement de l'atelier…</span>
       <div class="vr-actions">
-        <button id="enter-vr" type="button">Entrer en VR</button>
+        <button id="enter-vr" type="button" hidden>Entrer en VR</button>
         <button id="open-editor" type="button">Éditeur 2D complet</button>
       </div>
       <small>Souris ou manettes : viser puis sélectionner. Les panneaux sont aussi utilisables en mode navigateur.</small>
     </aside>
+    <nav id="browser-touch-controls" aria-label="Déplacement tactile" hidden>
+      <button type="button" data-move="arrowup" aria-label="Avancer">↑</button>
+      <button type="button" data-move="arrowleft" aria-label="Aller à gauche">←</button>
+      <button type="button" data-move="arrowdown" aria-label="Reculer">↓</button>
+      <button type="button" data-move="arrowright" aria-label="Aller à droite">→</button>
+    </nav>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
