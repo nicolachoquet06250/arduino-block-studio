@@ -5,15 +5,6 @@ import {
 } from './chairMotion'
 import type { LoadedWorkshop } from './loadWorkshop'
 
-type Locomotion = NonNullable<ReturnType<World['getSystem']>> & {
-  config: {
-    slidingSpeed: { value: number }
-    turningAngle: { value: number }
-    turningSpeed: { value: number }
-    enableJumping: { value: boolean }
-  }
-}
-
 const IDLE: Stick2D = { x: 0, y: 0 }
 const forward = new Vector3()
 const head = new Vector3()
