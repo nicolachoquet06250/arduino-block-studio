@@ -32,7 +32,7 @@
       /* Default to browser navigation even before the IWSDK bundle starts.
        * Only a verified headset user agent opts into the native XR button. */
       html:not(.vr-native-headset) #enter-vr { display: none !important; }
-      #browser-touch-controls[hidden] { display: none !important; }
+      #browser-touch-controls[hidden], #browser-chair-action[hidden] { display: none !important; }
       /* IWSDK/WebXR may inject an extra central entry button at any time. */
       #VRButton,
       #scene-container > button,
@@ -139,6 +139,7 @@
       <div class="vr-actions">
         <button id="enter-vr" type="button" hidden>Entrer en VR</button>
         <button id="open-editor" type="button">Éditeur 2D complet</button>
+        <button id="browser-chair-action" type="button" aria-pressed="false" hidden>S’asseoir sur la chaise</button>
       </div>
       <small>Souris ou manettes : viser puis sélectionner. Les panneaux sont aussi utilisables en mode navigateur.</small>
     </aside>
