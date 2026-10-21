@@ -45,6 +45,7 @@ const clock = scope.run(() => useSimulationClock())!
 
 const info = document.getElementById('vr-status')!
 const enterButton = document.getElementById('enter-vr') as HTMLButtonElement
+const browserSeatButton = document.getElementById('browser-chair-action') as HTMLButtonElement
 const headsetBrowser = isHeadsetBrowser(navigator.userAgent)
 // The headset affordance is device-dependent, not dependent on emulator visibility.
 document.documentElement.classList.toggle('vr-native-headset', headsetBrowser)
@@ -71,7 +72,7 @@ const world = await World.create(
 const walkableFloor = createPersistentFloor(world)
 world.scene.add(new AmbientLight(0xffffff, 2))
 const canvas = new SpatialCanvas(world)
-const chairSession = new ChairSession(world, text => notice(text))
+const chairSession = new ChairSession(world, text => { notice(text); updateBrowserSeatAction() }, !headsetBrowser)
 let workshopModel: LoadedWorkshop | undefined
 let workshopLoad: Promise<LoadedWorkshop> | undefined
 // Start in the authored room, not behind the legacy full-screen spatial UI.
@@ -86,13 +87,30 @@ const browserNavigation = new BrowserNavigation(
     if (locomotion) locomotion.setPlayerPosition(target)
     else world.player.position.copy(target)
   },
+  (axis, yaw, seconds) => chairSession.updateBrowser(axis, yaw, seconds),
+  () => toggleBrowserSeat(),
 )
+
+function updateBrowserSeatAction(): void {
+  browserSeatButton.hidden = headsetBrowser || scene !== 'workshop' || !workshopModel
+  browserSeatButton.textContent = chairSession.isSeated ? 'Se lever de la chaise' : 'S’asseoir sur la chaise'
+  browserSeatButton.setAttribute('aria-pressed', String(chairSession.isSeated))
+}
+
+function toggleBrowserSeat(): void {
+  if (headsetBrowser || scene !== 'workshop' || !workshopModel) return
+  if (chairSession.isSeated) chairSession.stand()
+  else chairSession.sit()
+  updateBrowserSeatAction()
+  refresh()
+}
+browserSeatButton.addEventListener('click', toggleBrowserSeat)
 if (!headsetBrowser) {
   const help = document.querySelector<HTMLElement>('#vr-help small')
   const touch = window.matchMedia?.('(pointer: coarse)').matches ?? navigator.maxTouchPoints > 0
   if (help) help.textContent = touch
-    ? 'Glisser sur la scène pour regarder · joystick à gauche pour avancer, reculer et se déplacer en diagonale.'
-    : 'Cliquer dans la scène pour verrouiller la souris · ZQWS / ZQSD / WASD ou flèches pour marcher · Échap pour libérer la souris.'
+    ? 'Glisser sur la scène pour regarder · joystick pour marcher ou déplacer la chaise · bouton S’asseoir / Se lever.'
+    : 'Cliquer dans la scène pour verrouiller la souris · ZQSD / WASD pour marcher ou déplacer la chaise · E pour s’asseoir / se lever · Échap pour libérer la souris.'
 }
 let panel: PanelName = 'blocks'
 let selectedBlockId: string | null = null
@@ -643,6 +661,7 @@ function renderWorkshop() {
 }
 
 function render() {
+  updateBrowserSeatAction()
   canvas.reset()
   canvas.setScene(scene)
   if (scene === 'home') renderHome()
