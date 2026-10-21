@@ -1,4 +1,4 @@
-import { Camera, Mesh, Raycaster, Vector2 } from 'three'
+import { Raycaster, Vector2, type Camera, type Mesh, type Object3D } from 'three'
 import { isReticleTap, reticleState, type ReticleState } from './reticleState'
 
 type Action = () => void
@@ -15,8 +15,8 @@ export class BrowserReticle {
   private frame = 0
   private immersive = false
   private disposed = false
-  private touchStart: { id: number; x: number; y: number } | null = null
-  private suppressSyntheticClick = false
+  private touchStart: { id: number; x: number; y: number; moved: boolean } | null = null
+  private suppressSyntheticClickUntil = 0
   private current: Target | null = null
 
   constructor(
@@ -27,6 +27,7 @@ export class BrowserReticle {
     private readonly headset: boolean,
   ) {
     window.addEventListener('pointerdown', this.onPointerDown, true)
+    window.addEventListener('pointermove', this.onPointerMove, true)
     window.addEventListener('pointerup', this.onPointerUp, true)
     window.addEventListener('pointercancel', this.onPointerCancel, true)
     window.addEventListener('click', this.onClick, true)
@@ -44,7 +45,7 @@ export class BrowserReticle {
 
     const targets = this.getTargets().filter(mesh => {
       // Three's raycaster does not reliably exclude invisible ancestors.
-      for (let object = mesh as Mesh | null; object; object = object.parent as Mesh | null) {
+      for (let object: Object3D | null = mesh; object; object = object.parent) {
         if (!object.visible) return false
       }
       mesh.updateWorldMatrix(true, false)
@@ -76,19 +77,28 @@ export class BrowserReticle {
 
   private readonly onPointerDown = (event: PointerEvent): void => {
     if (event.pointerType !== 'touch' || event.target !== this.canvas || this.touchStart) return
-    this.touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY }
+    this.touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+  }
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    const start = this.touchStart
+    if (!start || event.pointerId !== start.id) return
+    if (!isReticleTap(event.clientX - start.x, event.clientY - start.y)) start.moved = true
   }
 
   private readonly onPointerUp = (event: PointerEvent): void => {
     if (!this.touchStart || event.pointerId !== this.touchStart.id) return
     const start = this.touchStart
     this.touchStart = null
-    if (event.target !== this.canvas ||
+    // BrowserNavigation captures the touch on #scene-container, changing the
+    // event target from canvas to its parent before pointerup on mobile.
+    if (start.moved ||
+        (event.target !== this.canvas && event.target !== this.canvas.parentElement) ||
         !isReticleTap(event.clientX - start.x, event.clientY - start.y)) return
     if (this.activate()) {
       // A mobile browser may synthesize a click after pointerup: consume it
       // instead of selecting the same action a second time.
-      this.suppressSyntheticClick = true
+      this.suppressSyntheticClickUntil = performance.now() + 500
       event.preventDefault()
     }
   }
@@ -98,8 +108,8 @@ export class BrowserReticle {
   }
 
   private readonly onClick = (event: MouseEvent): void => {
-    if (this.suppressSyntheticClick) {
-      this.suppressSyntheticClick = false
+    if (this.suppressSyntheticClickUntil > performance.now()) {
+      this.suppressSyntheticClickUntil = 0
       if (event.target === this.canvas) event.preventDefault()
       return
     }
@@ -115,7 +125,7 @@ export class BrowserReticle {
   setImmersive(immersive: boolean): void {
     this.immersive = immersive
     this.touchStart = null
-    this.suppressSyntheticClick = false
+    this.suppressSyntheticClickUntil = 0
     this.indicator.hidden = this.headset || immersive
   }
 
@@ -123,6 +133,7 @@ export class BrowserReticle {
     this.disposed = true
     cancelAnimationFrame(this.frame)
     window.removeEventListener('pointerdown', this.onPointerDown, true)
+    window.removeEventListener('pointermove', this.onPointerMove, true)
     window.removeEventListener('pointerup', this.onPointerUp, true)
     window.removeEventListener('pointercancel', this.onPointerCancel, true)
     window.removeEventListener('click', this.onClick, true)
