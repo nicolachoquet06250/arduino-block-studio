@@ -1,12 +1,12 @@
 ---
 id: "VR-BROWSER-05"
-titre: "Exigence de test VR — autorise le regard tactile et des flèches de déplacement sur téléphone"
+titre: "Exigence de test VR — autorise le regard tactile et un joystick analogique diagonal sur téléphone"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-20"
+mise_a_jour: "2026-10-21"
 ---
 
-# Exigence de test VR — autorise le regard tactile et des flèches de déplacement sur téléphone
+# Exigence de test VR — autorise le regard tactile et un joystick analogique diagonal sur téléphone
 
 ## Contexte
 
@@ -20,14 +20,14 @@ Permettre l'exploration et la navigation à la première personne hors WebXR, sa
 
 ### Exigence vérifiable
 
-**VR-BROWSER-05** : Un glissement tactile oriente la caméra et la croix directionnelle déplace le joueur sur téléphone, sans afficher ces commandes en immersion.
+**VR-BROWSER-05** : Un glissement tactile oriente la caméra et le joystick analogique libre permet une marche multidirectionnelle, diagonale et proportionnelle à l'inclinaison, puis se recentre sans inertie, sans afficher ces commandes en immersion.
 
 ### Scénario de test
 
 - Fichier de test : [`tests/unit/vrBrowserNavigation.test.ts`](../../tests/unit/vrBrowserNavigation.test.ts)
-- Nom / identification : `autorise le regard tactile et des flèches de déplacement sur téléphone`
+- Nom / identification : `autorise le regard tactile et un joystick analogique diagonal sur téléphone`
 - Préconditions : entrée immersive chargée avec caméra IWSDK, HTML et contrôles navigateur.
-- Résultat attendu : Un glissement tactile oriente la caméra et la croix directionnelle déplace le joueur sur téléphone, sans afficher ces commandes en immersion.
+- Résultat attendu : Un glissement tactile oriente la caméra et le joystick analogique déplace le joueur sur téléphone, sans afficher ces commandes en immersion.
 
 ## Contraintes et limites
 
