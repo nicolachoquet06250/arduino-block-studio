@@ -71,7 +71,13 @@ const world = await World.create(
 const walkableFloor = createPersistentFloor(world)
 world.scene.add(new AmbientLight(0xffffff, 2))
 const canvas = new SpatialCanvas(world)
-const chairSession = new ChairSession(world, text => notice(text))
+const chairSession = new ChairSession(world, text => notice(text), !headsetBrowser)
+const browserChairToggle = document.getElementById('browser-chair-toggle') as HTMLButtonElement
+browserChairToggle.addEventListener('click', () => {
+  if (chairSession.isSeated) chairSession.stand()
+  else chairSession.sit()
+  refresh()
+})
 let workshopModel: LoadedWorkshop | undefined
 let workshopLoad: Promise<LoadedWorkshop> | undefined
 // Start in the authored room, not behind the legacy full-screen spatial UI.
@@ -643,6 +649,8 @@ function renderWorkshop() {
 }
 
 function render() {
+  browserChairToggle.hidden = headsetBrowser || scene !== 'workshop' || !workshopModel
+  browserChairToggle.textContent = chairSession.isSeated ? 'Se lever de la chaise' : 'S’asseoir sur la chaise'
   canvas.reset()
   canvas.setScene(scene)
   if (scene === 'home') renderHome()
