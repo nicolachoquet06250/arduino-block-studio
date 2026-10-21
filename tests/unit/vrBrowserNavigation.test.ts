@@ -3,14 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
-  BrowserNavigation, browserWorkshopCanOccupy, isHeadsetBrowser, lookAngles, MAX_PITCH,
+  BrowserNavigation, browserWorkshopCanOccupy, isHeadsetBrowser, joystickAxes, lookAngles, MAX_PITCH,
   movementAxes, movementDelta, slideOnObstacles,
 } from '../../vr/src/browserNavigation'
 
 function browserFixture(touch = false) {
   document.body.innerHTML = '<div id="scene-container"></div><nav id="browser-touch-controls" hidden>' +
-    ['arrowup', 'arrowleft', 'arrowdown', 'arrowright']
-      .map(value => '<button data-move="' + value + '">' + value + '</button>').join('') + '</nav>'
+    '<button id="browser-movement-joystick" type="button"><span class="browser-joystick-thumb"></span></button></nav>'
   const canvas = document.createElement('canvas')
   document.getElementById('scene-container')!.append(canvas)
   vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: touch })))
@@ -50,6 +49,16 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(movementAxes(new Set(['s', 'arrowleft']))).toEqual({ forward: -1, right: -1 })
     expect(movementAxes(new Set(['arrowup', 'arrowdown']))).toEqual({ forward: 0, right: 0 })
     expect(movementDelta({ forward: 1, right: 0 }, 0, 0.05).z).toBeLessThan(0)
+    // Analog input retains speed proportional to deflection, unlike keys.
+    expect(movementDelta({ forward: 0.35, right: 0 }, 0, 0.05).z).toBeCloseTo(-0.039375)
+    expect(movementDelta({ forward: 1, right: 1 }, 0, 0.05).z).toBeCloseTo(-0.1125 / Math.SQRT2)
+    expect(joystickAxes(0, 0, 70)).toEqual({ forward: 0, right: 0 })
+    expect(joystickAxes(3, 4, 70)).toEqual({ forward: 0, right: 0 })
+    const diagonal = joystickAxes(45, -45, 70)
+    expect(diagonal.forward).toBeGreaterThan(0.5)
+    expect(diagonal.right).toBeCloseTo(diagonal.forward)
+    expect(Math.hypot(joystickAxes(200, -200, 70).forward, joystickAxes(200, -200, 70).right)).toBeCloseTo(1)
+    expect(joystickAxes(NaN, 0, 70)).toEqual({ forward: 0, right: 0 })
     expect(browserWorkshopCanOccupy({ x: 0, z: 0 })).toBe(true)
     expect(browserWorkshopCanOccupy({ x: 0, z: -0.5 })).toBe(false)
     expect(browserWorkshopCanOccupy({ x: 3, z: 0 })).toBe(false)
@@ -131,33 +140,59 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     Reflect.deleteProperty(document, 'pointerLockElement')
   })
 
-  it('autorise le regard tactile et des flèches de déplacement sur téléphone', () => {
+  it('autorise le regard tactile et un joystick analogique diagonal sur téléphone', () => {
     const { canvas, world, frames } = browserFixture(true)
     const navigation = new BrowserNavigation(world as never, () => 'home', () => false, 'Android Mobile')
-    const buttons = document.getElementById('browser-touch-controls')!
-    expect(buttons.hidden).toBe(false)
-    const touch = (type: string, x: number, y: number) => {
+    const controls = document.getElementById('browser-touch-controls')!
+    const joystick = document.getElementById('browser-movement-joystick') as HTMLButtonElement
+    expect(controls.hidden).toBe(false)
+    expect(controls.querySelectorAll('[data-move]')).toHaveLength(0)
+    vi.spyOn(joystick, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 148, height: 148,
+    } as DOMRect)
+
+    const pointer = (element: Element, type: string, id: number, x: number, y: number) => {
       const event = new Event(type, { bubbles: true, cancelable: true })
       Object.defineProperties(event, {
         pointerType: { value: 'touch' },
-        pointerId: { value: 7 },
+        pointerId: { value: id },
+        button: { value: 0 },
         clientX: { value: x },
         clientY: { value: y },
       })
-      canvas.dispatchEvent(event)
+      element.dispatchEvent(event)
     }
-    touch('pointerdown', 100, 100)
-    touch('pointermove', 145, 110)
+
+    // Right thumb may look around while left thumb continuously walks.
+    pointer(canvas, 'pointerdown', 7, 100, 100)
+    pointer(canvas, 'pointermove', 7, 145, 110)
     expect(world.camera.rotation.set).toHaveBeenCalledWith(-0.03, -0.135, 0, 'YXZ')
-    const forward = buttons.querySelector<HTMLButtonElement>('[data-move="arrowup"]')!
-    const press = new Event('pointerdown', { bubbles: true, cancelable: true })
-    Object.defineProperty(press, 'pointerId', { value: 9 })
-    forward.dispatchEvent(press)
+    pointer(joystick, 'pointerdown', 9, 74, 74)
+    pointer(joystick, 'pointermove', 9, 118, 30)
+    expect(joystick.style.getPropertyValue('--joystick-x')).not.toBe('0px')
+    expect(joystick.style.getPropertyValue('--joystick-y')).not.toBe('0px')
+    // A second finger must not hijack the already active joystick.
+    const x = joystick.style.getPropertyValue('--joystick-x')
+    pointer(joystick, 'pointerdown', 10, 30, 130)
+    expect(joystick.style.getPropertyValue('--joystick-x')).toBe(x)
     frames[0]!(1000)
     frames[1]!(1016)
+    expect(world.player.position.x).toBeGreaterThan(0)
     expect(world.player.position.z).toBeLessThan(0)
+    // Releasing the joystick must instantly stop walking and re-center the knob.
+    pointer(joystick, 'pointerup', 9, 118, 30)
+    expect(joystick.style.getPropertyValue('--joystick-x')).toBe('0px')
+    expect(joystick.style.getPropertyValue('--joystick-y')).toBe('0px')
+    const previous = { ...world.player.position }
+    frames[2]!(1032)
+    expect(world.player.position).toEqual(previous)
+    // Gesture cancellation must also stop and reset movement.
+    pointer(joystick, 'pointerdown', 11, 74, 74)
+    pointer(joystick, 'pointermove', 11, 74, 10)
+    pointer(joystick, 'pointercancel', 11, 74, 10)
+    expect(joystick.style.getPropertyValue('--joystick-y')).toBe('0px')
     navigation.setImmersive(true)
-    expect(buttons.hidden).toBe(true)
+    expect(controls.hidden).toBe(true)
     navigation.dispose()
   })
 })
