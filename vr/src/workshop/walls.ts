@@ -42,3 +42,23 @@ export function isWorkshopGlassSurface(meshName: string, materialNames: readonly
   if (isArchitecturalWallName(meshName) || frame.test(name)) return false
   return glazing.test(name) || materialNames.some(material => glazing.test(normalizeFbxName(material)))
 }
+
+/** FBX exporters sometimes replace descriptive glass object names with generic
+ * mesh IDs. A tall, wide, extremely thin panel at the right-hand bay opening
+ * is still a glazing surface; the structural wall and narrow metal profiles
+ * cannot satisfy these bounds.
+ */
+export function isRightBayGlassPanel(bounds: {
+  min: { x: number; y: number; z: number }
+  max: { x: number; y: number; z: number }
+}): boolean {
+  const width = bounds.max.x - bounds.min.x
+  const height = bounds.max.y - bounds.min.y
+  const span = bounds.max.z - bounds.min.z
+  const centreX = (bounds.min.x + bounds.max.x) / 2
+  return [width, height, span, centreX].every(Number.isFinite) &&
+    Math.abs(centreX - 2.2) < 0.46 &&
+    width <= 0.065 &&
+    height >= 0.45 &&
+    span >= 0.3
+}
