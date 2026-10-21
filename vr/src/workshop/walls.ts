@@ -30,3 +30,10 @@ export function isArchitecturalWallName(name: string): boolean {
     !isObsoleteFrontWallMask(name) &&
     !/\b(prises?|interrupteurs?|appliques?|decoration|decor)\b/.test(normalized)
 }
+
+/** Glass panes of the exterior bay window, never the metal/wood frames. */
+export function isBayWindowGlassName(name: string): boolean {
+  const normalized = normalizeFbxName(name)
+  return /\b(vitre|vitres|vitrage|glass|glazing)\b/.test(normalized) &&
+    !/\b(cadre|montant|chassis|frame|poignee|handle)\b/.test(normalized)
+}

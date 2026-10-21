@@ -27,6 +27,7 @@ export class ChairSession {
   constructor(
     private readonly world: World,
     private readonly onChange: (message: string) => void,
+    private readonly browserMode = false,
   ) {
     this.stopXRFrame = world.onXRFrame((_frame, delta) => this.update(delta))
   }
@@ -58,6 +59,8 @@ export class ChairSession {
       locomotion.config.enableJumping.value = false
     }
     this.placePlayer()
+    // Desktop/mobile have no XR frame callbacks to lower the seated viewpoint.
+    if (this.browserMode) this.world.player.position.y = -0.4
     this.onChange('Assis : joystick droit = déplacer la chaise ; joystick gauche vers l’avant = se lever.')
   }
 
@@ -106,7 +109,7 @@ export class ChairSession {
 
   private update(delta: number): void {
     const workshop = this.workshop
-    if (!workshop || !this.chairMotion.seated) return
+    if (!workshop || !this.chairMotion.seated || this.browserMode) return
 
     const right = this.world.input.xr.isPrimary('controller', 'right')
       ? (this.world.input.xr.gamepads.right?.getAxesValues(InputComponent.Thumbstick) ?? IDLE)

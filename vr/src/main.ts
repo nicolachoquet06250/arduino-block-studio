@@ -21,6 +21,7 @@ import { VrSceneLoading } from './loading'
 import { hideExternalVrEntryButtons } from './externalVrEntry'
 import { BrowserNavigation, isHeadsetBrowser } from './browserNavigation'
 import { ChairSession } from './workshop/chairSession'
+import { bindBrowserChairToggle } from './workshop/browserChairToggle'
 import { loadWorkshop, type LoadedWorkshop } from './workshop/loadWorkshop'
 import './style.css'
 
@@ -71,7 +72,9 @@ const world = await World.create(
 const walkableFloor = createPersistentFloor(world)
 world.scene.add(new AmbientLight(0xffffff, 2))
 const canvas = new SpatialCanvas(world)
-const chairSession = new ChairSession(world, text => notice(text))
+const chairSession = new ChairSession(world, text => notice(text), !headsetBrowser)
+const browserChairToggle = document.getElementById('browser-chair-toggle') as HTMLButtonElement
+const browserChairControl = bindBrowserChairToggle(browserChairToggle, chairSession, () => refresh())
 let workshopModel: LoadedWorkshop | undefined
 let workshopLoad: Promise<LoadedWorkshop> | undefined
 // Start in the authored room, not behind the legacy full-screen spatial UI.
@@ -643,6 +646,7 @@ function renderWorkshop() {
 }
 
 function render() {
+  browserChairControl.sync(!headsetBrowser && scene === 'workshop' && !!workshopModel)
   canvas.reset()
   canvas.setScene(scene)
   if (scene === 'home') renderHome()
@@ -667,6 +671,7 @@ world.visibilityState.subscribe(state => {
 window.addEventListener('beforeunload', () => {
   stopExternalVrEntryCleanup()
   browserNavigation.dispose()
+  browserChairControl.dispose()
   clock.stop()
   scope.stop()
   chairSession.dispose()

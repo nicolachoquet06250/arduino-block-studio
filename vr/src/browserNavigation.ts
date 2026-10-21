@@ -67,8 +67,11 @@ export function movementDelta(axis: Axis, yaw: number, seconds: number): PointXZ
 
 /** Smaller standing-player capsule than the rolling chair; spawn (0,0) is clear. */
 export function browserWorkshopCanOccupy(position: PointXZ): boolean {
-  const { room, desk } = CHAIR_LAYOUT
-  const radius = 0.18
+  const { room } = CHAIR_LAYOUT
+  // Browser navigation has no physical room-scale body: use a slim 12 cm
+  // footprint and the actual desk top, not the larger rolling-chair clearance.
+  const desk = { minX: -1.625, maxX: 1.625, minZ: -2.17, maxZ: -0.67 }
+  const radius = 0.12
   return Number.isFinite(position.x) && Number.isFinite(position.z) &&
     position.x >= room.minX + radius && position.x <= room.maxX - radius &&
     position.z >= room.minZ + radius && position.z <= room.maxZ - radius &&

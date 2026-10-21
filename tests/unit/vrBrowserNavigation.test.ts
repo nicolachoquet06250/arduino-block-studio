@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { bindBrowserChairToggle } from '../../vr/src/workshop/browserChairToggle'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
@@ -60,8 +61,11 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(Math.hypot(joystickAxes(200, -200, 70).forward, joystickAxes(200, -200, 70).right)).toBeCloseTo(1)
     expect(joystickAxes(NaN, 0, 70)).toEqual({ forward: 0, right: 0 })
     expect(browserWorkshopCanOccupy({ x: 0, z: 0 })).toBe(true)
-    expect(browserWorkshopCanOccupy({ x: 0, z: -0.5 })).toBe(false)
+    expect(browserWorkshopCanOccupy({ x: 0, z: -0.8 })).toBe(false)
     expect(browserWorkshopCanOccupy({ x: 3, z: 0 })).toBe(false)
+    // The browser player fits beside the actual desk, unlike the rolling chair.
+    expect(browserWorkshopCanOccupy({ x: 1.8, z: -1 })).toBe(true)
+    expect(browserWorkshopCanOccupy({ x: 1.5, z: -1 })).toBe(false)
     const turned = movementDelta({ forward: 1, right: 0 }, Math.PI / 2, 0.05)
     expect(turned.x).toBeCloseTo(-0.1125)
     expect(turned.z).toBeCloseTo(0)
@@ -90,6 +94,49 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(main).toContain('world.launchXR()')
     expect(main).toContain('world.exitXR()')
     expect(config.world.features.locomotion.browserControls).toBe(false)
+  })
+
+  it('bascule assis debout depuis le bouton navigateur sans recharger la scène WebGL', () => {
+    const button = document.createElement('button')
+    button.hidden = true
+    document.body.append(button)
+    const session = {
+      isSeated: false,
+      sit: vi.fn(() => { session.isSeated = true }),
+      stand: vi.fn(() => { session.isSeated = false }),
+    }
+    const refreshScene = vi.fn()
+    const control = bindBrowserChairToggle(button, session, refreshScene)
+
+    control.sync(false)
+    expect(button.hidden).toBe(true)
+    button.click()
+    expect(session.sit).not.toHaveBeenCalled()
+
+    control.sync(true)
+    expect(button.hidden).toBe(false)
+    expect(button.textContent).toBe('S’asseoir sur la chaise')
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+
+    button.click()
+    expect(session.sit).toHaveBeenCalledOnce()
+    expect(session.isSeated).toBe(true)
+    expect(button.textContent).toBe('Se lever de la chaise')
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+
+    button.click()
+    expect(session.stand).toHaveBeenCalledOnce()
+    expect(session.isSeated).toBe(false)
+    expect(button.textContent).toBe('S’asseoir sur la chaise')
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(refreshScene).toHaveBeenCalledTimes(2)
+
+    control.sync(false)
+    expect(button.hidden).toBe(true)
+    control.dispose()
+    control.sync(true)
+    button.click()
+    expect(session.sit).toHaveBeenCalledOnce()
   })
 
   it('verrouille la souris au clic sur le canvas et pilote la caméra existante uniquement hors XR', () => {

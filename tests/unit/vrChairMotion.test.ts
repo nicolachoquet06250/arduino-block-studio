@@ -3,7 +3,7 @@ import {
   advanceChair, chairCanOccupy, CHAIR_LAYOUT,
   initialChairState, sitOnChair, standFromChair,
 } from '../../vr/src/workshop/chairMotion'
-import { isArchitecturalWallName, isObsoleteFrontWallMask } from '../../vr/src/workshop/walls'
+import { isArchitecturalWallName, isBayWindowGlassName, isObsoleteFrontWallMask } from '../../vr/src/workshop/walls'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -64,6 +64,8 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(src).toContain('locomotion.config.slidingSpeed.value = settings.slidingSpeed')
     expect(src).toContain('locomotion.config.turningAngle.value = settings.turningAngle')
     expect(src).toContain('locomotion.setPlayerPosition(next)')
+    expect(src).toContain('if (this.browserMode) this.world.player.position.y = -0.4')
+    expect(src).toContain('this.browserMode) return')
   })
 
   it('ne crée plus de mur artificiel au milieu de la scène 3D', () => {
@@ -86,6 +88,11 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(source).toContain('collider.matrix.copy(object.matrixWorld)')
     expect(source).toContain("deskCollider.name = 'solid-desk'")
     expect(source).toContain('colliderEntity.addComponent(LocomotionEnvironment')
+    expect(isBayWindowGlassName('Vitrage baie vitree')).toBe(true)
+    expect(isBayWindowGlassName('Baie vitree cadre acier')).toBe(false)
+    expect(isBayWindowGlassName('Porte bois')).toBe(false)
+    expect(source).toContain('new MeshPhysicalMaterial({')
+    expect(source).toContain('isBayWindowGlassName(object.name)')
   })
 
   it('masque uniquement le mur avant de prévisualisation qui traverse la pièce', () => {
