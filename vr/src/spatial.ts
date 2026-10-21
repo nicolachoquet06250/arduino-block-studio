@@ -76,6 +76,7 @@ function textSurface(
  */
 export class SpatialCanvas {
   private entities: Entity[] = []
+  private interactive: Mesh[] = []
   private decorations: Group = new Group()
   private draggables: { entity: Entity; y: number; wasGrabbed: boolean; released: (direction: -1 | 1) => void }[] = []
   private stopXRTracking: () => void
@@ -127,6 +128,7 @@ export class SpatialCanvas {
       entity.dispose()
     }
     this.entities = []
+    this.interactive = []
     this.disposeGraphics(this.decorations)
     this.decorations.clear()
   }
@@ -174,6 +176,7 @@ export class SpatialCanvas {
     label.position.set(0, 0, 0.018)
     background.add(label)
     background.userData.vrAction = action
+    this.interactive.push(background)
     const entity = this.world.createTransformEntity(background)
     entity.addComponent(RayInteractable)
     entity.addComponent(PokeInteractable)
@@ -183,6 +186,11 @@ export class SpatialCanvas {
     }
     background.addEventListener('click', action)
     this.entities.push(entity)
+  }
+
+  /** Rebuilt with each render; share the actual IWSDK click hitboxes with browser gaze. */
+  interactiveMeshes(): readonly Mesh[] {
+    return this.interactive
   }
 
   /** ECS entities expose their onSelect handlers to the interaction system. */

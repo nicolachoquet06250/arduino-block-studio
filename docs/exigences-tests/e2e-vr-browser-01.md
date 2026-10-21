@@ -20,14 +20,14 @@ Vérifier en Chromium sur PC, tablette et mobile que le véritable build 2D + VR
 
 ### Exigence vérifiable
 
-**E2E-VR-BROWSER-01** : Sur PC, tablette et mobile, la scène WebGL s'affiche après chargement, le bouton XR est masqué et les commandes tactiles (joystick analogique sans pavé directionnel) ne sont visibles que sur les profils tactiles.
+**E2E-VR-BROWSER-01** : Sur PC, tablette et mobile, la scène WebGL s'affiche après chargement, le bouton XR est masqué, le réticule d’interaction est centré sans intercepter les clics, et les commandes tactiles (joystick analogique sans pavé directionnel) ne sont visibles que sur les profils tactiles.
 
 ### Scénario de test
 
 - Fichier de test : [`tests/e2e/vr-browser-navigation.spec.ts`](../../tests/e2e/vr-browser-navigation.spec.ts)
 - Nom / identification : `charge la scène VR et affiche les contrôles adaptés sur PC, tablette et mobile`
 - Préconditions : publication 2D + VR assemblée dans `dist/`, navigateurs Playwright simulant PC, tablette et mobile.
-- Résultat attendu : le canvas 3D et le chargement IWSDK sont validés ; sur tablette et mobile le joystick est visible sans D-pad ; sur PC les commandes tactiles sont cachées ; le bouton « Entrer en VR » n'apparaît pas.
+- Résultat attendu : le canvas 3D et le chargement IWSDK sont validés ; le réticule cyan est visible au centre et ne reçoit pas les interactions ; sur tablette et mobile le joystick est visible sans D-pad ; sur PC les commandes tactiles sont cachées ; le bouton « Entrer en VR » n'apparaît pas.
 
 ## Contraintes et limites
 

@@ -20,6 +20,7 @@ import { SpatialCanvas } from './spatial'
 import { VrSceneLoading } from './loading'
 import { hideExternalVrEntryButtons } from './externalVrEntry'
 import { BrowserNavigation, isHeadsetBrowser } from './browserNavigation'
+import { BrowserReticle } from './browserReticle'
 import { ChairSession } from './workshop/chairSession'
 import { bindBrowserChairToggle } from './workshop/browserChairToggle'
 import { loadWorkshop, type LoadedWorkshop } from './workshop/loadWorkshop'
@@ -89,6 +90,13 @@ const browserNavigation = new BrowserNavigation(
     if (locomotion) locomotion.setPlayerPosition(target)
     else world.player.position.copy(target)
   },
+)
+const browserReticle = new BrowserReticle(
+  world.camera,
+  world.renderer.domElement,
+  document.getElementById('browser-reticle')!,
+  () => [...canvas.interactiveMeshes(), ...(workshopModel?.chairHitbox ? [workshopModel.chairHitbox] : [])],
+  headsetBrowser,
 )
 if (!headsetBrowser) {
   const help = document.querySelector<HTMLElement>('#vr-help small')
@@ -664,6 +672,7 @@ world.visibilityState.subscribe(state => {
   // Non-headset browsers always own navigation, even if an XR emulator reports
   // a misleading visibility state. Never expose the VR button on PC/mobile.
   browserNavigation.setImmersive(headsetBrowser && immersed)
+  browserReticle.setImmersive(headsetBrowser && immersed)
   enterButton.hidden = !headsetBrowser
   enterButton.textContent = immersed ? 'Quitter la VR' : 'Entrer en VR'
   enterButton.onclick = immersed ? () => world.exitXR() : () => world.launchXR()
@@ -671,6 +680,7 @@ world.visibilityState.subscribe(state => {
 window.addEventListener('beforeunload', () => {
   stopExternalVrEntryCleanup()
   browserNavigation.dispose()
+  browserReticle.dispose()
   browserChairControl.dispose()
   clock.stop()
   scope.stop()
