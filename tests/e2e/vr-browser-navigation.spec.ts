@@ -83,9 +83,9 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
       expect(Math.abs((after?.z ?? 0) - (before?.z ?? 0))).toBeGreaterThan(0.005)
     } finally {
       await page.evaluate(() => {
-        // A release outside the control must stop motion globally; mobile
-        // browsers can deliver pointerup to the document rather than the stick.
-        window.dispatchEvent(new PointerEvent('pointerup', {
+        // Release on the page outside the stick to exercise window capture
+        // and real pointer event propagation, including mobile WebViews.
+        document.body.dispatchEvent(new PointerEvent('pointerup', {
           pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
         }))
       }).catch(() => {})
@@ -104,8 +104,11 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     await page.mouse.click(900, 600)
     await expect.poll(() => page.evaluate(() =>
       document.pointerLockElement?.tagName ?? '')).toBe('CANVAS')
-    await page.mouse.move(260, 240)
-    await expect.poll(async () => (await getLast())?.yaw ?? 0).not.toBe(0)
+    // Software WebGL can coalesce the first mousemove after pointer lock.
+    // Generate independent relative motions and verify the actual camera yaw.
+    await page.mouse.move(260, 240, { steps: 4 })
+    await page.mouse.move(360, 280, { steps: 4 })
+    await expect.poll(async () => (await getLast())?.yaw ?? 0, { timeout: 15_000 }).not.toBe(0)
     const before = await getLast()
     await page.keyboard.down('z')
     try {
