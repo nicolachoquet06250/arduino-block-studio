@@ -143,10 +143,9 @@
       <small>Souris ou manettes : viser puis sélectionner. Les panneaux sont aussi utilisables en mode navigateur.</small>
     </aside>
     <nav id="browser-touch-controls" aria-label="Déplacement tactile" hidden>
-      <button type="button" data-move="arrowup" aria-label="Avancer">↑</button>
-      <button type="button" data-move="arrowleft" aria-label="Aller à gauche">←</button>
-      <button type="button" data-move="arrowdown" aria-label="Reculer">↓</button>
-      <button type="button" data-move="arrowright" aria-label="Aller à droite">→</button>
+      <button id="browser-movement-joystick" type="button" aria-label="Joystick de déplacement libre : glisser dans toutes les directions">
+        <span class="browser-joystick-thumb" aria-hidden="true"></span>
+      </button>
     </nav>
     <script type="module" src="/src/main.ts"></script>
   </body>

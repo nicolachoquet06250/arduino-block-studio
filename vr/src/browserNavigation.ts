@@ -40,11 +40,25 @@ export function lookAngles(yaw: number, pitch: number, dx: number, dy: number, s
   }
 }
 
+/** Analog stick in screen pixels; radial dead zone prevents drifting at rest. */
+export function joystickAxes(dx: number, dy: number, radius: number): Axis {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy) || !Number.isFinite(radius) || radius <= 0)
+    return { forward: 0, right: 0 }
+  const distance = Math.hypot(dx, dy)
+  const fraction = Math.min(1, distance / radius)
+  const deadZone = 0.08
+  if (fraction <= deadZone) return { forward: 0, right: 0 }
+  const magnitude = (fraction - deadZone) / (1 - deadZone)
+  return { forward: -dy / distance * magnitude, right: dx / distance * magnitude }
+}
+
 /** Yaw-only direction: looking up or down never makes forward movement fly. */
 export function movementDelta(axis: Axis, yaw: number, seconds: number): PointXZ {
   const length = Math.hypot(axis.forward, axis.right)
   if (!length || !Number.isFinite(seconds) || seconds <= 0) return { x: 0, z: 0 }
-  const scale = WALK_SPEED * Math.min(seconds, 0.05) / length
+  // Normalize only values above 1 (keyboard diagonals / combined inputs).
+  // A half-deflected analog stick must move at half speed, not full speed.
+  const scale = WALK_SPEED * Math.min(seconds, 0.05) / Math.max(1, length)
   return {
     x: (Math.cos(yaw) * axis.right - Math.sin(yaw) * axis.forward) * scale,
     z: (-Math.sin(yaw) * axis.right - Math.cos(yaw) * axis.forward) * scale,
@@ -76,9 +90,10 @@ export class BrowserNavigation {
   private readonly canvas: HTMLCanvasElement
   private readonly surface: HTMLElement
   private readonly touchControls: HTMLElement | null
+  private readonly joystick: HTMLButtonElement | null
   private readonly keys = new Set<string>()
-  private readonly touchDirections = new Map<number, string>()
-  private readonly touchButtons: HTMLButtonElement[]
+  private joystickPointerId: number | null = null
+  private joystickAxis: Axis = { forward: 0, right: 0 }
   private yaw: number
   private pitch: number
   private immersive = false
@@ -104,13 +119,15 @@ export class BrowserNavigation {
     // Capture before IWSDK canvas handlers can consume the same pointer events.
     this.surface = document.getElementById('scene-container') ?? this.canvas.parentElement ?? this.canvas
     this.touchControls = document.getElementById('browser-touch-controls')
-    this.touchButtons = Array.from(this.touchControls?.querySelectorAll<HTMLButtonElement>('[data-move]') ?? [])
+    this.joystick = this.touchControls?.querySelector<HTMLButtonElement>('#browser-movement-joystick') ?? null
     this.headset = isHeadsetBrowser(userAgent)
     this.yaw = world.camera.rotation.y
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, world.camera.rotation.x))
 
-    this.surface.addEventListener('pointerdown', this.lockMouse, true)
-    this.surface.addEventListener('click', this.lockMouse, true)
+    // Intercept capture at window level before the SDK canvas handlers can
+    // stop pointer events. The handler itself ignores targets outside scene.
+    window.addEventListener('pointerdown', this.lockMouse, true)
+    window.addEventListener('click', this.lockMouse, true)
     document.addEventListener('pointerlockchange', this.pointerLockChanged)
     this.surface.addEventListener('pointerdown', this.startTouchLook, true)
     this.surface.addEventListener('pointermove', this.moveTouchLook, true)
@@ -121,12 +138,19 @@ export class BrowserNavigation {
     window.addEventListener('keyup', this.keyUp, true)
     window.addEventListener('blur', this.clearKeys)
     document.addEventListener('visibilitychange', this.clearKeys)
-    for (const button of this.touchButtons) {
-      button.addEventListener('pointerdown', this.pressDirection)
-      button.addEventListener('pointerup', this.releaseDirection)
-      button.addEventListener('pointercancel', this.releaseDirection)
-      button.addEventListener('lostpointercapture', this.releaseDirection)
-    }
+    this.joystick?.addEventListener('pointerdown', this.startJoystick)
+    this.joystick?.addEventListener('pointermove', this.moveJoystick)
+    this.joystick?.addEventListener('pointerup', this.stopJoystick)
+    this.joystick?.addEventListener('pointercancel', this.stopJoystick)
+    this.joystick?.addEventListener('lostpointercapture', this.stopJoystick)
+    // Mobile WebViews can lose capture without redispatching pointerup to
+    // the original control. Never leave walking latched after a release.
+    // Listen in both phases: capture handles events bubbling from descendants,
+    // while a pointerup dispatched directly on window runs at target phase.
+    window.addEventListener('pointerup', this.stopJoystick, true)
+    window.addEventListener('pointercancel', this.stopJoystick, true)
+    window.addEventListener('pointerup', this.stopJoystick)
+    window.addEventListener('pointercancel', this.stopJoystick)
     this.updateTouchControls()
     this.frame = window.requestAnimationFrame(this.update)
   }
@@ -135,6 +159,7 @@ export class BrowserNavigation {
     this.immersive = immersive
     this.clearKeys()
     this.touchLookId = null
+    this.resetJoystick()
     if (immersive && document.pointerLockElement === this.canvas) document.exitPointerLock?.()
     this.updateTouchControls()
   }
@@ -157,6 +182,7 @@ export class BrowserNavigation {
   }
 
   private readonly lockMouse = (event: Event): void => {
+    if (!(event.target instanceof Node) || !this.surface.contains(event.target)) return
     // IWSDK may intercept/cancel the eventual click while handling pointer
     // targets. Acquire Pointer Lock immediately on the trusted mouse down.
     // Touch pointer-down stays available to start the mobile look gesture.
@@ -256,21 +282,44 @@ export class BrowserNavigation {
     this.keys.delete(event.key.toLowerCase())
   }
 
+  private resetJoystick(): void {
+    this.joystickPointerId = null
+    this.joystickAxis = { forward: 0, right: 0 }
+    this.joystick?.style.setProperty('--joystick-x', '0px')
+    this.joystick?.style.setProperty('--joystick-y', '0px')
+  }
+
   private readonly clearKeys = (): void => {
     this.keys.clear()
-    this.touchDirections.clear()
+    this.resetJoystick()
   }
 
-  private readonly pressDirection = (event: PointerEvent): void => {
-    if (this.headset || this.immersive) return
+  private readonly startJoystick = (event: PointerEvent): void => {
+    if (this.headset || this.immersive || this.joystickPointerId !== null || event.button > 0) return
     event.preventDefault()
-    const button = event.currentTarget as HTMLButtonElement
-    this.touchDirections.set(event.pointerId, button.dataset.move ?? '')
-    try { button.setPointerCapture?.(event.pointerId) } catch { /* no active pointer */ }
+    this.joystickPointerId = event.pointerId
+    this.moveJoystick(event)
+    try { this.joystick?.setPointerCapture(event.pointerId) } catch { /* synthetic touch or older browser */ }
   }
 
-  private readonly releaseDirection = (event: PointerEvent): void => {
-    this.touchDirections.delete(event.pointerId)
+  private readonly moveJoystick = (event: PointerEvent): void => {
+    if (event.pointerId !== this.joystickPointerId || !this.joystick) return
+    event.preventDefault()
+    const rect = this.joystick.getBoundingClientRect()
+    const radius = Math.min(rect.width, rect.height) / 2
+    this.joystickAxis = joystickAxes(
+      event.clientX - (rect.left + rect.width / 2),
+      event.clientY - (rect.top + rect.height / 2),
+      radius,
+    )
+    // Visually cap the knob inside the circular track, matching analog output.
+    const travel = radius * 0.62
+    this.joystick.style.setProperty('--joystick-x', `${(this.joystickAxis.right * travel).toFixed(1)}px`)
+    this.joystick.style.setProperty('--joystick-y', `${(-this.joystickAxis.forward * travel).toFixed(1)}px`)
+  }
+
+  private readonly stopJoystick = (event: PointerEvent): void => {
+    if (event.pointerId === this.joystickPointerId) this.resetJoystick()
   }
 
   private readonly update = (timestamp: number): void => {
@@ -283,9 +332,12 @@ export class BrowserNavigation {
       this.world.camera.position.x = 0
       this.world.camera.position.z = 0
       if (!this.isSeated()) {
-        const held = new Set(this.keys)
-        for (const direction of this.touchDirections.values()) held.add(direction)
-        const delta = movementDelta(movementAxes(held), this.yaw, seconds)
+        const keyboard = movementAxes(this.keys)
+        const axis = {
+          forward: keyboard.forward + this.joystickAxis.forward,
+          right: keyboard.right + this.joystickAxis.right,
+        }
+        const delta = movementDelta(axis, this.yaw, seconds)
         const origin = this.world.player.position
         const canOccupy = this.getScene() === 'workshop'
           ? browserWorkshopCanOccupy
@@ -308,8 +360,8 @@ export class BrowserNavigation {
     this.disposed = true
     window.cancelAnimationFrame(this.frame)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.()
-    this.surface.removeEventListener('pointerdown', this.lockMouse, true)
-    this.surface.removeEventListener('click', this.lockMouse, true)
+    window.removeEventListener('pointerdown', this.lockMouse, true)
+    window.removeEventListener('click', this.lockMouse, true)
     document.removeEventListener('pointerlockchange', this.pointerLockChanged)
     this.surface.removeEventListener('pointerdown', this.startTouchLook, true)
     this.surface.removeEventListener('pointermove', this.moveTouchLook, true)
@@ -320,12 +372,15 @@ export class BrowserNavigation {
     window.removeEventListener('keyup', this.keyUp, true)
     window.removeEventListener('blur', this.clearKeys)
     document.removeEventListener('visibilitychange', this.clearKeys)
-    for (const button of this.touchButtons) {
-      button.removeEventListener('pointerdown', this.pressDirection)
-      button.removeEventListener('pointerup', this.releaseDirection)
-      button.removeEventListener('pointercancel', this.releaseDirection)
-      button.removeEventListener('lostpointercapture', this.releaseDirection)
-    }
+    this.joystick?.removeEventListener('pointerdown', this.startJoystick)
+    this.joystick?.removeEventListener('pointermove', this.moveJoystick)
+    this.joystick?.removeEventListener('pointerup', this.stopJoystick)
+    this.joystick?.removeEventListener('pointercancel', this.stopJoystick)
+    this.joystick?.removeEventListener('lostpointercapture', this.stopJoystick)
+    window.removeEventListener('pointerup', this.stopJoystick, true)
+    window.removeEventListener('pointercancel', this.stopJoystick, true)
+    window.removeEventListener('pointerup', this.stopJoystick)
+    window.removeEventListener('pointercancel', this.stopJoystick)
     if (this.touchControls) this.touchControls.hidden = true
     this.clearKeys()
   }

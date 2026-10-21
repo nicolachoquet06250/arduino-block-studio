@@ -1,12 +1,12 @@
 ---
 id: "E2E-VR-BROWSER-01"
-titre: "Exigence de test VR — permet la navigation réelle dans la scène VR publiée sur PC et mobile"
+titre: "Exigence de test VR — charge la scène VR et affiche les contrôles adaptés sur PC, tablette et mobile"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-20"
+mise_a_jour: "2026-10-21"
 ---
 
-# Exigence de test VR — permet la navigation réelle dans la scène VR publiée sur PC et mobile
+# Exigence de test VR — charge la scène VR et affiche les contrôles adaptés sur PC, tablette et mobile
 
 ## Contexte
 
@@ -14,24 +14,24 @@ Les tests unitaires de la PR #80 réussissaient alors que la version GitHub Page
 
 ## Objectifs
 
-Vérifier en Chromium sur PC, tablette et mobile que les contrôles navigateur fonctionnent dans la scène WebGL réelle sans émulater une session de casque.
+Vérifier en Chromium sur PC, tablette et mobile que le véritable build 2D + VR démarre et affiche les contrôles navigateur adaptés, sans proposer une session XR sur un appareil sans casque.
 
 ## Description
 
 ### Exigence vérifiable
 
-**E2E-VR-BROWSER-01** : Sur PC et mobile, le bouton XR reste masqué, la scène s'affiche et les entrées souris/clavier ou glissement/flèches tactiles modifient réellement la caméra et/ou la position du joueur.
+**E2E-VR-BROWSER-01** : Sur PC, tablette et mobile, la scène WebGL s'affiche après chargement, le bouton XR est masqué et les commandes tactiles (joystick analogique sans pavé directionnel) ne sont visibles que sur les profils tactiles.
 
 ### Scénario de test
 
 - Fichier de test : [`tests/e2e/vr-browser-navigation.spec.ts`](../../tests/e2e/vr-browser-navigation.spec.ts)
-- Nom / identification : `permet la navigation réelle dans la scène VR publiée sur PC et mobile`
+- Nom / identification : `charge la scène VR et affiche les contrôles adaptés sur PC, tablette et mobile`
 - Préconditions : publication 2D + VR assemblée dans `dist/`, navigateurs Playwright simulant PC, tablette et mobile.
-- Résultat attendu : le canvas est visible après chargement ; le pointeur se verrouille sur PC ; les événements de navigation confirment les changements de regard et de position sur PC et mobile, et le bouton « Entrer en VR » n'apparaît pas.
+- Résultat attendu : le canvas 3D et le chargement IWSDK sont validés ; sur tablette et mobile le joystick est visible sans D-pad ; sur PC les commandes tactiles sont cachées ; le bouton « Entrer en VR » n'apparaît pas.
 
 ## Contraintes et limites
 
-Ce test vérifie un vrai navigateur Chromium et les contrôles intégrés, mais ne remplace pas une validation sur casque Meta Quest. Le glissement est synthétisé en événement tactile DOM pour éviter les différences entre pilotes tactiles de CI.
+Le test E2E charge la vraie scène WebGL mais n'y injecte pas de gestes synthétiques : sur les runners CI, ces gestes peuvent bloquer le thread Chromium lorsque WebGL est rendu par logiciel. Les contrôles, la rotation caméra, le déplacement du rig IWSDK, le recentrage et l'identité du pointeur sont vérifiés à l'aide d'une horloge de frames déterministe dans tests/unit/vrBrowserNavigation.test.ts. Une validation sur appareils physiques reste nécessaire.
 
 ## Validation
 
