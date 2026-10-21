@@ -3,7 +3,7 @@ import {
   Mesh, MeshBasicMaterial, PokeInteractable,
   RayInteractable, Vector3, type World,
 } from '@iwsdk/core'
-import { DoubleSide, LoadingManager, MeshPhysicalMaterial } from 'three'
+import { DoubleSide, LoadingManager, MeshStandardMaterial } from 'three'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { CHAIR_LAYOUT } from './chairMotion'
 import { isArchitecturalWallName, isBayWindowGlassName, isObsoleteFrontWallMask } from './walls'
@@ -58,13 +58,14 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
     })
   })
 
-  // Use a physically based glass shader for the bay glazing on every platform.
-  // Keep frames opaque, allow visibility through panes and preserve highlights.
-  const glassMaterial = new MeshPhysicalMaterial({
-    color: 0xd7f2fa, metalness: 0.05, roughness: 0.12,
-    transparent: true, opacity: 0.32, transmission: 0.38,
-    thickness: 0.012, ior: 1.45, clearcoat: 0.8,
-    clearcoatRoughness: 0.08, side: DoubleSide, depthWrite: false,
+  // Preserve translucent glazing and subtle environment highlights without
+  // MeshPhysicalMaterial.transmission: its offscreen refraction prepass is
+  // costly and incompatible with some WebXR stereo render paths on Quest.
+  // A single-pass alpha-blended PBR material works in browser AND headset.
+  const glassMaterial = new MeshStandardMaterial({
+    color: 0xd7f2fa, metalness: 0.10, roughness: 0.16,
+    transparent: true, opacity: 0.32,
+    side: DoubleSide, depthWrite: false,
   })
   original.traverse(object => {
     if (!(object instanceof Mesh)) return
