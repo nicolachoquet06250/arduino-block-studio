@@ -71,11 +71,11 @@ describe('point d’entrée WebXR dans la carte VR', () => {
     stop()
   })
 
-  it('applique le CSS global aux derniers div sans masquer la scène, les actions et le loader', () => {
+  it('ne masque jamais les conteneurs DOM internes du runtime WebXR', () => {
     const html = readFileSync(resolve('vr/index.html'), 'utf8')
     const criticalCss = html.match(/<style>([\s\S]*?)<\/style>/)?.[1]
     expect(criticalCss).toBeDefined()
-    expect(criticalCss).toMatch(/div:last-of-type\s*\{\s*display:\s*none;\s*\}/)
+    expect(criticalCss).not.toMatch(/div:last-of-type\s*\{/)
 
     const style = document.createElement('style')
     style.textContent = criticalCss!
@@ -88,16 +88,15 @@ describe('point d’entrée WebXR dans la carte VR', () => {
       const progress = document.createElement('div')
       progress.className = 'app-loading__progress'
       document.getElementById('app-loading')!.append(progress)
-      const injected = document.createElement('div')
-      injected.id = 'sdk-injected-wrapper'
-      document.body.append(injected)
+      const xrContainer = document.createElement('div')
+      xrContainer.id = 'sdk-injected-wrapper'
+      document.body.append(xrContainer)
 
-      expect(getComputedStyle(injected).display).toBe('none')
+      expect(getComputedStyle(xrContainer).display).not.toBe('none')
       expect(getComputedStyle(scene).display).toBe('block')
       expect(getComputedStyle(actions).display).toBe('flex')
       expect(getComputedStyle(progress).display).toBe('block')
-      injected.remove()
-      // #scene-container becomes the last div in body after removal.
+      xrContainer.remove()
       expect(getComputedStyle(scene).display).toBe('block')
     } finally {
       style.remove()
