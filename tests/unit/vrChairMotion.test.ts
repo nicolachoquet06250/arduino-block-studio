@@ -3,7 +3,7 @@ import {
   advanceChair, chairCanOccupy, CHAIR_LAYOUT,
   initialChairState, sitOnChair, standFromChair,
 } from '../../vr/src/workshop/chairMotion'
-import { isArchitecturalWallName, isObsoleteFrontWallMask } from '../../vr/src/workshop/walls'
+import { isArchitecturalWallName, isObsoleteFrontWallMask, isWorkshopGlassSurface } from '../../vr/src/workshop/walls'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -64,6 +64,9 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(src).toContain('locomotion.config.slidingSpeed.value = settings.slidingSpeed')
     expect(src).toContain('locomotion.config.turningAngle.value = settings.turningAngle')
     expect(src).toContain('locomotion.setPlayerPosition(next)')
+    expect(src).toContain('updateBrowser(axis: { forward: number; right: number }, yaw: number, seconds: number)')
+    expect(src).toContain('this.moveChair(updated)')
+    expect(src).toContain('if (this.browserMode) this.world.player.position.y = -0.4')
   })
 
   it('ne crée plus de mur artificiel au milieu de la scène 3D', () => {
@@ -86,6 +89,22 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(source).toContain('collider.matrix.copy(object.matrixWorld)')
     expect(source).toContain("deskCollider.name = 'solid-desk'")
     expect(source).toContain('colliderEntity.addComponent(LocomotionEnvironment')
+    // Glazing gets the same physical shader on headset and browser.
+    for (const [mesh, materials] of [
+      ['Vitrage baie vitree 01', ['Verre translucide']],
+      ['Pane 2', ['glass']],
+      ['Mesh 87', ['Vitrage transparent']],
+    ] as const) expect(isWorkshopGlassSurface(mesh, materials)).toBe(true)
+    for (const mesh of [
+      'Mur droit | reservation baie vitree',
+      'Baie vitree | cadre aluminium',
+      'Fenetre | montant',
+      'Structure acier du chassis',
+    ]) expect(isWorkshopGlassSurface(mesh, ['Matériau standard'])).toBe(false)
+    expect(source).toContain('new MeshPhysicalMaterial({')
+    expect(source).toContain('transmission: 0.82')
+    expect(source).toContain('clearcoat: 0.55')
+    expect(source).toContain('isWorkshopGlassSurface(object.name, materialNames)')
   })
 
   it('masque uniquement le mur avant de prévisualisation qui traverse la pièce', () => {
