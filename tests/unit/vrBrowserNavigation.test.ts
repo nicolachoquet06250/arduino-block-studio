@@ -195,4 +195,50 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(controls.hidden).toBe(true)
     navigation.dispose()
   })
+  it('déplace le rig réel en diagonale et arrête immédiatement le joystick au relâchement hors contrôle', () => {
+    const { world, frames } = browserFixture(true)
+    const joystick = document.getElementById('browser-movement-joystick') as HTMLButtonElement
+    vi.spyOn(joystick, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 148, height: 148,
+    } as DOMRect)
+    const moveRig = vi.fn((x: number, z: number) => {
+      world.player.position.x = x
+      world.player.position.z = z
+    })
+    const navigation = new BrowserNavigation(world as never, () => 'home', () => false, 'Android Mobile', moveRig)
+    const pointer = (target: EventTarget, type: string, pointerId: number, x: number, y: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true })
+      Object.defineProperties(event, {
+        pointerType: { value: 'touch' }, pointerId: { value: pointerId },
+        button: { value: 0 }, clientX: { value: x }, clientY: { value: y },
+      })
+      target.dispatchEvent(event)
+    }
+
+    pointer(joystick, 'pointerdown', 42, 74, 74)
+    pointer(joystick, 'pointermove', 42, 116, 32)
+    expect(joystick.style.getPropertyValue('--joystick-x')).not.toBe('0px')
+    expect(joystick.style.getPropertyValue('--joystick-y')).not.toBe('0px')
+    frames[0]!(1000)
+    frames[1]!(1016)
+    expect(moveRig).toHaveBeenCalled()
+    expect(world.player.position.x).toBeGreaterThan(0)
+    expect(world.player.position.z).toBeLessThan(0)
+
+    // A different finger cannot release the original pointer.
+    pointer(window, 'pointerup', 43, 0, 0)
+    expect(joystick.style.getPropertyValue('--joystick-x')).not.toBe('0px')
+    pointer(window, 'pointerup', 42, 0, 0)
+    expect(joystick.style.getPropertyValue('--joystick-x')).toBe('0px')
+    expect(joystick.style.getPropertyValue('--joystick-y')).toBe('0px')
+    const previous = { ...world.player.position }
+    frames[2]!(1032)
+    expect(world.player.position).toEqual(previous)
+
+    pointer(joystick, 'pointerdown', 44, 74, 74)
+    pointer(joystick, 'pointermove', 44, 74, 20)
+    pointer(window, 'pointercancel', 44, 0, 0)
+    expect(joystick.style.getPropertyValue('--joystick-y')).toBe('0px')
+    navigation.dispose()
+  })
 })
