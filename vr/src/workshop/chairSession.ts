@@ -60,7 +60,9 @@ export class ChairSession {
     }
     this.placePlayer()
     if (this.browserMode) this.world.player.position.y = -0.4
-    this.onChange('Assis : joystick droit = déplacer la chaise ; joystick gauche vers l’avant = se lever.')
+    this.onChange(this.browserMode
+      ? 'Assis : ZQSD / WASD ou joystick tactile pour déplacer la chaise ; E ou Se lever pour quitter l’assise.'
+      : 'Assis : joystick droit = déplacer la chaise ; joystick gauche vers l’avant = se lever.')
   }
 
   stand(): void {
