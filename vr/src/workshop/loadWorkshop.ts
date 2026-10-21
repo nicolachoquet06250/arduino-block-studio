@@ -67,9 +67,12 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
     clearcoatRoughness: 0.08, side: DoubleSide, depthWrite: false,
   })
   original.traverse(object => {
-    if (object instanceof Mesh && isBayWindowGlassName(object.name)) {
-      object.material = glassMaterial
-    }
+    if (!(object instanceof Mesh)) return
+    const materials = Array.isArray(object.material) ? object.material : [object.material]
+    const pane = isBayWindowGlassName(object.name) || materials.some(material =>
+      isBayWindowGlassName(material.name) || /^(verre|glass)([_. ]|$)/i.test(material.name),
+    )
+    if (pane) object.material = glassMaterial
   })
 
   // FBXLoader sanitises spaces and punctuation in Blender object names.
