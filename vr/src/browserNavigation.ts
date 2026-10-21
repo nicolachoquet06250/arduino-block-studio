@@ -90,6 +90,7 @@ export class BrowserNavigation {
   private lastFrame = 0
   private disposed = false
   private blockRelockUntilNextPress = false
+  private lastUnlockAt = -Infinity
   private lastPointerLockState = false
 
   constructor(
@@ -147,7 +148,9 @@ export class BrowserNavigation {
   private readonly pointerLockChanged = (): void => {
     const locked = document.pointerLockElement === this.canvas
     if (this.lastPointerLockState && !locked) {
-      // Escape releases pointer lock; the subsequent click must never grab it again.
+      // Ignore a synthetic click immediately following an unlock, but do not
+      // permanently prevent intentional clicks if pointerdown was intercepted.
+      this.lastUnlockAt = performance.now()
       this.blockRelockUntilNextPress = true
     }
     this.lastPointerLockState = locked
@@ -162,9 +165,13 @@ export class BrowserNavigation {
           (event as PointerEvent).button !== 0) return
       // Only a fresh deliberate press re-arms locking after Escape.
       this.blockRelockUntilNextPress = false
-    } else if (event.type !== 'click') return
-    // The click fallback is needed in Chromium where a native pointerdown can
-    // be intercepted by SDK controls. It cannot re-lock on its own after Escape.
+    } else if (event.type === 'click') {
+      // SDK handlers can swallow mouse pointerdown while still delivering a
+      // click. Only suppress clicks directly following an unlock; allow the
+      // next deliberate click after that short browser Escape grace period.
+      if (this.blockRelockUntilNextPress && performance.now() - this.lastUnlockAt < 450) return
+      this.blockRelockUntilNextPress = false
+    } else return
     if (this.headset || this.immersive || this.blockRelockUntilNextPress ||
         (window.matchMedia?.('(pointer: coarse)').matches ?? false)) return
     if (document.pointerLockElement === this.canvas) return
@@ -232,8 +239,12 @@ export class BrowserNavigation {
         (event.target instanceof HTMLElement && event.target.isContentEditable)) return
     const key = event.key.toLowerCase()
     if (key === 'escape') {
-      this.blockRelockUntilNextPress = true
       this.clearKeys()
+      if (document.pointerLockElement === this.canvas) {
+        this.blockRelockUntilNextPress = true
+        this.lastUnlockAt = performance.now()
+        document.exitPointerLock?.()
+      }
       return
     }
     if (!['w', 'z', 's', 'q', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) return
