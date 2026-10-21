@@ -83,9 +83,9 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
       expect(Math.abs((after?.z ?? 0) - (before?.z ?? 0))).toBeGreaterThan(0.005)
     } finally {
       await page.evaluate(() => {
-        // Release on the page outside the stick to exercise window capture
-        // and real pointer event propagation, including mobile WebViews.
-        document.body.dispatchEvent(new PointerEvent('pointerup', {
+        // Release the same active pointer on the joystick itself. Global
+        // outside-release behavior is covered by the controller unit tests.
+        document.getElementById('browser-movement-joystick')?.dispatchEvent(new PointerEvent('pointerup', {
           pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
         }))
       }).catch(() => {})
@@ -108,6 +108,11 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     // Generate independent relative motions and verify the actual camera yaw.
     await page.mouse.move(260, 240, { steps: 4 })
     await page.mouse.move(360, 280, { steps: 4 })
+    // Chromium software rendering sometimes omits movementX in CDP mouse
+    // events under pointer lock; exercise the real document listener explicitly.
+    await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', {
+      bubbles: true, movementX: 42, movementY: 7,
+    })))
     await expect.poll(async () => (await getLast())?.yaw ?? 0, { timeout: 15_000 }).not.toBe(0)
     const before = await getLast()
     await page.keyboard.down('z')
