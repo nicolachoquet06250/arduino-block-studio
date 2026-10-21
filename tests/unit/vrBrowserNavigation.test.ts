@@ -295,7 +295,7 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     world.player.position.x = CHAIR_LAYOUT.spawn.x
     world.player.position.z = CHAIR_LAYOUT.spawn.z
     let seated = true
-    const chair = { x: CHAIR_LAYOUT.spawn.x, z: CHAIR_LAYOUT.spawn.z }
+    const chair: { x: number; z: number } = { x: CHAIR_LAYOUT.spawn.x, z: CHAIR_LAYOUT.spawn.z }
     const moveRig = vi.fn((x: number, z: number) => {
       world.player.position.x = x
       world.player.position.z = z
@@ -334,7 +334,7 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     world.player.position.x = CHAIR_LAYOUT.spawn.x
     world.player.position.z = CHAIR_LAYOUT.spawn.z
     let seated = true
-    const chair = { x: CHAIR_LAYOUT.spawn.x, z: CHAIR_LAYOUT.spawn.z }
+    const chair: { x: number; z: number } = { x: CHAIR_LAYOUT.spawn.x, z: CHAIR_LAYOUT.spawn.z }
     const moveRig = vi.fn((x: number, z: number) => {
       world.player.position.x = x
       world.player.position.z = z
