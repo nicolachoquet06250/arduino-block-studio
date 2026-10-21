@@ -110,9 +110,13 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     await page.mouse.move(360, 280, { steps: 4 })
     // Chromium software rendering sometimes omits movementX in CDP mouse
     // events under pointer lock; exercise the real document listener explicitly.
-    await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', {
-      bubbles: true, movementX: 42, movementY: 7,
-    })))
+    await page.evaluate(() => {
+      const move = new MouseEvent('mousemove', { bubbles: true })
+      Object.defineProperties(move, {
+        movementX: { value: 42 }, movementY: { value: 7 },
+      })
+      document.dispatchEvent(move)
+    })
     await expect.poll(async () => (await getLast())?.yaw ?? 0, { timeout: 15_000 }).not.toBe(0)
     const before = await getLast()
     await page.keyboard.down('z')
