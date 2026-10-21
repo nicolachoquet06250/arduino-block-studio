@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { bindBrowserChairToggle } from '../../vr/src/workshop/browserChairToggle'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
@@ -93,6 +94,49 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(main).toContain('world.launchXR()')
     expect(main).toContain('world.exitXR()')
     expect(config.world.features.locomotion.browserControls).toBe(false)
+  })
+
+  it('bascule assis debout depuis le bouton navigateur sans recharger la scène WebGL', () => {
+    const button = document.createElement('button')
+    button.hidden = true
+    document.body.append(button)
+    const session = {
+      isSeated: false,
+      sit: vi.fn(() => { session.isSeated = true }),
+      stand: vi.fn(() => { session.isSeated = false }),
+    }
+    const refreshScene = vi.fn()
+    const control = bindBrowserChairToggle(button, session, refreshScene)
+
+    control.sync(false)
+    expect(button.hidden).toBe(true)
+    button.click()
+    expect(session.sit).not.toHaveBeenCalled()
+
+    control.sync(true)
+    expect(button.hidden).toBe(false)
+    expect(button.textContent).toBe('S’asseoir sur la chaise')
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+
+    button.click()
+    expect(session.sit).toHaveBeenCalledOnce()
+    expect(session.isSeated).toBe(true)
+    expect(button.textContent).toBe('Se lever de la chaise')
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+
+    button.click()
+    expect(session.stand).toHaveBeenCalledOnce()
+    expect(session.isSeated).toBe(false)
+    expect(button.textContent).toBe('S’asseoir sur la chaise')
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(refreshScene).toHaveBeenCalledTimes(2)
+
+    control.sync(false)
+    expect(button.hidden).toBe(true)
+    control.dispose()
+    control.sync(true)
+    button.click()
+    expect(session.sit).toHaveBeenCalledOnce()
   })
 
   it('verrouille la souris au clic sur le canvas et pilote la caméra existante uniquement hors XR', () => {
