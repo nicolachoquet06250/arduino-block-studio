@@ -1,4 +1,4 @@
-import { AmbientLight, World, VisibilityState } from '@iwsdk/core'
+import { AmbientLight, LocomotionSystem, Vector3, World, VisibilityState } from '@iwsdk/core'
 import projectOptions from 'virtual:iwsdk-project'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, watch } from 'vue'
@@ -78,7 +78,15 @@ let workshopLoad: Promise<LoadedWorkshop> | undefined
 // The temporary editor remains available on demand until screen mapping phase 2.
 let workshopUiVisible = false
 let scene: SceneName = 'workshop'
-const browserNavigation = new BrowserNavigation(world, () => scene, () => chairSession.isSeated)
+const browserNavigation = new BrowserNavigation(
+  world, () => scene, () => chairSession.isSeated, navigator.userAgent,
+  (x, z) => {
+    const target = new Vector3(x, world.player.position.y, z)
+    const locomotion = world.getSystem(LocomotionSystem)
+    if (locomotion) locomotion.setPlayerPosition(target)
+    else world.player.position.copy(target)
+  },
+)
 if (!headsetBrowser) {
   const help = document.querySelector<HTMLElement>('#vr-help small')
   const touch = window.matchMedia?.('(pointer: coarse)').matches ?? navigator.maxTouchPoints > 0
@@ -210,7 +218,10 @@ async function switchScene(next: SceneName) {
   // Native headset origin and tracked-chair positioning remain unchanged.
   if (next === 'workshop' && workshopReady && !headsetBrowser && !chairSession.isSeated &&
       Math.hypot(world.player.position.x, world.player.position.z) < 0.2) {
-    world.player.position.z = 1.2
+    const target = new Vector3(world.player.position.x, world.player.position.y, 1.2)
+    const locomotion = world.getSystem(LocomotionSystem)
+    if (locomotion) locomotion.setPlayerPosition(target)
+    else world.player.position.copy(target)
   }
   // Wait until the model is attached, visible, and the scene has rendered:
   // importing main.ts and receiving the first HTML response is not enough.
