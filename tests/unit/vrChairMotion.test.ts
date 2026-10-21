@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  advanceChair, chairCanOccupy, CHAIR_LAYOUT,
+  advanceChair, chairCanOccupy, CHAIR_LAYOUT, moveBrowserChair,
   initialChairState, sitOnChair, standFromChair,
 } from '../../vr/src/workshop/chairMotion'
 import { isArchitecturalWallName, isBayWindowGlassName, isObsoleteFrontWallMask } from '../../vr/src/workshop/walls'
@@ -147,4 +147,37 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(main).toContain("loadWorkshop(world, () => chairSession.sit())")
     expect(main).toContain('chairSession.leaveWorkshop()')
   })
+
+  it('valide la destination du navigateur seulement si la chaise entière reste dans la zone libre', () => {
+    const initial = sitOnChair(initialChairState())
+    const next = moveBrowserChair(initial, { x: initial.x + 0.15, z: initial.z + 0.15 })
+    expect(next).not.toBe(initial)
+    expect(next.seated).toBe(true)
+    expect(next.x).toBeCloseTo(initial.x + 0.15)
+    expect(next.z).toBeCloseTo(initial.z + 0.15)
+    expect(moveBrowserChair(next, { x: 0, z: -1.1 })).toBe(next)
+    expect(moveBrowserChair(next, { x: 3, z: 0 })).toBe(next)
+    expect(moveBrowserChair(next, { x: NaN, z: 0.4 })).toBe(next)
+    expect(moveBrowserChair(next, { x: next.x, z: next.z })).toBe(next)
+    expect(moveBrowserChair(standFromChair(next), { x: 0.3, z: 1 })).toMatchObject({
+      seated: false, x: next.x, z: next.z,
+    })
+  })
+
+  it('relie la locomotion assise du navigateur à la chaise FBX et à la hauteur de vue', () => {
+    const chairSession = readFileSync(resolve('vr/src/workshop/chairSession.ts'), 'utf8')
+    const navigation = readFileSync(resolve('vr/src/browserNavigation.ts'), 'utf8')
+    const main = readFileSync(resolve('vr/src/main.ts'), 'utf8')
+    expect(navigation).toContain('this.isSeated() ? chairCanOccupy : browserWorkshopCanOccupy')
+    expect(navigation).not.toContain('if (!this.isSeated())')
+    expect(chairSession).toContain('moveBrowserSeated(x: number, z: number): void')
+    expect(chairSession).toContain('const next = moveBrowserChair(this.chairMotion, { x, z })')
+    expect(chairSession).toContain('this.workshop.chair.position.set(next.x, this.workshop.chair.position.y, next.z)')
+    expect(chairSession).toContain('this.workshop.chair.updateMatrixWorld(true)')
+    expect(chairSession).toContain('this.placePlayer()')
+    expect(chairSession).toContain('this.world.player.position.y = -0.4')
+    expect(main).toContain('chairSession.moveBrowserSeated(x, z)')
+    expect(main).toContain('if (chairSession.isSeated)')
+  })
+
 })
