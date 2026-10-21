@@ -91,7 +91,7 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(isBayWindowGlassName('Vitrage baie vitree')).toBe(true)
     expect(isBayWindowGlassName('Baie vitree cadre acier')).toBe(false)
     expect(isBayWindowGlassName('Porte bois')).toBe(false)
-    expect(source).toContain('new MeshPhysicalMaterial({')
+    expect(source).toContain('new MeshStandardMaterial({')
     expect(source).toContain('isBayWindowGlassName(object.name)')
   })
 
