@@ -3,10 +3,10 @@ import {
   Mesh, MeshBasicMaterial, PokeInteractable,
   RayInteractable, Vector3, type World,
 } from '@iwsdk/core'
-import { LoadingManager } from 'three'
+import { DoubleSide, LoadingManager, MeshPhysicalMaterial } from 'three'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { CHAIR_LAYOUT } from './chairMotion'
-import { isArchitecturalWallName, isObsoleteFrontWallMask } from './walls'
+import { isArchitecturalWallName, isObsoleteFrontWallMask, isWorkshopGlassSurface } from './walls'
 
 const FBX_URL = `${import.meta.env.BASE_URL}models/Atelier_Electronique.fbx`
 export const WORKSHOP_FBX_PATH = 'vr/public/models/Atelier_Electronique.fbx'
@@ -57,6 +57,38 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
       if (part instanceof Mesh) part.raycast = () => {}
     })
   })
+
+  // Apply a physically based glass shader to *only* the actual bay panes.
+  // MeshPhysicalMaterial provides transmission, Fresnel/specular highlights and
+  // a thin clearcoat without altering the surrounding window frame or wall.
+  // It is shared by the scene on desktop, mobile and XR headsets.
+  const glassMaterial = new MeshPhysicalMaterial({
+    name: 'Baie vitrée — verre translucide et reflets',
+    color: 0xd9edf5,
+    metalness: 0,
+    roughness: 0.12,
+    transmission: 0.82,
+    thickness: 0.016,
+    ior: 1.46,
+    clearcoat: 0.55,
+    clearcoatRoughness: 0.1,
+    envMapIntensity: 1.15,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+    side: DoubleSide,
+  })
+  let glazedPanes = 0
+  original.traverse(object => {
+    if (!(object instanceof Mesh) || !object.visible) return
+    const materialNames = (Array.isArray(object.material) ? object.material : [object.material])
+      .map(material => material.name)
+    if (!isWorkshopGlassSurface(object.name, materialNames)) return
+    object.material = glassMaterial
+    object.renderOrder = 2
+    glazedPanes += 1
+  })
+  if (!glazedPanes) console.warn('Aucune vitre FBX identifiable : vérifier les noms des vitrages de la baie.')
 
   // FBXLoader sanitises spaces and punctuation in Blender object names.
   let chairPart = original.getObjectByName('Chaise_ergonomique___siege_independant')
@@ -159,13 +191,17 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
       deskCollider.geometry.dispose()
       shellMaterial.dispose()
       const all = [original, chair]
+      const disposedMaterials = new Set<import('three').Material>()
       for (const parent of all) {
         parent.traverse(object => {
           if (!(object instanceof Mesh)) return
           object.geometry.dispose()
           for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
             if ('map' in material && material.map) material.map.dispose()
-            material.dispose()
+            if (!disposedMaterials.has(material)) {
+              disposedMaterials.add(material)
+              material.dispose()
+            }
           }
         })
       }
