@@ -11,7 +11,7 @@ button[title="Enter VR"]:not(#enter-vr),
 }
 
 /* Browser-only FPS navigation: the WebXR action remains available on headset. */
-#enter-vr[hidden], #browser-touch-controls[hidden] { display: none !important; }
+#enter-vr[hidden], #browser-chair-action[hidden], #browser-touch-controls[hidden] { display: none !important; }
 #scene-container canvas { touch-action: none; }
 #browser-touch-controls {
   position: fixed;
@@ -68,3 +68,8 @@ button[title="Enter VR"]:not(#enter-vr),
 /* Browser users must never see the native XR entry, whatever IWSDK state says. */
 html:not(.vr-native-headset) #enter-vr { display: none !important; }
 #scene-container { touch-action: none; }
+
+/* Accessible sit/stand button for non-headset users, including touch. */
+#browser-chair-action { background: #0f766e; color: #f0fdfa; }
+#browser-chair-action[aria-pressed="true"] { background: #166534; }
+#browser-chair-action:focus-visible { outline: 3px solid #a5f3fc; outline-offset: 3px; }
