@@ -3,7 +3,7 @@ import {
   advanceChair, chairCanOccupy, CHAIR_LAYOUT,
   initialChairState, sitOnChair, standFromChair,
 } from '../../vr/src/workshop/chairMotion'
-import { isArchitecturalWallName, isObsoleteFrontWallMask, isWorkshopGlassSurface } from '../../vr/src/workshop/walls'
+import { isArchitecturalWallName, isObsoleteFrontWallMask, isRightBayGlassPanel, isWorkshopGlassSurface } from '../../vr/src/workshop/walls'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -104,7 +104,12 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(source).toContain('new MeshPhysicalMaterial({')
     expect(source).toContain('transmission: 0.82')
     expect(source).toContain('clearcoat: 0.55')
-    expect(source).toContain('isWorkshopGlassSurface(object.name, materialNames)')
+    expect(source).toContain('isWorkshopGlassSurface(object.name, materialNames, new Box3().setFromObject(object))')
+    const rightBay = { min: { x: 2.18, y: 0.6, z: -1.8 }, max: { x: 2.2, y: 2.0, z: -0.7 } }
+    expect(isRightBayGlassPanel(rightBay)).toBe(true)
+    expect(isWorkshopGlassSurface('Object_097', ['Material_03'], rightBay)).toBe(true)
+    expect(isWorkshopGlassSurface('Cadre aluminium', ['Material_03'], rightBay)).toBe(false)
+    expect(isRightBayGlassPanel({ min: { x: 2.18, y: 0.6, z: -1.8 }, max: { x: 2.35, y: 2, z: -0.7 } })).toBe(false)
   })
 
   it('masque uniquement le mur avant de prévisualisation qui traverse la pièce', () => {
