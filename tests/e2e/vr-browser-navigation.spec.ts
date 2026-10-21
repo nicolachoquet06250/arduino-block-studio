@@ -18,6 +18,17 @@ test('charge la scène VR et affiche les contrôles adaptés sur PC, tablette et
   await expect(page.locator('#app-loading')).toHaveClass(/app-loading--hidden/, { timeout: 90_000 })
   await expect(page.locator('#enter-vr')).toBeHidden()
 
+  // PC/mobile now have an accessible chair action, independent from XR rays.
+  // Exercise it in the mounted scene without synthesizing WebGL pointer drags.
+  const seatButton = page.locator('#browser-chair-action')
+  await expect(seatButton).toBeVisible()
+  await expect(seatButton).toHaveAttribute('aria-pressed', 'false')
+  await seatButton.evaluate(element => (element as HTMLButtonElement).click())
+  await expect(seatButton).toHaveAttribute('aria-pressed', 'true')
+  await expect(seatButton).toContainText('Se lever')
+  await seatButton.evaluate(element => (element as HTMLButtonElement).click())
+  await expect(seatButton).toHaveAttribute('aria-pressed', 'false')
+
   const touchControls = page.locator('#browser-touch-controls')
   const joystick = page.locator('#browser-movement-joystick')
   const coarse = await page.evaluate(() => matchMedia('(pointer: coarse)').matches)
