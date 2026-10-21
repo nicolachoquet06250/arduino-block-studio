@@ -83,7 +83,7 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
     if (!(object instanceof Mesh) || !object.visible) return
     const materialNames = (Array.isArray(object.material) ? object.material : [object.material])
       .map(material => material.name)
-    if (!isWorkshopGlassSurface(object.name, materialNames)) return
+    if (!isWorkshopGlassSurface(object.name, materialNames, new Box3().setFromObject(object))) return
     object.material = glassMaterial
     object.renderOrder = 2
     glazedPanes += 1
