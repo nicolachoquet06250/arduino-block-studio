@@ -46,30 +46,49 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     })
     await expect.poll(async () => (await getLast())?.yaw ?? 0, { timeout: 15_000 }).not.toBe(0)
     const before = await getLast()
-    // A fixed 300 ms press is not enough when the software WebGL renderer
-    // monopolizes Chromium's main thread (notably tablet emulation in CI).
-    // Hold the touch until the *real player position* changes, then release it.
-    // This still fails if the control never produces an actual displacement.
-    const buttonSelector = '#browser-touch-controls [data-move="arrowup"]'
-    await page.evaluate(selector => {
-      const button = document.querySelector<HTMLButtonElement>(selector)
-      if (!button) throw new Error('La commande tactile « Avancer » manque au rendu VR')
-      button.dispatchEvent(new PointerEvent('pointerdown', {
-        pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
+    // Exercise a genuine diagonal axis on the rendered analog joystick.
+    // Keep the finger held until the world rig actually moves, even when
+    // software WebGL makes the browser's animation frames irregular in CI.
+    const stick = page.locator('#browser-movement-joystick')
+    await expect(stick).toBeVisible()
+    await expect(page.locator('#browser-touch-controls [data-move]')).toHaveCount(0)
+    const position = await stick.boundingBox()
+    if (!position) throw new Error('Le joystick doit être visible et mesurable')
+    const cx = position.x + position.width / 2
+    const cy = position.y + position.height / 2
+    await page.evaluate(([x, y]) => {
+      const joystick = document.getElementById('browser-movement-joystick')
+      if (!joystick) throw new Error('Joystick tactile absent')
+      joystick.dispatchEvent(new PointerEvent('pointerdown', {
+        pointerId: 32, pointerType: 'touch', button: 0, clientX: x, clientY: y,
+        bubbles: true, cancelable: true,
       }))
-    }, buttonSelector)
+      joystick.dispatchEvent(new PointerEvent('pointermove', {
+        pointerId: 32, pointerType: 'touch', button: 0, clientX: x + 42, clientY: y - 42,
+        bubbles: true, cancelable: true,
+      }))
+    }, [cx, cy])
     try {
       await expect.poll(async () => {
         const after = await getLast()
         return after && before ? Math.hypot(after.x - before.x, after.z - before.z) : 0
       }, { timeout: 20_000, intervals: [100, 250, 500] }).toBeGreaterThan(0.02)
+      const after = await getLast()
+      // Both horizontal axes must really change: a cardinal-only d-pad
+      // would fail this assertion, even if it managed to move the player.
+      expect(Math.abs((after?.x ?? 0) - (before?.x ?? 0))).toBeGreaterThan(0.005)
+      expect(Math.abs((after?.z ?? 0) - (before?.z ?? 0))).toBeGreaterThan(0.005)
     } finally {
-      await page.evaluate(selector => {
-        document.querySelector(selector)?.dispatchEvent(new PointerEvent('pointerup', {
+      await page.evaluate(() => {
+        document.getElementById('browser-movement-joystick')?.dispatchEvent(new PointerEvent('pointerup', {
           pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
         }))
-      }, buttonSelector).catch(() => {})
+      }).catch(() => {})
     }
+    await expect.poll(() => stick.evaluate(element =>
+      (element as HTMLElement).style.getPropertyValue('--joystick-x'))).toBe('0px')
+    await expect.poll(() => stick.evaluate(element =>
+      (element as HTMLElement).style.getPropertyValue('--joystick-y'))).toBe('0px')
   } else {
     await expect(page.locator('#browser-touch-controls')).toBeHidden()
     // A real click must request browser Pointer Lock on the rendered canvas.
