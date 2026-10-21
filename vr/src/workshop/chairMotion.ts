@@ -36,6 +36,16 @@ export function standFromChair(state: ChairMotionState): ChairMotionState {
   return { ...state, seated: false, leftArmed: false }
 }
 
+/** Desktop/mobile keep their existing movement controls while seated.
+ * Accept a browser navigation destination only if the whole chair fits there.
+ * The state remains authoritative for the chair's mesh and the player rig.
+ */
+export function moveBrowserChair(state: ChairMotionState, next: PointXZ): ChairMotionState {
+  if (!state.seated || !chairCanOccupy(next)) return state
+  if (state.x === next.x && state.z === next.z) return state
+  return { ...state, x: next.x, z: next.z }
+}
+
 function axis(value: number): number {
   if (!Number.isFinite(value) || Math.abs(value) < CHAIR_LAYOUT.deadzone) return 0
   return Math.sign(value) * (Math.abs(value) - CHAIR_LAYOUT.deadzone) /
