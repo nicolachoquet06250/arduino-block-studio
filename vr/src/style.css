@@ -68,3 +68,51 @@ button[title="Enter VR"]:not(#enter-vr),
 /* Browser users must never see the native XR entry, whatever IWSDK state says. */
 html:not(.vr-native-headset) #enter-vr { display: none !important; }
 #scene-container { touch-action: none; }
+
+/* Cyan circuit-ring HUD, inspired by the supplied reference. The centre of
+ * view stays visible during FPS movement without intercepting scene clicks. */
+.browser-reticle {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  width: clamp(46px, 7vmin, 76px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  user-select: none;
+  color: #25caec;
+  opacity: .7;
+  filter: drop-shadow(0 0 3px #00cffa88);
+  transition: opacity .18s ease, filter .18s ease;
+}
+.browser-reticle[hidden], html.vr-native-headset .browser-reticle { display: none !important; }
+.browser-reticle svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.browser-reticle__outer, .browser-reticle__inner {
+  transform-origin: 50% 50%;
+  fill: #52e8fc;
+}
+.browser-reticle__core-ring { transform-origin: 50% 50%; }
+.browser-reticle[data-state="out-of-range"] { opacity: .5; }
+.browser-reticle[data-state="ready"] {
+  opacity: 1;
+  color: #6af4ff;
+  filter: drop-shadow(0 0 5px #06b6d4) drop-shadow(0 0 9px #35dcfd80);
+}
+.browser-reticle[data-state="ready"] .browser-reticle__outer {
+  animation: reticle-orbit 5s linear infinite;
+}
+.browser-reticle[data-state="ready"] .browser-reticle__inner {
+  animation: reticle-orbit 3.5s linear infinite reverse;
+}
+.browser-reticle[data-state="ready"] .browser-reticle__core-ring {
+  animation: reticle-orbit 2.2s linear infinite reverse;
+}
+.browser-reticle[data-state="ready"] .browser-reticle__core {
+  animation: reticle-pulse .85s ease-in-out infinite alternate;
+}
+@keyframes reticle-orbit { to { transform: rotate(360deg); } }
+@keyframes reticle-pulse { to { r: 3.8px; opacity: .5; } }
+@media (prefers-reduced-motion: reduce) {
+  .browser-reticle, .browser-reticle * { animation: none !important; transition: none !important; }
+}
