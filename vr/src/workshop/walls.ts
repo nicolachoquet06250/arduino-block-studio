@@ -35,12 +35,17 @@ export function isArchitecturalWallName(name: string): boolean {
  * Keep aluminium frames, handles and the load-bearing wall of the bay opaque.
  * Blender identifiers often contain underscores instead of spaces.
  */
-export function isWorkshopGlassSurface(meshName: string, materialNames: readonly string[] = []): boolean {
+export function isWorkshopGlassSurface(
+  meshName: string,
+  materialNames: readonly string[] = [],
+  bounds?: { min: { x: number; y: number; z: number }; max: { x: number; y: number; z: number } },
+): boolean {
   const name = normalizeFbxName(meshName)
   const glazing = /\b(verre|vitre|vitres|vitrage|vitrages|vitree|vitrees|glass|glazing|pane|panes)\b/
   const frame = /\b(cadre|frame|montant|chassis|rail|poignee|handle|aluminium|alu|structure|profil)\b/
   if (isArchitecturalWallName(meshName) || frame.test(name)) return false
-  return glazing.test(name) || materialNames.some(material => glazing.test(normalizeFbxName(material)))
+  return glazing.test(name) || materialNames.some(material => glazing.test(normalizeFbxName(material))) ||
+    (bounds !== undefined && isRightBayGlassPanel(bounds))
 }
 
 /** FBX exporters sometimes replace descriptive glass object names with generic
