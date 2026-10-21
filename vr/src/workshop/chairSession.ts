@@ -1,6 +1,6 @@
 import { InputComponent, LocomotionSystem, Vector3, type World } from '@iwsdk/core'
 import {
-  advanceChair, CHAIR_LAYOUT, initialChairState, sitOnChair, standFromChair,
+  advanceChair, CHAIR_LAYOUT, initialChairState, moveBrowserChair, sitOnChair, standFromChair,
   type ChairMotionState, type Stick2D,
 } from './chairMotion'
 import type { LoadedWorkshop } from './loadWorkshop'
@@ -61,7 +61,26 @@ export class ChairSession {
     this.placePlayer()
     // Desktop/mobile have no XR frame callbacks to lower the seated viewpoint.
     if (this.browserMode) this.world.player.position.y = -0.4
-    this.onChange('Assis : joystick droit = déplacer la chaise ; joystick gauche vers l’avant = se lever.')
+    this.onChange(this.browserMode
+      ? 'Assis : ZQSD / WASD / flèches ou joystick tactile pour déplacer la chaise.'
+      : 'Assis : joystick droit = déplacer la chaise ; joystick gauche vers l’avant = se lever.')
+  }
+
+  /** BrowserNavigation retains its exact standing keyboard and touch axes.
+   * Move the real chair and the existing IWSDK rig as one, with chair-sized
+   * obstacle clearance; XR controller locomotion keeps its separate path.
+   */
+  moveBrowserSeated(x: number, z: number): void {
+    if (!this.browserMode || !this.workshop || !this.chairMotion.seated) return
+    const next = moveBrowserChair(this.chairMotion, { x, z })
+    if (next === this.chairMotion) return
+    this.chairMotion = next
+    this.workshop.chair.position.set(next.x, this.workshop.chair.position.y, next.z)
+    this.workshop.chair.updateMatrixWorld(true)
+    this.placePlayer()
+    // placePlayer() teleports through the stock locomotion system; restore
+    // the browser's lowered eye height after every successful movement.
+    this.world.player.position.y = -0.4
   }
 
   stand(): void {
