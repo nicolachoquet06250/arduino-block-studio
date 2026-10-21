@@ -3,10 +3,10 @@ import {
   Mesh, MeshBasicMaterial, PokeInteractable,
   RayInteractable, Vector3, type World,
 } from '@iwsdk/core'
-import { LoadingManager } from 'three'
+import { DoubleSide, LoadingManager, MeshPhysicalMaterial } from 'three'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { CHAIR_LAYOUT } from './chairMotion'
-import { isArchitecturalWallName, isObsoleteFrontWallMask } from './walls'
+import { isArchitecturalWallName, isBayWindowGlassName, isObsoleteFrontWallMask } from './walls'
 
 const FBX_URL = `${import.meta.env.BASE_URL}models/Atelier_Electronique.fbx`
 export const WORKSHOP_FBX_PATH = 'vr/public/models/Atelier_Electronique.fbx'
@@ -56,6 +56,20 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
       part.visible = false
       if (part instanceof Mesh) part.raycast = () => {}
     })
+  })
+
+  // Use a physically based glass shader for the bay glazing on every platform.
+  // Keep frames opaque, allow visibility through panes and preserve highlights.
+  const glassMaterial = new MeshPhysicalMaterial({
+    color: 0xd7f2fa, metalness: 0.05, roughness: 0.12,
+    transparent: true, opacity: 0.32, transmission: 0.38,
+    thickness: 0.012, ior: 1.45, clearcoat: 0.8,
+    clearcoatRoughness: 0.08, side: DoubleSide, depthWrite: false,
+  })
+  original.traverse(object => {
+    if (object instanceof Mesh && isBayWindowGlassName(object.name)) {
+      object.material = glassMaterial
+    }
   })
 
   // FBXLoader sanitises spaces and punctuation in Blender object names.
