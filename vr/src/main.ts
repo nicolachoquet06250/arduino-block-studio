@@ -85,6 +85,10 @@ let scene: SceneName = 'workshop'
 const browserNavigation = new BrowserNavigation(
   world, () => scene, () => chairSession.isSeated, navigator.userAgent,
   (x, z) => {
+    if (chairSession.isSeated) {
+      chairSession.moveBrowserSeated(x, z)
+      return
+    }
     const target = new Vector3(x, world.player.position.y, z)
     const locomotion = world.getSystem(LocomotionSystem)
     if (locomotion) locomotion.setPlayerPosition(target)

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bindBrowserChairToggle } from '../../vr/src/workshop/browserChairToggle'
+import { CHAIR_LAYOUT } from '../../vr/src/workshop/chairMotion'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
@@ -288,4 +289,91 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(joystick.style.getPropertyValue('--joystick-y')).toBe('0px')
     navigation.dispose()
   })
+
+  it('conserve ZQSD et les mêmes déplacements PC quand le joueur s’assoit ou se relève', () => {
+    const { world, frames } = browserFixture()
+    world.player.position.x = CHAIR_LAYOUT.spawn.x
+    world.player.position.z = CHAIR_LAYOUT.spawn.z
+    let seated = true
+    const chair: { x: number; z: number } = { x: CHAIR_LAYOUT.spawn.x, z: CHAIR_LAYOUT.spawn.z }
+    const moveRig = vi.fn((x: number, z: number) => {
+      world.player.position.x = x
+      world.player.position.z = z
+      if (seated) { chair.x = x; chair.z = z }
+    })
+    const navigation = new BrowserNavigation(world as never, () => 'workshop', () => seated, 'Chrome Windows', moveRig)
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', bubbles: true }))
+    frames[0]!(1000)
+    frames[1]!(1016)
+    expect(world.player.position.z).toBeGreaterThan(CHAIR_LAYOUT.spawn.z)
+    expect(chair.z).toBeCloseTo(world.player.position.z)
+    expect(moveRig).toHaveBeenCalledOnce()
+
+    // Strafe and diagonals are handled by the same walking movement formula.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', bubbles: true }))
+    frames[2]!(1032)
+    expect(world.player.position.x).toBeGreaterThan(CHAIR_LAYOUT.spawn.x)
+    expect(chair.x).toBeCloseTo(world.player.position.x)
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 's', bubbles: true }))
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'd', bubbles: true }))
+    const seatedPosition = { ...world.player.position }
+    frames[3]!(1048)
+    expect(world.player.position).toEqual(seatedPosition)
+
+    seated = false
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true }))
+    frames[4]!(1064)
+    expect(world.player.position.z).toBeLessThan(seatedPosition.z)
+    expect(chair.z).toBeCloseTo(seatedPosition.z)
+    navigation.dispose()
+  })
+
+  it('conserve le joystick analogique et son arrêt instantané quand le joueur est assis sur mobile', () => {
+    const { world, frames } = browserFixture(true)
+    world.player.position.x = CHAIR_LAYOUT.spawn.x
+    world.player.position.z = CHAIR_LAYOUT.spawn.z
+    let seated = true
+    const chair: { x: number; z: number } = { x: CHAIR_LAYOUT.spawn.x, z: CHAIR_LAYOUT.spawn.z }
+    const moveRig = vi.fn((x: number, z: number) => {
+      world.player.position.x = x
+      world.player.position.z = z
+      if (seated) { chair.x = x; chair.z = z }
+    })
+    const navigation = new BrowserNavigation(world as never, () => 'workshop', () => seated, 'Android Mobile', moveRig)
+    const joystick = document.getElementById('browser-movement-joystick') as HTMLButtonElement
+    vi.spyOn(joystick, 'getBoundingClientRect').mockReturnValue({
+      left: 0, top: 0, width: 148, height: 148,
+    } as DOMRect)
+    const pointer = (target: EventTarget, type: string, id: number, x: number, y: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true })
+      Object.defineProperties(event, {
+        pointerType: { value: 'touch' }, pointerId: { value: id },
+        button: { value: 0 }, clientX: { value: x }, clientY: { value: y },
+      })
+      target.dispatchEvent(event)
+    }
+
+    pointer(joystick, 'pointerdown', 31, 74, 74)
+    pointer(joystick, 'pointermove', 31, 110, 105)
+    frames[0]!(1000)
+    frames[1]!(1016)
+    expect(world.player.position.x).toBeGreaterThan(CHAIR_LAYOUT.spawn.x)
+    expect(world.player.position.z).toBeGreaterThan(CHAIR_LAYOUT.spawn.z)
+    expect(chair).toEqual({ x: world.player.position.x, z: world.player.position.z })
+    pointer(window, 'pointerup', 31, 110, 105)
+    const stopped = { ...world.player.position }
+    frames[2]!(1032)
+    expect(world.player.position).toEqual(stopped)
+
+    seated = false
+    pointer(joystick, 'pointerdown', 32, 74, 74)
+    pointer(joystick, 'pointermove', 32, 110, 105)
+    frames[3]!(1048)
+    expect(world.player.position.x).toBeGreaterThan(stopped.x)
+    expect(chair.x).toBeCloseTo(stopped.x)
+    pointer(window, 'pointercancel', 32, 110, 105)
+    navigation.dispose()
+  })
+
 })

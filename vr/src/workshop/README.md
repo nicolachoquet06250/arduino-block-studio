@@ -3,7 +3,7 @@ id: "GUIDE-VR-CHAIR-FBX"
 titre: "Atelier 3D FBX et chaise roulante en VR"
 type: "guide"
 statut: "en développement"
-mise_a_jour: "2026-10-20"
+mise_a_jour: "2026-10-21"
 ---
 
 # Atelier 3D et chaise à roulettes
@@ -18,7 +18,7 @@ Utiliser la salle 3D fournie, permettre de s'asseoir dans la chaise indépendant
 
 ## Description
 
-L'atelier charge `vr/public/models/Atelier_Electronique.fbx` en mètres (facteur 0,01 pour l'export Blender en centimètres). La chaise est isolée afin de pouvoir être animée sans déplacer la pièce. En position assise, le joystick droit commande le déplacement et une nouvelle impulsion du joystick gauche vers l'avant permet de se lever. Le contrôleur gère le retour aux commandes de locomotion habituelles. Un bouton accessible au rayon ou au toucher permet aussi de s'asseoir ou de se lever avec le hand tracking.
+L'atelier charge `vr/public/models/Atelier_Electronique.fbx` en mètres (facteur 0,01 pour l'export Blender en centimètres). La chaise est isolée afin de pouvoir être animée sans déplacer la pièce. En casque VR, le joystick droit commande le déplacement de la chaise et une nouvelle impulsion du joystick gauche vers l'avant permet de se lever. **Sur PC, les contrôles ZQSD/WASD/flèches et la souris restent identiques au mode debout ; sur mobile, le joystick tactile et le glissement pour regarder restent également identiques.** La chaise 3D et le joueur se déplacent ensemble via le rig IWSDK ; la hauteur du regard reste abaissée tant que le joueur est assis, et les collisions utilisent l'encombrement réel de la chaise plutôt que celui du joueur debout. Le contrôleur gère le retour aux commandes de locomotion habituelles. Un bouton accessible au rayon ou au toucher permet aussi de s'asseoir ou de se lever avec le hand tracking.
 
 ## Contraintes et limites
 

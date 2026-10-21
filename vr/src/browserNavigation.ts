@@ -1,5 +1,5 @@
 import { floorCoversPosition } from './floorLayout'
-import { CHAIR_LAYOUT } from './workshop/chairMotion'
+import { CHAIR_LAYOUT, chairCanOccupy } from './workshop/chairMotion'
 
 export const MAX_PITCH = Math.PI / 3 // 60 degrees up or down
 const MOUSE_SENSITIVITY = 0.002
@@ -334,7 +334,9 @@ export class BrowserNavigation {
       this.world.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
       this.world.camera.position.x = 0
       this.world.camera.position.z = 0
-      if (!this.isSeated()) {
+      {
+        // The same keyboard and touch axes drive movement while standing or
+        // seated. Only the collision footprint changes with the chair.
         const keyboard = movementAxes(this.keys)
         const axis = {
           forward: keyboard.forward + this.joystickAxis.forward,
@@ -343,7 +345,7 @@ export class BrowserNavigation {
         const delta = movementDelta(axis, this.yaw, seconds)
         const origin = this.world.player.position
         const canOccupy = this.getScene() === 'workshop'
-          ? browserWorkshopCanOccupy
+          ? (this.isSeated() ? chairCanOccupy : browserWorkshopCanOccupy)
           : (point: PointXZ) => floorCoversPosition(point.x, point.z)
         const next = slideOnObstacles({ x: origin.x, z: origin.z }, delta, canOccupy)
         if (next.x !== origin.x || next.z !== origin.z) {
