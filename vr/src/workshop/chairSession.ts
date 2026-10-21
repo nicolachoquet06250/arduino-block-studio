@@ -27,6 +27,7 @@ export class ChairSession {
   constructor(
     private readonly world: World,
     private readonly onChange: (message: string) => void,
+    private readonly browserMode = false,
   ) {
     this.stopXRFrame = world.onXRFrame((_frame, delta) => this.update(delta))
   }
@@ -58,6 +59,7 @@ export class ChairSession {
       locomotion.config.enableJumping.value = false
     }
     this.placePlayer()
+    if (this.browserMode) this.world.player.position.y = -0.4
     this.onChange('Assis : joystick droit = déplacer la chaise ; joystick gauche vers l’avant = se lever.')
   }
 
@@ -76,6 +78,20 @@ export class ChairSession {
     else this.world.player.position.copy(destination)
     this.restoreLocomotion()
     this.onChange('Debout : locomotion normale rétablie.')
+  }
+
+  /** PC/mobile: the existing keyboard or touch joystick steers the same chair
+   * and IWSDK player rig as the XR right controller. XR input is unchanged. */
+  updateBrowser(axis: { forward: number; right: number }, yaw: number, seconds: number): void {
+    if (!this.browserMode || !this.workshop || !this.chairMotion.seated) return
+    const updated = advanceChair(
+      this.chairMotion,
+      { x: axis.right, y: -axis.forward },
+      IDLE,
+      { x: -Math.sin(yaw), z: -Math.cos(yaw) },
+      seconds,
+    )
+    this.moveChair(updated)
   }
 
   /** Called before switching to the project lobby; leaves no speed/turn overrides. */
@@ -104,6 +120,18 @@ export class ChairSession {
     else this.world.player.position.copy(next)
   }
 
+  private moveChair(updated: ChairMotionState): void {
+    const workshop = this.workshop
+    if (!workshop) return
+    if (updated.x !== this.chairMotion.x || updated.z !== this.chairMotion.z) {
+      workshop.chair.position.set(updated.x, workshop.chair.position.y, updated.z)
+      workshop.chair.updateMatrixWorld(true)
+      this.chairMotion = updated
+      this.placePlayer()
+      if (this.browserMode) this.world.player.position.y = -0.4
+    } else this.chairMotion = updated
+  }
+
   private update(delta: number): void {
     const workshop = this.workshop
     if (!workshop || !this.chairMotion.seated) return
@@ -123,12 +151,7 @@ export class ChairSession {
       this.stand()
       return
     }
-    if (updated.x !== this.chairMotion.x || updated.z !== this.chairMotion.z) {
-      workshop.chair.position.set(updated.x, workshop.chair.position.y, updated.z)
-      workshop.chair.updateMatrixWorld(true)
-      this.chairMotion = updated
-      this.placePlayer()
-    } else this.chairMotion = updated
+    this.moveChair(updated)
 
     // Recalibrate visual eye height, but never fake controller poses or move
     // the real tracking origin. Locomotion updates before this XR callback.
