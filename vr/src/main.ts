@@ -91,7 +91,7 @@ if (!headsetBrowser) {
   const help = document.querySelector<HTMLElement>('#vr-help small')
   const touch = window.matchMedia?.('(pointer: coarse)').matches ?? navigator.maxTouchPoints > 0
   if (help) help.textContent = touch
-    ? 'Glisser sur la scène pour regarder · flèches tactiles pour se déplacer.'
+    ? 'Glisser sur la scène pour regarder · joystick à gauche pour avancer, reculer et se déplacer en diagonale.'
     : 'Cliquer dans la scène pour verrouiller la souris · ZQWS / ZQSD / WASD ou flèches pour marcher · Échap pour libérer la souris.'
 }
 let panel: PanelName = 'blocks'
