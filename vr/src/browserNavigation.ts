@@ -145,8 +145,10 @@ export class BrowserNavigation {
     this.joystick?.addEventListener('lostpointercapture', this.stopJoystick)
     // Mobile WebViews can lose capture without redispatching pointerup to
     // the original control. Never leave walking latched after a release.
-    window.addEventListener('pointerup', this.stopJoystick, true)
-    window.addEventListener('pointercancel', this.stopJoystick, true)
+    // Listen in both phases: capture handles events bubbling from descendants,
+    // while a pointerup dispatched directly on window runs at target phase.
+    window.addEventListener('pointerup', this.stopJoystick)
+    window.addEventListener('pointercancel', this.stopJoystick)
     this.updateTouchControls()
     this.frame = window.requestAnimationFrame(this.update)
   }
@@ -373,8 +375,8 @@ export class BrowserNavigation {
     this.joystick?.removeEventListener('pointerup', this.stopJoystick)
     this.joystick?.removeEventListener('pointercancel', this.stopJoystick)
     this.joystick?.removeEventListener('lostpointercapture', this.stopJoystick)
-    window.removeEventListener('pointerup', this.stopJoystick, true)
-    window.removeEventListener('pointercancel', this.stopJoystick, true)
+    window.removeEventListener('pointerup', this.stopJoystick)
+    window.removeEventListener('pointercancel', this.stopJoystick)
     if (this.touchControls) this.touchControls.hidden = true
     this.clearKeys()
   }
