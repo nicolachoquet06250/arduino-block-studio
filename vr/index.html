@@ -134,7 +134,7 @@
     <script>window.__appLoadingStartedAt = performance.now()</script>
     <div id="scene-container" aria-label="Atelier Arduino immersif"></div>
     <!-- Browser FPS gaze indicator; decorative only, all pointer events reach WebGL. -->
-    <div id="browser-reticle" class="browser-reticle" data-state="idle" aria-hidden="true" hidden>
+    <span id="browser-reticle" class="browser-reticle" data-state="idle" aria-hidden="true" hidden>
       <svg viewBox="0 0 100 100" focusable="false" aria-hidden="true">
         <g class="browser-reticle__outer">
           <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="1.7"
@@ -156,7 +156,7 @@
                 stroke="#27cfee" stroke-width="1" stroke-dasharray="115 55" />
         <circle class="browser-reticle__core" cx="50" cy="50" r="2.2" fill="#d7feff" />
       </svg>
-    </div>
+    </span>
     <aside id="vr-help" aria-live="polite">
       <strong>ArduinoBlock Studio VR</strong>
       <span id="vr-status">Chargement de l'atelier…</span>
