@@ -31,6 +31,36 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
+  it('permet de s’asseoir au clavier et de piloter la chaise sur PC et mobile', () => {
+    const { world, frames } = browserFixture(true)
+    let seated = false
+    const moveSeated = vi.fn()
+    const toggleSeat = vi.fn(() => { seated = !seated })
+    const navigation = new BrowserNavigation(
+      world as never, () => 'workshop', () => seated, 'Android Mobile',
+      undefined, moveSeated, toggleSeat,
+    )
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+    expect(seated).toBe(true)
+    expect(toggleSeat).toHaveBeenCalledOnce()
+
+    // Holding down E must not repeatedly alternate sitting and standing.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', repeat: true, bubbles: true }))
+    expect(toggleSeat).toHaveBeenCalledOnce()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true }))
+    frames[0]!(1000)
+    frames[1]!(1016)
+    expect(moveSeated).toHaveBeenCalledWith({ forward: 1, right: 0 }, 0, 0.016)
+    expect(world.player.position.z).toBe(0)
+
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'e', bubbles: true }))
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }))
+    expect(seated).toBe(false)
+    frames[2]!(1032)
+    expect(world.player.position.z).toBeLessThan(0)
+    navigation.dispose()
+  })
+
 })
 
 describe('navigation à la première personne dans le navigateur VR', () => {
@@ -61,6 +91,11 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(joystickAxes(NaN, 0, 70)).toEqual({ forward: 0, right: 0 })
     expect(browserWorkshopCanOccupy({ x: 0, z: 0 })).toBe(true)
     expect(browserWorkshopCanOccupy({ x: 0, z: -0.5 })).toBe(false)
+    // The real 3.25 m desk leaves room on both sides in the 4.4 m workshop.
+    expect(browserWorkshopCanOccupy({ x: -1.98, z: -1.35 })).toBe(true)
+    expect(browserWorkshopCanOccupy({ x: 1.98, z: -1.35 })).toBe(true)
+    expect(browserWorkshopCanOccupy({ x: 1.72, z: -1.35 })).toBe(false)
+    expect(browserWorkshopCanOccupy({ x: 2.12, z: -1.35 })).toBe(false)
     expect(browserWorkshopCanOccupy({ x: 3, z: 0 })).toBe(false)
     const turned = movementDelta({ forward: 1, right: 0 }, Math.PI / 2, 0.05)
     expect(turned.x).toBeCloseTo(-0.1125)
