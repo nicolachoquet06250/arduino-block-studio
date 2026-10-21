@@ -62,6 +62,9 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(browserWorkshopCanOccupy({ x: 0, z: 0 })).toBe(true)
     expect(browserWorkshopCanOccupy({ x: 0, z: -0.5 })).toBe(false)
     expect(browserWorkshopCanOccupy({ x: 3, z: 0 })).toBe(false)
+    // The browser player fits beside the actual desk, unlike the rolling chair.
+    expect(browserWorkshopCanOccupy({ x: 1.8, z: -1 })).toBe(true)
+    expect(browserWorkshopCanOccupy({ x: 1.5, z: -1 })).toBe(false)
     const turned = movementDelta({ forward: 1, right: 0 }, Math.PI / 2, 0.05)
     expect(turned.x).toBeCloseTo(-0.1125)
     expect(turned.z).toBeCloseTo(0)
