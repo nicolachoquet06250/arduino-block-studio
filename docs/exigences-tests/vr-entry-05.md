@@ -1,37 +1,37 @@
 ---
 id: "VR-ENTRY-05"
-titre: "Exigence de test VR — applique le CSS global aux derniers div sans masquer la scène, les actions et le loader"
+titre: "Exigence de test VR — préserver les conteneurs WebXR et les commandes de la scène"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-20"
+mise_a_jour: "2026-10-22"
 ---
 
-# Exigence de test VR — applique le CSS global aux derniers div sans masquer la scène, les actions et le loader
+# Exigence de test VR — préserver les conteneurs WebXR et les commandes de la scène
 
 ## Contexte
 
-Le runtime IWSDK/WebXR peut injecter un conteneur d'interface à masquer dans le DOM du mode immersif. L'application conserve le rendu 3D et la navigation sur la carte de contrôles.
+Le runtime IWSDK/WebXR peut injecter des conteneurs DOM lors du passage à une session immersive. Le sélecteur générique `div:last-of-type { display: none; }` peut masquer arbitrairement ces conteneurs, voire empêcher l'affichage VR. Il doit être supprimé au profit du masquage ciblé des boutons Enter VR supplémentaires.
 
 ## Objectifs
 
-Ajouter la règle CSS globale `div:last-of-type { display: none; }` uniquement dans le HTML critique de l'entrée VR, en préservant explicitement les éléments fonctionnels également ciblés.
+Conserver intégralement les éléments du moteur de rendu, la scène, les actions et le loader, quel que soit l'ordre d'insertion des `div` externes.
 
 ## Description
 
 ### Exigence vérifiable
 
-**VR-ENTRY-05** : Le CSS du HTML VR masque un dernier `div` injecté sans masquer `#scene-container`, la barre de progression ni `.vr-actions`.
+**VR-ENTRY-05** : le CSS critique ne contient aucun sélecteur global masquant les derniers `div` et préserve `#scene-container`, `.vr-actions` et la progression du chargement. Seules les entrées VR externes sont masquées par des sélecteurs de bouton explicites.
 
 ### Scénario de test
 
 - Fichier de test : [`tests/unit/vrExternalEntry.test.ts`](../../tests/unit/vrExternalEntry.test.ts)
-- Nom / identification : `applique le CSS global aux derniers div sans masquer la scène, les actions et le loader`
+- Nom / identification : `ne masque jamais les conteneurs DOM internes du runtime WebXR`
 - Préconditions : le HTML VR contient le style inline critique et le DOM de test réunit les conteneurs du rendu et des commandes.
-- Résultat attendu : un conteneur externe terminal est masqué ; le rendu VR, les commandes et la barre de chargement conservent leur affichage.
+- Résultat attendu : un conteneur externe terminal reste visible ; la scène VR, les commandes et la barre de chargement restent visibles.
 
 ## Contraintes et limites
 
-Le sélecteur CSS demeure volontairement large, conformément à la demande, et peut affecter d'autres derniers `div` injectés dans des hiérarchies non couvertes. Une vérification sur émulateur et casque Meta Quest reste nécessaire.
+La validation DOM automatisée ne remplace pas un contrôle de rendu stéréoscopique réel dans un casque Meta Quest.
 
 ## Validation
 

@@ -22,9 +22,7 @@
         transition: opacity .22s ease, visibility .22s ease;
       }
       #app-loading * { box-sizing: border-box; }
-      div:last-of-type {
-        display: none;
-      }
+      /* Never hide generic divs: IWSDK may mount runtime XR containers here. */
       /* Keep the immersive scene, XR controls and loading progress visible. */
       #scene-container { display: block; }
       #vr-help .vr-actions { display: flex; }

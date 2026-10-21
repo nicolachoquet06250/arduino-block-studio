@@ -69,6 +69,12 @@ const world = await World.create(
   vrLoader.fail(error)
   throw error
 })
+if (headsetBrowser) {
+  // Set XR eye-buffer resolution BEFORE launchXR() starts the WebXR session.
+  // 80% linear resolution means 36% fewer pixels per eye, reducing GPU work
+  // without affecting PC/mobile. IWSDK still owns the XR animation loop.
+  world.renderer.xr.setFramebufferScaleFactor(0.8)
+}
 // Register a walkable collider before the initial render and keep it across loadLevel().
 const walkableFloor = createPersistentFloor(world)
 world.scene.add(new AmbientLight(0xffffff, 2))
