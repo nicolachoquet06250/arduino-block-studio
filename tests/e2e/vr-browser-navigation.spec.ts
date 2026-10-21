@@ -56,7 +56,7 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     if (!position) throw new Error('Le joystick doit être visible et mesurable')
     const cx = position.x + position.width / 2
     const cy = position.y + position.height / 2
-    await page.evaluate(([x, y]) => {
+    await page.evaluate(({ x, y }) => {
       const joystick = document.getElementById('browser-movement-joystick')
       if (!joystick) throw new Error('Joystick tactile absent')
       joystick.dispatchEvent(new PointerEvent('pointerdown', {
@@ -67,7 +67,7 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
         pointerId: 32, pointerType: 'touch', button: 0, clientX: x + 42, clientY: y - 42,
         bubbles: true, cancelable: true,
       }))
-    }, [cx, cy])
+    }, { x: cx, y: cy })
     try {
       await expect.poll(async () => {
         const after = await getLast()
