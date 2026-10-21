@@ -124,8 +124,10 @@ export class BrowserNavigation {
     this.yaw = world.camera.rotation.y
     this.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, world.camera.rotation.x))
 
-    this.surface.addEventListener('pointerdown', this.lockMouse, true)
-    this.surface.addEventListener('click', this.lockMouse, true)
+    // Intercept capture at window level before the SDK canvas handlers can
+    // stop pointer events. The handler itself ignores targets outside scene.
+    window.addEventListener('pointerdown', this.lockMouse, true)
+    window.addEventListener('click', this.lockMouse, true)
     document.addEventListener('pointerlockchange', this.pointerLockChanged)
     this.surface.addEventListener('pointerdown', this.startTouchLook, true)
     this.surface.addEventListener('pointermove', this.moveTouchLook, true)
@@ -141,6 +143,10 @@ export class BrowserNavigation {
     this.joystick?.addEventListener('pointerup', this.stopJoystick)
     this.joystick?.addEventListener('pointercancel', this.stopJoystick)
     this.joystick?.addEventListener('lostpointercapture', this.stopJoystick)
+    // Mobile WebViews can lose capture without redispatching pointerup to
+    // the original control. Never leave walking latched after a release.
+    window.addEventListener('pointerup', this.stopJoystick, true)
+    window.addEventListener('pointercancel', this.stopJoystick, true)
     this.updateTouchControls()
     this.frame = window.requestAnimationFrame(this.update)
   }
@@ -172,6 +178,7 @@ export class BrowserNavigation {
   }
 
   private readonly lockMouse = (event: Event): void => {
+    if (!(event.target instanceof Node) || !this.surface.contains(event.target)) return
     // IWSDK may intercept/cancel the eventual click while handling pointer
     // targets. Acquire Pointer Lock immediately on the trusted mouse down.
     // Touch pointer-down stays available to start the mobile look gesture.
@@ -349,8 +356,8 @@ export class BrowserNavigation {
     this.disposed = true
     window.cancelAnimationFrame(this.frame)
     if (document.pointerLockElement === this.canvas) document.exitPointerLock?.()
-    this.surface.removeEventListener('pointerdown', this.lockMouse, true)
-    this.surface.removeEventListener('click', this.lockMouse, true)
+    window.removeEventListener('pointerdown', this.lockMouse, true)
+    window.removeEventListener('click', this.lockMouse, true)
     document.removeEventListener('pointerlockchange', this.pointerLockChanged)
     this.surface.removeEventListener('pointerdown', this.startTouchLook, true)
     this.surface.removeEventListener('pointermove', this.moveTouchLook, true)
@@ -366,6 +373,8 @@ export class BrowserNavigation {
     this.joystick?.removeEventListener('pointerup', this.stopJoystick)
     this.joystick?.removeEventListener('pointercancel', this.stopJoystick)
     this.joystick?.removeEventListener('lostpointercapture', this.stopJoystick)
+    window.removeEventListener('pointerup', this.stopJoystick, true)
+    window.removeEventListener('pointercancel', this.stopJoystick, true)
     if (this.touchControls) this.touchControls.hidden = true
     this.clearKeys()
   }
