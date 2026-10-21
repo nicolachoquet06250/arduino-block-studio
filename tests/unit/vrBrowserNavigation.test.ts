@@ -151,7 +151,7 @@ describe('navigation à la première personne dans le navigateur VR', () => {
       left: 0, top: 0, width: 148, height: 148,
     } as DOMRect)
 
-    const pointer = (element: Element, type: string, id: number, x: number, y: number) => {
+    const pointer = (element: EventTarget, type: string, id: number, x: number, y: number) => {
       const event = new Event(type, { bubbles: true, cancelable: true })
       Object.defineProperties(event, {
         pointerType: { value: 'touch' },
@@ -180,7 +180,7 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(world.player.position.x).toBeGreaterThan(0)
     expect(world.player.position.z).toBeLessThan(0)
     // Releasing the joystick must instantly stop walking and re-center the knob.
-    pointer(joystick, 'pointerup', 9, 118, 30)
+    pointer(window, 'pointerup', 9, 118, 30)
     expect(joystick.style.getPropertyValue('--joystick-x')).toBe('0px')
     expect(joystick.style.getPropertyValue('--joystick-y')).toBe('0px')
     const previous = { ...world.player.position }
