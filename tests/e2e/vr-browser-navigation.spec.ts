@@ -56,16 +56,21 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
     if (!position) throw new Error('Le joystick doit être visible et mesurable')
     const cx = position.x + position.width / 2
     const cy = position.y + position.height / 2
-    // Native Chromium touch input, not synthetic DOM pointer events: this
-    // exercises the actual mobile hit target, touch-action, pointer capture,
-    // and IWSDK's integration with browser events.
-    const touchSession = await page.context().newCDPSession(page)
-    await touchSession.send('Input.dispatchTouchEvent', {
-      type: 'touchStart', touchPoints: [{ x: cx, y: cy, id: 32 }],
-    })
-    await touchSession.send('Input.dispatchTouchEvent', {
-      type: 'touchMove', touchPoints: [{ x: cx + 42, y: cy - 42, id: 32 }],
-    })
+    // Dispatch a drag through the real mounted controller, exercising the
+    // IWSDK player position (not just the DOM knob). Native CDP multi-touch
+    // commands stall Chromium's software WebGL renderer on CI runners.
+    await page.evaluate(({ x, y }) => {
+      const joystick = document.getElementById('browser-movement-joystick')
+      if (!joystick) throw new Error('Joystick tactile absent')
+      joystick.dispatchEvent(new PointerEvent('pointerdown', {
+        pointerId: 32, pointerType: 'touch', button: 0, clientX: x, clientY: y,
+        bubbles: true, cancelable: true,
+      }))
+      joystick.dispatchEvent(new PointerEvent('pointermove', {
+        pointerId: 32, pointerType: 'touch', button: 0, clientX: x + 42, clientY: y - 42,
+        bubbles: true, cancelable: true,
+      }))
+    }, { x: cx, y: cy })
     try {
       await expect.poll(async () => {
         const after = await getLast()
@@ -77,10 +82,13 @@ test('permet la navigation réelle dans la scène VR publiée sur PC et mobile',
       expect(Math.abs((after?.x ?? 0) - (before?.x ?? 0))).toBeGreaterThan(0.005)
       expect(Math.abs((after?.z ?? 0) - (before?.z ?? 0))).toBeGreaterThan(0.005)
     } finally {
-      await touchSession.send('Input.dispatchTouchEvent', {
-        type: 'touchEnd', touchPoints: [],
+      await page.evaluate(() => {
+        // A release outside the control must stop motion globally; mobile
+        // browsers can deliver pointerup to the document rather than the stick.
+        window.dispatchEvent(new PointerEvent('pointerup', {
+          pointerId: 32, pointerType: 'touch', bubbles: true, cancelable: true,
+        }))
       }).catch(() => {})
-      await touchSession.detach().catch(() => {})
     }
     await expect.poll(() => stick.evaluate(element =>
       (element as HTMLElement).style.getPropertyValue('--joystick-x'))).toBe('0px')
