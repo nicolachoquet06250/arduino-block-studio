@@ -5,6 +5,10 @@ export const MAX_PITCH = Math.PI / 3 // 60 degrees up or down
 const MOUSE_SENSITIVITY = 0.002
 const TOUCH_SENSITIVITY = 0.003
 const WALK_SPEED = 2.25
+// Browser walking uses the actual 3.25 m FBX desk collider, not the much
+// wider 3.76 m chair clearance envelope. This leaves walkable side aisles.
+export const BROWSER_PLAYER_RADIUS = 0.16
+export const BROWSER_DESK = { minX: -1.625, maxX: 1.625, minZ: -2.095, maxZ: -0.745 } as const
 
 type Scene = 'home' | 'workshop'
 type Axis = { forward: number; right: number }
@@ -67,8 +71,9 @@ export function movementDelta(axis: Axis, yaw: number, seconds: number): PointXZ
 
 /** Smaller standing-player capsule than the rolling chair; spawn (0,0) is clear. */
 export function browserWorkshopCanOccupy(position: PointXZ): boolean {
-  const { room, desk } = CHAIR_LAYOUT
-  const radius = 0.18
+  const { room } = CHAIR_LAYOUT
+  const desk = BROWSER_DESK
+  const radius = BROWSER_PLAYER_RADIUS
   return Number.isFinite(position.x) && Number.isFinite(position.z) &&
     position.x >= room.minX + radius && position.x <= room.maxX - radius &&
     position.z >= room.minZ + radius && position.z <= room.maxZ - radius &&
@@ -114,6 +119,8 @@ export class BrowserNavigation {
     private readonly isSeated: () => boolean,
     userAgent = navigator.userAgent,
     private readonly moveRig?: (x: number, z: number) => void,
+    private readonly moveSeated?: (axis: Axis, yaw: number, seconds: number) => void,
+    private readonly toggleSeat?: () => void,
   ) {
     this.canvas = world.renderer.domElement
     // Capture before IWSDK canvas handlers can consume the same pointer events.
@@ -273,6 +280,11 @@ export class BrowserNavigation {
       }
       return
     }
+    if (key === 'e' && !event.repeat && this.getScene() === 'workshop') {
+      event.preventDefault()
+      this.toggleSeat?.()
+      return
+    }
     if (!['w', 'z', 's', 'q', 'a', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) return
     event.preventDefault()
     this.keys.add(key)
@@ -331,12 +343,14 @@ export class BrowserNavigation {
       this.world.camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
       this.world.camera.position.x = 0
       this.world.camera.position.z = 0
-      if (!this.isSeated()) {
-        const keyboard = movementAxes(this.keys)
-        const axis = {
-          forward: keyboard.forward + this.joystickAxis.forward,
-          right: keyboard.right + this.joystickAxis.right,
-        }
+      const keyboard = movementAxes(this.keys)
+      const axis = {
+        forward: keyboard.forward + this.joystickAxis.forward,
+        right: keyboard.right + this.joystickAxis.right,
+      }
+      if (this.isSeated()) {
+        this.moveSeated?.(axis, this.yaw, seconds)
+      } else {
         const delta = movementDelta(axis, this.yaw, seconds)
         const origin = this.world.player.position
         const canOccupy = this.getScene() === 'workshop'
