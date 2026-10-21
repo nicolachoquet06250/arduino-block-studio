@@ -31,5 +31,13 @@ test('charge la scène VR et affiche les contrôles adaptés sur PC, tablette et
     await expect(joystick).toBeHidden()
   }
 
+  const chairToggle = page.locator('#browser-chair-toggle')
+  await expect(chairToggle).toBeVisible()
+  await expect(chairToggle).toHaveText('S’asseoir sur la chaise')
+  await chairToggle.click()
+  await expect(chairToggle).toHaveText('Se lever de la chaise')
+  await chairToggle.click()
+  await expect(chairToggle).toHaveText('S’asseoir sur la chaise')
+
   await expect(canvas).toHaveCount(1)
 })
