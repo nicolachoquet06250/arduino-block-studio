@@ -73,6 +73,12 @@ describe('assemblage GitHub Pages 2D et VR', () => {
     expect(workflow).toMatch(/publish-build:[\s\S]*?needs: \[coverage, immersive-vr, e2e, assemble-site\]/)
     expect(workflow).toContain('name: github-pages-dist')
     expect(workflow).toContain('path: dist/vr/')
+    const vrSmoke = workflow.indexOf('tests/e2e/vr-browser-navigation.spec.ts --reporter=html')
+    const applicationSuite = workflow.indexOf("--grep-invert 'charge la scène VR et affiche les contrôles adaptés sur PC, tablette et mobile'")
+    expect(vrSmoke).toBeGreaterThan(0)
+    expect(applicationSuite).toBeGreaterThan(vrSmoke)
+    // The WebGL smoke is still mandatory for every Playwright device project.
+    expect(workflow).not.toContain('--project=desktop-chromium tests/e2e/vr-browser-navigation.spec.ts')
     expect(config).toContain("'/arduino-block-studio/vr/'")
   })
 })
