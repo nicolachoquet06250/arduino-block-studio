@@ -114,8 +114,15 @@ jobs:
         with:
           name: github-pages-dist
           path: dist/
-      - name: Exécuter tous les scénarios E2E avec rapport HTML
-        run: npm run test:e2e -- --reporter=html
+      # IWSDK loads a large FBX with software WebGL on CI. Run its real
+      # browser smoke test in a fresh Chromium worker before the other tests,
+      # rather than after hundreds of interactions on the same software GPU.
+      - name: Vérifier le rendu VR en navigateur sur PC, tablette et mobile
+        run: npm run test:e2e -- tests/e2e/vr-browser-navigation.spec.ts --reporter=html
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+      - name: Exécuter les autres scénarios E2E avec rapport HTML
+        run: npm run test:e2e -- --grep-invert 'charge la scène VR et affiche les contrôles adaptés sur PC, tablette et mobile' --reporter=html
         env:
           PLAYWRIGHT_HTML_OPEN: never
       - name: Publier le rapport HTML Playwright

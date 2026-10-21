@@ -14,7 +14,10 @@ test('charge la scène VR et affiche les contrôles adaptés sur PC, tablette et
   await page.goto('./vr/', { waitUntil: 'domcontentloaded' })
 
   const canvas = page.locator('#scene-container canvas').first()
+  // Verify exactly one active render surface while the scene is initialized.
+  // Re-querying it after all HUD checks may hang on CI software-GPU teardown.
   await expect(canvas).toBeVisible({ timeout: 90_000 })
+  await expect(page.locator('#scene-container canvas')).toHaveCount(1)
   await expect(page.locator('#app-loading')).toHaveClass(/app-loading--hidden/, { timeout: 90_000 })
   await expect(page.locator('#enter-vr')).toBeHidden()
 
@@ -57,5 +60,4 @@ test('charge la scène VR et affiche les contrôles adaptés sur PC, tablette et
   // The exact chair click/label/visibility transitions are verified in the
   // deterministic DOM regression test (vrBrowserNavigation.test.ts).
 
-  await expect(canvas).toHaveCount(1)
 })

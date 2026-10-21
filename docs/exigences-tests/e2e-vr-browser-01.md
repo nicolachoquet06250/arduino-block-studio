@@ -3,7 +3,7 @@ id: "E2E-VR-BROWSER-01"
 titre: "Exigence de test VR — charge la scène VR et affiche les contrôles adaptés sur PC, tablette et mobile"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-21"
+mise_a_jour: "2026-10-22"
 ---
 
 # Exigence de test VR — charge la scène VR et affiche les contrôles adaptés sur PC, tablette et mobile
@@ -31,7 +31,7 @@ Vérifier en Chromium sur PC, tablette et mobile que le véritable build 2D + VR
 
 ## Contraintes et limites
 
-Le test E2E charge la vraie scène WebGL mais n'y injecte pas de gestes synthétiques : sur les runners CI, ces gestes peuvent bloquer le thread Chromium lorsque WebGL est rendu par logiciel. Les contrôles, la rotation caméra, le déplacement du rig IWSDK, le recentrage et l'identité du pointeur sont vérifiés à l'aide d'une horloge de frames déterministe dans tests/unit/vrBrowserNavigation.test.ts. Une validation sur appareils physiques reste nécessaire.
+Le pipeline lance ce test VR en priorité dans un processus Playwright dédié sur les trois profils avant les autres E2E ; le canvas unique est vérifié au moment où la scène devient visible, plutôt que sondé une seconde fois en fin de test après une éventuelle saturation WebGL. Le test E2E charge la vraie scène WebGL mais n'y injecte pas de gestes synthétiques : sur les runners CI, ces gestes peuvent bloquer le thread Chromium lorsque WebGL est rendu par logiciel. Les contrôles, la rotation caméra, le déplacement du rig IWSDK, le recentrage et l'identité du pointeur sont vérifiés à l'aide d'une horloge de frames déterministe dans tests/unit/vrBrowserNavigation.test.ts. Une validation sur appareils physiques reste nécessaire.
 
 ## Validation
 
