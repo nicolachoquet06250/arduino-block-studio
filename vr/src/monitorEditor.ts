@@ -13,7 +13,7 @@ import type { Block, BlockCategory, BlockKey, FieldDefinition, FieldValue } from
 import { EDITOR_WIDTH, MONITOR_WIDTH, MONITOR_HEIGHT, monitorPointFromUv, type MonitorPoint } from './monitorLayout'
 import { fieldLabel } from './projection'
 
-type ZoneKind = 'category' | 'palette' | 'block' | 'field' | 'tab' | 'dropdown' | 'delete' | 'breakpoint' | 'scroll' | 'search' | 'back'
+type ZoneKind = 'category' | 'palette' | 'block' | 'field' | 'tab' | 'dropdown' | 'delete' | 'breakpoint' | 'trayPrev' | 'trayNext' | 'search'
 type Zone = {
   x: number; y: number; w: number; h: number; kind: ZoneKind;
   key?: BlockKey; id?: string; name?: string; value?: FieldValue; category?: BlockCategory; tab?: 'debug' | 'cpp'
@@ -100,6 +100,8 @@ export class CurvedMonitorEditor {
   private selectedBlockId: string | null = null
   private scroll = 0
   private paletteScroll = 0
+  private trayScroll = 0
+  private dropdownScroll = 0
   private rightScroll = 0
   private query = ''
   private openedDropdown: Zone | null = null
@@ -273,16 +275,21 @@ export class CurvedMonitorEditor {
     const trayY = MONITOR_HEIGHT - 91
     this.rect(211, trayY, EDITOR_WIDTH - 214, 91, '#1C324A')
     this.label('AJOUTER UN BLOC  ·  glisser dans le programme', 224, trayY + 23, 16, '#A8C8DD', true)
-    let trayX = 224
-    for (const key of keys.slice(0, 5)) {
+    this.trayScroll = Math.min(this.trayScroll, Math.max(0, keys.length - 1))
+    this.label('‹', 218, trayY + 68, 31, '#E3EFFF', true)
+    this.zone({ kind: 'trayPrev', x: 211, y: trayY + 36, w: 30, h: 44 })
+    let trayX = 249
+    for (const key of keys.slice(this.trayScroll, this.trayScroll + 5)) {
       const title = blockDefinitions[key].title
       const width = Math.min(230, Math.max(112, title.length * 10 + 24))
-      if (trayX + width > EDITOR_WIDTH - 8) break
+      if (trayX + width > EDITOR_WIDTH - 46) break
       this.rect(trayX, trayY + 37, width, 42, blockColors[blockDefinitions[key].color] ?? '#3784A8')
       this.label(title, trayX + 8, trayY + 64, 16, '#FFFFFF', true, 18)
       this.zone({ kind: 'palette', key, x: trayX, y: trayY + 36, w: width, h: 44 })
       trayX += width + 8
     }
+    this.label('›', EDITOR_WIDTH - 34, trayY + 68, 31, '#E3EFFF', true)
+    this.zone({ kind: 'trayNext', x: EDITOR_WIDTH - 40, y: trayY + 36, w: 37, h: 44 })
     const rows: { block: Block; depth: number; parentId: string | null; index: number }[] = []
     const collect = (list: readonly Block[], depth: number, parentId: string | null) => {
       list.forEach((block, index) => {
@@ -303,6 +310,7 @@ export class CurvedMonitorEditor {
       this.rect(x, y, width, 52, blockColors[blockDefinitions[block.key].color] ?? '#467FBA')
       if (active) { this.line(x, y, x + width, y, '#FFFFFF', 3); this.line(x, y + 52, x + width, y + 52, '#FFFFFF', 2) }
       this.label(blockDefinitions[block.key].title, x + 13, y + 23, 20, '#FFFFFF', true, 35)
+      this.zone({ kind: 'block', id: block.id, parentId, index, x, y, w: width, h: 52 })
       const fields = blockDefinitions[block.key].fields ?? []
       let fieldX = x + 12
       for (const field of fields.slice(0, 3)) {
@@ -314,7 +322,6 @@ export class CurvedMonitorEditor {
         this.zone({ kind: 'field', id: block.id, name: field.name, x: fieldX, y: y + 25, w: chipWidth, h: 30 })
         fieldX += chipWidth + 6
       }
-      this.zone({ kind: 'block', id: block.id, parentId, index, x, y, w: width, h: 25 })
       this.zone({ kind: 'breakpoint', id: block.id, x: x + width - 27, y: y + 2, w: 25, h: 24 })
       this.rect(x + width - 22, y + 8, 12, 12, this.debuggerStore.breakpointIds.includes(block.id) ? '#F66A6A' : '#264566')
     })
@@ -350,7 +357,10 @@ export class CurvedMonitorEditor {
     }
     this.label('MONITEUR SÉRIE / ÉVÉNEMENTS', x + 7, 105, 18, '#8DB4CB', true)
     this.rect(x, 118, 486, 251, '#0B1B2D')
-    const logs = this.debuggerStore.events.slice(-9)
+    const logs = [
+      ...this.simulator.serialLines.map((text, index) => ({ text, at: Date.now() - (this.simulator.serialLines.length - index) * 1000 })),
+      ...this.debuggerStore.events,
+    ].slice(-9)
     if (!logs.length) this.label('Aucun événement pour le moment', x + 15, 152, 19, '#A1B7CD')
     logs.forEach((event, i) => {
       const tm = new Date(event.at).toLocaleTimeString('fr-FR')
@@ -371,7 +381,7 @@ export class CurvedMonitorEditor {
     const listX = Math.min(zone.x, MONITOR_WIDTH - 296)
     const options = def.options ?? []
     const listY = Math.max(12, Math.min(zone.y + zone.h + 4, MONITOR_HEIGHT - 12 - Math.min(options.length, 7) * 47))
-    options.slice(0, 7).forEach((option, i) => {
+    options.slice(this.dropdownScroll, this.dropdownScroll + 7).forEach((option, i) => {
       const y = listY + i * 47
       this.rect(listX, y, 292, 45, i % 2 ? '#29435E' : '#365474')
       this.label(String(option), listX + 15, y + 30, 21, '#FFFFFF', true)
@@ -441,7 +451,11 @@ export class CurvedMonitorEditor {
       case 'tab':
         this.tab = zone.tab ?? 'debug'; this.rightScroll = 0; break
       case 'category':
-        this.category = zone.category ?? 'program'; break
+        this.category = zone.category ?? 'program'; this.trayScroll = 0; break
+      case 'trayPrev':
+        this.trayScroll = Math.max(0, this.trayScroll - 1); break
+      case 'trayNext':
+        this.trayScroll += 1; break
       case 'block':
         this.selectedBlockId = zone.id ?? null; break
       case 'palette': {
@@ -454,7 +468,7 @@ export class CurvedMonitorEditor {
         const block = this.workspace.findBlock(zone.id ?? '')
         const definition = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === zone.name)
         if (!block || !definition) break
-        if (definition.type === 'select') this.openedDropdown = zone
+        if (definition.type === 'select') { this.dropdownScroll = 0; this.openedDropdown = zone }
         else this.focusField(zone, definition)
         break
       }
@@ -557,8 +571,14 @@ export class CurvedMonitorEditor {
   private readonly onWheel = (event: WheelEvent): void => {
     const point = this.hitBrowser(event)
     if (!point) return
-    if (point.x >= EDITOR_WIDTH) this.rightScroll = Math.max(0, this.rightScroll + event.deltaY)
+    if (this.openedDropdown) {
+      const block = this.workspace.findBlock(this.openedDropdown.id ?? '')
+      const field = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === this.openedDropdown?.name)
+      this.dropdownScroll = Math.min(Math.max(0, (field?.options?.length ?? 0) - 7),
+        Math.max(0, this.dropdownScroll + Math.sign(event.deltaY)))
+    } else if (point.x >= EDITOR_WIDTH) this.rightScroll = Math.max(0, this.rightScroll + event.deltaY)
     else if (point.x < 208) this.paletteScroll = Math.max(0, Math.min(500, this.paletteScroll + event.deltaY))
+    else if (point.y > MONITOR_HEIGHT - 91) this.trayScroll = Math.max(0, this.trayScroll + Math.sign(event.deltaY))
     else this.scroll = Math.max(0, this.scroll + event.deltaY)
     this.redraw()
     event.preventDefault()
