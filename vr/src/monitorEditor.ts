@@ -207,6 +207,7 @@ export class CurvedMonitorEditor {
     this.drawPalette()
     this.drawWorkspace()
     this.drawRightPanel()
+    if (this.status) this.label(this.status, 230, MONITOR_HEIGHT - 105, 16, '#FFB3B3')
     if (this.drag?.moved) {
       const zone = this.drag.zone
       const label = zone.kind === 'palette' ? blockDefinitions[zone.key!].title :
@@ -307,11 +308,11 @@ export class CurvedMonitorEditor {
       for (const field of fields.slice(0, 3)) {
         const val = fieldLabel(block.fields[field.name] ?? field.default)
         const fieldText = field.name + ' : ' + val
-        const width = Math.min(212, Math.max(99, fieldText.length * 10 + 22))
-        if (fieldX + width > x + width - 3) break
-        this.chip(fieldText, fieldX, y + 25, width, '#20416A')
-        this.zone({ kind: 'field', id: block.id, name: field.name, x: fieldX, y: y + 25, w: width, h: 30 })
-        fieldX += width + 6
+        const chipWidth = Math.min(212, Math.max(99, fieldText.length * 10 + 22))
+        if (fieldX + chipWidth > x + width - 3) break
+        this.chip(fieldText, fieldX, y + 25, chipWidth, '#20416A')
+        this.zone({ kind: 'field', id: block.id, name: field.name, x: fieldX, y: y + 25, w: chipWidth, h: 30 })
+        fieldX += chipWidth + 6
       }
       this.zone({ kind: 'block', id: block.id, parentId, index, x, y, w: width, h: 25 })
       this.zone({ kind: 'breakpoint', id: block.id, x: x + width - 27, y: y + 2, w: 25, h: 24 })
@@ -411,8 +412,13 @@ export class CurvedMonitorEditor {
     if (drag.moved) {
       const target = this.zones.find(zone => zone.kind === 'block' && zone.id !== drag.zone.id &&
         point.x >= zone.x && point.y >= zone.y && point.x < zone.x + zone.w && point.y < zone.y + zone.h)
-      const parentId = target?.parentId ?? null
-      const index = target?.index ?? this.workspace.blocks.length
+      const targetBlock = target?.id ? this.workspace.findBlock(target.id) : null
+      // Dropping onto the body of a container nests its child; dropping before
+      // a normal row preserves the flat editor's ordered sibling semantics.
+      const nest = !!targetBlock && blockDefinitions[targetBlock.key].type === 'container' &&
+        point.x > (target?.x ?? 0) + 60
+      const parentId = nest ? targetBlock!.id : target?.parentId ?? null
+      const index = nest ? targetBlock!.children.length : target?.index ?? this.workspace.blocks.length
       let ok = false
       if (drag.zone.kind === 'palette' && drag.zone.key) {
         const id = this.workspace.addBlock(drag.zone.key, {}, parentId, index)
@@ -423,7 +429,7 @@ export class CurvedMonitorEditor {
         if (ok) this.selectedBlockId = drag.zone.id
       }
       if (!ok) this.status = 'Connexion de blocs incompatible.'
-      else this.changed()
+      else { this.status = ''; this.changed() }
     } else {
       this.activateZone(drag.zone)
     }
