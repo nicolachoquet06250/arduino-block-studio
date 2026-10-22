@@ -94,6 +94,7 @@ export class CurvedMonitorEditor {
   private shutdownStartedAt = 0
   private shutdownFrame = 0
   private readonly raycaster = new Raycaster()
+  private occluder: Mesh | null = null
   private readonly pointer = new Vector2()
   private readonly zones: Zone[] = []
   private readonly controllers: Group[] = []
@@ -250,6 +251,9 @@ export class CurvedMonitorEditor {
     }
     this.shutdownUniform.value = 0
   }
+
+  /** Stop rays on the physical Stream Deck from reaching the monitor behind it. */
+  setOccluder(mesh: Mesh | null): void { this.occluder = mesh }
 
   get visible(): boolean { return this.active }
   get currentTab(): 'debug' | 'cpp' { return this.tab }
@@ -670,6 +674,11 @@ export class CurvedMonitorEditor {
 
   private projectHit(hit?: Intersection): MonitorPoint | null {
     if (!hit?.uv) return null
+    if (this.occluder?.visible) {
+      this.occluder.updateWorldMatrix(true, false)
+      const foreground = this.raycaster.intersectObject(this.occluder, false)[0]
+      if (foreground && foreground.distance < hit.distance) return null
+    }
     return monitorPointFromUv(hit.uv)
   }
 

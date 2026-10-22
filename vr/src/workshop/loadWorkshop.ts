@@ -17,6 +17,7 @@ export type LoadedWorkshop = {
   chair: Group
   chairHitbox: Mesh
   desk: Box3
+  deck: Group | null
   setVisible(visible: boolean): void
   dispose(): void
 }
@@ -99,10 +100,12 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
   // Place the user-authored Stream Deck on the oak desk. During the PR's
   // asset-upload phase this FBX can be absent: the workshop stays functional,
   // and the actual model appears automatically once the file is committed.
+  let streamDeck: Group | null = null
   try {
     const keyboardBounds = keyboardBoundsOnDesk(original, deskBounds)
     if (!keyboardBounds) console.warn('Clavier FBX non identifié ; positionnement relatif au plateau.')
     const deck = await loadStreamDeck(deskBounds, keyboardBounds)
+    streamDeck = deck
     // The room root is scaled by 0.01; attach() preserves the deck's world
     // dimensions and world-space placement when reparenting it to the FBX.
     original.attach(deck)
@@ -177,6 +180,7 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
     chair,
     chairHitbox,
     desk: deskBounds,
+    deck: streamDeck,
     setVisible(visible: boolean) {
       original.visible = visible
       chair.visible = visible

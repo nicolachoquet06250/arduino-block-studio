@@ -25,6 +25,7 @@ import { ChairSession } from './workshop/chairSession'
 import { bindBrowserChairToggle } from './workshop/browserChairToggle'
 import { loadWorkshop, type LoadedWorkshop } from './workshop/loadWorkshop'
 import { CurvedMonitorEditor } from './monitorEditor'
+import { StreamDeckScreen } from './workshop/streamDeckScreen'
 import './style.css'
 
 type SceneName = 'home' | 'workshop'
@@ -84,6 +85,7 @@ const chairSession = new ChairSession(world, text => notice(text), !headsetBrows
 const browserChairToggle = document.getElementById('browser-chair-toggle') as HTMLButtonElement
 const browserChairControl = bindBrowserChairToggle(browserChairToggle, chairSession, () => refresh())
 let monitorEditor: CurvedMonitorEditor | null = null
+let streamDeckScreen: StreamDeckScreen | null = null
 let workshopModel: LoadedWorkshop | undefined
 let workshopLoad: Promise<LoadedWorkshop> | undefined
 // Start in the authored room, not behind the legacy full-screen spatial UI.
@@ -102,7 +104,7 @@ const browserNavigation = new BrowserNavigation(
     if (locomotion) locomotion.setPlayerPosition(target)
     else world.player.position.copy(target)
   },
-  event => monitorEditor?.hitBrowserEvent(event) ?? false,
+  event => (streamDeckScreen?.hitBrowserEvent(event) ?? false) || (monitorEditor?.hitBrowserEvent(event) ?? false),
 )
 const browserReticle = new BrowserReticle(
   world.camera,
@@ -110,7 +112,7 @@ const browserReticle = new BrowserReticle(
   document.getElementById('browser-reticle')!,
   () => [...canvas.interactiveMeshes(), ...(workshopModel?.chairHitbox ? [workshopModel.chairHitbox] : [])],
   headsetBrowser,
-  (x, y) => monitorEditor?.hoverBrowserAt(x, y) ?? null,
+  (x, y) => streamDeckScreen?.hoverBrowserAt(x, y) ?? monitorEditor?.hoverBrowserAt(x, y) ?? null,
 )
 if (!headsetBrowser) {
   const help = document.querySelector<HTMLElement>('#vr-help small')
@@ -201,6 +203,7 @@ async function switchScene(next: SceneName) {
     projects.saveCurrent()
     keyboardTarget = null
     monitorEditor?.setVisible(false)
+    streamDeckScreen?.setVisible(false)
     await world.loadLevel(`${import.meta.env.BASE_URL}scenes/home.iwsdk.scene.json`)
   } else {
     if (!projects.activeProject) return
@@ -225,10 +228,23 @@ async function switchScene(next: SceneName) {
       }
       workshopModel = await workshopLoad
       workshopModel.setVisible(true)
+      // Initialise the small display first: its capture handlers must win over
+      // the curved monitor behind it when the same ray crosses both surfaces.
+      if (workshopModel.deck) {
+        streamDeckScreen ??= new StreamDeckScreen(world, workshopModel.deck, {
+          undo: () => { history.undo(); projects.saveCurrent(); refresh() },
+          redo: () => { history.redo(); projects.saveCurrent(); refresh() },
+          simulate: () => { simulator.running ? clock.stop() : clock.start(); refresh() },
+          step: () => { clock.step(); refresh() },
+          debug: () => { debuggerStore.enabled ? clock.stop() : clock.startDebug(); refresh() },
+        })
+        streamDeckScreen.setVisible(true)
+      }
       monitorEditor ??= new CurvedMonitorEditor(world, workshopModel.root, () => {
         projects.saveCurrent()
         refresh()
       })
+      monitorEditor.setOccluder(streamDeckScreen?.mesh ?? null)
       monitorEditor.setVisible(false)
       chairSession.bindWorkshop(workshopModel)
       workshopReady = true
@@ -642,16 +658,19 @@ function renderWorkshop() {
     button(chairSession.isSeated ? 'Se lever' : 'S’asseoir', -1.65, 0.64, 1.25,
       () => chairSession.isSeated ? chairSession.stand() : chairSession.sit(),
       'azure', 0.18, -0.44)
-    // Detached toolbar, not part of the curved display texture.
-    button('↶', -1.35, 1.76, 0.23, () => { history.undo(); projects.saveCurrent() }, 'azure', 0.16)
-    button('↷', -1.06, 1.76, 0.23, () => { history.redo(); projects.saveCurrent() }, 'azure', 0.16)
-    button(simulator.running ? '■ Stop' : '▶ Simuler', -0.50, 1.76, 0.78,
-      () => simulator.running ? clock.stop() : clock.start(),
-      simulator.running ? 'danger' : 'green', 0.16)
-    button('Pas à pas', 0.31, 1.76, 0.74, () => clock.step(), 'azure', 0.16)
-    button('Debug', 1.08, 1.76, 0.63, () => {
-      debuggerStore.enabled ? clock.stop() : clock.startDebug()
-    }, 'teal', 0.16)
+    // When the FBX is available, these commands live on its interactive
+    // glass screen. Retain legacy floating controls only if its asset is absent.
+    if (!streamDeckScreen) {
+      button('↶', -1.35, 1.76, 0.23, () => { history.undo(); projects.saveCurrent() }, 'azure', 0.16)
+      button('↷', -1.06, 1.76, 0.23, () => { history.redo(); projects.saveCurrent() }, 'azure', 0.16)
+      button(simulator.running ? '■ Stop' : '▶ Simuler', -0.50, 1.76, 0.78,
+        () => simulator.running ? clock.stop() : clock.start(),
+        simulator.running ? 'danger' : 'green', 0.16)
+      button('Pas à pas', 0.31, 1.76, 0.74, () => clock.step(), 'azure', 0.16)
+      button('Debug', 1.08, 1.76, 0.63, () => {
+        debuggerStore.enabled ? clock.stop() : clock.startDebug()
+      }, 'teal', 0.16)
+    }
     return
   }
   if (!workshopUiVisible) {
@@ -705,6 +724,7 @@ function render() {
   if (scene === 'home') renderHome()
   else renderWorkshop()
   if (monitorEditor?.visible) monitorEditor.redraw()
+  if (streamDeckScreen?.visible) streamDeckScreen.redraw()
 }
 
 scope.run(() => {
@@ -732,6 +752,7 @@ window.addEventListener('beforeunload', () => {
   scope.stop()
   chairSession.dispose()
   monitorEditor?.dispose()
+  streamDeckScreen?.dispose()
   workshopModel?.dispose()
   canvas.destroy()
   walkableFloor.dispose()
