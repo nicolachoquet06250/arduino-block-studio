@@ -13,7 +13,7 @@ import type { Block, BlockCategory, BlockKey, FieldDefinition, FieldValue } from
 import { EDITOR_WIDTH, MONITOR_WIDTH, MONITOR_HEIGHT, monitorPointFromUv, type MonitorPoint } from './monitorLayout'
 import { fieldLabel } from './projection'
 
-type ZoneKind = 'category' | 'palette' | 'block' | 'field' | 'tab' | 'dropdown' | 'delete' | 'breakpoint' | 'trayPrev' | 'trayNext' | 'search'
+type ZoneKind = 'category' | 'categoryPrev' | 'categoryNext' | 'palette' | 'block' | 'field' | 'tab' | 'dropdown' | 'dropdownPrev' | 'dropdownNext' | 'codePrev' | 'codeNext' | 'delete' | 'breakpoint' | 'trayPrev' | 'trayNext' | 'search'
 type Zone = {
   x: number; y: number; w: number; h: number; kind: ZoneKind;
   key?: BlockKey; id?: string; name?: string; value?: FieldValue; category?: BlockCategory; tab?: 'debug' | 'cpp'
@@ -255,6 +255,12 @@ export class CurvedMonitorEditor {
       this.label(item.label, 43, y + 21, 18)
       this.zone({ kind: 'category', category: item.key, x: 2, y: y - 4, w: 203, h: 34 })
     })
+    this.rect(176, 88, 31, 33, '#29475F')
+    this.label('↑', 181, 113, 25, '#EAF5FF', true)
+    this.zone({ kind: 'categoryPrev', x: 176, y: 88, w: 31, h: 33 })
+    this.rect(176, MONITOR_HEIGHT - 80, 31, 33, '#29475F')
+    this.label('↓', 181, MONITOR_HEIGHT - 56, 25, '#EAF5FF', true)
+    this.zone({ kind: 'categoryNext', x: 176, y: MONITOR_HEIGHT - 80, w: 31, h: 33 })
     this.rect(0, MONITOR_HEIGHT - 43, 207, 43, '#152D40')
     this.label('Projet : ' + (this.projects.activeProject?.name ?? '—'), 11, MONITOR_HEIGHT - 17, 15, '#95C0D2', false, 23)
   }
@@ -350,9 +356,15 @@ export class CurvedMonitorEditor {
       this.rect(x, 118, 486, MONITOR_HEIGHT - 131, '#0A182B')
       const lines = code.split('\n')
       const start = Math.max(0, Math.floor(this.rightScroll / 25))
-      lines.slice(start, start + 16).forEach((line, i) => {
+      lines.slice(start, start + 14).forEach((line, i) => {
         this.label(String(i + start + 1).padStart(3) + '  ' + line.replaceAll('\t', '  '), x + 9, 144 + 24 * i, 15, '#BCE6BD', false, 61)
       })
+      this.rect(x + 325, MONITOR_HEIGHT - 44, 77, 36, '#2D526A')
+      this.label('▲', x + 347, MONITOR_HEIGHT - 17, 24, '#ECF6FF', true)
+      this.zone({ kind: 'codePrev', x: x + 325, y: MONITOR_HEIGHT - 44, w: 77, h: 36 })
+      this.rect(x + 405, MONITOR_HEIGHT - 44, 77, 36, '#2D526A')
+      this.label('▼', x + 426, MONITOR_HEIGHT - 17, 24, '#ECF6FF', true)
+      this.zone({ kind: 'codeNext', x: x + 405, y: MONITOR_HEIGHT - 44, w: 77, h: 36 })
       return
     }
     this.label('MONITEUR SÉRIE / ÉVÉNEMENTS', x + 7, 105, 18, '#8DB4CB', true)
@@ -381,6 +393,15 @@ export class CurvedMonitorEditor {
     const listX = Math.min(zone.x, MONITOR_WIDTH - 296)
     const options = def.options ?? []
     const listY = Math.max(12, Math.min(zone.y + zone.h + 4, MONITOR_HEIGHT - 12 - Math.min(options.length, 7) * 47))
+    if (options.length > 7) {
+      this.rect(listX, listY - 39, 292, 37, '#20374F')
+      this.label('▲', listX + 12, listY - 11, 22, '#FFFFFF', true)
+      this.zone({ kind: 'dropdownPrev', x: listX, y: listY - 39, w: 55, h: 36 })
+      this.label(String(this.dropdownScroll + 1) + '–' + String(Math.min(options.length, this.dropdownScroll + 7)) + '/' + options.length,
+        listX + 83, listY - 13, 18, '#C8DFEC')
+      this.label('▼', listX + 263, listY - 11, 22, '#FFFFFF', true)
+      this.zone({ kind: 'dropdownNext', x: listX + 238, y: listY - 39, w: 54, h: 36 })
+    }
     options.slice(this.dropdownScroll, this.dropdownScroll + 7).forEach((option, i) => {
       const y = listY + i * 47
       this.rect(listX, y, 292, 45, i % 2 ? '#29435E' : '#365474')
@@ -393,7 +414,7 @@ export class CurvedMonitorEditor {
     for (let i = this.zones.length - 1; i >= 0; i--) {
       const zone = this.zones[i]!
       if (point.x >= zone.x && point.y >= zone.y && point.x <= zone.x + zone.w && point.y <= zone.y + zone.h) {
-        if (this.openedDropdown && zone.kind !== 'dropdown') return null
+        if (this.openedDropdown && !['dropdown', 'dropdownPrev', 'dropdownNext'].includes(zone.kind)) return null
         return zone
       }
     }
@@ -452,6 +473,22 @@ export class CurvedMonitorEditor {
         this.tab = zone.tab ?? 'debug'; this.rightScroll = 0; break
       case 'category':
         this.category = zone.category ?? 'program'; this.trayScroll = 0; break
+      case 'categoryPrev':
+        this.paletteScroll = Math.max(0, this.paletteScroll - 140); break
+      case 'categoryNext':
+        this.paletteScroll = Math.min(500, this.paletteScroll + 140); break
+      case 'dropdownPrev':
+        this.dropdownScroll = Math.max(0, this.dropdownScroll - 1); break
+      case 'dropdownNext': {
+        const block = this.workspace.findBlock(this.openedDropdown?.id ?? '')
+        const field = blockDefinitions[block?.key ?? 'setup'].fields?.find(f => f.name === this.openedDropdown?.name)
+        this.dropdownScroll = Math.min(Math.max(0, (field?.options?.length ?? 0) - 7), this.dropdownScroll + 1)
+        break
+      }
+      case 'codePrev':
+        this.rightScroll = Math.max(0, this.rightScroll - 24 * 6); break
+      case 'codeNext':
+        this.rightScroll += 24 * 6; break
       case 'trayPrev':
         this.trayScroll = Math.max(0, this.trayScroll - 1); break
       case 'trayNext':
