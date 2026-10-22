@@ -110,6 +110,7 @@ const browserReticle = new BrowserReticle(
   document.getElementById('browser-reticle')!,
   () => [...canvas.interactiveMeshes(), ...(workshopModel?.chairHitbox ? [workshopModel.chairHitbox] : [])],
   headsetBrowser,
+  (x, y) => monitorEditor?.hoverBrowserAt(x, y) ?? null,
 )
 if (!headsetBrowser) {
   const help = document.querySelector<HTMLElement>('#vr-help small')

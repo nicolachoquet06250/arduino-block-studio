@@ -24,7 +24,9 @@ Le HUD `#browser-reticle` est positionné à 50 % de la largeur et de la hauteur
 
 Le `BrowserReticle` réalise à chaque frame un raycast au centre de la caméra principale sur les véritables meshes d’interaction : boutons `SpatialCanvas.interactiveMeshes()` et `chairHitbox` du modèle FBX. La distance maximale de sélection est de **3,2 mètres**. Au-delà, l’état `out-of-range` reste non actif. Sans cible, l’état est `idle`.
 
-Sur PC, la sélection du mesh visé fonctionne au clic quand le Pointer Lock FPS est acquis. Sur mobile, un tap bref sur la scène lance l’action, mais jamais un glissement du regard. Les éléments masqués, un XR natif et les préférences de réduction de mouvement sont pris en compte. En casque, l’overlay 2D est masqué pour ne pas perturber la stéréoscopie.
+Sur PC, la sélection du mesh visé fonctionne au clic quand le Pointer Lock FPS est acquis. Sur mobile, un tap bref sur la scène lance l’action, mais jamais un glissement du regard.
+
+Lorsque « Voir les blocs » affiche l'éditeur sur l'écran incurvé de l'atelier, le même HUD suit les coordonnées réelles de la souris non verrouillée ou du doigt actif ; en Pointer Lock, il conserve le centre de la vue. Le survol de la dalle FBX est résolu par raycast et coordonnées UV dans `CurvedMonitorEditor.hoverBrowserAt`, en réutilisant les zones déjà utilisées pour cliquer / faire glisser / saisir. Le réticule devient compact (19–28 px), même au-dessus d'une zone vide. Il tourne et pulse **uniquement** si cette zone est cliquable ou focusable ; sur un champ texte/nombre ou la recherche, la couleur change aussi. Le curseur système PC est masqué seulement quand la souris survole la dalle ; il réapparaît immédiatement hors écran ou si l'éditeur est fermé. Les tapotements sur la dalle sont gérés par l'éditeur et ne déclenchent pas accidentellement un bouton spatial au centre du regard. La main levée en tactile restaure le HUD de navigation par défaut. Les éléments masqués, un XR natif et les préférences de réduction de mouvement sont pris en compte. En casque, l’overlay 2D est masqué pour ne pas perturber la stéréoscopie.
 
 ## Contraintes et limites
 

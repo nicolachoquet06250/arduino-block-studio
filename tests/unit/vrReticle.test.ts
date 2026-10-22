@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { isReticleTap, RETICLE_REACH_METERS, reticleState } from '../../vr/src/reticleState'
+import { isReticleTap, RETICLE_REACH_METERS, reticleState, reticleVisualState } from '../../vr/src/reticleState'
 
 const read = (path: string) => readFileSync(resolve(path), 'utf8')
 
@@ -44,6 +44,46 @@ describe('réticule de sélection spatiale dans le navigateur VR', () => {
     expect(main).toContain('workshopModel?.chairHitbox')
     expect(main).toContain('browserReticle.setImmersive(headsetBrowser && immersed)')
     expect(main).toContain('browserReticle.dispose()')
+  })
+
+  it('réduit le réticule sur la dalle et ne l’anime que sur un contrôle réel ou un champ focalisable', () => {
+    expect(reticleVisualState(null, null)).toEqual({
+      surface: 'scene', state: 'idle', interaction: 'none',
+    })
+    expect(reticleVisualState({ onScreen: false, interactive: true, focusable: false }, 5)).toEqual({
+      surface: 'scene', state: 'out-of-range', interaction: 'none',
+    })
+    expect(reticleVisualState({ onScreen: true, interactive: false, focusable: false }, 0.2)).toEqual({
+      surface: 'monitor', state: 'idle', interaction: 'none',
+    })
+    expect(reticleVisualState({ onScreen: true, interactive: true, focusable: false }, null)).toEqual({
+      surface: 'monitor', state: 'ready', interaction: 'click',
+    })
+    expect(reticleVisualState({ onScreen: true, interactive: true, focusable: true }, null)).toEqual({
+      surface: 'monitor', state: 'ready', interaction: 'focus',
+    })
+  })
+
+  it('suit souris et toucher sur les UV de l’écran sans toucher au réticule XR natif', () => {
+    const monitor = read('vr/src/monitorEditor.ts')
+    const reticle = read('vr/src/browserReticle.ts')
+    const main = read('vr/src/main.ts')
+    const styles = read('vr/src/style.css')
+    expect(monitor).toContain('hoverBrowserAt(clientX: number, clientY: number)')
+    expect(monitor).toContain('const zone = this.getZone(point)')
+    expect(monitor).toContain("field?.type === 'text' || field?.type === 'number'")
+    expect(main).toContain('monitorEditor?.hoverBrowserAt(x, y)')
+    expect(reticle).toContain('this.touchPosition = { id: start.id, x: event.clientX, y: event.clientY }')
+    expect(reticle).toContain("event.pointerType === 'mouse'")
+    expect(reticle).toContain('reticleVisualState(monitor, spatial?.distance ?? null)')
+    expect(reticle).toContain('this.indicator.style.left = x + \'px\'')
+    expect(reticle).toContain('this.indicator.dataset.interaction = visual.interaction')
+    expect(reticle).toContain("this.canvas.style.cursor = !hidden && visual.surface === 'monitor'")
+    expect(reticle).toContain('this.getMonitorTarget?.(event.clientX, event.clientY)?.onScreen')
+    expect(styles).toContain('.browser-reticle[data-surface="monitor"]')
+    expect(styles).toContain('.browser-reticle[data-surface="monitor"][data-interaction="focus"]')
+    expect(styles).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(styles).toContain('html.vr-native-headset .browser-reticle')
   })
 
   it('affiche un anneau central non cliquable, animé avec prise en compte du mouvement réduit', () => {
