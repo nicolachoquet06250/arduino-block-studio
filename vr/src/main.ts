@@ -652,10 +652,6 @@ function renderWorkshop() {
     button('Debug', 1.08, 1.76, 0.63, () => {
       debuggerStore.enabled ? clock.stop() : clock.startDebug()
     }, 'teal', 0.16)
-    button('Copier C++', 1.79, 1.76, 0.71, () => {
-      const cpp = generateArduinoCode(workspace.blocks, false, projects.selectedLibraries)
-      void navigator.clipboard?.writeText(cpp)
-    }, 'raised', 0.16)
     return
   }
   if (!workshopUiVisible) {
