@@ -17,7 +17,6 @@ export class BrowserReticle {
   private disposed = false
   private touchStart: { id: number; x: number; y: number; moved: boolean } | null = null
   private suppressSyntheticClickUntil = 0
-  private current: Target | null = null
   private mousePosition: { x: number; y: number } | null = null
   private touchPosition: { id: number; x: number; y: number } | null = null
 
@@ -78,7 +77,6 @@ export class BrowserReticle {
     const monitor = hidden || !mayHoverMonitor ? null : this.getMonitorTarget?.(x, y) ?? null
     const spatial = hidden ? null : this.findTarget()
     const visual = reticleVisualState(monitor, spatial?.distance ?? null)
-    this.current = visual.surface === 'monitor' ? null : spatial
     const state: ReticleState = visual.state
     if (this.indicator.dataset.state !== state) this.indicator.dataset.state = state
     if (this.indicator.dataset.surface !== visual.surface) this.indicator.dataset.surface = visual.surface
