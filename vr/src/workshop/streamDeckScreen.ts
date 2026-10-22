@@ -115,7 +115,7 @@ function icon(ctx: CanvasRenderingContext2D, action: DeckAction, x: number, y: n
   ctx.lineJoin = 'round'
   ctx.lineWidth = 17
   if (action === 'undo' || action === 'redo') {
-    const direction = action === 'undo' ? -1 : 1
+    const direction = action === 'undo' ? 1 : -1
     ctx.scale(direction, 1)
     ctx.strokeStyle = '#EEF2FF'
     ctx.beginPath(); ctx.moveTo(-40, 28); ctx.bezierCurveTo(70, 50, 76, -61, -6, -50); ctx.stroke()
