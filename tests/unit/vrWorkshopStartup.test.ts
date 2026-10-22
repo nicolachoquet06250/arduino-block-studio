@@ -19,8 +19,9 @@ describe('démarrage de l’atelier VR FBX', () => {
     const source = read('vr/src/main.ts')
     const section = source.split('function renderWorkshop() {')[1]?.split('\nfunction render()')[0] ?? ''
     expect(section).toContain('if (!workshopModel)')
+    expect(section).toContain('if (monitorEditor?.visible)')
     expect(section).toContain('if (!workshopUiVisible)')
-    expect(section).toContain("button('Afficher les blocs'")
+    expect(section).toContain("button('Voir les blocs'")
     expect(section).toContain("button('Mes projets'")
     expect(section).toContain("workshopUiVisible = true")
     expect(source).toContain("button('Masquer les panneaux'")

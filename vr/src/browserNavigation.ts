@@ -117,6 +117,7 @@ export class BrowserNavigation {
     private readonly isSeated: () => boolean,
     userAgent = navigator.userAgent,
     private readonly moveRig?: (x: number, z: number) => void,
+    private readonly pointerOnMonitor?: (event: PointerEvent) => boolean,
   ) {
     this.canvas = world.renderer.domElement
     // Capture before IWSDK canvas handlers can consume the same pointer events.
@@ -185,6 +186,7 @@ export class BrowserNavigation {
   }
 
   private readonly lockMouse = (event: Event): void => {
+    if (event.type === 'pointerdown' && this.pointerOnMonitor?.(event as PointerEvent)) return
     if (!(event.target instanceof Node) || !this.surface.contains(event.target)) return
     // IWSDK may intercept/cancel the eventual click while handling pointer
     // targets. Acquire Pointer Lock immediately on the trusted mouse down.
@@ -239,6 +241,7 @@ export class BrowserNavigation {
   }
 
   private readonly startTouchLook = (event: PointerEvent): void => {
+    if (this.pointerOnMonitor?.(event)) return
     if (this.headset || this.immersive || event.pointerType !== 'touch' || this.touchLookId !== null) return
     this.touchLookId = event.pointerId
     this.lastTouchX = event.clientX
