@@ -186,7 +186,7 @@ export class BrowserNavigation {
   }
 
   private readonly lockMouse = (event: Event): void => {
-    if (event instanceof PointerEvent && this.pointerOnMonitor?.(event)) return
+    if (event.type === 'pointerdown' && this.pointerOnMonitor?.(event as PointerEvent)) return
     if (!(event.target instanceof Node) || !this.surface.contains(event.target)) return
     // IWSDK may intercept/cancel the eventual click while handling pointer
     // targets. Acquire Pointer Lock immediately on the trusted mouse down.
