@@ -42,6 +42,10 @@ En mode WebXR, **IWSDK garde la maîtrise de la boucle de rendu, des deux vues s
 
 **Vérification sur Quest :** ouvrir l'atelier, activer « Entrer en VR », tourner la tête dans toutes les directions, vérifier que le décor reste animé, en perspective stéréo et sans bandes noires, puis quitter la VR et vérifier le retour navigateur. Les tests de CI vérifient les invariants et le build, mais ne peuvent pas confirmer physiquement la fréquence d'affichage ni le suivi HMD réel.
 
+### Réticule de l’éditeur sur l’écran incurvé
+
+Sur **PC**, quand « Voir les blocs » est actif, le réticule réduit sa taille au-dessus de la dalle réellement courbe (raycast UV sur le FBX) et suit la souris lorsque le pointeur est libre ; le curseur système n'est masqué **que** sur cette surface. En Pointer Lock, le réticule reste au centre du regard. Sur **mobile et tablette**, il suit le doigt actif au-dessus de l'écran, puis revient au point de visée de la navigation une fois le geste terminé. Sur les zones réellement cliquables ou focusables (blocs, champs, onglets, dropdowns, catégories), il tourne et pulse ; un champ de saisie est également signalé par une lueur verte. Il reste compact et non animé au-dessus d'un espace vide. Ces changements ne s'appliquent pas au mode immersif natif du casque.
+
 ### Navigation à la première personne sans casque
 
 Sur **PC**, cliquer sur la scène 3D verrouille la souris via Pointer Lock. Déplacer la souris oriente la caméra : lacet horizontal sans limite, inclinaison verticale limitée entre −60° et +60°. Appuyer sur **Échap** libère le pointeur. Les touches **Z/W pour avancer, S pour reculer, Q/A pour aller à gauche, D pour aller à droite**, ainsi que **les quatre flèches directionnelles**, déplacent le personnage horizontalement selon l'orientation de la caméra (sans voler en regardant vers le haut ou le bas). Plusieurs directions se combinent sans accélération diagonale.
