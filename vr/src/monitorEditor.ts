@@ -144,7 +144,7 @@ export class CurvedMonitorEditor {
     this.material.onBeforeCompile = shader => {
       shader.uniforms.uCrtShutdown = this.shutdownUniform
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\\nuniform float uCrtShutdown;')
+        .replace('#include <common>', '#include <common>\nuniform float uCrtShutdown;')
         .replace('#include <map_fragment>', CRT_SHUTDOWN_MAP_FRAGMENT)
     }
     this.previousMaterial = this.mesh.material
