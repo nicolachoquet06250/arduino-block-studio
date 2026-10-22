@@ -3,7 +3,7 @@ id: "GUIDE-VR-CHAIR-FBX"
 titre: "Atelier 3D FBX et chaise roulante en VR"
 type: "guide"
 statut: "en développement"
-mise_a_jour: "2026-10-21"
+mise_a_jour: "2026-10-22"
 ---
 
 # Atelier 3D et chaise à roulettes
@@ -22,9 +22,9 @@ L'atelier charge `vr/public/models/Atelier_Electronique.fbx` en mètres (facteur
 
 ## Stream Deck sur le bureau
 
-Le modèle de l'accessoire est chargé séparément depuis `vr/public/models/Stream_Deck.fbx`, au même emplacement que `Atelier_Electronique.fbx`. Seul le groupe `Stream Deck | assemblage` est conservé : le grand sol de studio, les éclairages et la caméra du fichier ne sont pas ajoutés à la pièce. L'assemblage est normalisé à **24,6 cm de largeur**, placé sur le plateau à **x = −0,78 m, z = −1,03 m** (à gauche du clavier) et orienté de **18° vers l'intérieur**. L'axe vertical se cale sur le sommet réel de l'enveloppe du bureau pour éviter que les patins flottent ou traversent le bois.
+Le modèle de l'accessoire est chargé séparément depuis `vr/public/models/Stream_Deck.fbx`, au même emplacement que `Atelier_Electronique.fbx`. Seul le groupe `Stream Deck | assemblage` est conservé : le grand sol de studio, les éclairages et la caméra du fichier ne sont pas ajoutés à la pièce. L'assemblage est normalisé à **24,6 cm de largeur** et orienté de **18° vers l'intérieur**. Sa position est calculée à partir du clavier nommé dans le modèle principal : même alignement avant/arrière sur le plateau, à **5,5 cm du bord gauche du clavier** et avec **3,5 cm de marge** par rapport au bord du bureau. Si le clavier n'est pas identifiable par son nom FBX, un emplacement de repli est dérivé des dimensions du bureau. L'axe vertical se cale sur le sommet réel de l'enveloppe du bureau pour éviter que les patins flottent ou traversent le bois.
 
-Si l'asset est temporairement absent sur la branche de préparation, la scène continue de charger le reste de l'atelier et journalise un avertissement. **Ne pas fusionner la PR avant l'ajout du binaire et sa validation visuelle.** Les tests contrôlent les caractéristiques du FBX dès qu'il est présent.
+Si l'asset est absent, la scène continue de charger le reste de l'atelier et journalise un avertissement. Le fichier FBX est désormais présent dans le dépôt ; les tests vérifient son intégrité et l'alignement du dispositif.
 
 ## Contraintes et limites
 
