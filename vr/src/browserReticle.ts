@@ -67,12 +67,15 @@ export class BrowserReticle {
     const hidden = this.headset || this.immersive
     this.indicator.hidden = hidden
     const locked = document.pointerLockElement === this.canvas
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
     const pointer = locked ? null : this.touchPosition ?? this.mousePosition
-    // FPS pointer lock uses centre-of-view; unlocked mouse and touch use actual
-    // positions on the curved display. Never display a duplicate OS cursor.
-    const x = pointer?.x ?? this.canvas.getBoundingClientRect().left + this.canvas.clientWidth / 2
-    const y = pointer?.y ?? this.canvas.getBoundingClientRect().top + this.canvas.clientHeight / 2
-    const monitor = hidden ? null : this.getMonitorTarget?.(x, y) ?? null
+    // In free-mouse mode don't shrink the gaze reticle at screen centre if
+    // the real cursor is elsewhere. Locked FPS and touch-only gaze use centre.
+    const mayHoverMonitor = locked || !!pointer || coarse
+    const rect = this.canvas.getBoundingClientRect()
+    const x = pointer?.x ?? rect.left + rect.width / 2
+    const y = pointer?.y ?? rect.top + rect.height / 2
+    const monitor = hidden || !mayHoverMonitor ? null : this.getMonitorTarget?.(x, y) ?? null
     const spatial = hidden ? null : this.findTarget()
     const visual = reticleVisualState(monitor, spatial?.distance ?? null)
     this.current = visual.surface === 'monitor' ? null : spatial
@@ -88,8 +91,8 @@ export class BrowserReticle {
       this.indicator.style.removeProperty('top')
     }
     // Keep native cursor everywhere else (and do not interfere with touch UI).
-    this.canvas.style.cursor = !hidden && visual.surface === 'monitor' && !locked && !this.touchPosition
-      && !(window.matchMedia?.('(pointer: coarse)').matches ?? false) ? 'none' : ''
+    this.canvas.style.cursor = !hidden && visual.surface === 'monitor' && !!this.mousePosition && !locked && !coarse
+      ? 'none' : ''
     this.frame = requestAnimationFrame(this.update)
   }
 
