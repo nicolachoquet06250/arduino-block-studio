@@ -2,7 +2,7 @@
 id: "VR-STREAM-DECK-01"
 titre: "Exigence de test VR — Stream Deck posé sur le bureau"
 type: "specification"
-statut: "en développement"
+statut: "implémenté"
 mise_a_jour: "2026-10-22"
 ---
 
@@ -26,12 +26,12 @@ Charger l'assemblage 3D fourni sans importer le sol de studio, les éclairages e
 
 - Fichier de test : [`tests/unit/vrChairMotion.test.ts`](../../tests/unit/vrChairMotion.test.ts)
 - Nom / identification : `place le Stream Deck réel à gauche du clavier et le pose sur le bureau`
-- Préconditions : le code de chargement de l'atelier VR est disponible. Le binaire `Stream_Deck.fbx` peut être encore absent de la branche de préparation.
+- Préconditions : le code de chargement de l'atelier VR est disponible. Le binaire `Stream_Deck.fbx` est présent dans le dépôt.
 - Résultat attendu : la scène prévoit un placement sur le plateau à gauche du clavier, sans charger les éléments de studio ; quand le FBX est présent, il possède un en-tête binaire et un assemblage valide.
 
 ## Contraintes et limites
 
-Le binaire doit être envoyé dans `vr/public/models/Stream_Deck.fbx` sur la branche de PR avant la validation finale. La PR ne doit pas être fusionnée si le fichier manque. Une vérification en navigateur ou casque reste nécessaire pour approuver la disposition visuelle réelle par rapport au clavier.
+Le binaire doit être conservé dans `vr/public/models/Stream_Deck.fbx` lors des prochains changements. Une vérification en navigateur ou casque reste nécessaire pour approuver la disposition visuelle réelle par rapport au clavier.
 
 ## Validation
 
