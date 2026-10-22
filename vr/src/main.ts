@@ -635,7 +635,7 @@ function renderWorkshop() {
   if (monitorEditor?.visible) {
     // All authoring happens on the real curved display; commands stay outside it.
     button('Masquer les blocs', -1.65, 1.18, 1.25, () => {
-      monitorEditor?.setVisible(false)
+      monitorEditor?.shutdown()
       workshopUiVisible = false
     }, 'teal', 0.18, -0.44)
     button('Mes projets', -1.65, 0.91, 1.25, () => { void switchScene('home') }, 'raised', 0.18, -0.44)
