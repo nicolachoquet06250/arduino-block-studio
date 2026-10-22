@@ -664,8 +664,8 @@ function renderWorkshop() {
     button('Voir les blocs', -1.65, 1.18, 1.25, () => {
       workshopUiVisible = true
       monitorEditor?.setVisible(true)
-      // Editing with a PC pointer must not be captured by FPS navigation.
-      if (document.pointerLockElement === world.renderer.domElement) document.exitPointerLock?.()
+      // Keep desktop FPS Pointer Lock while interacting with spatial buttons.
+      // The monitor accepts centre-of-view raycast clicks even when locked.
     }, 'teal', 0.18, -0.44)
     button('Mes projets', -1.65, 0.91, 1.25, () => {
       void switchScene('home')
