@@ -104,10 +104,11 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
   try {
     const keyboardBounds = keyboardBoundsOnDesk(original, deskBounds)
     if (!keyboardBounds) console.warn('Clavier FBX non identifié ; positionnement relatif au plateau.')
-    streamDeck = await loadStreamDeck(deskBounds, keyboardBounds)
+    const deck = await loadStreamDeck(deskBounds, keyboardBounds)
+    streamDeck = deck
     // The room root is scaled by 0.01; attach() preserves the deck's world
     // dimensions and world-space placement when reparenting it to the FBX.
-    original.attach(streamDeck)
+    original.attach(deck)
   } catch (cause) {
     console.warn('Stream Deck FBX indisponible ; atelier conservé sans cet accessoire.', cause)
   }
