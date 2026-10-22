@@ -641,6 +641,20 @@ function renderWorkshop() {
     button(chairSession.isSeated ? 'Se lever' : 'S’asseoir', -1.65, 0.64, 1.25,
       () => chairSession.isSeated ? chairSession.stand() : chairSession.sit(),
       'azure', 0.18, -0.44)
+    // Detached toolbar, not part of the curved display texture.
+    button('↶', -1.35, 1.76, 0.23, () => { history.undo(); projects.saveCurrent() }, 'azure', 0.16)
+    button('↷', -1.06, 1.76, 0.23, () => { history.redo(); projects.saveCurrent() }, 'azure', 0.16)
+    button(simulator.running ? '■ Stop' : '▶ Simuler', -0.50, 1.76, 0.78,
+      () => simulator.running ? clock.stop() : clock.start(),
+      simulator.running ? 'danger' : 'green', 0.16)
+    button('Pas à pas', 0.31, 1.76, 0.74, () => clock.step(), 'azure', 0.16)
+    button('Debug', 1.08, 1.76, 0.63, () => {
+      debuggerStore.enabled ? clock.stop() : clock.startDebug()
+    }, 'teal', 0.16)
+    button('Copier C++', 1.79, 1.76, 0.71, () => {
+      const cpp = generateArduinoCode(workspace.blocks, false, projects.selectedLibraries)
+      void navigator.clipboard?.writeText(cpp)
+    }, 'raised', 0.16)
     return
   }
   if (!workshopUiVisible) {
@@ -699,7 +713,7 @@ function render() {
 scope.run(() => {
   watch(() => workspace.blocks, refresh, { deep: true })
   watch(() => projects.projects, refresh, { deep: true })
-  watch(() => [simulator.led13, simulator.led9, simulator.potValue, simulator.running, simulator.serialLines.length, debuggerStore.currentBlockId], refresh)
+  watch(() => [simulator.led13, simulator.led9, simulator.potValue, simulator.running, simulator.serialLines.length, debuggerStore.events.length, debuggerStore.currentBlockId], refresh)
 })
 
 world.visibilityState.subscribe(state => {
