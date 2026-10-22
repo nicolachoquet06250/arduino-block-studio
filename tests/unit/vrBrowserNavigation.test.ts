@@ -146,6 +146,8 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => locked })
     const requestLock = vi.fn(() => { locked = canvas; return Promise.resolve() })
     Object.defineProperty(canvas, 'requestPointerLock', { configurable: true, value: requestLock })
+    const exitLock = vi.fn(() => { locked = null })
+    Object.defineProperty(document, 'exitPointerLock', { configurable: true, value: exitLock })
     const moveRig = vi.fn((x: number, z: number) => {
       world.player.position.x = x
       world.player.position.z = z
@@ -158,6 +160,18 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     })
     canvas.dispatchEvent(down)
     expect(requestLock).toHaveBeenCalledOnce()
+    // A locked mouse click on a spatial button triggers its action but must
+    // not release Pointer Lock, including after "Voir les blocs" is opened.
+    const spatialAction = vi.fn()
+    canvas.addEventListener('click', spatialAction)
+    canvas.click()
+    expect(spatialAction).toHaveBeenCalledOnce()
+    expect(locked).toBe(canvas)
+    expect(exitLock).not.toHaveBeenCalled()
+    const main = readFileSync(resolve('vr/src/main.ts'), 'utf8')
+    const showBlocks = main.split("button('Voir les blocs',")[1]?.split("}, 'teal'")[0]
+    expect(showBlocks).toContain('monitorEditor?.setVisible(true)')
+    expect(showBlocks).not.toContain('exitPointerLock')
     // Escape should release the browser pointer and the trailing click should
     // never immediately re-capture it. A fresh mouse press can lock again.
     document.dispatchEvent(new Event('pointerlockchange'))
@@ -186,6 +200,7 @@ describe('navigation à la première personne dans le navigateur VR', () => {
     expect(world.camera.rotation.set).toHaveBeenCalledTimes(count)
     navigation.dispose()
     Reflect.deleteProperty(document, 'pointerLockElement')
+    Reflect.deleteProperty(document, 'exitPointerLock')
   })
 
   it('autorise le regard tactile et un joystick analogique diagonal sur téléphone', () => {
