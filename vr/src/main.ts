@@ -244,6 +244,7 @@ async function switchScene(next: SceneName) {
         projects.saveCurrent()
         refresh()
       })
+      monitorEditor.setOccluder(streamDeckScreen?.mesh ?? null)
       monitorEditor.setVisible(false)
       chairSession.bindWorkshop(workshopModel)
       workshopReady = true
