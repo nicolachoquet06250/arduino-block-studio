@@ -7,6 +7,7 @@ import { DoubleSide, LoadingManager, MeshStandardMaterial } from 'three'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { CHAIR_LAYOUT } from './chairMotion'
 import { isArchitecturalWallName, isBayWindowGlassName, isObsoleteFrontWallMask } from './walls'
+import { loadStreamDeck } from './streamDeck'
 
 const FBX_URL = `${import.meta.env.BASE_URL}models/Atelier_Electronique.fbx`
 export const WORKSHOP_FBX_PATH = 'vr/public/models/Atelier_Electronique.fbx'
@@ -94,6 +95,18 @@ export async function loadWorkshop(world: World, onChairSelected: () => void): P
     new Vector3(-1.65, 0.0, -2.2),
     new Vector3(1.65, 1.0, -0.65),
   )
+
+  // Place the user-authored Stream Deck on the oak desk. During the PR's
+  // asset-upload phase this FBX can be absent: the workshop stays functional,
+  // and the actual model appears automatically once the file is committed.
+  try {
+    const deck = await loadStreamDeck(deskBounds)
+    // The room root is scaled by 0.01; attach() preserves the deck's world
+    // dimensions and world-space placement when reparenting it to the FBX.
+    original.attach(deck)
+  } catch (cause) {
+    console.warn('Stream Deck FBX indisponible ; atelier conservé sans cet accessoire.', cause)
+  }
 
   // Use the REAL Blender wall meshes as locomotion geometry. The previous
   // four synthetic 5.35 m wall boxes were misplaced when the FBX was updated:
