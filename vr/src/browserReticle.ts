@@ -69,7 +69,7 @@ export class BrowserReticle {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
     // On touch devices the gaze reticle remains centred while the finger
     // taps or drags; its touchscreen hitboxes still accept direct taps.
-    const pointer = locked || coarse ? null : this.mousePosition
+    const pointer = locked || coarse ? null : this.touchPosition ?? this.mousePosition
     // In free-mouse mode don't shrink the gaze reticle at screen centre if
     // the real cursor is elsewhere. Locked FPS and touch-only gaze use centre.
     const mayHoverMonitor = locked || !!pointer || coarse
