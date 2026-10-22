@@ -78,7 +78,7 @@ export function makeStreamDeckDisplay(deck: Group): Mesh<PlaneGeometry, MeshBasi
     const display = new Mesh(new PlaneGeometry(width, height), new MeshBasicMaterial())
     display.name = 'Stream Deck | tactile (UV)'
     display.quaternion.setFromRotationMatrix(matrix)
-    display.position.copy(bounds.getCenter(new Vector3())).addScaledVector(normal, outward * Math.max(0.00005, lengths[axes[2]!] * 0.53))
+    display.position.copy(bounds.getCenter(new Vector3())).addScaledVector(normal, outward * Math.max(0.00005, (lengths[axes[2]!] ?? 0) * 0.53))
     source.add(display)
     return display
   }
@@ -126,7 +126,7 @@ function icon(ctx: CanvasRenderingContext2D, action: DeckAction, x: number, y: n
     ctx.beginPath(); ctx.moveTo(-37, -54); ctx.lineTo(53, 0); ctx.lineTo(-37, 54); ctx.closePath(); ctx.fill()
   } else if (action === 'step') {
     ctx.fillStyle = '#9EC5FF'
-    for (const [px, py, angle] of [[-31, 20, 0.3], [27, -19, 0.3]]) {
+    for (const [px, py, angle] of [[-31, 20, 0.3], [27, -19, 0.3]] as [number, number, number][]) {
       ctx.save(); ctx.translate(px, py); ctx.rotate(angle)
       rounded(ctx, -16, -34, 32, 62, 13); ctx.fill()
       rounded(ctx, -18, 36, 36, 17, 8); ctx.fill()
