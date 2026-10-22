@@ -1,6 +1,6 @@
 /** Coordinate system shared by the curved monitor drawing and its raycast inputs. */
 export const MONITOR_WIDTH = 1536
-export const MONITOR_HEIGHT = 640
+export const MONITOR_HEIGHT = 540
 export const EDITOR_WIDTH = 1024
 export const DEBUG_WIDTH = MONITOR_WIDTH - EDITOR_WIDTH
 
