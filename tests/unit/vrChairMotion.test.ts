@@ -4,7 +4,7 @@ import {
   initialChairState, sitOnChair, standFromChair,
 } from '../../vr/src/workshop/chairMotion'
 import { isArchitecturalWallName, isBayWindowGlassName, isObsoleteFrontWallMask } from '../../vr/src/workshop/walls'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const centered = { x: 0, y: 0 }
@@ -178,6 +178,33 @@ describe('fauteuil à roulettes Meta Quest', () => {
     expect(chairSession).toContain('this.world.player.position.y = -0.4')
     expect(main).toContain('chairSession.moveBrowserSeated(x, z)')
     expect(main).toContain('if (chairSession.isSeated)')
+  })
+
+  it('place le Stream Deck réel à gauche du clavier et le pose sur le bureau', () => {
+    const loader = readFileSync(resolve('vr/src/workshop/streamDeck.ts'), 'utf8')
+    const workshop = readFileSync(resolve('vr/src/workshop/loadWorkshop.ts'), 'utf8')
+    // The staged branch can work without the asset; the PR must remain
+    // unmerged until the user has uploaded the authored binary FBX.
+    expect(loader).toContain("models/Stream_Deck.fbx")
+    expect(loader).toContain('stream.*deck.*assemblage')
+    expect(loader).toContain('deck.add(assembly)')
+    expect(loader).toContain('width: 0.246')
+    expect(loader).toContain('x: -0.78')
+    expect(loader).toContain('z: -1.03')
+    expect(loader).toContain('yawDegrees: 18')
+    expect(loader).toContain('deskBounds.max.y - bounds.min.y')
+    expect(loader).toContain('MathUtils.degToRad(STREAM_DECK_PLACEMENT.yawDegrees)')
+    expect(workshop).toContain('await loadStreamDeck(deskBounds)')
+    expect(workshop).toContain('original.attach(deck)')
+
+    const fbxPath = resolve('vr/public/models/Stream_Deck.fbx')
+    if (existsSync(fbxPath)) {
+      const bytes = readFileSync(fbxPath)
+      expect(bytes.byteLength).toBeGreaterThan(100_000)
+      expect(bytes.subarray(0, 18).toString('ascii')).toBe('Kaydara FBX Binary')
+      expect(bytes.readUInt32LE(23)).toBeGreaterThanOrEqual(7400)
+      expect(bytes.includes(Buffer.from('Stream Deck | assemblage', 'utf8'))).toBe(true)
+    }
   })
 
 })
