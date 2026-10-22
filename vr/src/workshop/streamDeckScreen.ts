@@ -315,6 +315,16 @@ export class StreamDeckScreen {
     return this.project(this.raycaster.intersectObject(this.mesh, false)[0])
   }
 
+  /** Mobile centre reticle: tapping the canvas also activates the aimed key,
+   * while a direct touch on the screen takes precedence.
+   */
+  private centreTouchHit(): DeckHit | null {
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? navigator.maxTouchPoints > 0
+    if (!coarse) return null
+    const rect = this.world.renderer.domElement.getBoundingClientRect()
+    return this.browserHit(rect.left + rect.width / 2, rect.top + rect.height / 2)
+  }
+
   private controllerHit(index: number): DeckHit | null {
     const controller = this.controllers[index]
     if (!controller) return null
@@ -328,11 +338,13 @@ export class StreamDeckScreen {
   }
 
   hitBrowserEvent(event: PointerEvent): boolean {
-    return event.target === this.world.renderer.domElement && this.browserHit(event.clientX, event.clientY) !== null
+    return event.target === this.world.renderer.domElement &&
+      (this.browserHit(event.clientX, event.clientY) !== null ||
+        (event.pointerType === 'touch' && this.centreTouchHit() !== null))
   }
 
   hoverBrowserAt(x: number, y: number): PointerFeedback | null {
-    const hit = this.browserHit(x, y)
+    const hit = this.browserHit(x, y) ?? this.centreTouchHit()
     if (!hit) { this.setHover(null); return null }
     const action = deckButtonAt(hit.point, this.view)?.action ?? null
     this.setHover(action)
@@ -345,7 +357,8 @@ export class StreamDeckScreen {
 
   private readonly onPointerDown = (event: PointerEvent): void => {
     if (event.button !== 0 || event.target !== this.world.renderer.domElement) return
-    const hit = this.browserHit(event.clientX, event.clientY)
+    const hit = this.browserHit(event.clientX, event.clientY) ??
+      (event.pointerType === 'touch' ? this.centreTouchHit() : null)
     if (!hit) return
     const action = deckButtonAt(hit.point, this.view)?.action
     if (action) { this.pressed = { pointerId: event.pointerId, action }; this.redraw() }
@@ -355,13 +368,17 @@ export class StreamDeckScreen {
 
   private readonly onPointerMove = (event: PointerEvent): void => {
     if (event.target !== this.world.renderer.domElement || this.xrAction) return
-    const action = deckButtonAt(this.browserHit(event.clientX, event.clientY)?.point ?? { x: -1, y: -1 }, this.view)?.action ?? null
+    const hit = this.browserHit(event.clientX, event.clientY) ??
+      (event.pointerType === 'touch' ? this.centreTouchHit() : null)
+    const action = deckButtonAt(hit?.point ?? { x: -1, y: -1 }, this.view)?.action ?? null
     this.setHover(action)
   }
 
   private readonly onPointerUp = (event: PointerEvent): void => {
     if (!this.pressed || this.xrAction || this.pressed.pointerId !== event.pointerId) return
-    const action = deckButtonAt(this.browserHit(event.clientX, event.clientY)?.point ?? { x: -1, y: -1 }, this.view)?.action
+    const hit = this.browserHit(event.clientX, event.clientY) ??
+      (event.pointerType === 'touch' ? this.centreTouchHit() : null)
+    const action = deckButtonAt(hit?.point ?? { x: -1, y: -1 }, this.view)?.action
     const pressed = this.pressed
     this.pressed = null
     if (action === pressed.action) this.activate(action)
