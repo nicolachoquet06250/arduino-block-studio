@@ -30,6 +30,14 @@ describe('démarrage de l’atelier VR FBX', () => {
     )
   })
 
+  it('n’affiche pas Copier C++ dans la barre de commandes des blocs VR', () => {
+    const source = read('vr/src/main.ts')
+    const toolbar = source.split('if (monitorEditor?.visible) {')[1]?.split('    return\n  }')[0] ?? ''
+    expect(toolbar).toContain("button('Pas à pas'")
+    expect(toolbar).toContain("button('Debug'")
+    expect(toolbar).not.toContain("button('Copier C++'")
+  })
+
   it('évite l’ouverture automatique de l’éditeur de scènes IWSDK en développement', () => {
     const config = read('vr/vite.config.ts')
     expect(config).toContain("process.env.IWSDK_DEV_OPEN ??= 'false'")
