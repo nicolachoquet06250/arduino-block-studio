@@ -196,6 +196,23 @@ export class CurvedMonitorEditor {
     return this.active && this.hitBrowser(event) !== null
   }
 
+  /**
+   * Browser cursor feedback is resolved from the SAME UV hitboxes used for clicks,
+   * inputs, drag/drop and dropdowns. Blank pixels remain visually non-interactive.
+   */
+  hoverBrowserAt(clientX: number, clientY: number): { onScreen: boolean; interactive: boolean; focusable: boolean } | null {
+    if (!this.active) return null
+    const point = this.hitBrowserAt(clientX, clientY)
+    if (!point) return null
+    const zone = this.getZone(point)
+    if (!zone) return { onScreen: true, interactive: false, focusable: false }
+    const block = zone.kind === 'field' ? this.workspace.findBlock(zone.id ?? '') : undefined
+    const field = block ? blockDefinitions[block.key].fields?.find(def => def.name === zone.name) : undefined
+    const focusable = zone.kind === 'search' ||
+      (zone.kind === 'field' && (field?.type === 'text' || field?.type === 'number'))
+    return { onScreen: true, interactive: true, focusable }
+  }
+
   redraw(): void {
     if (!this.active && !this.stamp) { this.stamp++; return }
     const ctx = this.context
@@ -556,10 +573,19 @@ export class CurvedMonitorEditor {
   private readonly onInputBlur = (): void => { this.inputZone = null }
 
   private hitBrowser(event: PointerEvent | WheelEvent): MonitorPoint | null {
-    if (!this.active || event.target !== this.world.renderer.domElement) return null
+    if (event.target !== this.world.renderer.domElement) return null
+    return this.hitBrowserAt(event.clientX, event.clientY)
+  }
+
+  private hitBrowserAt(clientX: number, clientY: number): MonitorPoint | null {
+    if (!this.active) return null
     const rect = this.world.renderer.domElement.getBoundingClientRect()
-    this.pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
-      -((event.clientY - rect.top) / rect.height * 2 - 1))
+    if (!rect.width || !rect.height) return null
+    // Do not interpret a touch on the browser HUD/joystick as an editor hover.
+    if (document.pointerLockElement !== this.world.renderer.domElement &&
+      (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom)) return null
+    this.pointer.set((clientX - rect.left) / rect.width * 2 - 1,
+      -((clientY - rect.top) / rect.height * 2 - 1))
     if (document.pointerLockElement === this.world.renderer.domElement) this.pointer.set(0, 0)
     this.raycaster.setFromCamera(this.pointer, this.world.camera)
     return this.projectHit(this.raycaster.intersectObject(this.mesh, false)[0])
