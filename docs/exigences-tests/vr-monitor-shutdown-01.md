@@ -6,7 +6,7 @@ statut: "implémenté"
 mise_a_jour: "2026-10-22"
 ---
 
-# Extinction cathodique du moniteur sur PC et Quest
+# Exigence de test — Extinction cathodique du moniteur sur PC et Quest
 
 ## Contexte
 
