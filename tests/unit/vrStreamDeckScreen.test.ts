@@ -31,6 +31,49 @@ describe('Stream Deck : écran tactile dans l’atelier 3D', () => {
     expect(deckButtonAt({ x: -1, y: 15 })).toBeNull()
   })
 
+  it('n’allume le Stream Deck que lorsque les blocs du moniteur sont affichés', () => {
+    const main = read('vr/src/main.ts')
+    const screen = read('vr/src/workshop/streamDeckScreen.ts')
+    const sceneEntry = main.split('async function switchScene(')[1]?.split('function projectSelection(')[0] ?? ''
+    const workshopUi = main.split('function renderWorkshop() {')[1]?.split('function render() {')[0] ?? ''
+    expect(sceneEntry).toContain('streamDeckScreen.setVisible(false)')
+    expect(sceneEntry).toContain('monitorEditor.setVisible(false)')
+    expect(sceneEntry).toContain('streamDeckScreen?.setVisible(false)')
+    const show = workshopUi.split("button('Voir les blocs'")[1]?.split("}, 'teal'")[0] ?? ''
+    expect(show).toContain('monitorEditor?.setVisible(true)')
+    expect(show).toContain('streamDeckScreen?.setVisible(true)')
+    expect(screen).toContain('private active = false')
+    expect(screen).toContain('this.mesh.visible = false')
+    expect(screen).toContain('this.active = value')
+    expect(screen).toContain('this.mesh.visible = value')
+    expect(screen).toContain('if (!this.active) return')
+  })
+
+  it('éteint le Stream Deck avec la même animation cathodique PC et Quest que le moniteur', () => {
+    const main = read('vr/src/main.ts')
+    const screen = read('vr/src/workshop/streamDeckScreen.ts')
+    const monitor = read('vr/src/monitorEditor.ts')
+    const shutdown = read('vr/src/monitorShutdown.ts')
+    const close = main.split("button('Masquer les blocs'")[1]?.split("}, 'teal'")[0] ?? ''
+    expect(close).toContain('monitorEditor?.shutdown()')
+    expect(close).toContain('streamDeckScreen?.shutdown()')
+    expect(screen).toContain("import { CRT_SHUTDOWN_MAP_FRAGMENT, crtShutdownProgress } from '../monitorShutdown'")
+    expect(screen).toContain('shader.uniforms.uCrtShutdown = this.shutdownUniform')
+    expect(screen).toContain(".replace('#include <map_fragment>', CRT_SHUTDOWN_MAP_FRAGMENT)")
+    expect(monitor).toContain(".replace('#include <map_fragment>', CRT_SHUTDOWN_MAP_FRAGMENT)")
+    expect(screen).toContain('this.shutdownUniform.value = crtShutdownProgress(now - this.shutdownStartedAt)')
+    expect(monitor).toContain('this.shutdownUniform.value = crtShutdownProgress(now - this.shutdownStartedAt)')
+    expect(screen).toContain('this.stopXRFrame = world.onXRFrame(() =>')
+    expect(screen).toContain('this.advanceShutdown(performance.now())')
+    expect(screen).toContain('window.requestAnimationFrame(this.animateShutdown)')
+    expect(screen).toContain('if (this.shuttingDown) return')
+    expect(screen).toContain('this.cancelShutdown()')
+    expect(screen).toContain('this.mesh.visible = false')
+    expect(shutdown).toContain('float crtBeam')
+    // Never release FPS pointer lock when hiding either screen.
+    expect(close).not.toContain('exitPointerLock')
+  })
+
   it('réutilise le raycast du curseur central et les commandes réelles sur PC mobile et XR', () => {
     const screen = read('vr/src/workshop/streamDeckScreen.ts')
     const main = read('vr/src/main.ts')

@@ -8,6 +8,7 @@ import {
   DECK_SCREEN_HEIGHT, DECK_SCREEN_WIDTH, DECK_VIEWS, deckButtonAt, deckPointFromUv,
   type DeckAction, type DeckPoint, type DeckView,
 } from './streamDeckScreenLayout'
+import { CRT_SHUTDOWN_MAP_FRAGMENT, crtShutdownProgress } from '../monitorShutdown'
 
 type Commands = Record<DeckAction, () => void>
 type DeckHit = { point: DeckPoint; distance: number }
@@ -165,14 +166,20 @@ export class StreamDeckScreen {
   private readonly listeners: (() => void)[] = []
   private readonly stopXRFrame: () => void
   private readonly shaderHover = { value: 0 }
+  private readonly shutdownUniform = { value: 0 }
+  private shuttingDown = false
+  private shutdownStartedAt = 0
+  private shutdownFrame = 0
   private view: DeckView = 'main'
   private hovered: DeckAction | null = null
   private pressed: { pointerId: number; action: DeckAction } | null = null
   private xrAction: { controller: number; action: DeckAction } | null = null
-  private active = true
+  private active = false
 
   constructor(private readonly world: World, deck: Group, private readonly commands: Commands) {
     this.mesh = makeStreamDeckDisplay(deck)
+    // The physical FBX glass stays visible until the monitor UI is opened.
+    this.mesh.visible = false
     this.canvas.width = DECK_SCREEN_WIDTH
     this.canvas.height = DECK_SCREEN_HEIGHT
     const ctx = this.canvas.getContext('2d')
@@ -185,8 +192,10 @@ export class StreamDeckScreen {
     this.material = new MeshBasicMaterial({ map: this.texture, side: DoubleSide, toneMapped: false })
     this.material.onBeforeCompile = shader => {
       shader.uniforms.uDeckHover = this.shaderHover
+      shader.uniforms.uCrtShutdown = this.shutdownUniform
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uDeckHover;')
+        .replace('#include <common>', '#include <common>\nuniform float uDeckHover;\nuniform float uCrtShutdown;')
+        .replace('#include <map_fragment>', CRT_SHUTDOWN_MAP_FRAGMENT)
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + 0.035 * uDeckHover;')
     }
     this.mesh.material.dispose()
@@ -217,6 +226,8 @@ export class StreamDeckScreen {
       })
     }
     this.stopXRFrame = world.onXRFrame(() => {
+      // Browser RAF can pause inside WebXR; keep the CRT animation alive on Quest.
+      this.advanceShutdown(performance.now())
       if (!this.active || this.xrAction) return
       const action = this.controllers
         .map((_, index) => deckButtonAt(this.controllerHit(index)?.point ?? { x: -1, y: -1 }, this.view)?.action)
@@ -233,16 +244,63 @@ export class StreamDeckScreen {
   }
 
   setVisible(value: boolean): void {
+    // Reopening while the CRT beam is collapsing restores the full image.
+    this.cancelShutdown()
     this.active = value
     this.mesh.visible = value
     this.pressed = null
     this.xrAction = null
-    this.setHover(null)
+    this.hovered = null
+    this.shaderHover.value = 0
+    if (value) this.redraw()
+  }
+
+  /** Run the same CRT shader/timeline as the curved monitor, then reveal the black FBX glass. */
+  shutdown(): void {
+    if (!this.active || this.shuttingDown) return
+    this.active = false // Reject all browser and XR actions as soon as shutdown begins.
+    this.pressed = null
+    this.xrAction = null
+    this.hovered = null
+    this.shaderHover.value = 0
+    this.shuttingDown = true
+    this.shutdownStartedAt = performance.now()
+    this.shutdownUniform.value = 0
+    this.shutdownFrame = window.requestAnimationFrame(this.animateShutdown)
+  }
+
+  private readonly animateShutdown = (): void => {
+    this.shutdownFrame = 0
+    this.advanceShutdown(performance.now())
+    if (this.shuttingDown) this.shutdownFrame = window.requestAnimationFrame(this.animateShutdown)
+  }
+
+  private advanceShutdown(now: number): void {
+    if (!this.shuttingDown) return
+    this.shutdownUniform.value = crtShutdownProgress(now - this.shutdownStartedAt)
+    if (this.shutdownUniform.value < 1) return
+    this.shuttingDown = false
+    if (this.shutdownFrame) {
+      window.cancelAnimationFrame(this.shutdownFrame)
+      this.shutdownFrame = 0
+    }
+    this.mesh.visible = false
+  }
+
+  private cancelShutdown(): void {
+    this.shuttingDown = false
+    if (this.shutdownFrame) {
+      window.cancelAnimationFrame(this.shutdownFrame)
+      this.shutdownFrame = 0
+    }
+    this.shutdownUniform.value = 0
   }
 
   get visible(): boolean { return this.active }
 
   redraw(): void {
+    // Do not replace the captured image while its CRT beam is contracting.
+    if (this.shuttingDown) return
     const ctx = this.ctx
     const { width, height } = this.canvas
     ctx.fillStyle = '#080C14'; ctx.fillRect(0, 0, width, height)

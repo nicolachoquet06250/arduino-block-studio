@@ -238,7 +238,7 @@ async function switchScene(next: SceneName) {
           step: () => { clock.step(); refresh() },
           debug: () => { debuggerStore.enabled ? clock.stop() : clock.startDebug(); refresh() },
         })
-        streamDeckScreen.setVisible(true)
+        streamDeckScreen.setVisible(false)
       }
       monitorEditor ??= new CurvedMonitorEditor(world, workshopModel.root, () => {
         projects.saveCurrent()
@@ -652,6 +652,7 @@ function renderWorkshop() {
     // All authoring happens on the real curved display; commands stay outside it.
     button('Masquer les blocs', -1.65, 1.18, 1.25, () => {
       monitorEditor?.shutdown()
+      streamDeckScreen?.shutdown()
       workshopUiVisible = false
     }, 'teal', 0.18, -0.44)
     button('Mes projets', -1.65, 0.91, 1.25, () => { void switchScene('home') }, 'raised', 0.18, -0.44)
@@ -679,6 +680,7 @@ function renderWorkshop() {
     button('Voir les blocs', -1.65, 1.18, 1.25, () => {
       workshopUiVisible = true
       monitorEditor?.setVisible(true)
+      streamDeckScreen?.setVisible(true)
       // Keep desktop FPS Pointer Lock while interacting with spatial buttons.
       // The monitor accepts centre-of-view raycast clicks even when locked.
     }, 'teal', 0.18, -0.44)
