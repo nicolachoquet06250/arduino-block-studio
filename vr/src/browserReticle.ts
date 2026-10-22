@@ -1,5 +1,5 @@
 import { Raycaster, Vector2, type Camera, type Mesh, type Object3D } from 'three'
-import { isReticleTap, reticleState, type ReticleState } from './reticleState'
+import { isReticleTap, reticleState, reticleVisualState, type MonitorPointerTarget, type ReticleState } from './reticleState'
 
 type Action = () => void
 type Target = { action: Action; distance: number }
@@ -18,6 +18,8 @@ export class BrowserReticle {
   private touchStart: { id: number; x: number; y: number; moved: boolean } | null = null
   private suppressSyntheticClickUntil = 0
   private current: Target | null = null
+  private mousePosition: { x: number; y: number } | null = null
+  private touchPosition: { id: number; x: number; y: number } | null = null
 
   constructor(
     private readonly camera: Camera,
@@ -25,12 +27,15 @@ export class BrowserReticle {
     private readonly indicator: HTMLElement,
     private readonly getTargets: () => readonly Mesh[],
     private readonly headset: boolean,
+    private readonly getMonitorTarget?: (x: number, y: number) => MonitorPointerTarget | null,
   ) {
     window.addEventListener('pointerdown', this.onPointerDown, true)
     window.addEventListener('pointermove', this.onPointerMove, true)
     window.addEventListener('pointerup', this.onPointerUp, true)
     window.addEventListener('pointercancel', this.onPointerCancel, true)
     window.addEventListener('click', this.onClick, true)
+    window.addEventListener('pointerout', this.onPointerOut, true)
+    document.addEventListener('pointerlockchange', this.onPointerLockChange)
     this.indicator.hidden = headset
     this.frame = requestAnimationFrame(this.update)
   }
@@ -61,9 +66,30 @@ export class BrowserReticle {
     if (this.disposed) return
     const hidden = this.headset || this.immersive
     this.indicator.hidden = hidden
-    this.current = hidden ? null : this.findTarget()
-    const state: ReticleState = reticleState(this.current?.distance ?? null)
+    const locked = document.pointerLockElement === this.canvas
+    const pointer = locked ? null : this.touchPosition ?? this.mousePosition
+    // FPS pointer lock uses centre-of-view; unlocked mouse and touch use actual
+    // positions on the curved display. Never display a duplicate OS cursor.
+    const x = pointer?.x ?? this.canvas.getBoundingClientRect().left + this.canvas.clientWidth / 2
+    const y = pointer?.y ?? this.canvas.getBoundingClientRect().top + this.canvas.clientHeight / 2
+    const monitor = hidden ? null : this.getMonitorTarget?.(x, y) ?? null
+    const spatial = hidden ? null : this.findTarget()
+    const visual = reticleVisualState(monitor, spatial?.distance ?? null)
+    this.current = visual.surface === 'monitor' ? null : spatial
+    const state: ReticleState = visual.state
     if (this.indicator.dataset.state !== state) this.indicator.dataset.state = state
+    if (this.indicator.dataset.surface !== visual.surface) this.indicator.dataset.surface = visual.surface
+    if (this.indicator.dataset.interaction !== visual.interaction) this.indicator.dataset.interaction = visual.interaction
+    if (visual.surface === 'monitor') {
+      this.indicator.style.left = x + 'px'
+      this.indicator.style.top = y + 'px'
+    } else {
+      this.indicator.style.removeProperty('left')
+      this.indicator.style.removeProperty('top')
+    }
+    // Keep native cursor everywhere else (and do not interfere with touch UI).
+    this.canvas.style.cursor = !hidden && visual.surface === 'monitor' && !locked && !this.touchPosition
+      && !(window.matchMedia?.('(pointer: coarse)').matches ?? false) ? 'none' : ''
     this.frame = requestAnimationFrame(this.update)
   }
 
@@ -76,13 +102,23 @@ export class BrowserReticle {
   }
 
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (event.pointerType !== 'touch' || event.target !== this.canvas || this.touchStart) return
+    if (event.target !== this.canvas) return
+    if (event.pointerType === 'mouse') {
+      this.mousePosition = { x: event.clientX, y: event.clientY }
+      return
+    }
+    if (event.pointerType !== 'touch' || this.touchStart) return
     this.touchStart = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false }
+    this.touchPosition = { id: event.pointerId, x: event.clientX, y: event.clientY }
   }
 
   private readonly onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'mouse') {
+      this.mousePosition = event.target === this.canvas ? { x: event.clientX, y: event.clientY } : null
+    }
     const start = this.touchStart
     if (!start || event.pointerId !== start.id) return
+    this.touchPosition = { id: start.id, x: event.clientX, y: event.clientY }
     if (!isReticleTap(event.clientX - start.x, event.clientY - start.y)) start.moved = true
   }
 
@@ -90,11 +126,15 @@ export class BrowserReticle {
     if (!this.touchStart || event.pointerId !== this.touchStart.id) return
     const start = this.touchStart
     this.touchStart = null
+    this.touchPosition = null
     // BrowserNavigation captures the touch on #scene-container, changing the
     // event target from canvas to its parent before pointerup on mobile.
     if (start.moved ||
         (event.target !== this.canvas && event.target !== this.canvas.parentElement) ||
         !isReticleTap(event.clientX - start.x, event.clientY - start.y)) return
+    // Monitor taps are dispatched to the editor's UV hitboxes, never to a
+    // spatial button accidentally aligned with the centre-of-view reticle.
+    if (this.getMonitorTarget?.(event.clientX, event.clientY)?.onScreen) return
     if (this.activate()) {
       // A mobile browser may synthesize a click after pointerup: consume it
       // instead of selecting the same action a second time.
@@ -104,7 +144,17 @@ export class BrowserReticle {
   }
 
   private readonly onPointerCancel = (event: PointerEvent): void => {
-    if (event.pointerId === this.touchStart?.id) this.touchStart = null
+    if (event.pointerId === this.touchStart?.id) {
+      this.touchStart = null
+      this.touchPosition = null
+    }
+  }
+
+  private readonly onPointerOut = (event: PointerEvent): void => {
+    if (event.target === this.canvas && event.pointerType === 'mouse') this.mousePosition = null
+  }
+  private readonly onPointerLockChange = (): void => {
+    this.mousePosition = null
   }
 
   private readonly onClick = (event: MouseEvent): void => {
@@ -125,6 +175,9 @@ export class BrowserReticle {
   setImmersive(immersive: boolean): void {
     this.immersive = immersive
     this.touchStart = null
+    this.touchPosition = null
+    this.mousePosition = null
+    this.canvas.style.cursor = ''
     this.suppressSyntheticClickUntil = 0
     this.indicator.hidden = this.headset || immersive
   }
@@ -137,6 +190,9 @@ export class BrowserReticle {
     window.removeEventListener('pointerup', this.onPointerUp, true)
     window.removeEventListener('pointercancel', this.onPointerCancel, true)
     window.removeEventListener('click', this.onClick, true)
+    window.removeEventListener('pointerout', this.onPointerOut, true)
+    document.removeEventListener('pointerlockchange', this.onPointerLockChange)
+    this.canvas.style.cursor = ''
     this.indicator.hidden = true
   }
 }
