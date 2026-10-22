@@ -12,6 +12,7 @@ import { useSimulatorStore } from '@/stores/simulator'
 import type { Block, BlockCategory, BlockKey, FieldDefinition, FieldValue } from '@/types/blocks'
 import { EDITOR_WIDTH, MONITOR_WIDTH, MONITOR_HEIGHT, monitorPointFromUv, type MonitorPoint } from './monitorLayout'
 import { fieldLabel } from './projection'
+import { CRT_SHUTDOWN_MAP_FRAGMENT, crtShutdownProgress } from './monitorShutdown'
 
 type ZoneKind = 'category' | 'categoryPrev' | 'categoryNext' | 'palette' | 'block' | 'field' | 'tab' | 'dropdown' | 'dropdownPrev' | 'dropdownNext' | 'codePrev' | 'codeNext' | 'delete' | 'breakpoint' | 'trayPrev' | 'trayNext' | 'search'
 type Zone = {
@@ -88,6 +89,10 @@ export class CurvedMonitorEditor {
   private readonly texture: CanvasTexture
   private readonly material: MeshBasicMaterial
   private readonly previousMaterial: Material | Material[]
+  private readonly shutdownUniform = { value: 0 }
+  private shuttingDown = false
+  private shutdownStartedAt = 0
+  private shutdownFrame = 0
   private readonly raycaster = new Raycaster()
   private readonly pointer = new Vector2()
   private readonly zones: Zone[] = []
@@ -134,6 +139,14 @@ export class CurvedMonitorEditor {
     this.texture.magFilter = LinearFilter
     this.texture.anisotropy = 8
     this.material = new MeshBasicMaterial({ map: this.texture, side: DoubleSide })
+    // Use the same WebGL fragment program on the curved screen in browser
+    // and Meta Quest WebXR. Only the shared progress uniform changes per frame.
+    this.material.onBeforeCompile = shader => {
+      shader.uniforms.uCrtShutdown = this.shutdownUniform
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\\nuniform float uCrtShutdown;')
+        .replace('#include <map_fragment>', CRT_SHUTDOWN_MAP_FRAGMENT)
+    }
     this.previousMaterial = this.mesh.material
     this.input = document.createElement('input')
     this.input.className = 'vr-monitor-native-input'
@@ -172,6 +185,9 @@ export class CurvedMonitorEditor {
       })
     }
     this.stopXRFrame = this.world.onXRFrame(() => {
+      // window.requestAnimationFrame can pause during immersive WebXR:
+      // advance the exact same shader timeline on Quest's XR render loop.
+      this.advanceShutdown(performance.now())
       if (!this.active || this.xrIndex === null || !this.drag) return
       const point = this.hitController(this.xrIndex)
       if (point) this.dragTo(point)
@@ -180,12 +196,59 @@ export class CurvedMonitorEditor {
   }
 
   setVisible(value: boolean): void {
+    // Showing again, leaving the scene or disposing cancels a pending shutdown
+    // so a delayed frame cannot hide the newly opened editor.
+    this.cancelShutdown()
     this.active = value
     this.mesh.material = value ? this.material : this.previousMaterial
     this.drag = null
     this.openedDropdown = null
     if (!value) this.input.blur()
     else this.redraw()
+  }
+
+  /** Animate the image to a central beam before returning to black FBX glass. */
+  shutdown(): void {
+    if (!this.active || this.shuttingDown) return
+    this.active = false // instantly disable mouse/touch/XR editor hitboxes
+    this.drag = null
+    this.xrIndex = null
+    this.openedDropdown = null
+    this.input.blur()
+    this.shuttingDown = true
+    this.shutdownStartedAt = performance.now()
+    this.shutdownUniform.value = 0
+    // This frame loop is used on desktop; on Quest, onXRFrame also drives it.
+    this.shutdownFrame = window.requestAnimationFrame(this.animateShutdown)
+  }
+
+  private readonly animateShutdown = (): void => {
+    this.shutdownFrame = 0
+    this.advanceShutdown(performance.now())
+    if (this.shuttingDown) {
+      this.shutdownFrame = window.requestAnimationFrame(this.animateShutdown)
+    }
+  }
+
+  private advanceShutdown(now: number): void {
+    if (!this.shuttingDown) return
+    this.shutdownUniform.value = crtShutdownProgress(now - this.shutdownStartedAt)
+    if (this.shutdownUniform.value < 1) return
+    this.shuttingDown = false
+    if (this.shutdownFrame) {
+      window.cancelAnimationFrame(this.shutdownFrame)
+      this.shutdownFrame = 0
+    }
+    this.mesh.material = this.previousMaterial
+  }
+
+  private cancelShutdown(): void {
+    this.shuttingDown = false
+    if (this.shutdownFrame) {
+      window.cancelAnimationFrame(this.shutdownFrame)
+      this.shutdownFrame = 0
+    }
+    this.shutdownUniform.value = 0
   }
 
   get visible(): boolean { return this.active }
@@ -214,6 +277,8 @@ export class CurvedMonitorEditor {
   }
 
   redraw(): void {
+    // Freeze the last live texture while the GPU squeezes it into a line.
+    if (this.shuttingDown) return
     if (!this.active && !this.stamp) { this.stamp++; return }
     const ctx = this.context
     this.zones.length = 0
