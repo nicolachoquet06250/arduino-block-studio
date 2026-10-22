@@ -2,7 +2,7 @@ import type { World } from '@iwsdk/core'
 import {
   Box3, CanvasTexture, DoubleSide, LinearFilter, Matrix4, Mesh, MeshBasicMaterial,
   PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, Vector2, Vector3,
-  type Group, type Intersection, type Object3D,
+  type Group, type Intersection,
 } from 'three'
 import {
   DECK_SCREEN_HEIGHT, DECK_SCREEN_WIDTH, DECK_VIEWS, deckButtonAt, deckPointFromUv,
@@ -21,7 +21,7 @@ function normalized(name: string): string {
  * UVs, drawing and pointer hitboxes then share precisely the same geometry.
  * The FBX materials and its four illuminated physical keys remain untouched.
  */
-export function makeStreamDeckDisplay(deck: Group): Mesh {
+export function makeStreamDeckDisplay(deck: Group): Mesh<PlaneGeometry, MeshBasicMaterial> {
   deck.updateWorldMatrix(true, true)
   const assemblyBounds = new Box3().setFromObject(deck)
   let screen: Mesh | null = null
@@ -154,7 +154,7 @@ function icon(ctx: CanvasRenderingContext2D, action: DeckAction, x: number, y: n
  * converted to the very same UV pixel grid that draws the buttons.
  */
 export class StreamDeckScreen {
-  readonly mesh: Mesh
+  readonly mesh: Mesh<PlaneGeometry, MeshBasicMaterial>
   private readonly canvas = document.createElement('canvas')
   private readonly texture: CanvasTexture
   private readonly material: MeshBasicMaterial
