@@ -25,7 +25,8 @@ describe('rayons WebXR sur les écrans Arduino et Stream Deck', () => {
     expect(target).toContain("hitbox.addEventListener('pointermove'")
     expect(target).toContain("hitbox.addEventListener('pointerup'")
     expect(target).toContain('world.renderer.xr.isPresenting')
-    expect(target).toContain('surface.matrixWorld.decompose(')
+    expect(target).toContain('localMatrix.copy(surface.matrixWorld)')
+    expect(target).toContain('localMatrix.decompose(hitbox.position, hitbox.quaternion, hitbox.scale)')
     expect(target).toContain('entity.dispose()')
   })
 
