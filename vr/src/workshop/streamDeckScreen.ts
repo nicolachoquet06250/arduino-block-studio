@@ -1,4 +1,6 @@
 import type { World } from '@iwsdk/core'
+import { createXRSurfacePointer, type XRSurfacePointer } from '../xrSurfacePointer'
+import { xrPointerId, xrPointerUv } from '../xrSurfacePointerEvent'
 import {
   Box3, CanvasTexture, DoubleSide, LinearFilter, Matrix4, Mesh, MeshBasicMaterial,
   PlaneGeometry, Quaternion, Raycaster, SRGBColorSpace, Vector2, Vector3,
@@ -162,8 +164,7 @@ export class StreamDeckScreen {
   private readonly ctx: CanvasRenderingContext2D
   private readonly raycaster = new Raycaster()
   private readonly pointer = new Vector2()
-  private readonly controllers: Group[] = []
-  private readonly listeners: (() => void)[] = []
+  private readonly xrPointer: XRSurfacePointer
   private readonly stopXRFrame: () => void
   private readonly shaderHover = { value: 0 }
   private readonly shutdownUniform = { value: 0 }
@@ -173,7 +174,7 @@ export class StreamDeckScreen {
   private view: DeckView = 'main'
   private hovered: DeckAction | null = null
   private pressed: { pointerId: number; action: DeckAction } | null = null
-  private xrAction: { controller: number; action: DeckAction } | null = null
+  private xrPressed: { pointerId: number; action: DeckAction } | null = null
   private active = false
 
   constructor(private readonly world: World, deck: Group, private readonly commands: Commands) {
@@ -204,35 +205,46 @@ export class StreamDeckScreen {
     window.addEventListener('pointermove', this.onPointerMove, true)
     window.addEventListener('pointerup', this.onPointerUp, true)
     window.addEventListener('pointercancel', this.onPointerCancel, true)
-    for (let index = 0; index < 2; index++) {
-      const controller = world.renderer.xr.getController(index)
-      this.controllers.push(controller)
-      const down = () => {
-        if (!this.active) return
-        const action = deckButtonAt(this.controllerHit(index)?.point ?? { x: -1, y: -1 }, this.view)?.action
-        if (action) { this.xrAction = { controller: index, action }; this.pressed = { pointerId: -(index + 1), action }; this.redraw() }
-      }
-      const up = () => {
-        if (this.xrAction?.controller !== index) return
-        const action = deckButtonAt(this.controllerHit(index)?.point ?? { x: -1, y: -1 }, this.view)?.action
-        if (action === this.xrAction.action) this.activate(action)
-        this.xrAction = null; this.pressed = null; this.redraw()
-      }
-      controller.addEventListener('selectstart', down)
-      controller.addEventListener('selectend', up)
-      this.listeners.push(() => {
-        controller.removeEventListener('selectstart', down)
-        controller.removeEventListener('selectend', up)
-      })
+    // XR rays and fingertip pokes are dispatched by IWSDK's pointer system.
+    // Both controllers use the same UV hitboxes as desktop and mobile.
+    const actionFromXR = (event: unknown): DeckAction | null => {
+      const uv = xrPointerUv(event)
+      return uv ? deckButtonAt(deckPointFromUv(uv), this.view)?.action ?? null : null
     }
+    this.xrPointer = createXRSurfacePointer(world, this.mesh, {
+      down: event => {
+        if (!this.active) return
+        const action = actionFromXR(event)
+        if (!action) return
+        const pointerId = xrPointerId(event)
+        this.xrPressed = { pointerId, action }
+        this.pressed = { pointerId: -(pointerId + 1), action }
+        this.redraw()
+      },
+      move: event => {
+        if (!this.active) return
+        const action = actionFromXR(event)
+        this.setHover(action)
+      },
+      up: event => {
+        if (!this.active || this.xrPressed?.pointerId !== xrPointerId(event)) return
+        const action = actionFromXR(event)
+        const pressed = this.xrPressed
+        this.xrPressed = null
+        this.pressed = null
+        if (action === pressed.action) this.activate(action)
+        else this.redraw()
+      },
+      leave: () => this.setHover(null),
+      cancel: () => {
+        this.xrPressed = null
+        this.pressed = null
+        this.setHover(null)
+      },
+    })
     this.stopXRFrame = world.onXRFrame(() => {
       // Browser RAF can pause inside WebXR; keep the CRT animation alive on Quest.
       this.advanceShutdown(performance.now())
-      if (!this.active || this.xrAction) return
-      const action = this.controllers
-        .map((_, index) => deckButtonAt(this.controllerHit(index)?.point ?? { x: -1, y: -1 }, this.view)?.action)
-        .find(Boolean) ?? null
-      this.setHover(action)
     })
     this.redraw()
   }
@@ -247,9 +259,10 @@ export class StreamDeckScreen {
     // Reopening while the CRT beam is collapsing restores the full image.
     this.cancelShutdown()
     this.active = value
+    this.xrPointer.setEnabled(value)
     this.mesh.visible = value
     this.pressed = null
-    this.xrAction = null
+    this.xrPressed = null
     this.hovered = null
     this.shaderHover.value = 0
     if (value) this.redraw()
@@ -259,8 +272,9 @@ export class StreamDeckScreen {
   shutdown(): void {
     if (!this.active || this.shuttingDown) return
     this.active = false // Reject all browser and XR actions as soon as shutdown begins.
+    this.xrPointer.setEnabled(false)
     this.pressed = null
-    this.xrAction = null
+    this.xrPressed = null
     this.hovered = null
     this.shaderHover.value = 0
     this.shuttingDown = true
@@ -383,18 +397,6 @@ export class StreamDeckScreen {
     return this.browserHit(rect.left + rect.width / 2, rect.top + rect.height / 2)
   }
 
-  private controllerHit(index: number): DeckHit | null {
-    const controller = this.controllers[index]
-    if (!controller) return null
-    controller.updateWorldMatrix(true, false)
-    this.mesh.updateWorldMatrix(true, false)
-    this.raycaster.set(controller.getWorldPosition(new Vector3()),
-      new Vector3(0, 0, -1).transformDirection(controller.matrixWorld))
-    this.raycaster.near = 0.02
-    this.raycaster.far = 8
-    return this.project(this.raycaster.intersectObject(this.mesh, false)[0])
-  }
-
   hitBrowserEvent(event: PointerEvent): boolean {
     return event.target === this.world.renderer.domElement &&
       (this.browserHit(event.clientX, event.clientY) !== null ||
@@ -425,7 +427,7 @@ export class StreamDeckScreen {
   }
 
   private readonly onPointerMove = (event: PointerEvent): void => {
-    if (event.target !== this.world.renderer.domElement || this.xrAction) return
+    if (event.target !== this.world.renderer.domElement || this.xrPressed) return
     const hit = this.browserHit(event.clientX, event.clientY) ??
       (event.pointerType === 'touch' ? this.centreTouchHit() : null)
     const action = deckButtonAt(hit?.point ?? { x: -1, y: -1 }, this.view)?.action ?? null
@@ -433,7 +435,7 @@ export class StreamDeckScreen {
   }
 
   private readonly onPointerUp = (event: PointerEvent): void => {
-    if (!this.pressed || this.xrAction || this.pressed.pointerId !== event.pointerId) return
+    if (!this.pressed || this.xrPressed || this.pressed.pointerId !== event.pointerId) return
     const hit = this.browserHit(event.clientX, event.clientY) ??
       (event.pointerType === 'touch' ? this.centreTouchHit() : null)
     const action = deckButtonAt(hit?.point ?? { x: -1, y: -1 }, this.view)?.action
@@ -446,7 +448,7 @@ export class StreamDeckScreen {
   }
 
   private readonly onPointerCancel = (): void => {
-    if (this.xrAction) return
+    if (this.xrPressed) return
     this.pressed = null
     this.setHover(null)
     this.redraw()
@@ -455,7 +457,7 @@ export class StreamDeckScreen {
   dispose(): void {
     this.setVisible(false)
     this.stopXRFrame()
-    this.listeners.forEach(remove => remove())
+    this.xrPointer.dispose()
     window.removeEventListener('pointerdown', this.onPointerDown, true)
     window.removeEventListener('pointermove', this.onPointerMove, true)
     window.removeEventListener('pointerup', this.onPointerUp, true)
