@@ -427,7 +427,7 @@ export class StreamDeckScreen {
   }
 
   private readonly onPointerMove = (event: PointerEvent): void => {
-    if (event.target !== this.world.renderer.domElement || this.xrAction) return
+    if (event.target !== this.world.renderer.domElement || this.xrPressed) return
     const hit = this.browserHit(event.clientX, event.clientY) ??
       (event.pointerType === 'touch' ? this.centreTouchHit() : null)
     const action = deckButtonAt(hit?.point ?? { x: -1, y: -1 }, this.view)?.action ?? null
@@ -435,7 +435,7 @@ export class StreamDeckScreen {
   }
 
   private readonly onPointerUp = (event: PointerEvent): void => {
-    if (!this.pressed || this.xrAction || this.pressed.pointerId !== event.pointerId) return
+    if (!this.pressed || this.xrPressed || this.pressed.pointerId !== event.pointerId) return
     const hit = this.browserHit(event.clientX, event.clientY) ??
       (event.pointerType === 'touch' ? this.centreTouchHit() : null)
     const action = deckButtonAt(hit?.point ?? { x: -1, y: -1 }, this.view)?.action
@@ -448,7 +448,7 @@ export class StreamDeckScreen {
   }
 
   private readonly onPointerCancel = (): void => {
-    if (this.xrAction) return
+    if (this.xrPressed) return
     this.pressed = null
     this.setHover(null)
     this.redraw()
