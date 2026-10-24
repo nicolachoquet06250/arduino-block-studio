@@ -47,9 +47,17 @@ export function createXRSurfacePointer(
   entity.addComponent(RayInteractable)
   entity.addComponent(PokeInteractable)
   hitbox.visible = false
+  // pmndrs pointer-events augments Object3D at runtime; capture is optional
+  // on older IWSDK versions, so normal ray events remain the fallback.
+  const capturable = hitbox as Mesh & {
+    setPointerCapture?: (pointerId: number) => void
+    releasePointerCapture?: (pointerId: number) => void
+  }
   const onDown = (event: unknown) => {
     if (!hitbox.visible || !world.renderer.xr.isPresenting) return
     handlers.down(event as XRSurfacePointerEvent)
+    const pointerId = (event as XRSurfacePointerEvent).pointerId
+    if (typeof pointerId === 'number') capturable.setPointerCapture?.(pointerId)
     ;(event as XRSurfacePointerEvent).stopPropagation?.()
   }
   const onMove = (event: unknown) => {
@@ -60,6 +68,8 @@ export function createXRSurfacePointer(
   const onUp = (event: unknown) => {
     if (!hitbox.visible || !world.renderer.xr.isPresenting) return
     handlers.up(event as XRSurfacePointerEvent)
+    const pointerId = (event as XRSurfacePointerEvent).pointerId
+    if (typeof pointerId === 'number') capturable.releasePointerCapture?.(pointerId)
     ;(event as XRSurfacePointerEvent).stopPropagation?.()
   }
   const onLeave = (event: unknown) => {
@@ -67,8 +77,11 @@ export function createXRSurfacePointer(
   }
   const onCancel = (event: unknown) => {
     if (world.renderer.xr.isPresenting) handlers.cancel?.(event as XRSurfacePointerEvent)
+    const pointerId = (event as XRSurfacePointerEvent).pointerId
+    if (typeof pointerId === 'number') capturable.releasePointerCapture?.(pointerId)
   }
   hitbox.addEventListener('pointerdown', onDown)
+  hitbox.addEventListener('pointerenter', onMove)
   hitbox.addEventListener('pointermove', onMove)
   hitbox.addEventListener('pointerup', onUp)
   hitbox.addEventListener('pointerleave', onLeave)
@@ -83,6 +96,7 @@ export function createXRSurfacePointer(
       hitbox.visible = false
       stopTracking()
       hitbox.removeEventListener('pointerdown', onDown)
+      hitbox.removeEventListener('pointerenter', onMove)
       hitbox.removeEventListener('pointermove', onMove)
       hitbox.removeEventListener('pointerup', onUp)
       hitbox.removeEventListener('pointerleave', onLeave)
