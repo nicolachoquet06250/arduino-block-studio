@@ -1,7 +1,9 @@
 import {
   BufferAttribute, CanvasTexture, DoubleSide, LinearFilter, Mesh, MeshBasicMaterial,
-  Raycaster, SRGBColorSpace, Vector2, Vector3, type Group, type Intersection, type Material,
+  Raycaster, SRGBColorSpace, Vector2, type Group, type Intersection, type Material,
 } from 'three'
+import { createXRSurfacePointer, type XRSurfacePointer } from './xrSurfacePointer'
+import { xrPointerId, xrPointerUv, type XRSurfacePointerEvent } from './xrSurfacePointerEvent'
 import type { World } from '@iwsdk/core'
 import { blockDefinitions } from '@/data/blocks'
 import { generateArduinoCode } from '@/services/arduinoCode'
@@ -97,9 +99,8 @@ export class CurvedMonitorEditor {
   private occluder: Mesh | null = null
   private readonly pointer = new Vector2()
   private readonly zones: Zone[] = []
-  private readonly controllers: Group[] = []
-  private readonly releases: (() => void)[] = []
-  private stopXRFrame: () => void
+  private readonly xrPointer: XRSurfacePointer
+  private readonly stopXRFrame: () => void
   private active = false
   private tab: 'debug' | 'cpp' = 'debug'
   private category: BlockCategory = 'program'
@@ -112,7 +113,7 @@ export class CurvedMonitorEditor {
   private query = ''
   private openedDropdown: Zone | null = null
   private drag: Drag | null = null
-  private xrIndex: number | null = null
+  private xrPointerId: number | null = null
   private input: HTMLInputElement
   private inputZone: Zone | null = null
   private status = ''
@@ -163,35 +164,36 @@ export class CurvedMonitorEditor {
     window.addEventListener('pointerup', this.onPointerUp, true)
     window.addEventListener('pointercancel', this.onPointerCancel, true)
     window.addEventListener('wheel', this.onWheel, { capture: true, passive: false })
-    // WebXR controller input is native (selectstart/end), not a synthetic DOM click.
-    for (let index = 0; index < 2; index++) {
-      const controller = this.world.renderer.xr.getController(index)
-      this.controllers.push(controller)
-      const start = () => {
-        if (!this.active) return
-        const point = this.hitController(index)
-        if (point) { this.xrIndex = index; this.press(point) }
-      }
-      const end = () => {
-        if (this.xrIndex !== index) return
-        const point = this.hitController(index) ?? this.drag?.point ?? null
-        if (point) this.release(point)
-        this.xrIndex = null
-      }
-      controller.addEventListener('selectstart', start)
-      controller.addEventListener('selectend', end)
-      this.releases.push(() => {
-        controller.removeEventListener('selectstart', start)
-        controller.removeEventListener('selectend', end)
-      })
+    // IWSDK owns controller rays and hand pokes. Their pointer events carry
+    // the exact UV intersection of a registered Ray/PokeInteractable mesh.
+    const pointFromXR = (event: XRSurfacePointerEvent): MonitorPoint | null => {
+      const uv = xrPointerUv(event)
+      return uv ? monitorPointFromUv(uv) : null
     }
+    this.xrPointer = createXRSurfacePointer(this.world, this.mesh, {
+      down: event => {
+        if (!this.active) return
+        const point = pointFromXR(event)
+        if (!point) return
+        this.xrPointerId = xrPointerId(event)
+        this.press(point)
+      },
+      move: event => {
+        if (!this.active || this.xrPointerId !== xrPointerId(event) || !this.drag) return
+        const point = pointFromXR(event)
+        if (point) this.dragTo(point)
+      },
+      up: event => {
+        if (!this.active || this.xrPointerId !== xrPointerId(event)) return
+        const point = pointFromXR(event) ?? this.drag?.point
+        if (point) this.release(point)
+        this.xrPointerId = null
+      },
+      cancel: () => { this.xrPointerId = null; this.drag = null },
+    })
     this.stopXRFrame = this.world.onXRFrame(() => {
-      // window.requestAnimationFrame can pause during immersive WebXR:
-      // advance the exact same shader timeline on Quest's XR render loop.
+      // WebXR pauses browser RAF; the headset's render loop drives the CRT.
       this.advanceShutdown(performance.now())
-      if (!this.active || this.xrIndex === null || !this.drag) return
-      const point = this.hitController(this.xrIndex)
-      if (point) this.dragTo(point)
     })
     this.redraw()
   }
@@ -201,6 +203,8 @@ export class CurvedMonitorEditor {
     // so a delayed frame cannot hide the newly opened editor.
     this.cancelShutdown()
     this.active = value
+    this.xrPointer.setEnabled(value)
+    this.xrPointerId = null
     this.mesh.material = value ? this.material : this.previousMaterial
     this.drag = null
     this.openedDropdown = null
@@ -212,8 +216,9 @@ export class CurvedMonitorEditor {
   shutdown(): void {
     if (!this.active || this.shuttingDown) return
     this.active = false // instantly disable mouse/touch/XR editor hitboxes
+    this.xrPointer.setEnabled(false)
     this.drag = null
-    this.xrIndex = null
+    this.xrPointerId = null
     this.openedDropdown = null
     this.input.blur()
     this.shuttingDown = true
@@ -656,19 +661,9 @@ export class CurvedMonitorEditor {
     this.pointer.set((clientX - rect.left) / rect.width * 2 - 1,
       -((clientY - rect.top) / rect.height * 2 - 1))
     if (document.pointerLockElement === this.world.renderer.domElement) this.pointer.set(0, 0)
+    this.world.camera.updateWorldMatrix(true, false)
+    this.mesh.updateWorldMatrix(true, false)
     this.raycaster.setFromCamera(this.pointer, this.world.camera)
-    return this.projectHit(this.raycaster.intersectObject(this.mesh, false)[0])
-  }
-
-  private hitController(index: number): MonitorPoint | null {
-    const controller = this.controllers[index]
-    if (!controller) return null
-    controller.updateWorldMatrix(true, false)
-    const origin = controller.getWorldPosition(new Vector3())
-    const direction = new Vector3(0, 0, -1).transformDirection(controller.matrixWorld)
-    this.raycaster.set(origin, direction)
-    this.raycaster.near = 0.02
-    this.raycaster.far = 8
     return this.projectHit(this.raycaster.intersectObject(this.mesh, false)[0])
   }
 
@@ -691,7 +686,7 @@ export class CurvedMonitorEditor {
     event.stopImmediatePropagation()
   }
   private readonly onPointerMove = (event: PointerEvent): void => {
-    if (!this.drag || this.xrIndex !== null) return
+    if (!this.drag || this.xrPointerId !== null) return
     const point = this.hitBrowser(event)
     if (point) this.dragTo(point)
   }
@@ -703,7 +698,7 @@ export class CurvedMonitorEditor {
     event.stopImmediatePropagation()
   }
   private readonly onPointerCancel = (): void => {
-    if (this.xrIndex === null) this.drag = null
+    if (this.xrPointerId === null) this.drag = null
   }
   private readonly onWheel = (event: WheelEvent): void => {
     const point = this.hitBrowser(event)
@@ -724,7 +719,7 @@ export class CurvedMonitorEditor {
   dispose(): void {
     this.setVisible(false)
     this.stopXRFrame()
-    this.releases.forEach(release => release())
+    this.xrPointer.dispose()
     window.removeEventListener('pointerdown', this.onPointerDown, true)
     window.removeEventListener('pointermove', this.onPointerMove, true)
     window.removeEventListener('pointerup', this.onPointerUp, true)
