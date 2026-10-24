@@ -18,7 +18,7 @@ describe('rayons WebXR sur les écrans Arduino et Stream Deck', () => {
 
   it('expose les deux surfaces au système de rayons et de contact des mains IWSDK', () => {
     const target = source('vr/src/xrSurfacePointer.ts')
-    expect(target).toContain('world.createTransformEntity(hitbox)')
+    expect(target).toContain('world.createTransformEntity(hitbox, { persistent: true })')
     expect(target).toContain('entity.addComponent(RayInteractable)')
     expect(target).toContain('entity.addComponent(PokeInteractable)')
     expect(target).toContain("hitbox.addEventListener('pointerdown'")
@@ -54,6 +54,6 @@ describe('rayons WebXR sur les écrans Arduino et Stream Deck', () => {
     const deck = source('vr/src/workshop/streamDeckScreen.ts')
     expect(monitor).toContain('this.xrPointer.setEnabled(false)')
     expect(deck).toContain('this.xrPointer.setEnabled(false)')
-    expect(deck).toContain('hitbox.visible = enabled').toBe(false)
+    expect(source('vr/src/xrSurfacePointer.ts')).toContain('hitbox.visible = enabled')
   })
 })
