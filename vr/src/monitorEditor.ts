@@ -691,7 +691,7 @@ export class CurvedMonitorEditor {
     if (point) this.dragTo(point)
   }
   private readonly onPointerUp = (event: PointerEvent): void => {
-    if (!this.drag || this.xrIndex !== null) return
+    if (!this.drag || this.xrPointerId !== null) return
     const point = this.hitBrowser(event) ?? this.drag.point
     this.release(point)
     event.preventDefault()
