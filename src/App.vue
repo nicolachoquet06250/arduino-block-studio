@@ -20,6 +20,7 @@ const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
 const history = useHistoryStore()
 const ui = useUiStore()
+const copyrightYear = new Date().getFullYear()
 const desktopPaletteOpen = ref(false)
 const editorMode = ref<'blocks' | 'wiring'>('blocks')
 const leftOpen = ref(false)
@@ -108,6 +109,24 @@ onUnmounted(() => {
       </div>
       <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, ui.rightDrawerOpen ? $style.drawerVisible : '']" />
     </div>
+    <footer :class="$style.footer">
+      <div :class="$style.footerCredits">
+        <span>By Nicolas Choquet<span :class="$style.footerSeparator"> | </span><a :class="$style.footerSecondLine" href="https://nicovers06.fr">nicovers06.fr</a></span>
+        <span :class="$style.footerCopyright">© {{ copyrightYear }}<span :class="$style.footerSeparator"> - </span><span :class="$style.footerSecondLine">Arduino Block ICARE Studio</span></span>
+      </div>
+      <nav :class="$style.footerLinks" aria-label="Liens de Nicolas Choquet et du projet">
+        <a href="https://www.linkedin.com/in/nicolas-choquet-23323993" aria-label="Nicolas Choquet sur LinkedIn">
+          <i class="fa-brands fa-linkedin" aria-hidden="true" />
+        </a>
+        <a href="https://github.com/nicolachoquet06250/arduino-block-studio" aria-label="Dépôt GitHub du projet">
+          <i class="fa-brands fa-github" aria-hidden="true" />
+        </a>
+        <a href="https://github.com/nicolachoquet06250" aria-label="Profil GitHub de nicolachoquet06250">
+          <i class="fa-brands fa-github" aria-hidden="true" />
+          <span>nicolachoquet06250</span>
+        </a>
+      </nav>
+    </footer>
     <AddChildModal /><CompilationModal /><ProjectsModal /><PinDiagnostics /><LibrariesModal /><ToastArea />
   </div>
 </template>
@@ -115,6 +134,34 @@ onUnmounted(() => {
 <style module>
 .appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
+.footer {
+  flex: none;
+  padding: 6px 12px;
+  border-top: 1px solid var(--color-slate-800);
+  background-color: var(--color-slate-900);
+  color: var(--color-slate-300);
+  font-size: var(--text-xs);
+}
+.footerCredits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+.footerCopyright { margin-left: auto; text-align: right; }
+.footerLinks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2px; }
+.footerLinks a { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; min-width: 24px; }
+.footerLinks i { font-size: 16px; }
+.footer a { color: var(--color-brand-400); }
+.footer a:hover { text-decoration: underline; }
+.footer a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+@media (max-width: 480px) {
+  .footer { font-size: 11px; }
+  .footerCredits { flex-wrap: nowrap; gap: 16px; }
+  .footerSeparator { display: none; }
+  .footerSecondLine { display: block; }
+}
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
 .workspaceRegion { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
 .editorModeBar { display:flex; justify-content:center; align-items:center; flex:none; min-height:46px; padding:5px 52px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
