@@ -19,6 +19,16 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     expect(brand.text()).toContain('Studio')
     expect(brand.find('img').attributes('src')).toContain('/icons/icon-64.png')
     expect(brand.find('img').attributes('alt')).toBe('')
+    const footer = wrapper.get('[data-desktop-palette] + footer')
+    expect(footer.text()).toContain('By Nicolas Choquet | nicovers06.fr')
+    expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block ICARE Studio`)
+    expect(footer.findAll('a').map(link => link.attributes('href'))).toEqual([
+      'https://nicovers06.fr',
+      'https://www.linkedin.com/in/nicolas-choquet-23323993',
+      'https://github.com/nicolachoquet06250/arduino-block-studio',
+      'https://github.com/nicolachoquet06250',
+    ])
+    expect(footer.get('a[href="https://github.com/nicolachoquet06250"]').text()).toBe('nicolachoquet06250')
     expect(wrapper.text()).toContain('Simulateur Arduino')
     expect(useWorkspaceStore(pinia).blockCount).toBe(7)
     expect(wrapper.findAll('[data-block-id]')).toHaveLength(7)
