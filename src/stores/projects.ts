@@ -6,7 +6,8 @@ import { useHistoryStore } from '@/stores/history'
 import { useCodeNavigationStore } from '@/stores/codeNavigation'
 import type { Block } from '@/types/blocks'
 import { isArduinoLibraryId, type ArduinoLibraryId } from '@/services/arduinoLibraries'
-import { createWiringDevice, wiringDevicesFromBlocks, wiringDefinition, connectorPins, isWiringType, type WiringDevice, type WiringType } from '@/services/wiringEditor'
+import { createWiringDevice, wiringDevicesFromBlocks, wiringDefinition, wiringPinField, wiringPinValue,
+  planWiringImport, connectorPins, isWiringType, type WiringDevice, type WiringType } from '@/services/wiringEditor'
 import {
   canCreateProject, createProjectId, parseProjectFile, readProjectCollection,
   serializeProject, writeProjectCollection, type ProjectCollection, type StudioProject,
@@ -68,33 +69,49 @@ export const useProjectsStore = defineStore('projects', () => {
     const connector = device && wiringDefinition(device.type).connectors.find(c => c.name === signal)
     if (!device || !connector || !connectorPins(connector.kind).includes(pin)) return false
     const linked = device.linkedBlockId ? workspace.findBlock(device.linkedBlockId) : undefined
-    const fieldMap: Record<WiringType, Record<string, string>> = {
-      led: {SIG:'pin'}, button:{SIG:'pin'}, servo:{SIG:'pin'},
-      buzzer:{SIG:'pin'}, potentiometer:{OUT:'pin'}, ultrasonic:{TRIG:'trig',ECHO:'echo'},
-      lcd:{}, matrix:{},
-    }
-    const field = linked && fieldMap[device.type][signal]
-    if (linked && field) {
-      const value = pin.startsWith('D') ? Number(pin.slice(1)) : pin
-      if (!workspace.updateField(linked.id, field, value)) return false
-    }
+    const field = wiringPinField(device.type, signal)
+    if (linked && field && !workspace.updateField(linked.id, field, wiringPinValue(pin))) return false
     device.pins[signal] = pin
     if (activeProject.value) activeProject.value.updatedAt = Date.now()
     return persist()
   }
   function loadExampleWiring(): number {
     if (!activeProject.value) return 0
-    activeProject.value.wiring = []
-    return syncWiringFromBlocks()
-  }
-  function syncWiringFromBlocks(): number {
-    if (!activeProject.value) return 0
-    const added = wiringDevicesFromBlocks(workspace.blocks, wiringDevices.value)
-    if (!added.length) return 0
-    activeProject.value.wiring = [...wiringDevices.value, ...added]
+    const devices = wiringDevicesFromBlocks(workspace.blocks, [])
+    activeProject.value.wiring = devices
     activeProject.value.updatedAt = Date.now()
     persist()
-    return added.length
+    return devices.length
+  }
+  function syncWiringFromBlocks() {
+    const project = activeProject.value
+    if (!project) return { added: 0, errors: [] }
+    const { devices, errors } = planWiringImport(workspace.blocks, wiringDevices.value)
+    const added: WiringDevice[] = []
+    const wasRestoring = restoring
+    restoring = true
+    try {
+      for (const device of devices) {
+        const block = device.linkedBlockId ? workspace.findBlock(device.linkedBlockId) : undefined
+        const previousFields = block ? { ...block.fields } : undefined
+        const updated = !block || Object.entries(device.pins).every(([signal, pin]) => {
+          const field = wiringPinField(device.type, signal)
+          const value = wiringPinValue(pin)
+          return !field || String(block.fields[field]) === String(value)
+            || workspace.updateField(block.id, field, value)
+        })
+        if (updated) added.push(device)
+        else if (block && previousFields) {
+          block.fields = previousFields
+          errors.push(device.label + ' : impossible de mettre à jour les broches du bloc associé.')
+        }
+      }
+      if (added.length) project.wiring = [...wiringDevices.value, ...added]
+    } finally {
+      restoring = wasRestoring
+    }
+    if (added.length && !saveCurrent()) errors.push(error.value)
+    return { added: added.length, errors }
   }
   let restoring = false
 

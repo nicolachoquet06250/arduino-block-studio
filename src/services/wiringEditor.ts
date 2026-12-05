@@ -1,3 +1,4 @@
+import { blockDefinitions } from '@/data/blocks'
 import { physicalPin, pinLabel } from '@/services/pinDiagnostics'
 import type { Block } from '@/types/blocks'
 
@@ -101,58 +102,156 @@ export function wiringIssues(devices: readonly WiringDevice[]): WiringWarning[] 
   }
   return issues
 }
+const pinFields: Record<WiringType, Readonly<Record<string, string>>> = {
+  led: { SIG: 'pin' }, button: { SIG: 'pin' }, servo: { SIG: 'pin' },
+  buzzer: { SIG: 'pin' }, potentiometer: { OUT: 'pin' },
+  ultrasonic: { TRIG: 'trig', ECHO: 'echo' }, lcd: {}, matrix: {},
+}
+
+export function wiringPinField(type: WiringType, signal: string) {
+  return pinFields[type][signal]
+}
+
+export function wiringPinValue(pin: string) {
+  return pin.startsWith('D') ? Number(pin.slice(1)) : pin
+}
+
+function signalConnectors(type: WiringType) {
+  return wiringDefinition(type).connectors.filter(c => c.kind !== 'power' && c.kind !== 'ground')
+}
+
+function wiringSignature(type: WiringType, pins: Record<string, string>) {
+  return type + '|' + signalConnectors(type).map(c => pins[c.name]).join(':')
+}
+
+interface WiringCandidate {
+  id: string
+  type: WiringType
+  pins: Record<string, string>
+  block?: Block
+}
+
+function* wiringCandidates(tree: readonly Block[]): Generator<WiringCandidate> {
+  for (const block of tree) {
+    let type: WiringType | undefined
+    switch (block.key) {
+      case 'digital_write': case 'analog_write': type = 'led'; break
+      case 'digital_read': case 'button_debounce': type = 'button'; break
+      case 'servo_write': type = 'servo'; break
+      case 'buzzer': type = 'buzzer'; break
+      case 'analog_read': type = 'potentiometer'; break
+      case 'ultrasonic_distance': type = 'ultrasonic'; break
+      case 'matrix_draw': case 'matrix_custom': type = 'matrix'; break
+      case 'lcd_i2c': type = 'lcd'; break
+    }
+    const id = 'wire-' + block.id.replace(/[^a-zA-Z0-9_-]/g, '-')
+    if (type) {
+      const pins: Record<string, string> = {}
+      const signals = signalConnectors(type)
+      for (const signal of signals) {
+        const field = wiringPinField(type, signal.name)
+        const pin = field ? physicalPin(block.fields[field]) : null
+        pins[signal.name] = field ? (pin === null ? '' : pinLabel(pin)) : signal.defaultPin
+      }
+      if (signals.every(signal => connectorPins(signal.kind).includes(pins[signal.name]!))) {
+        yield { id, type, pins, block }
+      }
+    }
+
+    // Serial placeholders describe readings of a specific analog input.
+    for (const value of Object.values(block.fields)) {
+      if (typeof value !== 'string') continue
+      for (const [, index] of value.matchAll(/\{A([0-5])\}/g)) {
+        yield { id: 'wire-analog-' + block.id + '-' + index, type: 'potentiometer', pins: { OUT: 'A' + index } }
+      }
+    }
+    yield* wiringCandidates(block.children)
+  }
+}
+
+function importedDevice(candidate: WiringCandidate, index: number, pins = candidate.pins) {
+  const node = createWiringDevice(candidate.type, candidate.id, index)
+  if (candidate.block) node.linkedBlockId = candidate.block.id
+  node.pins = { ...node.pins, ...pins }
+  return node
+}
+
+/** Examples describe existing circuits, so repeated operations on a pin share a component. */
 export function wiringDevicesFromBlocks(blocks: readonly Block[], existing: readonly WiringDevice[]): WiringDevice[] {
   const found: WiringDevice[] = []
-  const signatures = new Set(existing.map(node => node.type+'|'+wiringDefinition(node.type).connectors.filter(c=>!['power','ground'].includes(c.kind)).map(c=>node.pins[c.name]).join(':')))
-  const scan = (tree: readonly Block[]) => {
-    for (const block of tree) {
-      let type: WiringType | null=null
-      const mapped: Record<string,string>={}
-      const f=block.fields
-      const asPin=(name:string) => {
-        const pin=physicalPin(f[name])
-        return pin === null ? null : pinLabel(pin)
-      }
-      switch(block.key) {
-        case 'digital_write': case 'analog_write': type='led'; mapped.SIG=asPin('pin')??''; break
-        case 'digital_read': case 'button_debounce': type='button'; mapped.SIG=asPin('pin')??''; break
-        case 'servo_write': type='servo'; mapped.SIG=asPin('pin')??''; break
-        case 'buzzer': type='buzzer'; mapped.SIG=asPin('pin')??''; break
-        case 'analog_read': type='potentiometer'; mapped.OUT=asPin('pin')??''; break
-        case 'ultrasonic_distance': type='ultrasonic'; mapped.TRIG=asPin('trig')??''; mapped.ECHO=asPin('echo')??''; break
-        case 'matrix_draw': case 'matrix_custom': type='matrix'; mapped.DIN='D12'; mapped.CLK='D11'; mapped.CS='D10'; break
-        case 'lcd_i2c': type='lcd'; mapped.SDA='A4'; mapped.SCL='A5'; break
-      }
-      if (type) {
-        const definition=wiringDefinition(type)
-        if (definition.connectors.filter(c=>!['power','ground'].includes(c.kind)).every(c=>{ const pin=mapped[c.name]; return !!pin && connectorPins(c.kind).includes(pin) })) {
-          const signature=type+'|'+definition.connectors.filter(c=>!['power','ground'].includes(c.kind)).map(c=>mapped[c.name]).join(':')
-          if (!signatures.has(signature) && existing.length+found.length<40) {
-            const node=createWiringDevice(type,'wire-'+block.id.replace(/[^a-zA-Z0-9_-]/g,'-'),existing.length+found.length)
-            node.linkedBlockId=block.id
-            node.pins={...node.pins,...mapped}
-            found.push(node)
-            signatures.add(signature)
-          }
-        }
-      }
-      // Serial placeholders such as {A0} read an analog sensor in generated C++.
-      for (const value of Object.values(f)) {
-        if (typeof value !== 'string') continue
-        for (const [, index] of value.matchAll(/\{A([0-5])\}/g)) {
-          const analogPin = 'A' + index
-          const signature = 'potentiometer|' + analogPin
-          if (!signatures.has(signature) && existing.length + found.length < 40) {
-            const node = createWiringDevice('potentiometer', 'wire-analog-' + block.id + '-' + index, existing.length + found.length)
-            node.pins.OUT = analogPin
-            found.push(node)
-            signatures.add(signature)
-          }
-        }
-      }
-      scan(block.children)
-    }
+  const signatures = new Set(existing.map(node => wiringSignature(node.type, node.pins)))
+  for (const candidate of wiringCandidates(blocks)) {
+    if (existing.length + found.length >= 40) break
+    const signature = wiringSignature(candidate.type, candidate.pins)
+    if (signatures.has(signature)) continue
+    found.push(importedDevice(candidate, existing.length + found.length))
+    signatures.add(signature)
   }
-  scan(blocks)
   return found
+}
+
+function availableSignalPins(candidate: WiringCandidate, occupied: ReadonlySet<string>) {
+  const pins: Record<string, string> = {}
+  const used = new Set(occupied)
+  // Keep the requested pins already available before assigning alternatives for other signals.
+  const signals = signalConnectors(candidate.type)
+    .sort((a, b) => Number(used.has(candidate.pins[a.name]!)) - Number(used.has(candidate.pins[b.name]!)))
+  for (const signal of signals) {
+    const requested = candidate.pins[signal.name]!
+    const field = wiringPinField(candidate.type, signal.name)
+    const options = field && candidate.block
+      ? blockDefinitions[candidate.block.key].fields?.find(definition => definition.name === field)?.options ?? []
+      : []
+    const alternatives = options.flatMap(value => {
+      const pin = physicalPin(value)
+      return pin === null ? [] : [pinLabel(pin)]
+    })
+    const origin = boardPinPoint(requested)!
+    const distance = (pin: string) => {
+      const point = boardPinPoint(pin)!
+      return Math.hypot(point.x - origin.x, point.y - origin.y)
+    }
+    const pin = [requested, ...alternatives.sort((a, b) => distance(a) - distance(b) || a.localeCompare(b, 'fr', { numeric: true }))]
+      .find(pin => !used.has(pin) && connectorPins(signal.kind).includes(pin))
+    if (!pin) return null
+    pins[signal.name] = pin
+    used.add(pin)
+  }
+  return pins
+}
+
+export function planWiringImport(blocks: readonly Block[], existing: readonly WiringDevice[]) {
+  const devices: WiringDevice[] = []
+  const errors = new Set<string>()
+  const occupied = new Set(existing.flatMap(device =>
+    signalConnectors(device.type).map(signal => device.pins[signal.name]!)))
+  const linked = new Set(existing.map(device => device.linkedBlockId))
+  const ids = new Set(existing.map(device => device.id))
+  const signatures = new Set(existing.map(device => wiringSignature(device.type, device.pins)))
+  const unmatched = existing.filter(device => !device.linkedBlockId)
+  for (const candidate of wiringCandidates(blocks)) {
+    if ((candidate.block && linked.has(candidate.block.id)) || ids.has(candidate.id)) continue
+    const signature = wiringSignature(candidate.type, candidate.pins)
+    if (!candidate.block && signatures.has(signature)) continue
+    const match = candidate.block ? unmatched.findIndex(node => wiringSignature(node.type, node.pins) === signature) : -1
+    if (match >= 0) {
+      unmatched.splice(match, 1)
+      continue
+    }
+    if (existing.length + devices.length >= 40) {
+      errors.add('Le schéma contient déjà le maximum de 40 périphériques.')
+      break
+    }
+    const pins = availableSignalPins(candidate, occupied)
+    if (!pins) {
+      const title = wiringDefinition(candidate.type).title
+      errors.add(title + ' : aucune broche compatible libre pour ajouter le composant.')
+      continue
+    }
+    devices.push(importedDevice(candidate, existing.length + devices.length, pins))
+    ids.add(candidate.id)
+    signatures.add(wiringSignature(candidate.type, pins))
+    Object.values(pins).forEach(pin => occupied.add(pin))
+  }
+  return { devices, errors: [...errors] }
 }
