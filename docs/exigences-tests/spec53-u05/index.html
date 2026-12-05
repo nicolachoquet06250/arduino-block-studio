@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="fr" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#020617" />
+    <!-- SOCIAL_METADATA_START -->
+    <meta name="description" content="Nouveaux blocs Arduino Uno, génération C++ AVR et contrôles d&#39;imbrication." />
+    <link rel="canonical" href="https://nicolachoquet06250.github.io/arduino-block-studio/docs/exigences-tests/spec53-u05/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="Arduino Block Studio" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Exigence de test — specialized blocks: stepper setup movement and busy status remain nonblocking — Arduino Block Studio" />
+    <meta property="og:description" content="Nouveaux blocs Arduino Uno, génération C++ AVR et contrôles d&#39;imbrication." />
+    <meta property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/docs/exigences-tests/spec53-u05/" />
+    <meta property="og:image" content="https://nicolachoquet06250.github.io/arduino-block-studio/icons/icon-512.png" />
+    <meta property="og:image:secure_url" content="https://nicolachoquet06250.github.io/arduino-block-studio/icons/icon-512.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="Logo officiel Arduino Block Studio" />
+    <meta property="article:section" content="exigences-tests" />
+    <meta property="article:modified_time" content="2026-10-17" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Exigence de test — specialized blocks: stepper setup movement and busy status remain nonblocking — Arduino Block Studio" />
+    <meta name="twitter:description" content="Nouveaux blocs Arduino Uno, génération C++ AVR et contrôles d&#39;imbrication." />
+    <meta name="twitter:image" content="https://nicolachoquet06250.github.io/arduino-block-studio/icons/icon-512.png" />
+    <meta name="twitter:image:alt" content="Logo officiel Arduino Block Studio" />
+    <!-- SOCIAL_METADATA_END -->
+    <meta name="application-name" content="Arduino Block Studio" />
+    <meta name="apple-mobile-web-app-title" content="Arduino Block" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" type="image/x-icon" href="/arduino-block-studio/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/arduino-block-studio/icons/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/arduino-block-studio/icons/icon-32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/arduino-block-studio/icons/icon-48.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/arduino-block-studio/apple-touch-icon.png" />
+    <link rel="manifest" href="/arduino-block-studio/manifest.webmanifest" />
+    <title>Exigence de test — specialized blocks: stepper setup movement and busy status remain nonblocking — Arduino Block Studio</title>
+    <style>
+      /* Critical CSS: the splash is visible before Vite/Vue styles and scripts finish loading. */
+      #app-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #020617;
+        color: #f1f5f9;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        transition: opacity .22s ease, visibility .22s ease;
+      }
+      #app-loading * { box-sizing: border-box; }
+      #app-loading .app-loading__content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        width: min(100%, 300px);
+      }
+      #app-loading .app-loading__icon {
+        display: block;
+        width: 110px;
+        height: 110px;
+        object-fit: contain;
+        margin-bottom: 23px;
+      }
+      #app-loading .app-loading__name {
+        margin: 0;
+        font-size: clamp(24px, 6vw, 30px);
+        font-weight: 800;
+        letter-spacing: -.04em;
+        line-height: 1.05;
+        white-space: nowrap;
+      }
+      #app-loading .app-loading__accent { color: #2dd4bf; }
+      #app-loading .app-loading__studio {
+        display: block;
+        margin-top: 5px;
+        font-size: 22px;
+        font-weight: 750;
+        letter-spacing: -.025em;
+      }
+      #app-loading .app-loading__progress {
+        width: 240px;
+        max-width: 100%;
+        height: 4px;
+        overflow: hidden;
+        margin-top: 35px;
+        border-radius: 999px;
+        background: #1e293b;
+      }
+      #app-loading .app-loading__progress::before {
+        display: block;
+        width: 45%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #0d9488, #2dd4bf);
+        content: "";
+        animation: app-loading-travel 1.2s ease-in-out infinite alternate;
+      }
+      #app-loading .app-loading__status {
+        margin: 13px 0 0;
+        color: #94a3b8;
+        font-size: 12px;
+        letter-spacing: .03em;
+      }
+      #app-loading .app-loading__retry {
+        margin-top: 18px;
+        padding: 8px 16px;
+        border: 1px solid #0d9488;
+        border-radius: 6px;
+        background: #134e4a;
+        color: #f1f5f9;
+        cursor: pointer;
+        font: inherit;
+      }
+      #app-loading .app-loading__retry[hidden] { display: none; }
+      #app-loading.app-loading--hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+      #app-loading.app-loading--error .app-loading__progress { display: none; }
+      @keyframes app-loading-travel {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(225%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-loading, #app-loading .app-loading__progress::before { animation: none; transition: none; }
+        #app-loading .app-loading__progress::before { width: 100%; }
+      }
+    </style>
+    <script type="module" crossorigin src="/arduino-block-studio/assets/index-B22BxSb6.js"></script>
+    <link rel="stylesheet" crossorigin href="/arduino-block-studio/assets/index-2zKMnnpB.css">
+  </head>
+  <body class="bg-slate-950 text-slate-100">
+    <div id="app-loading" role="status" aria-live="polite" aria-label="Chargement d'Arduino Block - ICARE Studio">
+      <div class="app-loading__content">
+        <img class="app-loading__icon" src="/arduino-block-studio/brand/pictogramme.webp" width="110" height="110" alt="" aria-hidden="true" fetchpriority="high" />
+        <div class="app-loading__name">Arduino <span class="app-loading__accent">Block</span> - ICARE</div>
+        <div class="app-loading__studio">Studio</div>
+        <div class="app-loading__progress" role="progressbar" aria-label="Chargement de l'application"></div>
+        <p id="app-loading-status" class="app-loading__status">Chargement de l'application…</p>
+        <button id="app-loading-retry" class="app-loading__retry" type="button" hidden>Réessayer</button>
+      </div>
+    </div>
+    <script>window.__appLoadingStartedAt = performance.now()</script>
+    <div id="app"></div>
+  </body>
+</html>
