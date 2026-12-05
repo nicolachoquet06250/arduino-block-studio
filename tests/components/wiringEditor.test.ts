@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import AppHeader from '@/components/AppHeader.vue'
 import WiringEditor from '@/components/WiringEditor.vue'
+import { useWorkspaceStore } from '@/stores/workspace'
 import { useProjectsStore } from '@/stores/projects'
 
 beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
@@ -23,6 +24,14 @@ describe('SPEC-64: éditeur graphique de câblage', () => {
     await editor.find('#wiring-delete').trigger('click')
     expect(p.wiringDevices).toHaveLength(1)
     expect(editor.find('[role="dialog"]').exists()).toBe(false)
+    const workspace = useWorkspaceStore()
+    workspace.clearWorkspace()
+    for (let index = 0; index < 3; index++) workspace.addBlock('servo_write', { pin: 9 })
+    await editor.get('#wiring-sync').trigger('click')
+    expect(p.wiringDevices.filter(device => device.type === 'servo').map(device => device.pins.SIG)).toEqual(['D9', 'D6'])
+    expect(editor.get('[role="alert"]').text()).toContain('Servomoteur : aucune broche compatible libre')
+    await editor.get('#wiring-sync').trigger('click')
+    expect(p.wiringDevices.filter(device => device.type === 'servo')).toHaveLength(2)
     header.unmount();editor.unmount()
   })
   it('déplace un composant avec un pointeur sur le SVG et conserve les coordonnées', async () => {

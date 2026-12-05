@@ -13,6 +13,7 @@ const workspace = useWorkspaceStore()
 const canvas = ref<SVGSVGElement | null>(null)
 const selectedId = ref<string | null>(null)
 const error = ref('')
+const importErrors = ref<string[]>([])
 const draftPosition = ref<{ id: string; x: number; y: number } | null>(null)
 let gesture: { id: string; pointerId: number; fromX: number; fromY: number; x: number; y: number } | null = null
 const viewport = ref({ x: 0, y: 0 })
@@ -87,8 +88,11 @@ function addDevice(type: WiringType) {
   choose(id)
 }
 function syncBlocks() {
-  const added = projects.syncWiringFromBlocks()
-  ui.notify(added ? added + ' périphérique(s) ajouté(s) au schéma.' : 'Aucun nouveau périphérique à importer.', 'info')
+  const { added, errors } = projects.syncWiringFromBlocks()
+  importErrors.value = errors
+  if (added || !errors.length) {
+    ui.notify(added ? added + ' périphérique(s) ajouté(s) au schéma.' : 'Aucun nouveau périphérique à importer.', 'info')
+  }
 }
 function updatePin(signal: string, pin: string) {
   if (!selected.value) return
@@ -163,6 +167,7 @@ function exportDiagram() {
         </button>
         <span :class="$style.help">Glisse le fond pour naviguer (appui long au toucher), ou glisse un composant pour le déplacer.</span>
       </div>
+      <p v-if="importErrors.length" role="alert" :class="$style.warning">{{ importErrors.join(' ') }}</p>
       <div :class="$style.layout">
         <div :class="$style.diagramViewport">
           <svg ref="canvas" id="wiring-canvas" xmlns="http://www.w3.org/2000/svg"  :viewBox="viewBox"
