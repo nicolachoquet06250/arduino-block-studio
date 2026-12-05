@@ -61,9 +61,15 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
     await menu.click()
     await expect(sidebar).toBeVisible()
   }
-  const search = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
+  const docsSearch = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
+  await docsSearch.fill('architecture')
+  const docsResults = page.getByRole('navigation', { name: 'Pages de documentation' })
+  await expect(docsResults.getByRole('link').first()).toBeVisible()
+  await expect(docsResults.locator('a[href*="/docs/blocks/"]')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Blocs' }).click()
+  const search = page.getByRole('searchbox', { name: 'Rechercher dans les blocs' })
   await search.fill('EEPROM')
-  const results = page.getByRole('navigation', { name: 'Pages de documentation' })
+  const results = page.getByRole('navigation', { name: 'Fiches des blocs' })
   await expect(results.getByRole('link').first()).toBeVisible()
   await results.getByRole('link').first().click()
   await expect(page.locator('[data-docs-markdown]')).toContainText('EEPROM')
@@ -81,21 +87,14 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
 
 test('E2E-DOCS-04: directory levels are unique and nested correctly in the navigation', async ({ page }) => {
   await page.goto('docs/')
-  // CSS locator finds the navigation even before the mobile/tablet drawer is opened.
-  const nav = page.locator('nav[aria-label="Pages de documentation"]')
-  await expect(nav).toBeAttached()
   const toggle = page.getByRole('button', { name: 'Afficher le sommaire' })
+  await expect(page.getByRole('tablist', { includeHidden: true })).toBeAttached()
   if (await toggle.isVisible()) await toggle.click()
+  await page.getByRole('tab', { name: 'Blocs' }).click()
+
+  const nav = page.getByRole('navigation', { name: 'Fiches des blocs' })
   await expect(nav).toBeVisible()
-
-  const root = nav.locator(':scope > [role="group"]')
-  const blocks = root.locator(':scope > details').filter({
-    has: page.locator('summary > span', { hasText: /^blocks$/ }),
-  })
-  await expect(blocks).toHaveCount(1)
-  await blocks.locator(':scope > summary').click()
-
-  const families = blocks.locator(':scope > div > [role="group"] > details')
+  const families = nav.locator(':scope > [role="group"] > details')
   await expect(families).toHaveCount(5)
   const programming = families.filter({
     has: page.locator('summary > span', { hasText: /^programmation et logique$/ }),

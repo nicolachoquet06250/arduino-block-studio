@@ -24,19 +24,48 @@ onUnmounted(() => enhancementController.abort())
 const page = findDocsPage(window.location.pathname)
 const html = page ? renderDocsMarkdown(page) : ''
 const activeRoute = page?.route ?? ''
-const docsTree = makeDocsTree()
-const search = ref('')
-const sidebarOpen = ref(false)
-const matches = computed(() => {
-  const tokens = search.value.toLocaleLowerCase('fr').normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '').trim().split(/\s+/).filter(Boolean)
-  if (!tokens.length) return []
-  return docsEntries.filter(entry => {
-    const text = (entry.title + ' ' + entry.sourcePath)
-      .toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    return tokens.every(token => text.includes(token))
-  }).slice(0, 100)
+const isBlockRoute = (route: string) => route === 'blocks' || route.startsWith('blocks/')
+const tabs = [
+  { id: 'documentation', label: 'Documentation', searchLabel: 'Rechercher dans la documentation', placeholder: 'Rechercher une page…' },
+  { id: 'blocks', label: 'Blocs', searchLabel: 'Rechercher dans les blocs', placeholder: 'Rechercher un bloc…' },
+] as const
+const sections = tabs.map(tab => {
+  const entries = docsEntries.filter(entry => isBlockRoute(entry.route) === (tab.id === 'blocks'))
+  const tree = makeDocsTree(entries)
+  const query = ref('')
+  const matches = computed(() => {
+    const tokens = normalizeSearch(query.value).trim().split(/\s+/).filter(Boolean)
+    if (!tokens.length) return []
+    return entries.filter(entry => {
+      const text = normalizeSearch(entry.title + ' ' + entry.sourcePath)
+      return tokens.every(token => text.includes(token))
+    }).slice(0, 100)
+  })
+  return { ...tab, tree: tab.id === 'blocks' ? tree.folders[0] ?? tree : tree, query, matches }
 })
+const activeTab = ref<(typeof tabs)[number]['id']>(isBlockRoute(activeRoute) ? 'blocks' : 'documentation')
+const sidebarOpen = ref(false)
+
+function normalizeSearch(value: string) {
+  return value.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
+
+function switchTab(event: KeyboardEvent) {
+  const [first, last] = tabs
+  switch (event.key) {
+    case 'Home': activeTab.value = first.id; break
+    case 'End': activeTab.value = last.id; break
+    case 'ArrowLeft':
+    case 'ArrowRight':
+      activeTab.value = activeTab.value === first.id ? last.id : first.id
+      break
+    default: return
+  }
+  event.preventDefault()
+  const tabList = event.currentTarget as HTMLElement
+  tabList.querySelector<HTMLButtonElement>('#docs-tab-' + activeTab.value)?.focus()
+}
+
 const breadcrumbs = computed(() => {
   if (!page) return []
   const parts = page.route.split('/').filter(Boolean)
@@ -75,29 +104,38 @@ const breadcrumbs = computed(() => {
       <aside id="docs-navigation" :class="[$style.sidebar, sidebarOpen ? $style.sidebarOpen : '']" aria-label="Navigation de la documentation">
         <div :class="$style.sideHeader">
           <div :class="$style.sideHeading"><i class="fa-solid fa-book-open" aria-hidden="true" /><span>Sommaire</span></div>
-          <span :class="$style.docCount">{{ docsEntries.length }} documents</span>
         </div>
-        <label :class="$style.searchField">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input v-model="search" type="search" autocomplete="off"
-            aria-label="Rechercher dans la documentation" placeholder="Rechercher une page…" />
-          <button v-if="search" type="button" aria-label="Effacer la recherche" @click="search = ''">
-            <i class="fa-solid fa-xmark" aria-hidden="true" />
+        <div role="tablist" aria-label="Sections du sommaire" :class="$style.tabs" @keydown="switchTab">
+          <button v-for="tab in tabs" :id="'docs-tab-' + tab.id" :key="tab.id" type="button" role="tab"
+            :aria-selected="activeTab === tab.id" :aria-controls="'docs-panel-' + tab.id"
+            :tabindex="activeTab === tab.id ? 0 : -1" @click="activeTab = tab.id">
+            {{ tab.label }}
           </button>
-        </label>
-        <nav aria-label="Pages de documentation" :class="$style.navigation">
-          <template v-if="search.trim()">
-            <div :class="$style.resultCaption">Résultats de recherche ({{ matches.length }})</div>
-            <a v-for="result in matches" :key="result.sourcePath" :href="result.href"
-              :class="[$style.searchResult, result.route === activeRoute ? $style.resultActive : '']"
-              :aria-current="result.route === activeRoute ? 'page' : undefined">
-              <i class="fa-solid fa-file-lines" aria-hidden="true" />
-              <span>{{ result.title }}<small>{{ result.sourcePath.slice(5) }}</small></span>
-            </a>
-            <p v-if="!matches.length" role="status" :class="$style.noResults">Aucun document trouvé.</p>
-          </template>
-          <DocsNavTree v-else :folder="docsTree" :active-route="activeRoute" />
-        </nav>
+        </div>
+        <div v-for="section in sections" v-show="activeTab === section.id" :id="'docs-panel-' + section.id"
+          :key="section.id" role="tabpanel" :aria-labelledby="'docs-tab-' + section.id" :class="$style.panel">
+          <label :class="$style.searchField">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
+            <input v-model="section.query.value" type="search" autocomplete="off"
+              :aria-label="section.searchLabel" :placeholder="section.placeholder" />
+            <button v-if="section.query.value" type="button" aria-label="Effacer la recherche" @click="section.query.value = ''">
+              <i class="fa-solid fa-xmark" aria-hidden="true" />
+            </button>
+          </label>
+          <nav :aria-label="section.id === 'blocks' ? 'Fiches des blocs' : 'Pages de documentation'" :class="$style.navigation">
+            <template v-if="section.query.value.trim()">
+              <div :class="$style.resultCaption">Résultats de recherche ({{ section.matches.value.length }})</div>
+              <a v-for="result in section.matches.value" :key="result.sourcePath" :href="result.href"
+                :class="[$style.searchResult, result.route === activeRoute ? $style.resultActive : '']"
+                :aria-current="result.route === activeRoute ? 'page' : undefined">
+                <i class="fa-solid fa-file-lines" aria-hidden="true" />
+                <span>{{ result.title }}<small>{{ result.sourcePath.slice(5) }}</small></span>
+              </a>
+              <p v-if="!section.matches.value.length" role="status" :class="$style.noResults">Aucun document trouvé.</p>
+            </template>
+            <DocsNavTree v-else :folder="section.tree" :active-route="activeRoute" />
+          </nav>
+        </div>
       </aside>
 
       <main :class="$style.main" id="docs-main">
@@ -151,7 +189,12 @@ const breadcrumbs = computed(() => {
 .sideHeader { display:flex; align-items:center; justify-content:space-between; padding:20px 17px 12px; gap:8px; }
 .sideHeading { display:flex; align-items:center; gap:10px; color:var(--color-slate-100); font-weight:700; font-size:13px; }
 .sideHeading i { color:var(--color-brand-400); }
-.docCount { color:var(--color-slate-500); font-size:10px; white-space:nowrap; }
+.tabs { display:flex; gap:4px; margin:0 14px 12px; padding:3px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-950); }
+.tabs button { flex:1; padding:8px 6px; border-radius:var(--radius-sm); color:var(--color-slate-400); font-size:12px; font-weight:600; }
+.tabs button:hover { color:var(--color-slate-100); }
+.tabs button[aria-selected="true"] { background:var(--color-slate-800); color:var(--color-brand-400); }
+.tabs button:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:-2px; }
+.panel { display:flex; flex:1; flex-direction:column; min-height:0; }
 .searchField { display:flex; align-items:center; gap:9px; padding:9px 11px; margin:0 14px 12px; border:1px solid var(--color-slate-700); background:var(--color-slate-950); border-radius:var(--radius-md); color:var(--color-slate-400); font-size:12px; }
 .searchField:focus-within { border-color:var(--color-brand-500); }
 .searchField input { min-width:0; flex:1; outline:none; color:var(--color-slate-100); }
