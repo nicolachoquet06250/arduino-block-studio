@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { createWiringDevice, normalizeWiring, boardPinPoint, wiringIssues, wiringDevicesFromBlocks, planWiringImport, connectorPins } from '@/services/wiringEditor'
+import { createAvailableWiringDevice, createWiringDevice, wiringCatalog, type WiringDevice, normalizeWiring, boardPinPoint, wiringIssues, wiringDevicesFromBlocks, planWiringImport, connectorPins } from '@/services/wiringEditor'
 import { useProjectsStore } from '@/stores/projects'
 import { useWorkspaceStore } from '@/stores/workspace'
 import { parseProjectFile } from '@/services/projects'
@@ -16,6 +16,24 @@ describe('SPEC-64: modèle de câblage Arduino Uno', () => {
     const broken={...node,pins:{...node.pins,SIG:'A99'}}
     expect(() => normalizeWiring([broken])).toThrow('incompatibles')
     expect(() => normalizeWiring([node,node])).toThrow('invalide')
+
+    for (const { type, connectors } of wiringCatalog) {
+      const devices: WiringDevice[] = []
+      const signals = connectors.filter(connector => connector.kind !== 'power' && connector.kind !== 'ground')
+      for (let index = 0; index < 3; index++) {
+        const device = createAvailableWiringDevice(type, type + '-' + index, devices)
+        if (type === 'lcd' && index > 0) {
+          expect(device).toBeNull()
+          continue
+        }
+        expect(device).not.toBeNull()
+        devices.push(device!)
+      }
+      expect(devices[0]?.pins).toEqual(Object.fromEntries(connectors.map(connector => [connector.name, connector.defaultPin])))
+      const pins = devices.flatMap(device => signals.map(signal => device.pins[signal.name]))
+      expect(new Set(pins).size).toBe(pins.length)
+    }
+
   })
   it('repère le partage de broches entre périphériques ainsi que D0/D1', () => {
     const first=createWiringDevice('led','led1',0), second=createWiringDevice('buzzer','buzz2',1)
@@ -51,6 +69,13 @@ describe('SPEC-64: modèle de câblage Arduino Uno', () => {
     w.clearWorkspace()
     for (let index = 0; index < 3; index++) w.addBlock('digital_read', { pin: 8 })
     expect(planWiringImport(w.blocks, []).devices.map(node => node.pins.SIG)).toEqual(['D8', 'D7', 'D9'])
+
+    w.clearWorkspace()
+    for (let index = 0; index < 4; index++) w.addBlock('digital_write', { pin: 13 })
+    const leds = planWiringImport(w.blocks, [])
+    expect(leds.devices.map(node => node.pins.SIG)).toEqual(['D13', 'D9', 'D2'])
+    expect(leds.errors).toEqual([expect.stringContaining('LED')])
+
 
     w.clearWorkspace()
     w.addBlock('lcd_i2c')

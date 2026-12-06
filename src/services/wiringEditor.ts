@@ -190,7 +190,9 @@ export function wiringDevicesFromBlocks(blocks: readonly Block[], existing: read
   return found
 }
 
-function availableSignalPins(candidate: WiringCandidate, occupied: ReadonlySet<string>) {
+function availableSignalPins(candidate: WiringCandidate, occupied: ReadonlySet<string>,
+  getAlternatives: (signal: WiringConnector) => readonly string[],
+) {
   const pins: Record<string, string> = {}
   const used = new Set(occupied)
   // Keep the requested pins already available before assigning alternatives for other signals.
@@ -198,14 +200,7 @@ function availableSignalPins(candidate: WiringCandidate, occupied: ReadonlySet<s
     .sort((a, b) => Number(used.has(candidate.pins[a.name]!)) - Number(used.has(candidate.pins[b.name]!)))
   for (const signal of signals) {
     const requested = candidate.pins[signal.name]!
-    const field = wiringPinField(candidate.type, signal.name)
-    const options = field && candidate.block
-      ? blockDefinitions[candidate.block.key].fields?.find(definition => definition.name === field)?.options ?? []
-      : []
-    const alternatives = options.flatMap(value => {
-      const pin = physicalPin(value)
-      return pin === null ? [] : [pinLabel(pin)]
-    })
+    const alternatives = [...getAlternatives(signal)]
     const origin = boardPinPoint(requested)!
     const distance = (pin: string) => {
       const point = boardPinPoint(pin)!
@@ -220,11 +215,26 @@ function availableSignalPins(candidate: WiringCandidate, occupied: ReadonlySet<s
   return pins
 }
 
+function occupiedSignalPins(devices: readonly WiringDevice[]) {
+  return new Set(devices.flatMap(device =>
+    signalConnectors(device.type).map(signal => device.pins[signal.name]!)))
+}
+
+export function createAvailableWiringDevice(type: WiringType, id: string, existing: readonly WiringDevice[]) {
+  const device = createWiringDevice(type, id, existing.length)
+  const pins = availableSignalPins(
+    { id, type, pins: device.pins },
+    occupiedSignalPins(existing),
+    signal => connectorPins(signal.kind),
+  )
+  if (!pins) return null
+  return { ...device, pins: { ...device.pins, ...pins } }
+}
+
 export function planWiringImport(blocks: readonly Block[], existing: readonly WiringDevice[]) {
   const devices: WiringDevice[] = []
   const errors = new Set<string>()
-  const occupied = new Set(existing.flatMap(device =>
-    signalConnectors(device.type).map(signal => device.pins[signal.name]!)))
+  const occupied = occupiedSignalPins(existing)
   const linked = new Set(existing.map(device => device.linkedBlockId))
   const ids = new Set(existing.map(device => device.id))
   const signatures = new Set(existing.map(device => wiringSignature(device.type, device.pins)))
@@ -242,7 +252,16 @@ export function planWiringImport(blocks: readonly Block[], existing: readonly Wi
       errors.add('Le schéma contient déjà le maximum de 40 périphériques.')
       break
     }
-    const pins = availableSignalPins(candidate, occupied)
+    const pins = availableSignalPins(candidate, occupied, signal => {
+      const field = wiringPinField(candidate.type, signal.name)
+      const options = field && candidate.block
+        ? blockDefinitions[candidate.block.key].fields?.find(definition => definition.name === field)?.options ?? []
+        : []
+      return options.flatMap(value => {
+        const pin = physicalPin(value)
+        return pin === null ? [] : [pinLabel(pin)]
+      })
+    })
     if (!pins) {
       const title = wiringDefinition(candidate.type).title
       errors.add(title + ' : aucune broche compatible libre pour ajouter le composant.')

@@ -83,11 +83,18 @@ const wires = computed(() => devices.value.flatMap(node =>
   })))
 function choose(id: string) { selectedId.value = id; error.value = '' }
 function addDevice(type: WiringType) {
+  importErrors.value = []
   const id = projects.addWiringDevice(type)
-  if (!id) { error.value = 'Maximum de 40 périphériques atteint ou aucun projet actif.'; return }
+  if (!id) {
+    error.value = !projects.activeProject || devices.value.length >= 40
+      ? 'Maximum de 40 périphériques atteint ou aucun projet actif.'
+      : wiringDefinition(type).title + ' : aucune broche compatible libre pour ajouter le composant.'
+    return
+  }
   choose(id)
 }
 function syncBlocks() {
+  error.value = ''
   const { added, errors } = projects.syncWiringFromBlocks()
   importErrors.value = errors
   if (added || !errors.length) {
