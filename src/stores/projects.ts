@@ -6,7 +6,7 @@ import { useHistoryStore } from '@/stores/history'
 import { useCodeNavigationStore } from '@/stores/codeNavigation'
 import type { Block } from '@/types/blocks'
 import { isArduinoLibraryId, type ArduinoLibraryId } from '@/services/arduinoLibraries'
-import { createWiringDevice, wiringDevicesFromBlocks, wiringDefinition, wiringPinField, wiringPinValue,
+import { createAvailableWiringDevice, wiringDevicesFromBlocks, wiringDefinition, wiringPinField, wiringPinValue,
   planWiringImport, connectorPins, isWiringType, type WiringDevice, type WiringType } from '@/services/wiringEditor'
 import {
   canCreateProject, createProjectId, parseProjectFile, readProjectCollection,
@@ -37,7 +37,8 @@ export const useProjectsStore = defineStore('projects', () => {
   const wiringDevices = computed<WiringDevice[]>(() => activeProject.value?.wiring ?? [])
   function addWiringDevice(type: WiringType): string | null {
     if (!activeProject.value || !isWiringType(type) || wiringDevices.value.length >= 40) return null
-    const device = createWiringDevice(type, createProjectId(), wiringDevices.value.length)
+    const device = createAvailableWiringDevice(type, createProjectId(), wiringDevices.value)
+    if (!device) return null
     activeProject.value.wiring = [...wiringDevices.value, device]
     activeProject.value.updatedAt = Date.now()
     persist()
