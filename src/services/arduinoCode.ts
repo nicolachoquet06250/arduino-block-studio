@@ -189,6 +189,8 @@ export function generateArduinoCode(blocks: Block[], traceBlocks = false, librar
   const hasMatrix = all.some(b => b.key === 'matrix_draw' || b.key === 'matrix_custom')
   const hasEEPROM = all.some(b => b.key === 'eeprom_memory' || Object.values(b.fields).some(v => hasBuiltin('eeprom_memory', v)))
   const hasWire = all.some(b => b.key === 'i2c_bus' || Object.values(b.fields).some(v => hasBuiltin('i2c_bus', v)))
+  // `ab_i2cRead` n'est appelé que par les lectures I²C : un bloc `begin` ou `write` seul ne doit pas l'émettre.
+  const hasI2cRead = all.some(b => (b.key === 'i2c_bus' && b.fields.mode === 'read') || Object.values(b.fields).some(v => hasBuiltin('i2c_bus', v)))
   const hasSPI = all.some(b => b.key === 'spi_bus' || Object.values(b.fields).some(v => hasBuiltin('spi_bus', v)))
   const hasIRQ = all.some(b => b.key === 'external_interrupt' || Object.values(b.fields).some(v => hasBuiltin('external_interrupt', v)))
   const hasUltrasonic = all.some(b => b.key === 'ultrasonic_distance' || Object.values(b.fields).some(v => hasBuiltin('ultrasonic_distance', v)))
@@ -489,7 +491,9 @@ export function generateArduinoCode(blocks: Block[], traceBlocks = false, librar
         return [`${pad}EEPROM.${method}(constrain((int)(${expression(f.address)}), 0, 1023), (uint8_t)(${expression(f.value)}));`]
       }
       case 'i2c_bus': {
-        if (f.mode === 'begin') return [`${pad}Wire.begin();`]
+        // `Wire.begin()` est déjà émis une fois par le prologue de setup dès qu'un bloc I²C ou LCD existe :
+        // le bloc `begin` ne réémet rien pour éviter le doublon (round-trip d'import).
+        if (f.mode === 'begin') return []
         if (f.mode === 'read') return [`${pad}(void)ab_i2cRead((uint8_t)(constrain((int)(${expression(f.address)}), 1, 127)));`]
         return [`${pad}Wire.beginTransmission((uint8_t)(constrain((int)(${expression(f.address)}), 1, 127)));`,
           `${pad}Wire.write((uint8_t)(${expression(f.value)}));`, `${pad}(void)Wire.endTransmission();`]
@@ -822,7 +826,7 @@ struct ab_EEPROMClass {
   }
 };
 static ab_EEPROMClass EEPROM;`)
-  if (hasWire) supportHelpers.push(`int ab_i2cRead(uint8_t address) {
+  if (hasI2cRead) supportHelpers.push(`int ab_i2cRead(uint8_t address) {
   Wire.requestFrom(address, (uint8_t)1);
   return Wire.available() > 0 ? Wire.read() : -1;
 }`)

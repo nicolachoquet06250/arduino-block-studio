@@ -22,6 +22,11 @@ const usb = useUsbUploaderStore()
         <i class="fa-solid" :class="compiler.status === 'running' ? 'fa-spinner fa-spin' : compiler.status === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation'" aria-hidden="true" />
         {{ compiler.status === 'running' ? 'Compilation en cours…' : compiler.status === 'success' ? 'Compilation terminée' : compiler.status === 'idle' ? 'Prêt à compiler' : 'Échec de la compilation' }}
       </p>
+      <label :class="$style.embedOption">
+        <input id="embed-model" v-model="compiler.embedModel" type="checkbox" />
+        <span>Inclure le modèle de blocs dans le firmware (pour réimporter ce .hex plus tard)</span>
+      </label>
+      <p :class="$style.hint">Option désactivée par défaut : sans elle, le firmware produit est identique à une compilation classique. Avec elle, le modèle de blocs est embarqué dans une section dédiée du firmware et consomme de la flash (limite 32 Ko).</p>
       <pre id="compilation-logs" :class="$style.logs" aria-label="Journaux de compilation">{{ compiler.logs.join('\n') }}</pre>
       <p :class="$style.hint">Cible : Arduino Uno R3 uniquement. Le fichier .hex est destiné à un outil de téléversement AVR, pas à une copie directe sur le port USB.</p>
       <section id="arduino-usb-panel" :class="$style.usbPanel" aria-labelledby="arduino-usb-title">
@@ -76,6 +81,10 @@ const usb = useUsbUploaderStore()
         </template>
       </section>
       <div :class="$style.footer">
+        <button id="btn-compile-modal" type="button" :disabled="compiler.status === 'running'"
+          :class="$style.download" @click="compiler.compile()">
+          <i class="fa-solid fa-gears" aria-hidden="true" /> Compiler
+        </button>
         <button v-if="compiler.status === 'error' && compiler.retryableNetworkError"
           id="btn-compile-retry" type="button" :class="$style.download" @click="compiler.retry()">
           <i class="fa-solid fa-rotate-right" aria-hidden="true" /> Réessayer
@@ -120,6 +129,8 @@ const usb = useUsbUploaderStore()
   line-height: var(--leading-relaxed);
 }
 .hint { font-size: var(--text-xs); color: var(--color-slate-400); }
+.embedOption { display: flex; align-items: flex-start; gap: 8px; font-size: var(--text-xs); color: var(--color-slate-200); cursor: pointer; }
+.embedOption input { margin-top: 2px; accent-color: var(--color-brand-500); }
 .usbPanel {
   display: flex; flex-direction: column; gap: 10px; padding: 12px;
   border: 1px solid var(--color-slate-700); border-radius: var(--radius-lg);

@@ -274,3 +274,8 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 
 - [SPEC-50 — Blocs de lecture et contrôle Arduino](specifications/50-blocs-avances-arduino.md)
 - [SPEC-51 — Dix blocs Arduino supplémentaires](specifications/51-dix-nouveaux-blocs-arduino.md)
+
+- [SPEC-66 — Import d'un sketch `.ino` vers les blocs](specifications/66-import-ino.md)
+- [SPEC-67 — Import d'un firmware `.hex` vers les blocs](specifications/67-import-hex.md)
+- [ADR-0021 — Parser récursif-descent dédié pour l'import `.ino`](adr/0021-choix-parser-import-ino.md)
+- [ADR-0022 — Import `.ino` et `.hex` uniquement à la création de projet](adr/0022-import-creation-projet-uniquement.md)

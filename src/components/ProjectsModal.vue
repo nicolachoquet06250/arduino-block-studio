@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useProjectsStore } from '@/stores/projects'
+import { parseIno, type InoImportResult } from '@/services/inoImport'
+import { parseHex, type HexImportResult } from '@/services/hexImport'
 
 const projects = useProjectsStore()
 const name = ref('')
@@ -8,7 +10,14 @@ const renameId = ref<string | null>(null)
 const renameValue = ref('')
 const deleteCandidate = ref<string | null>(null)
 const inputFile = ref<HTMLInputElement | null>(null)
+const inoFile = ref<HTMLInputElement | null>(null)
+const hexFile = ref<HTMLInputElement | null>(null)
 const message = ref('')
+
+type ImportPreview =
+  | { kind: 'ino'; fileName: string; source: string; report: InoImportResult }
+  | { kind: 'hex'; fileName: string; source: string; result: HexImportResult }
+const importPreview = ref<ImportPreview | null>(null)
 
 function create() {
   if (projects.createProject(name.value)) {
@@ -49,6 +58,49 @@ async function importFile(event: Event) {
   } finally {
     field.value = ''
   }
+}
+/** Import `.ino` / `.hex` (SPEC-66 / SPEC-67) : uniquement à la création de projet, avec prévisualisation. */
+async function importSketchFile(event: Event, kind: 'ino' | 'hex') {
+  const field = event.target as HTMLInputElement
+  const file = field.files?.[0]
+  field.value = ''
+  if (!file) return
+  try {
+    if (file.size > 2 * 1024 * 1024) throw new Error('Fichier trop volumineux (maximum 2 Mo).')
+    const source = await file.text()
+    if (kind === 'ino') {
+      const report = parseIno(source)
+      if (report.error) {
+        projects.error = report.error
+        importPreview.value = null
+        return
+      }
+      importPreview.value = { kind, fileName: file.name, source, report }
+    } else {
+      const result = parseHex(source)
+      importPreview.value = { kind, fileName: file.name, source, result }
+    }
+    projects.error = ''
+  } catch (cause) {
+    projects.error = cause instanceof Error ? cause.message : String(cause)
+    importPreview.value = null
+  }
+}
+function confirmImport() {
+  const preview = importPreview.value
+  if (!preview) return
+  const created = preview.kind === 'ino'
+    ? projects.createProjectFromIno(preview.source, preview.fileName)
+    : projects.createProjectFromHex(preview.source, preview.fileName)
+  if (created) {
+    message.value = preview.kind === 'ino'
+      ? `Projet importé depuis ${preview.fileName} et ouvert.`
+      : `Projet importé depuis ${preview.fileName} et ouvert.`
+    importPreview.value = null
+  }
+}
+function cancelImport() {
+  importPreview.value = null
 }
 function exportProject() {
   const data = projects.exportCurrent()
@@ -92,6 +144,53 @@ function exportProject() {
           </button>
         </div>
       </form>
+
+      <div :class="$style.importZone" aria-label="Importer un fichier à la création du projet">
+        <input ref="inoFile" type="file" accept=".ino" aria-label="Importer un fichier .ino"
+          :class="$style.hiddenInput" @change="importSketchFile($event, 'ino')" />
+        <input ref="hexFile" type="file" accept=".hex" aria-label="Importer un fichier .hex"
+          :class="$style.hiddenInput" @change="importSketchFile($event, 'hex')" />
+        <button type="button" id="project-import-ino" :class="$style.secondary" @click="inoFile?.click()">
+          <i class="fa-solid fa-file-code" aria-hidden="true" /> Importer un fichier .ino
+        </button>
+        <button type="button" id="project-import-hex" :class="$style.secondary" @click="hexFile?.click()">
+          <i class="fa-solid fa-microchip" aria-hidden="true" /> Importer un fichier .hex
+        </button>
+        <span :class="$style.hint">L’import crée un projet neuf pré-rempli : il n’est proposé qu’ici, à la création.</span>
+      </div>
+
+      <div v-if="importPreview" id="import-preview" :class="$style.preview" role="region" aria-label="Aperçu de l’import">
+        <h4 :class="$style.previewTitle">Aperçu de l’import — {{ importPreview.fileName }}</h4>
+        <template v-if="importPreview.kind === 'ino'">
+          <p :class="$style.notice">{{ importPreview.report.translatedCount }} blocs reconstruits.</p>
+          <ul v-if="importPreview.report.warnings.length" :class="$style.reportList" aria-label="Avertissements d’import">
+            <li v-for="(warning, index) in importPreview.report.warnings" :key="index" :class="$style.warning">
+              Ligne {{ warning.line }} — {{ warning.message }}
+            </li>
+          </ul>
+          <ul v-if="importPreview.report.untranslated.length" :class="$style.reportList" aria-label="Lignes non traduisibles">
+            <li v-for="(entry, index) in importPreview.report.untranslated" :key="index" :class="$style.warning">
+              Ligne {{ entry.line }} — {{ entry.source }} ({{ entry.reason }})
+            </li>
+          </ul>
+          <p v-if="!importPreview.report.untranslated.length && !importPreview.report.warnings.length" :class="$style.notice">
+            Toutes les lignes ont été traduites.
+          </p>
+        </template>
+        <template v-else-if="importPreview.result.ok">
+          <p :class="$style.notice">Projet « {{ importPreview.result.projectName }} » — {{ importPreview.result.blockCount }} blocs décodés depuis le firmware.</p>
+        </template>
+        <template v-else>
+          <p role="alert" :class="$style.warning">{{ importPreview.result.error }}</p>
+        </template>
+        <div :class="$style.previewActions">
+          <button v-if="importPreview.kind === 'ino' || importPreview.result.ok" type="button" id="import-confirm"
+            :class="$style.primary" @click="confirmImport">
+            Créer le projet
+          </button>
+          <button type="button" id="import-cancel" :class="$style.secondary" @click="cancelImport">Annuler</button>
+        </div>
+      </div>
 
       <div :class="$style.list" aria-label="Projets enregistrés">
         <div v-for="project in projects.projects" :key="project.id"
@@ -176,6 +275,11 @@ function exportProject() {
 .iconButton:disabled { opacity: .35; cursor: not-allowed; }
 .footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--color-slate-800); padding-top: 12px; }
 .hiddenInput { display: none; }
+.importZone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.preview { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--color-slate-700); border-radius: var(--radius-lg); background: var(--color-slate-950); }
+.previewTitle { font-size: var(--text-xs); font-weight: var(--font-weight-semibold); color: var(--color-slate-100); }
+.reportList { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-xs); list-style: none; }
+.previewActions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 480px) {
   .dialog { padding: 14px; }
   .projectRow { align-items: flex-start; flex-direction: column; }
