@@ -6,6 +6,7 @@ import { useProjectsStore } from '@/stores/projects'
 import { useToast } from '@/composables/useToast'
 import { generateArduinoCode } from '@/services/arduinoCode'
 import { compileFirmware, downloadFirmware, verifyFirmware } from '@/services/firmwareCompiler'
+import { embedModelInSource, embeddedModelSizeBytes } from '@/services/hexImport'
 import type { FirmwareFormat } from '@/services/firmwareCompiler'
 import { formatCompilationFailure, isRetryableCompilationNetworkError } from '@/services/compilerDiagnostics'
 
@@ -21,11 +22,20 @@ export const useCompilerStore = defineStore('compiler', () => {
   const retryableNetworkError = ref(false)
   const result = shallowRef<CompileOutput | null>(null)
   const compiledSource = ref<string | null>(null)
+  /** Embarquement du modèle de blocs (SPEC-67) : opt-in, jamais persistant. */
+  const embedModel = ref(false)
+  const compiledWithModel = ref(false)
+  const compiledModelJson = ref<string | null>(null)
+  function buildSource(withModel: boolean, modelJson: string | null): string {
+    const base = generateArduinoCode(workspace.blocks, false, projects.selectedLibraries)
+    if (!withModel || !modelJson) return base
+    return embedModelInSource(base, modelJson)
+  }
   const firmwareCurrent = computed(() => status.value === 'success' && result.value !== null &&
-    compiledSource.value === generateArduinoCode(workspace.blocks, false, projects.selectedLibraries))
+    compiledSource.value === buildSource(compiledWithModel.value, compiledModelJson.value))
 
   function write(message: string) { logs.value.push(message) }
-  function close() { open.value = false }
+  function close() { open.value = false; embedModel.value = false }
   function download(format: FirmwareFormat = 'hex') {
     if (!result.value || status.value !== 'success') return false
     try {
@@ -46,8 +56,17 @@ export const useCompilerStore = defineStore('compiler', () => {
     retryableNetworkError.value = false
     result.value = null
     compiledSource.value = null
+    compiledWithModel.value = false
+    compiledModelJson.value = null
     logs.value = []
-    const source = generateArduinoCode(workspace.blocks)
+    const withModel = embedModel.value
+    const modelJson = withModel ? projects.exportCurrent() : null
+    const source = buildSource(withModel, modelJson)
+    compiledWithModel.value = withModel
+    compiledModelJson.value = modelJson
+    if (withModel && modelJson) {
+      write(`Modèle de blocs embarqué dans la section .abs_model (${embeddedModelSizeBytes(modelJson)} octets).`)
+    }
     const wiringErrors = projects.wiringErrors
     wiringErrors.forEach(issue => write('[Câblage] ' + issue.title + ' : ' + issue.message))
     write('Cible : Arduino Uno R3 (ATmega328P / 16 MHz)')
@@ -68,6 +87,9 @@ export const useCompilerStore = defineStore('compiler', () => {
       status.value = 'error'
       retryableNetworkError.value = isRetryableCompilationNetworkError(error)
       for (const line of formatCompilationFailure(error, source)) write(line)
+      if (withModel && error instanceof Error && error.message.includes('trop volumineux')) {
+        write('Modèle de blocs trop volumineux pour être embarqué : le firmware dépasse le budget flash avec le modèle inclus.')
+      }
       showToast('Compilation Arduino échouée. Consulte les logs.', 'error')
     }
   }
@@ -78,5 +100,5 @@ export const useCompilerStore = defineStore('compiler', () => {
   }
 
   return { open, status, logs, result, compiledSource, firmwareCurrent,
-    retryableNetworkError, close, compile, retry, download }
+    retryableNetworkError, embedModel, close, compile, retry, download }
 })

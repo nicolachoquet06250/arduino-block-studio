@@ -6,6 +6,8 @@ import { useHistoryStore } from '@/stores/history'
 import { useCodeNavigationStore } from '@/stores/codeNavigation'
 import type { Block } from '@/types/blocks'
 import { isArduinoLibraryId, type ArduinoLibraryId } from '@/services/arduinoLibraries'
+import { parseIno, type InoImportResult } from '@/services/inoImport'
+import { parseHex, type HexImportResult } from '@/services/hexImport'
 import { createAvailableWiringDevice, wiringDevicesFromBlocks, wiringDefinition, wiringPinField, wiringPinValue,
   planWiringImport, connectorPins, isWiringType, type WiringDevice, type WiringType } from '@/services/wiringEditor'
 import {
@@ -236,6 +238,55 @@ export const useProjectsStore = defineStore('projects', () => {
     restore(imported)
     return persist()
   }
+  /** Import `.ino` (SPEC-66) : crée un projet neuf pré-rempli, jamais une fusion. */
+  function createProjectFromIno(source: string, fileName = 'import.ino'): InoImportResult | null {
+    if (!collection.value || !canCreateProject(collection.value)) {
+      error.value = 'Nombre maximal de projets atteint (50).'
+      return null
+    }
+    const report = parseIno(source)
+    if (report.error) {
+      error.value = report.error
+      return null
+    }
+    saveCurrent()
+    const now = Date.now()
+    const baseName = fileName.replace(/\.[^.]*$/, '')
+    const project: StudioProject = {
+      id: createProjectId(), name: baseName.trim().slice(0, 80) || 'Nouveau projet',
+      createdAt: now, updatedAt: now, blocks: report.blocks,
+      activeFunctionId: report.blocks.find(block => block.key === 'function_def')?.id ?? null,
+      libraries: librariesFromHeaders(report.libraries),
+    }
+    collection.value.projects.push(project)
+    collection.value.activeProjectId = project.id
+    restore(project)
+    if (!persist()) return null
+    return report
+  }
+  /** Import `.hex` (SPEC-67, phase 1) : crée un projet neuf depuis le modèle embarqué. */
+  function createProjectFromHex(source: string, fileName = 'firmware.hex'): HexImportResult | null {
+    if (!collection.value || !canCreateProject(collection.value)) {
+      error.value = 'Nombre maximal de projets atteint (50).'
+      return null
+    }
+    const result = parseHex(source)
+    if (!result.ok || !result.project) {
+      error.value = result.error ?? 'Import .hex impossible.'
+      return null
+    }
+    saveCurrent()
+    const baseName = fileName.replace(/\.[^.]*$/, '')
+    const imported: StudioProject = {
+      ...result.project, id: createProjectId(),
+      name: (result.project.name || baseName).slice(0, 80) || 'Nouveau projet',
+    }
+    collection.value.projects.push(imported)
+    collection.value.activeProjectId = imported.id
+    restore(imported)
+    if (!persist()) return null
+    return result
+  }
   function exportCurrent(): string | null {
     if (!activeProject.value) return null
     saveCurrent()
@@ -252,6 +303,19 @@ export const useProjectsStore = defineStore('projects', () => {
     selectedLibraries, toggleLibrary,
     wiringDevices, wiringDiagnostics, wiringErrors, loadExampleWiring, addWiringDevice, removeWiringDevice, renameWiringDevice, moveWiringDevice, setWiringPin, syncWiringFromBlocks,
     initialize, createProject, selectProject, renameProject, deleteProject,
-    importProject, exportCurrent, saveCurrent, close,
+    importProject, createProjectFromIno, createProjectFromHex, exportCurrent, saveCurrent, close,
   }
 })
+
+/** En-têtes `#include` reconnus → bibliothèques du Studio (SPEC-66). */
+function librariesFromHeaders(headers: readonly string[]): ArduinoLibraryId[] {
+  const mapping: Record<string, ArduinoLibraryId> = {
+    'Servo.h': 'servo', 'LedControl.h': 'ledcontrol', 'Wire.h': 'wire', 'math.h': 'math',
+  }
+  const ids: ArduinoLibraryId[] = []
+  for (const header of headers) {
+    const id = mapping[header]
+    if (id && !ids.includes(id)) ids.push(id)
+  }
+  return ids
+}
