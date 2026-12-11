@@ -1,52 +1,37 @@
 ---
 id: "SPEC68-LANDING-U03"
-titre: "Exigence de test — landing page: pricing tiers and the simulator link also opens the editor"
+titre: "Exigence de test — COMP-LANDING-03"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-12-11
 ---
 
-# Exigence de test — landing page: pricing tiers and the simulator link also opens the editor
+# Exigence de test — COMP-LANDING-03
 
 ## Contexte
 
-La landing page présente les trois offres tarifaires proposées (Découverte, Maker,
-Classe & Pro) et un lien secondaire « Voir le simulateur », qui doit lui aussi ouvrir
-l'éditeur, où vit le simulateur.
+La landing ArduinoBlock Studio présente le produit avant l’accès à l’éditeur.
 
 ## Objectifs
 
-Valider le comportement : shows the three pricing tiers and the simulator link also opens the editor.
+Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-### Exigence et résultat attendu
-
-Le comportement « shows the three pricing tiers and the simulator link also opens the editor »
-est vérifié automatiquement : les trois offres et leurs prix (0 €, 9 €, 19 €) sont
-affichés, et le lien « Voir le simulateur » pointe vers l'URL de l'éditeur.
-
-### Réalisation automatisée
+Les offres futures sont identifiées sans tarif ni assertion de popularité.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
-- Nom / identification : `COMP-LANDING-03: shows the three pricing tiers and the simulator link also opens the editor`
+- Nom / identification : `COMP-LANDING-03: distinguishes the free editor from planned offers`
 - Identifiant : `SPEC68-LANDING-U03`
-- Niveau : Vitest composants
-- Préconditions : composant monté seul, sans store
-- Résultat attendu : assertions du test associées validées
-
-### Traçabilité
-
-[Spécification SPEC-68](../specifications/68-landing-page.md).
 
 ## Contraintes et limites
 
-Les tarifs affichés sont des propositions commerciales, sans système de paiement derrière.
+L’environnement de test ne valide pas le téléversement sur une carte physique.
 
 ## Validation
 
-Exécuter `npm run test:components`, `npm run test:requirements:check` et la CI.
+Exécuter le test lié et `npm run test:requirements:check`.
 
 ## Références
 
-[Spécification](../specifications/68-landing-page.md) · [Test](../../tests/components/landingPage.test.ts) · [Registre](README.md)
+[Spécification SPEC-68](../specifications/68-landing-page.md) · [Registre](README.md)

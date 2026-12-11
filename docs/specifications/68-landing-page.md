@@ -13,8 +13,7 @@ mise_a_jour: "2026-12-11"
 ArduinoBlock Studio n'avait pas de page d'accueil : la racine du site ouvrait directement
 l'éditeur. Pour commercialiser la plateforme sous forme de SaaS, il faut une page qui
 présente le produit, ses fonctionnalités et ses offres, et qui renvoie vers l'éditeur.
-La maquette validée reprend le thème sombre de l'application et n'utilise que des visuels
-réels : le logo officiel et une capture de l'éditeur.
+Les maquettes validées déclinent la même page en clair et en sombre, sur ordinateur, tablette et mobile.
 
 ## Objectifs
 
@@ -30,50 +29,23 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   en lazy comme `DocsPage.vue` ; le bundle initial de l'éditeur ne grossit pas.
 - `base + 'editor'` et `base + 'editor/'` servent l'éditeur actuel (`App`) ; `base + 'docs'`
   sert la documentation, inchangé ; tout autre chemin retombe sur la landing page.
-- La page reprend fidèlement la maquette validée : navigation avec le logo, hero
-  « Programmez un Arduino sans écrire une ligne de code. », bandeau de chiffres
-  (70+ blocs, 0 installation, ~1 s de compilation, Uno R3), trois étapes
-  (assembler, compiler, téléverser), trois cartes fonctionnalités (éditeur par blocs,
-  simulateur, matériel), une section dédiée à l'éditeur de câblage (entre les
-  fonctionnalités et les tarifs : c'est une fonctionnalité du produit, présentée avant
-  l'offre commerciale), trois offres tarifaires (Découverte 0 €, Maker 9 €/mois,
-  Classe & Pro 19 €/mois — tarifs proposés, non contractuels), appel final et pied de page.
-- Les boutons « Essayer gratuitement » (navigation, hero, appel final) et
-  « Lancer l'éditeur » sont de vrais liens `<a href>` vers `base + 'editor/'`.
-  Le lien « Voir le simulateur » pointe aussi vers l'éditeur, où vit le simulateur.
-- Le logo affiché est le fichier existant `public/brand/logo-complet.webp`, présenté dans
-  un badge clair comme sur la maquette. La capture du hero est une vraie capture de
-  l'application, copiée sous `public/landing/editor-screenshot.png` et légendée
-  « Capture réelle de l'application ». Aucune image générée par IA n'est utilisée.
-- Le style reprend le thème sombre de l'application (fond bleu nuit, accents turquoise
-  `#14b8a6` et ambre `#f59e0b`, grille pointillée discrète), en CSS Module du composant,
-  sans Tailwind. L'aperçu du hero est rétrécissable : entre 1101 et 1503 px, il absorbe
-  la place manquante au lieu de déborder horizontalement (revue Codex PR #106). Sur écran
-  étroit (≤ 1100 px), le hero s'empile et la navigation textuelle se masque. En mobile
-  (≤ 640 px), les boutons d'action sont réduits à des zones tactiles d'environ 44 px de
-  haut au lieu des grands boutons desktop. Le texte de la fausse barre d'adresse du
-  cadre navigateur du hero reste sur une seule ligne, croppé en ellipsis quand le cadre
-  rétrécit. La liste de confiance sous « Voir le simulateur » affiche : sans
-  installation, Arduino Uno R3, compilation et installation du programme.
-- La section éditeur de câblage décrit la fonctionnalité telle qu'elle existe :
-  commutateur Blocs / Câblage en haut au centre de l'éditeur, carte Arduino Uno R3 et
-  composants reliés par des fils colorés, catalogue de huit types de périphériques
-  (LED + résistance 220 Ω, bouton poussoir, servomoteur, buzzer, potentiomètre,
-  capteur ultrasonique HC-SR04, matrice LED MAX7219, afficheur LCD I²C), bouton
-  « Récupérer depuis les blocs » qui génère le schéma depuis le programme, inspecteur
-  pour renommer/déplacer/rebrancher, vérification (broches partagées, D0/D1 USB,
-  incompatibilités blocs/câblage) et export SVG. Elle précise honnêtement que le
-  schéma est logique uniquement. Sa capture est une vraie capture de l'application
-  (`public/landing/wiring-screenshot.png`, légendée « Capture réelle de
-  l'application »), dans le même cadre navigateur que le hero (barre d'adresse sur une
-  ligne, croppée en ellipsis), et son bouton « Essayer l'éditeur de câblage » renvoie
-  vers `base + 'editor/?mode=wiring'` : à l'arrivée, l'éditeur sélectionne d'emblée le
-  mode câblage (commutateur en position Câblage, vue câblage affichée), sans clic
-  supplémentaire. Le paramètre `mode` reprend le nom interne du mode (`'blocks'` /
-  `'wiring'` dans `App.vue`) ; sans paramètre ou avec une valeur inconnue, l'éditeur
-  s'ouvre en mode Blocs comme avant, et les autres boutons de la landing gardent leur
-  lien `base + 'editor/'` sans paramètre. En écran étroit, la section s'empile comme
-  le hero.
+- Le hero « Vos idées prennent vie sur Arduino. » présente les blocs, la simulation et
+  la programmation de la carte. Il combine une capture réelle de l’éditeur et une
+  illustration décorative de carte Arduino et de LED.
+- « Fonctionnalités » pointe vers la section « Des blocs au circuit » de la même page.
+  « Documentation » ouvre `/docs/`. « Essayer gratuitement » et « Éditeur gratuit »
+  ouvrent `/editor/`.
+- La section « Visualisez vos branchements » montre la capture réelle du câblage, en relief
+  avec une légère inclinaison inverse à celle du hero. Les deux liens de câblage ouvrent
+  `/editor/?mode=wiring` directement dans le mode correspondant. La disposition sur tablette
+  et mobile est verticale ; sur mobile, un menu repliable donne accès aux mêmes liens.
+- Le sélecteur de thème expose Système (par défaut), Clair et Sombre. Système suit
+  `prefers-color-scheme` immédiatement, y compris si le système change pendant que la page
+  est ouverte. Clair et Sombre sont mémorisés localement pour la landing uniquement.
+  Revenir à Système supprime cette préférence. Si le navigateur refuse le stockage,
+  le choix fonctionne pour la visite en cours. Aucun compte n’est requis.
+- La dernière section distingue l’éditeur gratuit des « Offres à venir ». Elle ne présente
+  ni tarif contractuel, ni abonnement disponible, ni bouton de paiement.
 - Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
   `editorHref` (`src/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
   les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton

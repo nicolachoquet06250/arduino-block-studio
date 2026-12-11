@@ -1,52 +1,37 @@
 ---
 id: "SPEC68-LANDING-U02"
-titre: "Exigence de test — landing page: every call to action opens the editor on /editor"
+titre: "Exigence de test — COMP-LANDING-02"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-12-11
 ---
 
-# Exigence de test — landing page: every call to action opens the editor on /editor
+# Exigence de test — COMP-LANDING-02
 
 ## Contexte
 
-Les boutons « Essayer gratuitement » et « Lancer l'éditeur » sont les appels à l'action
-de la landing page. L'éditeur vit désormais sur `/editor` ; ces liens doivent y mener,
-et ne doivent pas pointer vers la racine (qui sert la landing).
+La landing ArduinoBlock Studio présente le produit avant l’accès à l’éditeur.
 
 ## Objectifs
 
-Valider le comportement : every call to action opens the editor on /editor.
+Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-### Exigence et résultat attendu
-
-Le comportement « every call to action opens the editor on /editor » est vérifié
-automatiquement : chaque lien « Essayer gratuitement » et « Lancer l'éditeur » a pour
-`href` l'URL de l'éditeur (`base + 'editor/'`), différente de la racine.
-
-### Réalisation automatisée
+Les CTA ouvrent l’éditeur ; Fonctionnalités pointe vers la section sur la même page.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-02: every call to action opens the editor on /editor`
 - Identifiant : `SPEC68-LANDING-U02`
-- Niveau : Vitest composants
-- Préconditions : composant monté seul, sans store
-- Résultat attendu : assertions du test associées validées
-
-### Traçabilité
-
-[Spécification SPEC-68](../specifications/68-landing-page.md).
 
 ## Contraintes et limites
 
-Les liens sont de vrais liens `<a href>`, pas des boutons sans action.
+L’environnement de test ne valide pas le téléversement sur une carte physique.
 
 ## Validation
 
-Exécuter `npm run test:components`, `npm run test:requirements:check` et la CI.
+Exécuter le test lié et `npm run test:requirements:check`.
 
 ## Références
 
-[Spécification](../specifications/68-landing-page.md) · [Test](../../tests/components/landingPage.test.ts) · [Registre](README.md)
+[Spécification SPEC-68](../specifications/68-landing-page.md) · [Registre](README.md)
