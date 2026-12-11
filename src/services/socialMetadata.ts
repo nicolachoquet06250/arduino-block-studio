@@ -9,6 +9,8 @@ export const socialImageUrl = siteOrigin + siteBasePath + 'icons/icon-512.png'
 export const socialImageAlt = 'Logo officiel Arduino Block Studio'
 export const editorTitle = 'Arduino Block Studio — Programmation Visuelle Arduino'
 export const editorDescription = 'Arduino Block Studio : éditeur visuel de programmes Arduino avec simulation, compilation et transfert USB.'
+export const landingTitle = 'ArduinoBlock Studio — Programmez un Arduino sans écrire une ligne de code'
+export const landingDescription = 'Assemblez des blocs, ArduinoBlock Studio génère le C++, compile dans votre navigateur et téléverse sur votre Arduino Uno R3. Simulateur, moniteur série et éditeur LED Matrix inclus.'
 
 export interface SocialMetadata {
   title: string
@@ -34,6 +36,15 @@ export function editorSocialMetadata(): SocialMetadata {
   return {
     title: editorTitle,
     description: editorDescription,
+    url: siteOrigin + siteBasePath + 'editor/',
+    type: 'website',
+  }
+}
+
+export function landingSocialMetadata(): SocialMetadata {
+  return {
+    title: landingTitle,
+    description: landingDescription,
     url: siteOrigin + siteBasePath,
     type: 'website',
   }

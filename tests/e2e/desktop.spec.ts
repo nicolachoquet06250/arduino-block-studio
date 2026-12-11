@@ -3,7 +3,7 @@ import { addBlock, cards, clearWorkspace, openCodeTab, paletteBlock, showPalette
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Desktop HTML5 mouse drag tests only')
-  await page.goto('/')
+  await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   // Other desktop scenarios need the palette open as they exercise its block cards.
   // D01 and D32 verify the initial collapsed state explicitly.

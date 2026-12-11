@@ -47,7 +47,7 @@ function findEmbeddedModelInHex(hex: string): { offset: number; json: string } {
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Import flows checked once in desktop Chromium')
-  await page.goto('/')
+  await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
 })
 

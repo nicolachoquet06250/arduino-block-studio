@@ -9,7 +9,7 @@ test('E2E-L01: splash appears before Vue and stays while application resources l
   })
 
   // 'commit' does not wait for deferred/module scripts: the HTML splash is immediately visible.
-  await page.goto('/', { waitUntil: 'commit' })
+  await page.goto('editor/', { waitUntil: 'commit' })
   const splash = page.locator('#app-loading')
   await expect(splash).toBeVisible()
   await expect(splash.locator('.app-loading__name')).toContainText('Arduino Block')

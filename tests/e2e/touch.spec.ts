@@ -3,7 +3,7 @@ import { addBlock, cards, clearWorkspace, openPalette, showPaletteBlock, touchDr
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name === 'desktop-chromium', 'Native touch-screen drag-and-drop checks')
-  await page.goto('/')
+  await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
 })
 

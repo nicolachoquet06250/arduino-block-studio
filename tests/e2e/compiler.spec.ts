@@ -6,7 +6,7 @@ import { showPaletteBlock } from './helpers'
 test.describe.configure({ mode: 'serial' })
 
 test.beforeEach(async ({ page }, testInfo) => {
-  await page.goto('/')
+  await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   if (testInfo.project.name === 'desktop-chromium') {
     await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { showPaletteBlock } from './helpers'
 
 test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are accessible', async ({ page }, testInfo) => {
-  await page.goto('/')
+  await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   if (testInfo.project.name === 'desktop-chromium') {
     await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()

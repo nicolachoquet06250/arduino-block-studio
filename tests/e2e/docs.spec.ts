@@ -2,12 +2,12 @@ import { test, expect } from '@playwright/test'
 
 test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navigation', async ({ page }) => {
   // Verify the HTTP response head itself: social crawlers do not run client-side Vue.
-  const editorResponse = await page.request.get('./')
+  const editorResponse = await page.request.get('editor/')
   const docsResponse = await page.request.get('docs/')
   const editorHtml = await editorResponse.text()
   const docsHtml = await docsResponse.text()
   expect(editorHtml).toContain('property="og:type" content="website"')
-  expect(editorHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/"')
+  expect(editorHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/editor/"')
   expect(editorHtml).toContain('name="twitter:card" content="summary"')
   expect(docsHtml).toContain('property="og:title" content="Documentation ArduinoBlock Studio"')
   expect(docsHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/docs/"')
