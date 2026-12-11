@@ -11,7 +11,7 @@ describe('landing page', () => {
       expect(wrapper.get('h1').text()).toContain('sans écrire une ligne de code')
       const logo = wrapper.get('header img[alt="ArduinoBlock Studio"]')
       expect(logo.attributes('src')).toContain('brand/logo-complet.webp')
-      const screenshot = wrapper.get('img[alt^="Capture de l\'éditeur"]')
+      const screenshot = wrapper.get('img[alt^="Capture de l\'éditeur ArduinoBlock"]')
       expect(screenshot.attributes('src')).toContain('landing/editor-screenshot.png')
       expect(wrapper.text()).toContain('Capture réelle de l\'application')
     } finally { wrapper.unmount() }
@@ -43,6 +43,34 @@ describe('landing page', () => {
       const simulator = wrapper.findAll('a').find(link => link.text().includes('Voir le simulateur'))
       expect(simulator).toBeDefined()
       expect(simulator!.attributes('href')).toBe(editorHref)
+    } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-04: trust list under the simulator link shows compilation and program installation', () => {
+    const wrapper = mount(LandingPage)
+    try {
+      const text = wrapper.text()
+      expect(text).toContain('Compilation')
+      expect(text).toContain('Installation du programme')
+      expect(text).not.toContain('WebSerial USB')
+    } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-05: wiring editor section shows the real screenshot, the Blocs/Câblage toggle and a link to the editor', () => {
+    const wrapper = mount(LandingPage)
+    try {
+      const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
+      expect(section.get('h2').text()).toContain('Branchez vos composants')
+      const text = section.text()
+      expect(text).toContain('Blocs / Câblage')
+      expect(text).toContain('en haut au centre')
+      expect(text).toContain('Récupérer depuis les blocs')
+      expect(text).toContain('exporte en SVG')
+      const screenshot = section.get('img[alt^="Capture de l\'éditeur de câblage"]')
+      expect(screenshot.attributes('src')).toContain('landing/wiring-screenshot.png')
+      const cta = section.findAll('a').find(link => link.text().includes('Essayer l\'éditeur de câblage'))
+      expect(cta).toBeDefined()
+      expect(cta!.attributes('href')).toBe(editorHref)
     } finally { wrapper.unmount() }
   })
 })

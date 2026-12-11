@@ -34,7 +34,9 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   « Programmez un Arduino sans écrire une ligne de code. », bandeau de chiffres
   (70+ blocs, 0 installation, ~1 s de compilation, Uno R3), trois étapes
   (assembler, compiler, téléverser), trois cartes fonctionnalités (éditeur par blocs,
-  simulateur, matériel), trois offres tarifaires (Découverte 0 €, Maker 9 €/mois,
+  simulateur, matériel), une section dédiée à l'éditeur de câblage (entre les
+  fonctionnalités et les tarifs : c'est une fonctionnalité du produit, présentée avant
+  l'offre commerciale), trois offres tarifaires (Découverte 0 €, Maker 9 €/mois,
   Classe & Pro 19 €/mois — tarifs proposés, non contractuels), appel final et pied de page.
 - Les boutons « Essayer gratuitement » (navigation, hero, appel final) et
   « Lancer l'éditeur » sont de vrais liens `<a href>` vers `base + 'editor/'`.
@@ -47,7 +49,25 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   `#14b8a6` et ambre `#f59e0b`, grille pointillée discrète), en CSS Module du composant,
   sans Tailwind. L'aperçu du hero est rétrécissable : entre 1101 et 1503 px, il absorbe
   la place manquante au lieu de déborder horizontalement (revue Codex PR #106). Sur écran
-  étroit (≤ 1100 px), le hero s'empile et la navigation textuelle se masque.
+  étroit (≤ 1100 px), le hero s'empile et la navigation textuelle se masque. En mobile
+  (≤ 640 px), les boutons d'action sont réduits à des zones tactiles d'environ 44 px de
+  haut au lieu des grands boutons desktop. Le texte de la fausse barre d'adresse du
+  cadre navigateur du hero reste sur une seule ligne, croppé en ellipsis quand le cadre
+  rétrécit. La liste de confiance sous « Voir le simulateur » affiche : sans
+  installation, Arduino Uno R3, compilation et installation du programme.
+- La section éditeur de câblage décrit la fonctionnalité telle qu'elle existe :
+  commutateur Blocs / Câblage en haut au centre de l'éditeur, carte Arduino Uno R3 et
+  composants reliés par des fils colorés, catalogue de huit types de périphériques
+  (LED + résistance 220 Ω, bouton poussoir, servomoteur, buzzer, potentiomètre,
+  capteur ultrasonique HC-SR04, matrice LED MAX7219, afficheur LCD I²C), bouton
+  « Récupérer depuis les blocs » qui génère le schéma depuis le programme, inspecteur
+  pour renommer/déplacer/rebrancher, vérification (broches partagées, D0/D1 USB,
+  incompatibilités blocs/câblage) et export SVG. Elle précise honnêtement que le
+  schéma est logique uniquement. Sa capture est une vraie capture de l'application
+  (`public/landing/wiring-screenshot.png`, légendée « Capture réelle de
+  l'application »), dans le même cadre navigateur que le hero (barre d'adresse sur une
+  ligne, croppée en ellipsis), et son bouton renvoie vers `base + 'editor/'`. En
+  écran étroit, la section s'empile comme le hero.
 - Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
   `editorHref` (`src/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
   les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton
@@ -61,8 +81,9 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
 
 - Les tarifs affichés sont des propositions commerciales ; ils ne déclenchent aucun
   paiement et ne sont reliés à aucun système d'abonnement.
-- La capture `public/landing/editor-screenshot.png` est un actif statique versionné ;
-  toute évolution visible de l'éditeur qui rendrait la capture trompeuse doit
+- Les captures `public/landing/editor-screenshot.png` et
+  `public/landing/wiring-screenshot.png` sont des actifs statiques versionnés ;
+  toute évolution visible de l'éditeur qui rendrait une capture trompeuse doit
   s'accompagner de sa mise à jour.
 
 ### Erreurs et cas limites

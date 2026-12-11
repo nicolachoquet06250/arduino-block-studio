@@ -12,6 +12,7 @@ const editorHref = base + 'editor/'
 const docsHref = base + 'docs/'
 const logoSrc = base + 'brand/logo-complet.webp'
 const screenshotSrc = base + 'landing/editor-screenshot.png'
+const wiringScreenshotSrc = base + 'landing/wiring-screenshot.png'
 </script>
 
 <template>
@@ -47,7 +48,8 @@ const screenshotSrc = base + 'landing/editor-screenshot.png'
           <p :class="$style.trust">
             <span><b>✓</b> Sans installation</span>
             <span><b>✓</b> Arduino Uno R3</span>
-            <span><b>✓</b> WebSerial USB</span>
+            <span><b>✓</b> Compilation</span>
+            <span><b>✓</b> Installation du programme</span>
           </p>
         </div>
         <figure :class="$style.browser">
@@ -127,6 +129,37 @@ void loop() {
 &gt; OK — Téléversé</pre>
           </article>
         </div>
+      </section>
+
+      <section :class="$style.wiring" aria-labelledby="landing-wiring-title">
+        <div :class="$style.wiringCopy">
+          <span :class="[$style.chip, $style.chipTeal]">Éditeur de câblage</span>
+          <h2 id="landing-wiring-title" :class="$style.wiringTitle">Branchez vos composants, sans deviner les broches</h2>
+          <p :class="$style.wiringText">
+            Dans l'éditeur, le commutateur <b>Blocs / Câblage</b> en haut au centre de l'écran
+            bascule du programme au schéma de montage : la carte Arduino Uno R3 au centre,
+            vos composants autour, et des fils colorés jusqu'à chaque broche.
+          </p>
+          <ul :class="$style.wiringList">
+            <li>Un catalogue prêt à brancher : LED + résistance 220 Ω, bouton poussoir, servomoteur, buzzer, potentiomètre, capteur ultrasonique HC-SR04, matrice LED MAX7219 et afficheur LCD I²C.</li>
+            <li>« Récupérer depuis les blocs » génère le schéma à partir de votre programme, composants associés à leurs blocs ; l'inspecteur permet ensuite de renommer, déplacer et rebrancher chaque composant sur une autre broche.</li>
+            <li>La vérification signale les broches partagées, D0/D1 réservées à l'USB et les incompatibilités entre les blocs et le câblage, avant le montage réel.</li>
+            <li>Le schéma s'exporte en SVG pour le garder sous les yeux pendant le branchement. C'est un schéma logique : résistances, tensions et courants restent à vérifier avant tout montage physique.</li>
+          </ul>
+          <a :class="[$style.button, $style.buttonTeal]" :href="editorHref">Essayer l'éditeur de câblage</a>
+        </div>
+        <figure :class="[$style.browser, $style.wiringFigure]">
+          <div :class="$style.browserBar" aria-hidden="true">
+            <span :class="$style.dotRed" />
+            <span :class="$style.dotAmber" />
+            <span :class="$style.dotGreen" />
+            <span :class="$style.browserUrl">arduino-block-studio — Éditeur de câblage</span>
+          </div>
+          <img :class="$style.wiringScreenshot" :src="wiringScreenshotSrc" alt="Capture de l'éditeur de câblage avec la carte Arduino Uno R3 et ses composants reliés" />
+          <figcaption :class="$style.browserCaption">
+            <b>Capture réelle de l'application</b> — commutateur Blocs / Câblage en haut au centre, composants reliés à la carte par des fils colorés, inspecteur et vérification à droite.
+          </figcaption>
+        </figure>
       </section>
 
       <section aria-labelledby="landing-pricing-title">
@@ -263,11 +296,26 @@ void loop() {
   box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
 }
 .browserBar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #1e293b; color: #94a3b8; font-size: 14px; }
-.dotRed, .dotAmber, .dotGreen { width: 12px; height: 12px; border-radius: 50%; }
+.dotRed, .dotAmber, .dotGreen { width: 12px; height: 12px; flex-shrink: 0; border-radius: 50%; }
 .dotRed { background: #ef4444; }
 .dotAmber { background: #f59e0b; }
 .dotGreen { background: #22c55e; }
-.browserUrl { margin-left: 10px; padding: 6px 14px; border-radius: 8px; background: #0f172a; color: #7dd3fc; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+/* Une seule ligne, croppée en ellipsis quand le cadre rétrécit (mobile) :
+   min-width: 0 autorise l'élément flex à passer sous la largeur du texte. */
+.browserUrl {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 10px;
+  padding: 6px 14px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #7dd3fc;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .screenshot { display: block; width: 100%; height: 520px; object-fit: cover; object-position: top left; }
 .browserCaption { padding: 12px 16px; border-top: 1px solid #1e293b; background: #0f172a; color: #94a3b8; font-size: 15px; }
 .browserCaption b { color: #2dd4bf; }
@@ -334,6 +382,23 @@ void loop() {
   white-space: pre;
   overflow-x: auto;
 }
+.wiring {
+  display: flex;
+  gap: 48px;
+  align-items: flex-start;
+  max-width: 1440px;
+  margin: 54px auto 0;
+}
+.wiringCopy { flex: 1 1 460px; min-width: 0; }
+.wiringTitle { margin-bottom: 14px; font-size: 36px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
+.wiringText { color: #cbd5e1; font-size: 18px; line-height: 1.6; }
+.wiringText b { color: #2dd4bf; }
+.wiringList { margin: 20px 0 28px; list-style: none; }
+.wiringList li { padding: 9px 0 9px 26px; border-top: 1px solid #1e293b; color: #cbd5e1; font-size: 16px; line-height: 1.55; position: relative; }
+.wiringList li::before { content: "✓"; position: absolute; left: 0; color: #2dd4bf; font-weight: 800; }
+/* Même cadre navigateur que le hero, rétrécissable pour ne jamais déborder. */
+.wiringFigure { flex: 1.4 1 640px; max-width: none; }
+.wiringScreenshot { display: block; width: 100%; height: auto; }
 .plans { display: flex; gap: 24px; max-width: 1440px; margin: 0 auto; }
 .plan { flex: 1; padding: 30px; border: 1px solid #1e293b; border-radius: 18px; background: #111a2e; }
 .planHot { border: 2px solid #f59e0b; background: #171208; }
@@ -374,8 +439,35 @@ void loop() {
   .screenshot { height: auto; }
   .nav { display: none; }
   .cards, .plans, .steps { flex-direction: column; }
+  .wiring { flex-direction: column; }
+  .wiringCopy, .wiringFigure { flex: none; width: 100%; }
   .final { flex-direction: column; align-items: flex-start; }
   .title { font-size: 44px; }
   .page { padding: 0 20px; }
+}
+@media (max-width: 640px) {
+  /* Boutons proportionnés au mobile : ~44 px de haut (zone tactile
+     correcte) au lieu des pavés desktop en 18-20 px de police. */
+  .header { gap: 12px; padding-top: 18px; }
+  .logoBadge { padding: 6px 10px 6px 8px; border-radius: 10px; }
+  .logo { height: 40px; }
+  .buttonAmber { padding: 10px 14px; font-size: 14px; }
+  .buttonTeal { padding: 11px 18px; font-size: 15px; }
+  .buttonGhost { padding: 9px 16px; font-size: 15px; }
+  .buttonFinal { padding: 11px 18px; font-size: 15px; }
+  .hero { padding: 36px 0 32px; }
+  .title { font-size: 36px; }
+  .subtitle { font-size: 17px; }
+  .ctaRow { gap: 10px; margin-top: 24px; }
+  .trust { gap: 10px 18px; margin-top: 22px; font-size: 14px; }
+  .stats { flex-wrap: wrap; }
+  .stat { flex: 1 1 40%; }
+  .statNumber { font-size: 32px; }
+  .sectionTitle { font-size: 28px; }
+  .wiringTitle { font-size: 28px; }
+  .wiringText { font-size: 16px; }
+  .final { padding: 28px; }
+  .finalTitle { font-size: 26px; }
+  .footer { flex-direction: column; gap: 6px; }
 }
 </style>
