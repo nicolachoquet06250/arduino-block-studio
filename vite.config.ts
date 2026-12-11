@@ -3,11 +3,13 @@ import { defineConfig, configDefaults } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import { docsSocialMetadata, editorSocialMetadata, injectSocialMetadata, notFoundSocialMetadata, routeForDocsSource } from './src/services/socialMetadata'
+import { docsSocialMetadata, editorSocialMetadata, injectSocialMetadata, landingSocialMetadata, notFoundSocialMetadata, routeForDocsSource } from './src/services/socialMetadata'
 
 /**
  * GitHub Pages cannot rewrite SPA URLs. Emit a real index.html for every Markdown
  * route so /arduino-block-studio/docs/** works even after a direct refresh.
+ * The same applies to the editor: /arduino-block-studio/editor/ gets its own
+ * static entrypoint, while the site root serves the landing page.
  */
 function staticDocsRoutes() {
   const root = resolve('docs')
@@ -25,8 +27,10 @@ function staticDocsRoutes() {
       const htmlFile = join(dist, 'index.html')
       if (!existsSync(htmlFile)) throw new Error('Missing dist/index.html for documentation routes')
       const template = readFileSync(htmlFile, 'utf8')
-      // Social crawlers inspect the HTTP HTML response without running Vue.
-      writeFileSync(htmlFile, injectSocialMetadata(template, editorSocialMetadata()))
+      // The site root is the landing page; the editor lives under /editor/.
+      writeFileSync(htmlFile, injectSocialMetadata(template, landingSocialMetadata()))
+      mkdirSync(join(dist, 'editor'), { recursive: true })
+      writeFileSync(join(dist, 'editor', 'index.html'), injectSocialMetadata(template, editorSocialMetadata()))
       const outputPaths = new Set<string>()
       for (const file of walk(root)) {
         const relativePath = relative(root, file).split(sep).join('/')

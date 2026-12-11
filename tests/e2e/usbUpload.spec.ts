@@ -70,7 +70,7 @@ async function injectUnoPort(page: Page, wrongSignature = false) {
 test('E2E-C05: authorized mock Arduino Uno is detected and Blink is programmed and verified using STK500v1', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'USB protocol is emulated once in desktop Chromium')
   test.setTimeout(180_000)
-  await page.goto('/')
+  await page.goto('editor/')
   await injectUnoPort(page)
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
   await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 150_000 })
@@ -87,7 +87,7 @@ test('E2E-C05: authorized mock Arduino Uno is detected and Blink is programmed a
 test('E2E-C06: stale firmware cannot be uploaded after editing the workspace', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'USB state validated once')
   test.setTimeout(180_000)
-  await page.goto('/')
+  await page.goto('editor/')
   await injectUnoPort(page)
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
   await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 150_000 })
@@ -103,7 +103,7 @@ test('E2E-C06: stale firmware cannot be uploaded after editing the workspace', a
 test('E2E-C07: wrong MCU signature is rejected without claiming a successful flash', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Hardware signature check validated once')
   test.setTimeout(180_000)
-  await page.goto('/')
+  await page.goto('editor/')
   await injectUnoPort(page, true)
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()
   await expect(page.locator('#compilation-status')).toContainText('Compilation terminée', { timeout: 150_000 })

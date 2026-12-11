@@ -91,7 +91,7 @@ La scène FBX est chargée dès le démarrage, puis mise en cache lors des passa
 - `vr/src/floor.ts` crée un plancher 3D quadrillé de 24 × 24 m, surface à `y = 0`, avec `LocomotionEnvironment` statique et entité persistante : le joueur ne traverse pas le sol et le collider demeure lors des appels `world.loadLevel`.
 - `vr/src/projection.ts` expose une projection pure de l'arbre de blocs et du câblage.
 - Les projets sont locaux et communs aux deux expériences **uniquement si elles sont chargées depuis la même origine** (protocole, domaine et port).
-- `VITE_EDITOR_URL` permet de fournir l'URL de l'application 2D classique depuis le panneau VR.
+- `VITE_EDITOR_URL` permet de fournir l'URL de l'application 2D classique depuis le panneau VR ; sans elle, le bouton « Éditeur 2D complet » vise `/editor/` à côté de la base VR (`vr/src/editorUrl.ts`), la racine du site servant la landing page (SPEC-68).
 
 L'atelier offre en immersion la visualisation Arduino, la palette de blocs, les paramètres numériques et à listes, un clavier texte simplifié, la liste réordonnable par boutons et par saisie/déplacement gestuel, l'édition/suppression, le C++ exportable en .ino, la simulation pédagogique et sa console série, les exemples, les avertissements et broches du câblage, les points d'arrêt, l'historique, le choix des bibliothèques et l'import/export JSON des projets.
 

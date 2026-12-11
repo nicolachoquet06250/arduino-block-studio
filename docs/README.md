@@ -279,3 +279,8 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 - [SPEC-67 — Import d'un firmware `.hex` vers les blocs](specifications/67-import-hex.md)
 - [ADR-0021 — Parser récursif-descent dédié pour l'import `.ino`](adr/0021-choix-parser-import-ino.md)
 - [ADR-0022 — Import `.ino` et `.hex` uniquement à la création de projet](adr/0022-import-creation-projet-uniquement.md)
+
+### Page d'accueil commerciale
+
+- [SPEC-68 — Landing page commerciale, page d'accueil du site](specifications/68-landing-page.md)
+- [ADR-0023 — Landing page en racine, éditeur sur /editor, routage par pathname](adr/0023-landing-page-accueil-editor.md)

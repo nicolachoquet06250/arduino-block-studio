@@ -24,6 +24,7 @@ function verify() {
 beforeEach(() => {
   testDist = mkdtempSync(join(tmpdir(), 'arduino-studio-pages-'))
   put('index.html', '<script type="module" src="/arduino-block-studio/assets/main2d.js"></script>')
+  put('editor/index.html', '<script type="module" src="/arduino-block-studio/assets/main2d.js"></script>')
   put('404.html', '<html>404</html>')
   put('docs/index.html', '<html>Documentation</html>')
   put('arduino-toolchain/assets/manifest.json', '{"version":1}')
