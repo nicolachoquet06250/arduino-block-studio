@@ -37,7 +37,7 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
 test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page }) => {
   // Revue Codex PR #106 : entre 1101 et 1503 px, la colonne texte (560 px)
   // et l'aperçu (832 px) non rétrécissables débordaient, y compris à 1440 px.
-  for (const width of [1440, 1280, 1101, 834, 701, 390, 320]) {
+  for (const width of [1440, 1280, 1101, 834, 801, 701, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('./')
     await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
@@ -46,6 +46,21 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
       return { scrollWidth: root.scrollWidth, innerWidth: window.innerWidth }
     })
     expect(overflow.scrollWidth, `débordement horizontal à ${width}px`).toBeLessThanOrEqual(overflow.innerWidth)
+    const group = page.getByRole('radiogroup', { name: 'Thème de la page' })
+    const radios = await group.getByRole('radio').all()
+    expect(radios).toHaveLength(3)
+    const positions = await Promise.all(radios.map(async radio => {
+      await expect(radio).toBeInViewport()
+      const box = await radio.boundingBox()
+      expect(box?.width).toBeGreaterThanOrEqual(24)
+      expect(box?.height).toBeGreaterThanOrEqual(44)
+      return box?.x ?? -1
+    }))
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+    const cta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
+    const ctaBox = await cta.boundingBox()
+    expect(ctaBox?.height).toBe(44)
+    expect(ctaBox?.width).toBeLessThan(200)
   }
 })
 
@@ -86,22 +101,79 @@ test('E2E-LAND-04: the wiring call to action opens the editor with wiring mode p
 test('E2E-LAND-05: system theme reacts live, and a manual override survives reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('./')
-  const theme = page.getByRole('combobox', { name: 'Thème de la page' })
+  const theme = page.getByRole('radiogroup', { name: 'Thème de la page' })
+  const light = theme.getByRole('radio', { name: 'Clair' })
+  const system = theme.getByRole('radio', { name: 'Système' })
+  const dark = theme.getByRole('radio', { name: 'Sombre' })
   const surface = page.locator('[data-theme]')
-  await expect(theme).toHaveValue('system')
+  await expect(system).toBeChecked()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(surface).toHaveCSS('color-scheme', 'light')
-  await theme.selectOption('dark')
+  await system.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(dark).toBeFocused()
+  await expect(dark).toBeChecked()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
   await page.reload()
-  await expect(theme).toHaveValue('dark')
-  await theme.selectOption('light')
+  await expect(dark).toBeChecked()
+  await light.check()
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(surface).toHaveCSS('color-scheme', 'light')
-  await theme.selectOption('system')
+  // A click/tap anywhere on the centre segment, not just on the SVG.
+  await system.check()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
   await page.reload()
-  await expect(theme).toHaveValue('system')
+  await expect(system).toBeChecked()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
+})
+
+test('E2E-LAND-06: the theme indicator slides without delaying the theme and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
+  await page.goto('./')
+  const theme = page.getByRole('radiogroup', { name: 'Thème de la page' })
+  const indicator = theme.locator('[data-theme-indicator]')
+  const surface = page.locator('[data-theme]')
+  await expect(theme.getByRole('radio', { name: 'Système' })).toBeChecked()
+
+  // The OS changes the surface, not the selected theme or the indicator position.
+  const transform = await indicator.evaluate(element => getComputedStyle(element).transform)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(surface).toHaveCSS('color-scheme', 'light')
+  await expect(indicator).toHaveCSS('transform', transform)
+  expect(await indicator.evaluate(element => element.getAnimations().length)).toBe(0)
+
+  // Freeze the real CSS transition halfway through rather than rely on wall-clock timing.
+  const slide = await theme.evaluate(async element => {
+    const square = element.querySelector<HTMLElement>('[data-theme-indicator]')!
+    const dark = element.querySelector<HTMLInputElement>('input[value="dark"]')!
+    const x = () => new DOMMatrixReadOnly(getComputedStyle(square).transform).m41
+    const start = x()
+    dark.click()
+    await Promise.resolve()
+    x()
+    const transition = square.getAnimations().find(animation =>
+      animation instanceof CSSTransition && animation.transitionProperty === 'transform')
+    if (!transition) return null
+    const immediateScheme = getComputedStyle(element).colorScheme
+    transition.pause()
+    transition.currentTime = 90
+    const middle = x()
+    transition.finish()
+    return { start, middle, end: x(), immediateScheme }
+  })
+  expect(slide).not.toBeNull()
+  expect(slide!.middle).toBeGreaterThan(slide!.start)
+  expect(slide!.middle).toBeLessThan(slide!.end)
+  expect(slide!.immediateScheme).toBe('dark')
+  await expect(theme.getByRole('radio', { name: 'Sombre' })).toBeChecked()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(indicator).toHaveCSS('transition-duration', '0s')
+  await theme.getByRole('radio', { name: 'Clair' }).check()
+  expect(await indicator.evaluate(element => ({
+    x: new DOMMatrixReadOnly(getComputedStyle(element).transform).m41,
+    animations: element.getAnimations().length,
+  }))).toEqual({ x: 0, animations: 0 })
+  await expect(surface).toHaveCSS('color-scheme', 'light')
 })

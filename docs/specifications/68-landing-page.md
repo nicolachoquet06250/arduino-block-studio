@@ -34,14 +34,19 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   illustration décorative de carte Arduino et de LED.
 - « Fonctionnalités » pointe vers la section « Des blocs au circuit » de la même page.
   « Documentation » ouvre `/docs/`. « Essayer gratuitement » et « Éditeur gratuit »
-  ouvrent `/editor/`.
+  ouvrent `/editor/`. Les boutons « Essayer gratuitement » sont compacts, avec
+  une zone interactive d’au moins 44 px de haut.
 - La section « Visualisez vos branchements » montre la capture réelle du câblage, en relief
   avec une légère inclinaison inverse à celle du hero. Les deux liens de câblage ouvrent
   `/editor/?mode=wiring` directement dans le mode correspondant. La disposition sur tablette
   et mobile est verticale ; sur mobile, un menu repliable donne accès aux mêmes liens.
-- Le sélecteur de thème expose Système (par défaut), Clair et Sombre. Système suit
-  `prefers-color-scheme` immédiatement, y compris si le système change pendant que la page
-  est ouverte. Clair et Sombre sont mémorisés localement pour la landing uniquement.
+- Le sélecteur de thème a trois crans illustrés en SVG : Clair (soleil) à gauche,
+  Système (écran, choix par défaut) au centre et Sombre (lune) à droite. Les trois
+  options sont nommées pour les lecteurs d’écran et utilisables au clavier ou au toucher.
+  Le carré glisse vers le nouveau cran en 180 ms, sans retarder le thème appliqué.
+  Avec `prefers-reduced-motion: reduce`, le carré se repositionne immédiatement.
+  En mode Système, le thème suit `prefers-color-scheme` en direct sans déplacer le carré.
+  Clair et Sombre sont mémorisés localement pour la landing uniquement.
   Revenir à Système supprime cette préférence. Si le navigateur refuse le stockage,
   le choix fonctionne pour la visite en cours. Aucun compte n’est requis.
 - La dernière section distingue l’éditeur gratuit des « Offres à venir ». Elle ne présente
