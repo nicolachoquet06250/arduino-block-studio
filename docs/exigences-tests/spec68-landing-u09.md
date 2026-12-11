@@ -19,6 +19,7 @@ Vérifier le comportement défini par SPEC-68.
 ## Description
 
 Système est le défaut ; les choix manuels persistent et le retour à Système efface la préférence.
+Les radios Clair, Système et Sombre sont dans cet ordre et affichent trois SVG.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-06: defaults to System, persists overrides and clears them on return to System`

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import LandingThemeToggle from './LandingThemeToggle.vue'
 
 type Theme = 'system' | 'light' | 'dark'
 const themeKey = 'arduino-block-studio.landing-theme'
@@ -12,8 +13,8 @@ function readTheme(): Theme {
 const theme = ref<Theme>(readTheme())
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement>()
-function setTheme(event: Event) {
-  theme.value = parseTheme((event.currentTarget as HTMLSelectElement).value)
+function setTheme(value: Theme) {
+  theme.value = value
   try {
     if (theme.value === 'system') window.localStorage.removeItem(themeKey)
     else window.localStorage.setItem(themeKey, theme.value)
@@ -54,11 +55,7 @@ const benefits = [
         <a :href="base + 'docs/'">Documentation</a>
       </nav>
       <div :class="$style.headerActions">
-        <select :class="$style.theme" aria-label="Thème de la page" :value="theme" @change="setTheme">
-          <option value="system">Système</option>
-          <option value="light">Clair</option>
-          <option value="dark">Sombre</option>
-        </select>
+        <LandingThemeToggle :model-value="theme" @update:model-value="setTheme" />
         <a :class="[$style.button, $style.navCta]" :href="editor">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
         <button ref="menuButton" type="button" :class="$style.menuButton" :aria-expanded="menuOpen" aria-controls="landing-navigation"
           :aria-label="menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'" @click="menuOpen = !menuOpen">
@@ -166,9 +163,8 @@ const benefits = [
 .headerActions { margin-inline-start: auto; gap: 12px; }
 .nav a, .footer a { color: var(--fg); text-decoration: none; font-weight: 550; }
 .nav a:hover, .footer a:hover { text-decoration: underline; }
-.theme { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: var(--bg); font-size: .875rem; }
 .menuButton { display: none; }
-.button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; gap: 10px; padding: 9px 16px; border-radius: 10px; background: var(--cta); color: var(--on-cta); font-weight: 700; text-decoration: none; text-align: center; }
+.button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; border-radius: 8px; font-size: .875rem; background: var(--cta); color: var(--on-cta); font-weight: 700; text-decoration: none; text-align: center; }
 .button:hover { filter: brightness(.92); }
 .link { font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
 .link i { margin-inline-start: .4em; }
@@ -228,6 +224,7 @@ const benefits = [
   .heroCopy h1 { font-size: clamp(2.1rem, 8.5vw, 3.5rem); }
   .heroCopy > p:not(.note) { margin: 12px 0 15px; }
   .actions { display: grid; text-align: center; gap: 8px; }
+  .actions .button { justify-self: center; }
   .actions .link { display: grid; min-height: 44px; place-content: center; }
   .note { text-align: center; margin-top: 2px; }
   .benefits { grid-template-columns: 1fr; }
@@ -236,7 +233,11 @@ const benefits = [
   .offer p { order: 2; flex: 1 0 100%; }
   .footer { flex-wrap: wrap; }
 }
+@media (max-width: 360px) {
+  .brand { font-size: 15px; }
+  .headerActions { gap: 4px; }
+}
 @media (forced-colors: active) {
-  .button, .theme, .menuButton { border: 1px solid ButtonText; }
+  .button, .menuButton { border: 1px solid ButtonText; }
 }
 </style>

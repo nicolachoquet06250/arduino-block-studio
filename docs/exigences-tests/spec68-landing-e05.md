@@ -19,6 +19,7 @@ Vérifier le comportement défini par SPEC-68.
 ## Description
 
 La page suit les changements du système, sauf choix manuel ; le choix survit au rechargement.
+Les flèches du clavier changent le cran et le pointeur peut sélectionner chaque option.
 
 - Fichier de test : [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 - Nom / identification : `E2E-LAND-05: system theme reacts live, and a manual override survives reload`

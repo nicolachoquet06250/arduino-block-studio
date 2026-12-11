@@ -19,6 +19,7 @@ Vérifier le comportement défini par SPEC-68.
 ## Description
 
 Aucun débordement horizontal entre 320 et 1440 pixels.
+Les trois crans restent visibles, dans l’ordre et utilisables à 320 px ; le bouton principal reste compact et haut de 44 px.
 
 - Fichier de test : [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 - Nom / identification : `E2E-LAND-02: the landing hero never overflows horizontally`
