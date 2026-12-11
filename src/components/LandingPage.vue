@@ -164,7 +164,7 @@ const benefits = [
 .nav a, .footer a { color: var(--fg); text-decoration: none; font-weight: 550; }
 .nav a:hover, .footer a:hover { text-decoration: underline; }
 .menuButton { display: none; }
-.button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; border-radius: 8px; font-size: .875rem; background: var(--cta); color: var(--on-cta); font-weight: 700; text-decoration: none; text-align: center; }
+.button { display: inline-flex; min-height: 44px; max-inline-size: min(100%, 196px); align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: .875rem; background: var(--cta); color: var(--on-cta); font-weight: 700; text-decoration: none; text-align: center; }
 .button:hover { filter: brightness(.92); }
 .link { font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
 .link i { margin-inline-start: .4em; }
