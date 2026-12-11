@@ -1,43 +1,37 @@
 ---
 id: "SPEC68-LANDING-E03"
-titre: "Exigence de test — landing page: mobile buttons and single-line ellipsis browser bar"
+titre: "Exigence de test — E2E-LAND-03"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-12-11
 ---
 
-# Exigence de test — landing page: mobile buttons and single-line ellipsis browser bar
+# Exigence de test — E2E-LAND-03
 
 ## Contexte
 
-En mobile, les boutons d'action de la landing gardaient leur taille desktop
-(police 18-20 px, grands paddings) et paraissaient énormes ; le texte de la
-fausse barre d'adresse du cadre navigateur du hero passait à la ligne au lieu
-d'être croppé en ellipsis.
+La landing ArduinoBlock Studio présente le produit avant l’accès à l’éditeur.
 
 ## Objectifs
 
-Valider le rendu mobile de la landing à 390 px de large.
+Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-### Scénario associé
+Le menu mobile s’ouvre, se ferme avec Échap et donne accès à l’ancre Fonctionnalités.
 
 - Fichier de test : [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
-- Nom / identification : `E2E-LAND-03: mobile landing has proportionate buttons and a single-line ellipsis browser bar`
-- Résultat attendu : aucun débordement horizontal, boutons d'action d'au plus
-  56 px de haut et contenus dans la largeur du viewport, fausse barre
-  d'adresse sur une seule ligne (`nowrap` + `text-overflow: ellipsis`, texte
-  effectivement croppé), liste de confiance mise à jour visible.
+- Nom / identification : `E2E-LAND-03: mobile navigation opens and exposes the features anchor`
+- Identifiant : `SPEC68-LANDING-E03`
 
 ## Contraintes et limites
 
-Le rendu desktop (> 640 px) ne doit pas changer.
+L’environnement de test ne valide pas le téléversement sur une carte physique.
 
 ## Validation
 
-Exécuter `npm run test:e2e`.
+Exécuter le test lié et `npm run test:requirements:check`.
 
 ## Références
 
-[`SPEC-68`](../specifications/68-landing-page.md) · [Index des exigences](README.md)
+[Spécification SPEC-68](../specifications/68-landing-page.md) · [Registre](README.md)

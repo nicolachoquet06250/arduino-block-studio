@@ -46,8 +46,8 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [E2E-LAND-02 — Hero de la landing sans débordement horizontal](spec68-landing-e02.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 - [SPEC68-LANDING-U04 — URL de l'éditeur depuis le panneau VR vers /editor](spec68-landing-u04.md) — [`tests/unit/vrEditorUrl.test.ts`](../../tests/unit/vrEditorUrl.test.ts)
 - [SPEC68-LANDING-U05 — VITE_EDITOR_URL prioritaire pour le bouton VR](spec68-landing-u05.md) — [`tests/unit/vrEditorUrl.test.ts`](../../tests/unit/vrEditorUrl.test.ts)
-- [SPEC68-LANDING-U06 — Liste de confiance : compilation et installation du programme](spec68-landing-u06.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
-- [E2E-LAND-03 — Landing mobile : boutons proportionnés et barre navigateur en ellipsis](spec68-landing-e03.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
+- [SPEC68-LANDING-U06 — Trois bénéfices et compatibilité](spec68-landing-u06.md)
+- [E2E-LAND-03 — Menu mobile et ancre Fonctionnalités](spec68-landing-e03.md)
 - [SPEC68-LANDING-U07 — Section éditeur de câblage : capture réelle et lien vers /editor](spec68-landing-u07.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [SPEC68-LANDING-U08 — Mode initial de l'éditeur depuis le paramètre mode](spec68-landing-u08.md) — [`tests/unit/editorMode.test.ts`](../../tests/unit/editorMode.test.ts)
 - [E2E-LAND-04 — Bouton câblage de la landing : éditeur ouvert en mode câblage](spec68-landing-e04.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
@@ -456,3 +456,5 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [COMPILER-RETRY-C01 — component: network failures show retry with a left icon and rerun compilation](compiler-retry-c01.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
 - [COMPILER-RETRY-C02 — component: retry action stays hidden for permanent asset and C++ errors](compiler-retry-c02.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
 - [E2E-C13 — retry button recompiles after a persistent AVR manifest 503](e2e-c13.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
+
+- [Thème : préférences et stockage indisponible](spec68-landing-u09.md) · [Stockage bloqué](spec68-landing-u10.md) · [Thème système et persistance en navigateur](spec68-landing-e05.md)

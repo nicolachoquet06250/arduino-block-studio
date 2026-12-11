@@ -1,77 +1,88 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import LandingPage from '@/components/LandingPage.vue'
 
-const editorHref = (import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/') + 'editor/'
+const editor = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'editor/'
+const themeKey = 'arduino-block-studio.landing-theme'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  localStorage.clear()
+})
 
 describe('landing page', () => {
   it('COMP-LANDING-01: renders the hero title with the real logo and the real editor screenshot', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.get('h1').text()).toContain('sans écrire une ligne de code')
-      const logo = wrapper.get('header img[alt="ArduinoBlock Studio"]')
-      expect(logo.attributes('src')).toContain('brand/logo-complet.webp')
-      const screenshot = wrapper.get('img[alt^="Capture de l\'éditeur ArduinoBlock"]')
-      expect(screenshot.attributes('src')).toContain('landing/editor-screenshot.png')
-      expect(wrapper.text()).toContain('Capture réelle de l\'application')
+      expect(wrapper.get('h1').text()).toBe('Vos idées prennent vie sur Arduino.')
+      expect(wrapper.get('header img').attributes('src')).toContain('brand/pictogramme.webp')
+      expect(wrapper.get('img[src$="/editor-screenshot.png"]').attributes('alt')).toContain('Setup et Loop')
     } finally { wrapper.unmount() }
   })
 
   it('COMP-LANDING-02: every call to action opens the editor on /editor', () => {
     const wrapper = mount(LandingPage)
     try {
-      const links = wrapper.findAll('a')
-      const ctas = links.filter(link =>
-        link.text().includes('Essayer gratuitement') || link.text().includes('Lancer l\'éditeur'))
-      expect(ctas.length).toBeGreaterThanOrEqual(3)
-      for (const cta of ctas) {
-        expect(cta.attributes('href')).toBe(editorHref)
-        expect(cta.attributes('href')).not.toBe(import.meta.env.BASE_URL)
-      }
-      expect(wrapper.get('header a[aria-label="ArduinoBlock Studio — Ouvrir l\'éditeur"]').attributes('href')).toBe(editorHref)
+      const ctas = wrapper.findAll('a').filter(link => /Essayer gratuitement|Éditeur gratuit/.test(link.text()))
+      expect(ctas).toHaveLength(3)
+      for (const cta of ctas) expect(cta.attributes('href')).toBe(editor)
+      expect(wrapper.get('nav a[href="#fonctionnalites"]').text()).toBe('Fonctionnalités')
+      expect(wrapper.get('#fonctionnalites h2').text()).toBe('Des blocs au circuit')
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-03: shows the three pricing tiers and the simulator link also opens the editor', () => {
+  it('COMP-LANDING-03: distinguishes the free editor from planned offers', () => {
     const wrapper = mount(LandingPage)
     try {
-      const text = wrapper.text()
-      for (const tier of ['Découverte', 'Maker', 'Classe & Pro']) expect(text).toContain(tier)
-      expect(text).toContain('0 €')
-      expect(text).toContain('9 €')
-      expect(text).toContain('19 €')
-      const simulator = wrapper.findAll('a').find(link => link.text().includes('Voir le simulateur'))
-      expect(simulator).toBeDefined()
-      expect(simulator!.attributes('href')).toBe(editorHref)
+      expect(wrapper.text()).toContain('Offres à venir')
+      expect(wrapper.text()).not.toMatch(/9 €|19 €|le plus choisi/)
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-04: trust list under the simulator link shows compilation and program installation', () => {
+  it('COMP-LANDING-04: presents the three benefits without claiming universal hardware support', () => {
     const wrapper = mount(LandingPage)
     try {
-      const text = wrapper.text()
-      expect(text).toContain('Compilation')
-      expect(text).toContain('Installation du programme')
-      expect(text).not.toContain('WebSerial USB')
+      expect(wrapper.text()).toContain('Sans compte · Sans installation')
+      expect(wrapper.get('#fonctionnalites').text()).toContain('navigateur compatible')
+      expect(wrapper.get('#fonctionnalites').findAll('li')).toHaveLength(3)
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-05: wiring editor section shows the real screenshot, the Blocs/Câblage toggle and a link to the editor', () => {
+  it('COMP-LANDING-05: links the real wiring screenshot section directly to wiring mode', () => {
     const wrapper = mount(LandingPage)
     try {
       const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
-      expect(section.get('h2').text()).toContain('Branchez vos composants')
-      const text = section.text()
-      expect(text).toContain('Blocs / Câblage')
-      expect(text).toContain('en haut au centre')
-      expect(text).toContain('Récupérer depuis les blocs')
-      expect(text).toContain('exporte en SVG')
-      const screenshot = section.get('img[alt^="Capture de l\'éditeur de câblage"]')
-      expect(screenshot.attributes('src')).toContain('landing/wiring-screenshot.png')
-      const cta = section.findAll('a').find(link => link.text().includes('Essayer l\'éditeur de câblage'))
-      expect(cta).toBeDefined()
-      // Arrivée directe en mode câblage, sans clic sur le commutateur.
-      expect(cta!.attributes('href')).toBe(editorHref + '?mode=wiring')
+      expect(section.get('h2').text()).toBe('Visualisez vos branchements')
+      expect(section.get('img').attributes('src')).toContain('landing/wiring-screenshot.png')
+      expect(section.get('a').attributes('href')).toBe(editor + '?mode=wiring')
+    } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-06: defaults to System, persists overrides and clears them on return to System', async () => {
+    localStorage.setItem(themeKey, 'invalid')
+    const wrapper = mount(LandingPage)
+    try {
+      const select = wrapper.get('select')
+      expect(wrapper.attributes('data-theme')).toBe('system')
+      await select.setValue('dark')
+      expect(wrapper.attributes('data-theme')).toBe('dark')
+      expect(localStorage.getItem(themeKey)).toBe('dark')
+      await select.setValue('light')
+      expect(wrapper.attributes('data-theme')).toBe('light')
+      await select.setValue('system')
+      expect(wrapper.attributes('data-theme')).toBe('system')
+      expect(localStorage.getItem(themeKey)).toBeNull()
+    } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-07: explicit selection still works when storage is blocked', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage disabled') })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage disabled') })
+    const wrapper = mount(LandingPage)
+    try {
+      expect(wrapper.attributes('data-theme')).toBe('system')
+      await wrapper.get('select').setValue('dark')
+      expect(wrapper.attributes('data-theme')).toBe('dark')
     } finally { wrapper.unmount() }
   })
 })
