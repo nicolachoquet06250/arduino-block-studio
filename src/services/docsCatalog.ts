@@ -24,7 +24,7 @@ export interface DocsFolder {
 }
 export const siteBase = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/'
-export const editorHref = siteBase
+export const editorHref = siteBase + 'editor/'
 export const docsHomeHref = siteBase + 'docs/'
 
 function getSourcePath(globKey: string): string {

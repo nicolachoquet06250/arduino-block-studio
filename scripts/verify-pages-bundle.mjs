@@ -13,6 +13,7 @@ export function verifyPagesBundle(distDirectory) {
   const dist = resolve(distDirectory)
   const required = [
     'index.html',
+    'editor/index.html',
     '404.html',
     'docs/index.html',
     'arduino-toolchain/assets/manifest.json',

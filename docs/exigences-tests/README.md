@@ -23,7 +23,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 - [E2E-R14 — Blocs compacts uniquement sur smartphone](e2e-r14-compact-blocks-mobile-only.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **324 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **561 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [UNIT-DOCSWEB-06 — detects Mermaid and code fence languages and clamps diagram zoom](./unit-docsweb-06.md) — [`tests/unit/docsBrowser.test.ts`](../../tests/unit/docsBrowser.test.ts)
 - [E2E-DOCS-05 — Mermaid diagrams support zoom, reset and drag-to-pan without showing source fences](./e2e-docs-05.md) — [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
@@ -34,6 +34,8 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [UNIT-DOCSWEB-01 à 04 — Découverte des Markdown, routes et assainissement HTML](unit-docsweb-01.md) — [`tests/unit/docsBrowser.test.ts`](../../tests/unit/docsBrowser.test.ts)
 - [COMP-DOCSWEB-01 à 03 — Lecteur Vue, recherche et 404](comp-docsweb-01.md) — [`tests/components/docsPage.test.ts`](../../tests/components/docsPage.test.ts)
 - [E2E-DOCS-01 à 03 — Navigation et images en production](e2e-docs-01.md) — [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
+- [COMP-LANDING-01 à 03 — Titre, logo, capture et liens vers /editor](spec68-landing-u01.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
+- [E2E-LAND-01 — Accueil landing et appels à l'action vers /editor](spec68-landing-e01.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 
 - [TEST-PALETTE-01 — répartition des 75 blocs dans 20 catégories et 5 familles](test-palette-01-families-categories.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
 - [TEST-PALETTE-02 — recherche globale par libellé et mots-clés](test-palette-02-global-search.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)

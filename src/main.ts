@@ -13,8 +13,14 @@ async function bootstrap(): Promise<void> {
       // Keep the editor's initial bundle free of Markdown and documentation parsers.
       const { default: DocsPage } = await import('./components/DocsPage.vue')
       createApp(DocsPage).mount('#app')
-    } else {
+    } else if (pathname === base + 'editor' || pathname.startsWith(base + 'editor/')) {
       createApp(App).use(createPinia()).mount('#app')
+    } else {
+      // The landing page is the homepage: root (with or without trailing
+      // slash) and any unknown path fall back to it. The editor bundle stays
+      // lazy-loaded away from the first paint, like the documentation.
+      const { default: LandingPage } = await import('./components/LandingPage.vue')
+      createApp(LandingPage).mount('#app')
     }
     await finishAppLoading()
   } catch (error) {
