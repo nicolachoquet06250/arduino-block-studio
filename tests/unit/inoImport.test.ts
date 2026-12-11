@@ -1350,4 +1350,92 @@ void loop() {}
     expect(conditional.error).toBeUndefined()
     expect(conditional.untranslated.some(entry => entry.reason.includes('break conditionnel'))).toBe(true)
   })
+
+  it('ino import: braced switch branch bodies round-trip through export and reimport', () => {
+    // Le générateur émet `case n: { ... break; }` : réimporter un sketch
+    // exporté par le Studio ne doit pas rejeter le switch (revue Codex PR #105).
+    const first = parseIno(`int mode = 0;
+void setup() {
+  switch (mode) {
+    case 0:
+      delay(100);
+      break;
+    case 1:
+      delay(200);
+      break;
+    default:
+      delay(300);
+      break;
+  }
+}
+void loop() {}
+`)
+    expect(first.error).toBeUndefined()
+    expect(first.untranslated).toEqual([])
+    const sketch = generateArduinoCode(first.blocks)
+    expect(sketch).toContain('case 0: {')
+    const second = parseIno(sketch)
+    expect(second.error).toBeUndefined()
+    expect(second.untranslated).toEqual([])
+    const secondBranches = findAll(second.blocks, 'switch_branch')
+    expect(secondBranches.map(block => [block.fields.mode, block.fields.value])).toEqual([['case', 0], ['case', 1], ['default', 0]])
+    expect(secondBranches.map(branch => branch.children.map(child => child.key))).toEqual([
+      ['delay'], ['delay'], ['delay'],
+    ])
+    const regenerated = generateArduinoCode(second.blocks)
+    for (const fragment of ['case 0: {', 'delay(100);', 'case 1: {', 'delay(200);', 'default: {', 'delay(300);']) {
+      expect(regenerated).toContain(fragment)
+    }
+    // Corps de branche entre accolades écrits à la main : le `break`
+    // inconditionnel dans les accolades termine la branche (pas de
+    // fall-through), et son absence enchaîne sur la branche suivante.
+    const braced = parseIno(`int mode = 0;
+void setup() {
+  switch (mode) {
+    case 0: {
+      delay(100);
+    }
+    case 1: {
+      delay(200);
+      break;
+    }
+    default: {
+      delay(300);
+      break;
+    }
+  }
+}
+void loop() {}
+`)
+    expect(braced.error).toBeUndefined()
+    expect(braced.untranslated).toEqual([])
+    const bracedBranches = findAll(braced.blocks, 'switch_branch')
+    const delaysOf = (branch: Block) => branch.children
+      .filter(child => child.key === 'delay')
+      .map(child => Number(child.fields.ms))
+    expect(delaysOf(bracedBranches[0]!)).toEqual([100, 200])
+    expect(delaysOf(bracedBranches[1]!)).toEqual([200])
+    expect(delaysOf(bracedBranches[2]!)).toEqual([300])
+    // Un `break` conditionnel reste non traduisible, même entre accolades.
+    const conditional = parseIno(`int mode = 0;
+void setup() {
+  switch (mode) {
+    case 0: {
+      if (mode == 0) {
+        break;
+      }
+      delay(50);
+      break;
+    }
+    default: {
+      delay(100);
+      break;
+    }
+  }
+}
+void loop() {}
+`)
+    expect(conditional.error).toBeUndefined()
+    expect(conditional.untranslated.some(entry => entry.reason.includes('break conditionnel'))).toBe(true)
+  })
 })

@@ -2298,7 +2298,12 @@ class Importer {
     return block
   }
 
-  /** Vrai si un `break` est imbriqué dans un `if`/bloc du corps (hors boucle ou switch imbriqué). */
+  /**
+   * Vrai si un `break` est imbriqué dans un `if` du corps (hors boucle ou
+   * switch imbriqué). Un bloc nu est inconditionnel : il est remonté dans le
+   * parent et ne rend pas un `break` conditionnel — le générateur émet
+   * `case n: { ... break; }`, qui doit se réimporter.
+   */
   private hasNestedBreak(stmts: Stmt[], nested = false): boolean {
     for (const stmt of stmts) {
       if (stmt.kind === 'break' && nested) return true
@@ -2307,20 +2312,37 @@ class Importer {
         if (stmt.elseIfs.some(elif => this.hasNestedBreak(elif.body, true))) return true
         if (stmt.elseBody && this.hasNestedBreak(stmt.elseBody, true)) return true
       } else if (stmt.kind === 'block') {
-        // Un bloc nu est remonté dans le parent : un `break` à l'intérieur
-        // y reste conditionnel au même titre que dans un `if`.
-        if (this.hasNestedBreak(stmt.body, true)) return true
+        if (this.hasNestedBreak(stmt.body, nested)) return true
       }
     }
     return false
   }
 
+  /**
+   * Corps de branche normalisé : les blocs nus de premier niveau sont
+   * remontés (accolades émises par le générateur, `case n: { ... break; }`),
+   * sauf le motif de boucle `for` générée, reconnu tel quel par
+   * `tryGeneratedFor`. Sans cela, le `break` entre accolades échapperait à
+   * la détection du fall-through.
+   */
+  private flattenCaseBody(stmts: Stmt[]): Stmt[] {
+    return stmts.flatMap(stmt => {
+      if (stmt.kind !== 'block') return [stmt]
+      const first = stmt.body[0]
+      if (stmt.body.length === 2 && first?.kind === 'decl' && first.name.startsWith('ab_step_')) return [stmt]
+      return this.flattenCaseBody(stmt.body)
+    })
+  }
+
   private translateSwitch(stmt: Extract<Stmt, { kind: 'switch' }>, parent: Block): Block {
     const value = this.toField(stmt.value)
     if (value.type === 'string' || value.type === null) throw new Untranslatable('type incompatible')
+    // Corps normalisés : les accolades de branche émises par le générateur
+    // (`case n: { ... break; }`) sont remontées avant toute détection.
+    const cases = stmt.cases.map(branch => ({ value: branch.value, body: this.flattenCaseBody(branch.body) }))
     // Un `break` conditionnel (dans un `if`) n'a pas d'équivalent dans le
     // modèle de branches : le signaler plutôt que le perdre silencieusement.
-    if (stmt.cases.some(branch => this.hasNestedBreak(branch.body))) {
+    if (cases.some(branch => this.hasNestedBreak(branch.body))) {
       throw new Untranslatable('switch avec break conditionnel non supporté')
     }
     const block = this.mk('switch_control', { value: value.value }, [])
@@ -2331,7 +2353,7 @@ class Importer {
     // y compris les étiquettes groupées à corps vide.
     const ownBodies: Stmt[][] = []
     const fallsThrough: boolean[] = []
-    stmt.cases.forEach((branch, index) => {
+    cases.forEach((branch, index) => {
       const body = [...branch.body]
       const breakIndex = body.findIndex(inner => inner.kind === 'break')
       if (breakIndex >= 0 && breakIndex < body.length - 1) {
@@ -2342,14 +2364,14 @@ class Importer {
       }
       ownBodies.push(body)
       const exits = branch.body.some(inner => inner.kind === 'break' || inner.kind === 'return' || inner.kind === 'continue')
-      fallsThrough.push(index < stmt.cases.length - 1 && !exits)
+      fallsThrough.push(index < cases.length - 1 && !exits)
     })
     const hasFallThrough = fallsThrough.some(Boolean)
     // Corps effectif : corps propre + corps effectif de la branche suivante
     // en cas de fall-through (le générateur ajoute `break` à chaque branche,
     // la sémantique est donc préservée par duplication).
-    const inheritedBodies: Stmt[][] = stmt.cases.map(() => [])
-    for (let index = stmt.cases.length - 2; index >= 0; index--) {
+    const inheritedBodies: Stmt[][] = cases.map(() => [])
+    for (let index = cases.length - 2; index >= 0; index--) {
       if (fallsThrough[index]) {
         inheritedBodies[index] = [...ownBodies[index + 1]!, ...inheritedBodies[index + 1]!]
       }
@@ -2358,7 +2380,7 @@ class Importer {
     const untranslatedBefore = this.untranslated.length
     this.switchLoopDepths.push(this.loopStack.length)
     try {
-      stmt.cases.forEach((branch, index) => {
+      cases.forEach((branch, index) => {
         const branchBlock = this.mk('switch_branch', branch.value === null
           ? { mode: 'default', value: 0 }
           : { mode: 'case', value: this.resolveLiteralNumber(branch.value) }, [])
