@@ -15,6 +15,7 @@ import ProjectsModal from '@/components/ProjectsModal.vue'
 import PinDiagnostics from '@/components/PinDiagnostics.vue'
 import LibrariesModal from '@/components/LibrariesModal.vue'
 import WiringEditor from '@/components/WiringEditor.vue'
+import { initialEditorMode, type EditorMode } from '@/services/editorMode'
 
 const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
@@ -22,7 +23,9 @@ const history = useHistoryStore()
 const ui = useUiStore()
 const copyrightYear = new Date().getFullYear()
 const desktopPaletteOpen = ref(false)
-const editorMode = ref<'blocks' | 'wiring'>('blocks')
+// `?mode=wiring` (lien de la section câblage de la landing) ouvre
+// directement la vue câblage ; sinon mode Blocs par défaut.
+const editorMode = ref<EditorMode>(initialEditorMode(window.location.search))
 const leftOpen = ref(false)
 watch(editorMode, mode => {
   if (mode === 'wiring') { leftOpen.value = false; desktopPaletteOpen.value = false }

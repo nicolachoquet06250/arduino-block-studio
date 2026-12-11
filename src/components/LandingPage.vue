@@ -9,6 +9,9 @@ const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : import.meta.env.BASE_URL + '/'
 const editorHref = base + 'editor/'
+// Le bouton de la section câblage arrive avec le mode câblage déjà
+// sélectionné dans l'éditeur (paramètre lu par App.vue).
+const wiringEditorHref = editorHref + '?mode=wiring'
 const docsHref = base + 'docs/'
 const logoSrc = base + 'brand/logo-complet.webp'
 const screenshotSrc = base + 'landing/editor-screenshot.png'
@@ -146,7 +149,7 @@ void loop() {
             <li>La vérification signale les broches partagées, D0/D1 réservées à l'USB et les incompatibilités entre les blocs et le câblage, avant le montage réel.</li>
             <li>Le schéma s'exporte en SVG pour le garder sous les yeux pendant le branchement. C'est un schéma logique : résistances, tensions et courants restent à vérifier avant tout montage physique.</li>
           </ul>
-          <a :class="[$style.button, $style.buttonTeal]" :href="editorHref">Essayer l'éditeur de câblage</a>
+          <a :class="[$style.button, $style.buttonTeal]" :href="wiringEditorHref">Essayer l'éditeur de câblage</a>
         </div>
         <figure :class="[$style.browser, $style.wiringFigure]">
           <div :class="$style.browserBar" aria-hidden="true">

@@ -3,7 +3,7 @@ id: "SPEC-64"
 titre: "SPEC-64 — Éditeur de câblage Arduino Uno"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-18"
+mise_a_jour: "2026-12-11"
 ---
 
 # Éditeur de câblage Arduino Uno
@@ -21,6 +21,8 @@ Dessiner un câblage à partir de composants prédéfinis, modifier les broches 
 Un éditeur graphique responsive dans une modale du design existant représente une Arduino Uno R3, ses ports numériques/analogiques, 5V et GND. Une palette de composants LED + résistance, bouton, servo, buzzer, potentiomètre, capteur ultrasonique et afficheur I²C permet d'ajouter des périphériques. Les liaisons s'affichent en SVG, leur point de départ suit la broche choisie et les périphériques sont déplaçables. Les prises des périphériques se modifient dans l'inspecteur ; une synchronisation crée des composants à partir des blocs équipés de broches statiques. Les modifications des signaux liés mettent à jour les blocs d'origine, sous réserve de validation. Des diagnostics de conflit restent visibles.
 
 Les éléments du schéma sont stockés par projet, validés à l'import, puis inclus dans les fichiers projet exportés. Une action permet de télécharger le schéma au format SVG.
+
+Le mode d'édition initial peut être demandé par l'URL : arriver sur l'éditeur avec le paramètre `?mode=wiring` (lien « Essayer l'éditeur de câblage » de la landing page, voir SPEC-68) sélectionne d'emblée le mode câblage, commutateur Blocs / Câblage en position Câblage et vue câblage affichée. Sans paramètre ou avec une valeur inconnue, l'éditeur s'ouvre en mode Blocs. Le basculement manuel du commutateur ne modifie pas l'URL.
 
 ## Contraintes et limites
 
