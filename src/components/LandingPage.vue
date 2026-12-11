@@ -47,7 +47,8 @@ const screenshotSrc = base + 'landing/editor-screenshot.png'
           <p :class="$style.trust">
             <span><b>✓</b> Sans installation</span>
             <span><b>✓</b> Arduino Uno R3</span>
-            <span><b>✓</b> WebSerial USB</span>
+            <span><b>✓</b> Compilation</span>
+            <span><b>✓</b> Installation du programme</span>
           </p>
         </div>
         <figure :class="$style.browser">
@@ -263,11 +264,26 @@ void loop() {
   box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
 }
 .browserBar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #1e293b; color: #94a3b8; font-size: 14px; }
-.dotRed, .dotAmber, .dotGreen { width: 12px; height: 12px; border-radius: 50%; }
+.dotRed, .dotAmber, .dotGreen { width: 12px; height: 12px; flex-shrink: 0; border-radius: 50%; }
 .dotRed { background: #ef4444; }
 .dotAmber { background: #f59e0b; }
 .dotGreen { background: #22c55e; }
-.browserUrl { margin-left: 10px; padding: 6px 14px; border-radius: 8px; background: #0f172a; color: #7dd3fc; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+/* Une seule ligne, croppée en ellipsis quand le cadre rétrécit (mobile) :
+   min-width: 0 autorise l'élément flex à passer sous la largeur du texte. */
+.browserUrl {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: 10px;
+  padding: 6px 14px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #7dd3fc;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .screenshot { display: block; width: 100%; height: 520px; object-fit: cover; object-position: top left; }
 .browserCaption { padding: 12px 16px; border-top: 1px solid #1e293b; background: #0f172a; color: #94a3b8; font-size: 15px; }
 .browserCaption b { color: #2dd4bf; }
@@ -377,5 +393,28 @@ void loop() {
   .final { flex-direction: column; align-items: flex-start; }
   .title { font-size: 44px; }
   .page { padding: 0 20px; }
+}
+@media (max-width: 640px) {
+  /* Boutons proportionnés au mobile : ~44 px de haut (zone tactile
+     correcte) au lieu des pavés desktop en 18-20 px de police. */
+  .header { gap: 12px; padding-top: 18px; }
+  .logoBadge { padding: 6px 10px 6px 8px; border-radius: 10px; }
+  .logo { height: 40px; }
+  .buttonAmber { padding: 10px 14px; font-size: 14px; }
+  .buttonTeal { padding: 11px 18px; font-size: 15px; }
+  .buttonGhost { padding: 9px 16px; font-size: 15px; }
+  .buttonFinal { padding: 11px 18px; font-size: 15px; }
+  .hero { padding: 36px 0 32px; }
+  .title { font-size: 36px; }
+  .subtitle { font-size: 17px; }
+  .ctaRow { gap: 10px; margin-top: 24px; }
+  .trust { gap: 10px 18px; margin-top: 22px; font-size: 14px; }
+  .stats { flex-wrap: wrap; }
+  .stat { flex: 1 1 40%; }
+  .statNumber { font-size: 32px; }
+  .sectionTitle { font-size: 28px; }
+  .final { padding: 28px; }
+  .finalTitle { font-size: 26px; }
+  .footer { flex-direction: column; gap: 6px; }
 }
 </style>

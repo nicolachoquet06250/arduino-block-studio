@@ -23,7 +23,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 - [E2E-R14 — Blocs compacts uniquement sur smartphone](e2e-r14-compact-blocks-mobile-only.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **564 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **566 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [UNIT-DOCSWEB-06 — detects Mermaid and code fence languages and clamps diagram zoom](./unit-docsweb-06.md) — [`tests/unit/docsBrowser.test.ts`](../../tests/unit/docsBrowser.test.ts)
 - [E2E-DOCS-05 — Mermaid diagrams support zoom, reset and drag-to-pan without showing source fences](./e2e-docs-05.md) — [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
@@ -39,6 +39,8 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [E2E-LAND-02 — Hero de la landing sans débordement horizontal](spec68-landing-e02.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 - [SPEC68-LANDING-U04 — URL de l'éditeur depuis le panneau VR vers /editor](spec68-landing-u04.md) — [`tests/unit/vrEditorUrl.test.ts`](../../tests/unit/vrEditorUrl.test.ts)
 - [SPEC68-LANDING-U05 — VITE_EDITOR_URL prioritaire pour le bouton VR](spec68-landing-u05.md) — [`tests/unit/vrEditorUrl.test.ts`](../../tests/unit/vrEditorUrl.test.ts)
+- [SPEC68-LANDING-U06 — Liste de confiance : compilation et installation du programme](spec68-landing-u06.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
+- [E2E-LAND-03 — Landing mobile : boutons proportionnés et barre navigateur en ellipsis](spec68-landing-e03.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 
 - [TEST-PALETTE-01 — répartition des 75 blocs dans 20 catégories et 5 familles](test-palette-01-families-categories.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
 - [TEST-PALETTE-02 — recherche globale par libellé et mots-clés](test-palette-02-global-search.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)

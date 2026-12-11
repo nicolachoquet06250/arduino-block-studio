@@ -45,4 +45,14 @@ describe('landing page', () => {
       expect(simulator!.attributes('href')).toBe(editorHref)
     } finally { wrapper.unmount() }
   })
+
+  it('COMP-LANDING-04: trust list under the simulator link shows compilation and program installation', () => {
+    const wrapper = mount(LandingPage)
+    try {
+      const text = wrapper.text()
+      expect(text).toContain('Compilation')
+      expect(text).toContain('Installation du programme')
+      expect(text).not.toContain('WebSerial USB')
+    } finally { wrapper.unmount() }
+  })
 })

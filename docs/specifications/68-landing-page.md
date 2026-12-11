@@ -47,7 +47,12 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   `#14b8a6` et ambre `#f59e0b`, grille pointillée discrète), en CSS Module du composant,
   sans Tailwind. L'aperçu du hero est rétrécissable : entre 1101 et 1503 px, il absorbe
   la place manquante au lieu de déborder horizontalement (revue Codex PR #106). Sur écran
-  étroit (≤ 1100 px), le hero s'empile et la navigation textuelle se masque.
+  étroit (≤ 1100 px), le hero s'empile et la navigation textuelle se masque. En mobile
+  (≤ 640 px), les boutons d'action sont réduits à des zones tactiles d'environ 44 px de
+  haut au lieu des grands boutons desktop. Le texte de la fausse barre d'adresse du
+  cadre navigateur du hero reste sur une seule ligne, croppé en ellipsis quand le cadre
+  rétrécit. La liste de confiance sous « Voir le simulateur » affiche : sans
+  installation, Arduino Uno R3, compilation et installation du programme.
 - Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
   `editorHref` (`src/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
   les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton

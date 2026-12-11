@@ -42,3 +42,38 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
     expect(overflow.scrollWidth, `débordement horizontal à ${width}px`).toBeLessThanOrEqual(overflow.innerWidth)
   }
 })
+
+test('E2E-LAND-03: mobile landing has proportionate buttons and a single-line ellipsis browser bar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('./')
+  await expect(page.locator('h1')).toContainText('sans écrire une ligne de code')
+  const metrics = await page.evaluate(() => {
+    const root = document.documentElement
+    const buttons = Array.from(document.querySelectorAll('a')).filter(a =>
+      /Essayer gratuitement|Lancer l'éditeur|Voir le simulateur/.test(a.textContent ?? ''))
+    const url = Array.from(document.querySelectorAll('span')).find(el =>
+      (el.textContent ?? '').includes('arduino-block-studio — Clignotement LED'))
+    const urlStyle = url ? getComputedStyle(url) : null
+    return {
+      scrollWidth: root.scrollWidth,
+      innerWidth: window.innerWidth,
+      buttonHeights: buttons.map(b => b.getBoundingClientRect().height),
+      buttonWidths: buttons.map(b => b.getBoundingClientRect().width),
+      urlHeight: url?.getBoundingClientRect().height ?? 0,
+      urlWhiteSpace: urlStyle?.whiteSpace ?? '',
+      urlTextOverflow: urlStyle?.textOverflow ?? '',
+      urlClientWidth: url?.clientWidth ?? 0,
+      urlScrollWidth: url?.scrollWidth ?? 0,
+    }
+  })
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth)
+  expect(metrics.buttonHeights.length).toBeGreaterThanOrEqual(3)
+  for (const height of metrics.buttonHeights) expect(height).toBeLessThanOrEqual(56)
+  for (const width of metrics.buttonWidths) expect(width).toBeLessThanOrEqual(390)
+  // Fausse barre d'adresse : une seule ligne, texte croppé en ellipsis.
+  expect(metrics.urlWhiteSpace).toBe('nowrap')
+  expect(metrics.urlTextOverflow).toBe('ellipsis')
+  expect(metrics.urlHeight).toBeLessThanOrEqual(40)
+  expect(metrics.urlScrollWidth).toBeGreaterThan(metrics.urlClientWidth)
+  await expect(page.locator('body')).toContainText('Installation du programme')
+})
