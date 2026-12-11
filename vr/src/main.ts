@@ -20,6 +20,7 @@ import { SpatialCanvas } from './spatial'
 import { VrSceneLoading } from './loading'
 import { hideExternalVrEntryButtons } from './externalVrEntry'
 import { BrowserNavigation, isHeadsetBrowser } from './browserNavigation'
+import { resolveEditorUrl } from './editorUrl'
 import { BrowserReticle } from './browserReticle'
 import { ChairSession } from './workshop/chairSession'
 import { bindBrowserChairToggle } from './workshop/browserChairToggle'
@@ -59,10 +60,13 @@ vrLoader.begin('Initialisation de l’environnement VR…')
 // The card owns the only visible XR launch button; remove injected duplicates.
 const stopExternalVrEntryCleanup = hideExternalVrEntryButtons()
 editorButton.addEventListener('click', () => {
-  // On GitHub Pages, /arduino-block-studio/vr/ returns to /arduino-block-studio/.
-  // Resolving the configured Vite base keeps custom host deployments workable.
-  const vrBase = new URL(import.meta.env.BASE_URL, window.location.href)
-  window.location.href = import.meta.env.VITE_EDITOR_URL || new URL('../', vrBase).href
+  // The editor lives on /editor/ next to the VR base; the site root is the
+  // landing page (SPEC-68), so resolving '../' no longer reaches the editor.
+  window.location.href = resolveEditorUrl(
+    import.meta.env.BASE_URL,
+    window.location.href,
+    import.meta.env.VITE_EDITOR_URL,
+  )
 })
 
 const world = await World.create(

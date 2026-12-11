@@ -45,11 +45,14 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   « Capture réelle de l'application ». Aucune image générée par IA n'est utilisée.
 - Le style reprend le thème sombre de l'application (fond bleu nuit, accents turquoise
   `#14b8a6` et ambre `#f59e0b`, grille pointillée discrète), en CSS Module du composant,
-  sans Tailwind. Sur écran étroit (≤ 1100 px), le hero s'empile et la navigation textuelle
-  se masque.
+  sans Tailwind. L'aperçu du hero est rétrécissable : entre 1101 et 1503 px, il absorbe
+  la place manquante au lieu de déborder horizontalement (revue Codex PR #106). Sur écran
+  étroit (≤ 1100 px), le hero s'empile et la navigation textuelle se masque.
 - Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
   `editorHref` (`src/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
-  les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`.
+  les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton
+  « Éditeur 2D complet » du panneau VR vise aussi `/editor/` à côté de la base VR
+  (`vr/src/editorUrl.ts`, `VITE_EDITOR_URL` prioritaire si définie).
 - Les métadonnées sociales suivent le déménagement : la racine porte les métadonnées de
   la landing (`landingSocialMetadata`), `/editor/` celles de l'éditeur
   (`editorSocialMetadata`, URL canonique `…/arduino-block-studio/editor/`).

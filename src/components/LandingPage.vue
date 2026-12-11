@@ -251,8 +251,11 @@ void loop() {
 .trust { display: flex; gap: 26px; margin-top: 30px; color: #94a3b8; font-size: 16px; font-weight: 600; flex-wrap: wrap; }
 .trust b { color: #2dd4bf; }
 .browser {
-  width: 832px;
-  flex-shrink: 0;
+  /* Rétrécissable : à 1440 px de viewport, colonne texte (560 px) + gap
+     (48 px) + aperçu fixe (832 px) + padding de page (64 px) débordaient. */
+  flex: 1 1 832px;
+  min-width: 0;
+  max-width: 832px;
   overflow: hidden;
   border: 1px solid #334155;
   border-radius: 16px;
@@ -367,7 +370,7 @@ void loop() {
 @media (max-width: 1100px) {
   .hero { flex-direction: column; }
   .heroCopy { width: 100%; }
-  .browser { width: 100%; }
+  .browser { flex: none; width: 100%; max-width: none; }
   .screenshot { height: auto; }
   .nav { display: none; }
   .cards, .plans, .steps { flex-direction: column; }

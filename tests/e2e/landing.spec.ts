@@ -27,3 +27,18 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   await expect(page).toHaveURL(/\/editor\/$/)
   await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toBeVisible()
 })
+
+test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page }) => {
+  // Revue Codex PR #106 : entre 1101 et 1503 px, la colonne texte (560 px)
+  // et l'aperçu (832 px) non rétrécissables débordaient, y compris à 1440 px.
+  for (const width of [1440, 1280, 1101]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('./')
+    await expect(page.locator('h1')).toContainText('sans écrire une ligne de code')
+    const overflow = await page.evaluate(() => {
+      const root = document.documentElement
+      return { scrollWidth: root.scrollWidth, innerWidth: window.innerWidth }
+    })
+    expect(overflow.scrollWidth, `débordement horizontal à ${width}px`).toBeLessThanOrEqual(overflow.innerWidth)
+  }
+})
