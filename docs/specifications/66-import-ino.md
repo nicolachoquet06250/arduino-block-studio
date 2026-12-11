@@ -3,7 +3,7 @@ id: SPEC-66
 titre: "SPEC-66 — Import d'un sketch `.ino` vers les blocs"
 type: specification
 statut: en cours
-mise_a_jour: 2026-12-10
+mise_a_jour: 2026-12-11
 ---
 
 # SPEC-66 — Import d'un sketch `.ino` vers les blocs
@@ -74,10 +74,10 @@ Seules les formes listées ci-dessous sont traduites. Toute autre forme est non 
 | `Serial.available()` | `serial_available` (builtin) | `mode` : `count` pour la valeur brute, `boolean` pour `Serial.available() > 0`. |
 | `Serial.read()` | `serial_read` (builtin) | `mode` : `read` ; `(Serial.available() > 0)` donne `mode` `available`. |
 | `if (cond) { ... } else if (cond) { ... } else { ... }` | `if` / `else_if` / `else` | Chaîne contiguë `if → else_if* → else?`, sans bloc intercalé (invariant [ADR-0004](../adr/0004-modele-arborescent.md)). `left`, `operator`, `right` pour une comparaison simple ; sinon la condition devient un `op_compare` / `op_logic` en valeur. |
-| `for (int i = début; i < fin; i++)` et variantes `i += pas`, `i--`, sens décroissant | `for_loop` | `start`, `end`, `step`, `mode` (`croissant`, `decroissant`, `personnalise`). Seule la forme canonique à compteur entier est traduite. |
+| `for (int i = début; i < fin; i++)` et variantes `i += pas`, `i--`, sens décroissant | `for_loop` | `start`, `end`, `step`, `mode` (`croissant`, `decroissant`, `personnalise`). Seule la forme canonique à compteur entier est traduite. Une boucle descendante (`i > fin`, `i -= pas`) devient `decroissant` avec un pas positif, y compris à pas > 1 : le mode `personnalise` à pas positif régénérerait une boucle ascendante jamais exécutée. Le pas signé n'est conservé qu'en mode `personnalise` (forme générée `(long)(pas)` avec direction conditionnelle). Un pas de signe contraire à la condition est non traduisible. |
 | `while (cond) { ... }`, `do { ... } while (cond);` | `while_loop` | `mode` `while` ou `do_while`, `condition`. |
 | `break;` / `continue;` | `loop_control` | `mode` `break` ou `continue`. |
-| `switch (v) { case n: ... default: ... }` | `switch_control` + `switch_branch` | `value` ; chaque branche `mode` `case` / `default`, `value`. |
+| `switch (v) { case n: ... default: ... }` | `switch_control` + `switch_branch` | `value` ; chaque branche `mode` `case` / `default`, `value`. Le fall-through (branche sans `break`, étiquettes groupées) est préservé par duplication du corps des branches suivantes dans la branche qui enchaîne, le générateur ajoutant `break` à chaque branche. Un `break` conditionnel (dans un `if`) est non traduisible et listé dans le rapport. |
 | `a + b`, `a - b`, `a * b`, `a / b`, `a % b` | `op_add`, `op_subtract`, `op_multiply`, `op_divide`, `op_modulo` | `FieldOperation { kind: 'operation', operator, left, right }` en valeur. La précédence et les parenthèses sont respectées par le parser. |
 | `a == b`, `!=`, `>`, `>=`, `<`, `<=` | `op_compare` (builtin) | `left`, `operator`, `right`. |
 | `a && b`, `a \|\| b`, `!a` | `op_logic` (builtin) | `mode` `and` / `or` / `not`, `left`, `right`. |
@@ -101,6 +101,7 @@ Seules les formes listées ci-dessous sont traduites. Toute autre forme est non 
 | `T nom[N] = { ... };`, `nom[i]`, `nom[i] = v` | `array_data` | `mode` `declare` / `get` / `set`, `name`, `size`, `index`, `value`. |
 | `lcd.init()`, `lcd.backlight()`, `lcd.clear()`, `lcd.setCursor(c, r)`, `lcd.print(x)` sur un objet `LiquidCrystal_I2C` | `lcd_i2c` | `mode` `begin` / `print` / `cursor` / `clear` / `backlight`, `address`, `columns`, `message`, `column`, `row`, `state`. Voir « Cas limites » : seul l'usage de base est traduit, pas la bibliothèque elle-même. |
 | `Servo` : `s.attach(broche)`, `s.write(angle)` | `servo_write` | `pin`, `angle`. L'objet `Servo` déclaré est reconnu ; `attach` ne crée pas de bloc séparé. |
+| Motif matrice généré : `lc.setIntensity(0, b); for (row…) lc.setRow(0, row, matrix_<nom>_<n>[row]);` | `matrix_draw` ou `matrix_custom` | Si `<nom>` est un préréglage et que le tableau `matrix_<nom>_<n>[8]` correspond à ses octets : `matrix_draw` (`pattern`, `brightness`). Sinon le tableau de bytes est décodé en grille 8×8 : `matrix_custom` (`name`, `grid`), jamais un motif vide silencieux ; un motif inconnu sans tableau décodable est non traduisible. |
 | Opérateurs composés `+=`, `-=`, `*=`, `/=`, `%=`, `++`, `--` | `variable` mode `assign` | Réécrits en assignation équivalente (`x += 1` → `x = x + 1` sous forme d'opération). |
 | Opérateur ternaire `c ? a : b` | Non traduisible en l'état | Aucun bloc ne le représente ; listé dans le rapport (point ouvert : représentation future). |
 
@@ -131,7 +132,7 @@ Les marqueurs de correspondance `// ABS-MAP-BEGIN:<id>` / `// ABS-MAP-END:<id>` 
 - `#include <EEPROM.h>` : reconnu comme support de `eeprom_memory`.
 - `#include <Wire.h>` : reconnu comme support de `lcd_i2c` / `i2c_bus` ; les appels `Wire.*` directs restent non traduisibles.
 - Tout autre `#include` (bibliothèque tierce) est listé dans le rapport (avertissement) avec les appels qu'il introduit classés non traduisibles.
-- `#define NOM valeur` : une constante de préprocesseur utilisée comme une constante est traduite en bloc `constant` si sa valeur est un littéral d'un des 11 types ; sinon elle est non traduisible. Les macros fonction et `#ifdef` / `#if` / `#else` / `#endif` sont non traduisibles (le code sous condition est analysé comme du code ordinaire uniquement si la condition est statiquement vraie ; sinon il est listé comme non traduisible).
+- `#define NOM valeur` : une constante de préprocesseur dont la valeur est un littéral d'un des 11 types est matérialisée en bloc `constant` initialisé à cette valeur (les références la désignent ensuite comme une constante déclarée) ; sans cette matérialisation, le code régénéré synthétiserait la constante à 0. Sinon elle est non traduisible. Les macros fonction et `#ifdef` / `#if` / `#else` / `#endif` sont non traduisibles (le code sous condition est analysé comme du code ordinaire uniquement si la condition est statiquement vraie ; sinon il est listé comme non traduisible).
 - Les déclarations d'objets de bibliothèques tierces (`LiquidCrystal_I2C lcd(...)`, `RTC_DS3231 rtc`, `HX711 balance`, …) sont non traduisibles, ainsi que tous leurs appels de méthodes, sauf les cas `lcd_i2c` et `Servo` listés dans la table.
 
 #### Rapport d'import
@@ -159,6 +160,7 @@ Le rapport distingue trois niveaux, sans perte silencieuse :
 - Nom de symbole invalide en C++ pour le modèle (mot réservé Arduino/C++, nom commençant par un chiffre) : ligne non traduisible avec motif.
 - Symbole utilisé avant déclaration (hors fonctions, résolues en deux passes) : ligne non traduisible, motif « symbole non déclaré ».
 - Déclaration dupliquée d'un même nom de variable, constante ou fonction : la première est conservée, les suivantes sont non traduisibles avec motif.
+- Un paramètre de fonction portant le même nom qu'un global le masque dans le corps de la fonction uniquement : le global redevient visible après la fonction (sauvegarde/restauration des liaisons).
 - Chaîne `if → else_if → else` rompue par un bloc ordinaire intercalé : les branches après la rupture sont non traduisibles.
 - `return;` sans valeur dans une fonction `void` : non traduisible (le bloc `function_return` porte toujours une valeur) ; `return expr;` dans une fonction `void` est une erreur de type et rend la ligne non traduisible.
 - `while (1);` (boucle infinie à corps vide) : traduisible en `while_loop` de condition littérale `1` sans enfant ; le cas est signalé par un avertissement car le générateur n'émet pas de corps vide de cette forme.

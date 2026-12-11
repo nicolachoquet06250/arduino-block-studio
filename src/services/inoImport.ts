@@ -973,11 +973,13 @@ class Importer {
   private readonly symbols = new Map<string, SymbolInfo>()
   private readonly functions = new Map<string, FuncInfo>()
   private readonly objects = new Map<string, ObjectInfo>()
-  private readonly defines = new Map<string, { type: ParameterDataType; value: FieldValue }>()
+  private readonly defines = new Map<string, { type: ParameterDataType; value: FieldValue; unsupported?: boolean }>()
   /** Valeurs littérales des constantes déclarées (repli pour les broches de builtins). */
   private readonly constLiterals = new Map<string, number>()
   private readonly loopStack: LoopContext[] = []
-  private inSwitch = 0
+  /** Tableaux `matrix_<nom>_<n>[8]` générés, retenus pour reconstruire les grilles personnalisées. */
+  private readonly matrixArrays = new Map<string, number[]>()
+  private readonly switchLoopDepths: number[] = []
   private currentFunction: { returnType: string; name: string; blockId: string } | null = null
   private pendingI2c: { address: FieldValue; value: FieldValue } | null = null
   private hasSetup = false
@@ -986,7 +988,7 @@ class Importer {
   constructor(
     private readonly sourceLines: string[],
     libraries: string[],
-    defines: Map<string, { type: ParameterDataType; value: FieldValue }>,
+    defines: Map<string, { type: ParameterDataType; value: FieldValue; unsupported?: boolean }>,
     untranslated: InoImportUntranslated[],
     warnings: InoImportWarning[],
   ) {
@@ -1034,6 +1036,14 @@ class Importer {
   /* ---------------- point d'entrée ---------------- */
 
   run(items: TopItem[]): InoImportResult {
+    // Macros littérales `#define` : matérialisées en blocs `constant` initialisés
+    // (SPEC-66), sinon les références régénéreraient une constante synthétisée à 0.
+    for (const [name, define] of this.defines) {
+      if (define.unsupported || RESERVED.has(name) || this.symbols.has(name)) continue
+      this.symbols.set(name, { kind: 'constant', type: define.type })
+      if (typeof define.value === 'number') this.constLiterals.set(name, define.value)
+      this.blocks.push(this.mk('constant', { mode: 'init', name, dataType: define.type, value: define.value }, []))
+    }
     // Passe 1 : signatures de fonctions (résolution en deux passes).
     const funcBlocks = new Map<string, Block>()
     for (const item of items) {
@@ -1084,10 +1094,26 @@ class Importer {
           const info = this.functions.get(name)!
           const previous = this.currentFunction
           this.currentFunction = { returnType: info.returnType, name, blockId: block.id }
-          for (const param of info.params) this.symbols.set(param.name, { kind: 'param', type: param.type, paramId: param.id, functionId: block.id })
+          // Un paramètre peut masquer un global du même nom : les liaisons
+          // précédentes sont sauvegardées puis restaurées après le corps,
+          // sinon le global disparaît du registre pour la suite du sketch.
+          const shadowed = info.params.map(param => ({
+            name: param.name,
+            symbol: this.symbols.get(param.name),
+            literal: this.constLiterals.get(param.name),
+          }))
+          for (const param of info.params) {
+            this.symbols.set(param.name, { kind: 'param', type: param.type, paramId: param.id, functionId: block.id })
+            this.constLiterals.delete(param.name)
+          }
           const body = this.translateList(item.def.body, block)
           block.children = [...block.children, ...body]
-          for (const param of info.params) this.symbols.delete(param.name)
+          for (const entry of shadowed) {
+            if (entry.symbol) this.symbols.set(entry.name, entry.symbol)
+            else this.symbols.delete(entry.name)
+            if (entry.literal !== undefined) this.constLiterals.set(entry.name, entry.literal)
+            else this.constLiterals.delete(entry.name)
+          }
           this.currentFunction = previous
           this.blocks.push(block)
         } else if (item.kind === 'unsupported') {
@@ -1167,6 +1193,10 @@ class Importer {
       return null
     }
     if (stmt.name.startsWith('matrix_')) {
+      // Le tableau de bytes est retenu : si le motif n'est pas un préréglage,
+      // il sert à reconstruire la grille `matrix_custom` au lieu de la perdre.
+      const rows = this.decodeMatrixRows(stmt)
+      if (rows) this.matrixArrays.set(stmt.name, rows)
       this.info.push(`Motif de matrice généré ignoré : ${stmt.name} (ligne ${line}).`)
       return null
     }
@@ -1219,6 +1249,27 @@ class Importer {
     return block
   }
 
+  /**
+   * Décode un tableau `matrix_<nom>_<n>[8]` généré : 8 octets, littéraux
+   * numériques ou binaires `Bxxxxxxxx` (bit de poids fort = pixel de gauche).
+   * Retourne null si la forme ne correspond pas.
+   */
+  private decodeMatrixRows(stmt: Extract<Stmt, { kind: 'decl' }>): number[] | null {
+    if (!stmt.arrayInit || stmt.arrayInit.length !== 8) return null
+    const rows: number[] = []
+    for (const entry of stmt.arrayInit) {
+      if (entry.kind === 'lit' && typeof entry.value === 'number' &&
+        Number.isInteger(entry.value) && entry.value >= 0 && entry.value <= 255) {
+        rows.push(entry.value)
+      } else if (entry.kind === 'ident' && /^B[01]{8}$/.test(entry.name)) {
+        rows.push(Number.parseInt(entry.name.slice(1), 2))
+      } else {
+        return null
+      }
+    }
+    return rows
+  }
+
   /* ---------------- listes d'instructions ---------------- */
 
   private translateList(stmts: Stmt[], parent: Block): Block[] {
@@ -1260,9 +1311,12 @@ class Importer {
       case 'switch': return [this.translateSwitch(stmt, parent)]
       case 'break':
       case 'continue': {
-        if (this.inSwitch > 0) return [] // `break` structurel d'un `case` : émis par le générateur.
+        // `break` structurel d'un `case` (au niveau du switch, pas dans une
+        // boucle imbriquée) : émis par le générateur, pas un bloc.
+        const switchDepth = this.switchLoopDepths[this.switchLoopDepths.length - 1]
+        if (stmt.kind === 'break' && switchDepth !== undefined && this.loopStack.length === switchDepth) return []
         if (this.loopStack.length === 0) throw new Untranslatable('contrôle de boucle hors d’une boucle')
-        return [this.mk(stmt.kind === 'break' ? 'loop_control' : 'loop_control', { mode: stmt.kind }, [])]
+        return [this.mk('loop_control', { mode: stmt.kind }, [])]
       }
       case 'return': return [this.translateReturn(stmt)]
       case 'block': {
@@ -2154,7 +2208,11 @@ class Importer {
     return out
   }
 
-  private translateFor(stmt: Extract<Stmt, { kind: 'for' }>, parent: Block): Block {
+  private translateFor(
+    stmt: Extract<Stmt, { kind: 'for' }>,
+    parent: Block,
+    forced?: { mode: string; stepField: number },
+  ): Block {
     const line = stmt.line
     let start: { value: FieldValue; type: ParameterDataType | 'string' | null } | null = null
     let counterName: string | null = null
@@ -2200,9 +2258,21 @@ class Importer {
       }
     }
     if (step === 0) throw new Untranslatable('pas de boucle for nul')
+    if (!Number.isInteger(step)) throw new Untranslatable('pas de boucle for non entier')
+    // Un pas de signe contraire à la condition (boucle infinie ou jamais
+    // exécutée selon le sens) n'a pas d'équivalent fidèle en bloc `for_loop`.
+    if ((op === '<' || op === '<=') && step < 0) throw new Untranslatable('pas de boucle for incompatible avec la condition')
+    if ((op === '>' || op === '>=') && step > 0) throw new Untranslatable('pas de boucle for incompatible avec la condition')
     if (step < 0) decreasing = true
-    const mode = Math.abs(step) === 1 ? (decreasing ? 'decroissant' : 'croissant') : 'personnalise'
-    const block = this.mk('for_loop', { start: start.value, end: end.value, step: Math.abs(step), mode }, [])
+    // Le générateur émet le pas signé en mode personnalisé et `-abs(pas)` en
+    // mode décroissant : une boucle descendante à pas > 1 devient donc
+    // `decroissant` (pas positif), jamais `personnalise` à pas positif, qui
+    // régénérerait une boucle ascendante jamais exécutée.
+    const mode = forced?.mode ?? (Math.abs(step) === 1 || decreasing
+      ? (decreasing ? 'decroissant' : 'croissant')
+      : 'personnalise')
+    const stepField = forced?.stepField ?? (mode === 'personnalise' ? step : Math.abs(step))
+    const block = this.mk('for_loop', { start: start.value, end: end.value, step: stepField, mode }, [])
     block.parentId = parent.id
     this.loopStack.push({ counterName, loopId: block.id })
     try {
@@ -2228,23 +2298,111 @@ class Importer {
     return block
   }
 
+  /** Vrai si un `break` est imbriqué dans un `if`/bloc du corps (hors boucle ou switch imbriqué). */
+  private hasNestedBreak(stmts: Stmt[], nested = false): boolean {
+    for (const stmt of stmts) {
+      if (stmt.kind === 'break' && nested) return true
+      if (stmt.kind === 'if') {
+        if (this.hasNestedBreak(stmt.thenBody, true)) return true
+        if (stmt.elseIfs.some(elif => this.hasNestedBreak(elif.body, true))) return true
+        if (stmt.elseBody && this.hasNestedBreak(stmt.elseBody, true)) return true
+      } else if (stmt.kind === 'block') {
+        // Un bloc nu est remonté dans le parent : un `break` à l'intérieur
+        // y reste conditionnel au même titre que dans un `if`.
+        if (this.hasNestedBreak(stmt.body, true)) return true
+      }
+    }
+    return false
+  }
+
   private translateSwitch(stmt: Extract<Stmt, { kind: 'switch' }>, parent: Block): Block {
     const value = this.toField(stmt.value)
     if (value.type === 'string' || value.type === null) throw new Untranslatable('type incompatible')
+    // Un `break` conditionnel (dans un `if`) n'a pas d'équivalent dans le
+    // modèle de branches : le signaler plutôt que le perdre silencieusement.
+    if (stmt.cases.some(branch => this.hasNestedBreak(branch.body))) {
+      throw new Untranslatable('switch avec break conditionnel non supporté')
+    }
     const block = this.mk('switch_control', { value: value.value }, [])
     block.parentId = parent.id
-    this.inSwitch++
+    // Corps propre de chaque branche (sans le `break` final, émis par le
+    // générateur) et détection du fall-through : une branche sans `break`,
+    // `return` ni `continue` au premier niveau enchaîne sur la suivante,
+    // y compris les étiquettes groupées à corps vide.
+    const ownBodies: Stmt[][] = []
+    const fallsThrough: boolean[] = []
+    stmt.cases.forEach((branch, index) => {
+      const body = [...branch.body]
+      const breakIndex = body.findIndex(inner => inner.kind === 'break')
+      if (breakIndex >= 0 && breakIndex < body.length - 1) {
+        this.warn(branch.body[breakIndex]!.line, 'Instructions après `break` dans un `case` ignorées (code mort).')
+        body.length = breakIndex
+      } else if (breakIndex === body.length - 1 && breakIndex >= 0) {
+        body.length = breakIndex
+      }
+      ownBodies.push(body)
+      const exits = branch.body.some(inner => inner.kind === 'break' || inner.kind === 'return' || inner.kind === 'continue')
+      fallsThrough.push(index < stmt.cases.length - 1 && !exits)
+    })
+    const hasFallThrough = fallsThrough.some(Boolean)
+    // Corps effectif : corps propre + corps effectif de la branche suivante
+    // en cas de fall-through (le générateur ajoute `break` à chaque branche,
+    // la sémantique est donc préservée par duplication).
+    const inheritedBodies: Stmt[][] = stmt.cases.map(() => [])
+    for (let index = stmt.cases.length - 2; index >= 0; index--) {
+      if (fallsThrough[index]) {
+        inheritedBodies[index] = [...ownBodies[index + 1]!, ...inheritedBodies[index + 1]!]
+      }
+    }
+    const warningsBefore = this.warnings.length
+    const untranslatedBefore = this.untranslated.length
+    this.switchLoopDepths.push(this.loopStack.length)
     try {
-      for (const branch of stmt.cases) {
+      stmt.cases.forEach((branch, index) => {
         const branchBlock = this.mk('switch_branch', branch.value === null
           ? { mode: 'default', value: 0 }
           : { mode: 'case', value: this.resolveLiteralNumber(branch.value) }, [])
         branchBlock.parentId = block.id
-        branchBlock.children = this.translateList(branch.body, branchBlock)
+        if (!hasFallThrough) {
+          branchBlock.children = this.translateList(ownBodies[index]!, branchBlock)
+        } else {
+          // Les corps dupliqués redéclarent les mêmes symboles : registre
+          // restauré entre branches, en ne conservant que les déclarations
+          // du corps propre (visibles par les branches suivantes, comme en C++).
+          const symbolsBefore = new Map(this.symbols)
+          const literalsBefore = new Map(this.constLiterals)
+          const own = this.translateList(ownBodies[index]!, branchBlock)
+          const ownSymbols = [...this.symbols].filter(([name]) => !symbolsBefore.has(name))
+          const ownLiterals = [...this.constLiterals].filter(([name]) => !literalsBefore.has(name))
+          const inherited = this.translateList(inheritedBodies[index]!, branchBlock)
+          branchBlock.children = [...own, ...inherited]
+          this.symbols.clear()
+          for (const [name, info] of symbolsBefore) this.symbols.set(name, info)
+          for (const [name, info] of ownSymbols) this.symbols.set(name, info)
+          this.constLiterals.clear()
+          for (const [name, literal] of literalsBefore) this.constLiterals.set(name, literal)
+          for (const [name, literal] of ownLiterals) this.constLiterals.set(name, literal)
+        }
         block.children.push(branchBlock)
-      }
+      })
     } finally {
-      this.inSwitch--
+      this.switchLoopDepths.pop()
+    }
+    if (hasFallThrough) {
+      // La duplication peut répéter avertissements et lignes non traduisibles.
+      const dedupe = <T,>(entries: T[], key: (entry: T) => string): T[] => {
+        const seen = new Set<string>()
+        return entries.filter(entry => {
+          const id = key(entry)
+          if (seen.has(id)) return false
+          seen.add(id)
+          return true
+        })
+      }
+      this.warnings.splice(warningsBefore, this.warnings.length - warningsBefore,
+        ...dedupe(this.warnings.slice(warningsBefore), entry => `${entry.line}:${entry.message}`))
+      this.untranslated.splice(untranslatedBefore, this.untranslated.length - untranslatedBefore,
+        ...dedupe(this.untranslated.slice(untranslatedBefore), entry => `${entry.line}:${entry.reason}`))
     }
     return block
   }
@@ -2273,34 +2431,62 @@ class Importer {
     if (!ifStmt || ifStmt.kind !== 'if' || ifStmt.thenBody.length !== 1) return null
     const forStmt = ifStmt.thenBody[0]
     if (!forStmt || forStmt.kind !== 'for') return null
-    const step = this.extractGeneratedStep(stepDecl.init)
-    if (step === null) return null
+    const form = this.extractGeneratedStepForm(stepDecl.init)
+    if (!form) return null
     const fake: Extract<Stmt, { kind: 'for' }> = { ...forStmt }
-    if (step !== 1) {
-      // Réécrit la mise à jour avec le pas extrait de la déclaration `ab_step_`.
-      const counterName = forStmt.init?.kind === 'decl' ? forStmt.init.name
-        : forStmt.init?.kind === 'expr' && forStmt.init.expr.kind === 'assign' && forStmt.init.expr.target.kind === 'ident'
-          ? forStmt.init.expr.target.name : 'i'
-      fake.update = { kind: 'assign', target: { kind: 'ident', name: counterName, line: stmt.line }, op: step > 0 ? '+=' : '-=', value: { kind: 'lit', value: Math.abs(step), dataType: 'int', line: stmt.line }, line: stmt.line }
+    // Direction conditionnelle du mode personnalisé :
+    // `(ab_step_X > 0 ? i < (fin) : i > (fin))` — on garde la branche du signe du pas.
+    if (fake.cond?.kind === 'ternary') {
+      const { cond, whenTrue, whenFalse } = fake.cond
+      const shapeOk = cond.kind === 'binary' && cond.op === '>' &&
+        cond.left.kind === 'ident' && cond.left.name === stepDecl.name &&
+        whenTrue.kind === 'binary' && whenTrue.op === '<' &&
+        whenFalse.kind === 'binary' && whenFalse.op === '>'
+      if (!shapeOk) return null
+      fake.cond = form.signedStep > 0 ? whenTrue : whenFalse
     }
+    // Réécrit la mise à jour (`i += ab_step_X`) avec le pas signé extrait.
+    const counterName = forStmt.init?.kind === 'decl' ? forStmt.init.name
+      : forStmt.init?.kind === 'expr' && forStmt.init.expr.kind === 'assign' && forStmt.init.expr.target.kind === 'ident'
+        ? forStmt.init.expr.target.name : 'i'
+    fake.update = { kind: 'assign', target: { kind: 'ident', name: counterName, line: stmt.line }, op: form.signedStep > 0 ? '+=' : '-=', value: { kind: 'lit', value: Math.abs(form.signedStep), dataType: 'int', line: stmt.line }, line: stmt.line }
     try {
-      return this.translateFor(fake, parent)
+      return this.translateFor(fake, parent, { mode: form.mode, stepField: form.stepField })
     } catch {
       return null
     }
   }
 
-  /** Extrait le pas numérique de `abs((long)(n))`, `(long)(n)`, `-abs((long)(n))` ou `n`. */
-  private extractGeneratedStep(expr: Expr): number | null {
+  /** Valeur d'un littéral numérique éventuellement signé ou converti, sinon null. */
+  private numericLiteral(expr: Expr): number | null {
     if (expr.kind === 'lit' && typeof expr.value === 'number') return expr.value
-    if (expr.kind === 'cast') return this.extractGeneratedStep(expr.expr)
+    if (expr.kind === 'cast') return this.numericLiteral(expr.expr)
     if (expr.kind === 'unary' && expr.op === '-') {
-      const inner = this.extractGeneratedStep(expr.expr)
+      const inner = this.numericLiteral(expr.expr)
       return inner === null ? null : -inner
     }
-    if (expr.kind === 'call' && expr.callee.kind === 'ident' && expr.callee.name === 'abs' && expr.args.length === 1) {
-      return this.extractGeneratedStep(expr.args[0]!)
+    if (expr.kind === 'unary' && expr.op === '+') return this.numericLiteral(expr.expr)
+    return null
+  }
+
+  /**
+   * Forme du pas émis par le générateur : `abs((long)(n))` (croissant),
+   * `-abs((long)(n))` (décroissant), `(long)(n)` signé (personnalisé),
+   * ou littéral nu (personnalisé, forme des anciens sketches).
+   */
+  private extractGeneratedStepForm(expr: Expr): { mode: string; stepField: number; signedStep: number } | null {
+    const absArgument = (candidate: Expr): number | null =>
+      candidate.kind === 'call' && candidate.callee.kind === 'ident' && candidate.callee.name === 'abs' && candidate.args.length === 1
+        ? this.numericLiteral(candidate.args[0]!)
+        : null
+    if (expr.kind === 'unary' && expr.op === '-') {
+      const inner = absArgument(expr.expr)
+      if (inner !== null) return { mode: 'decroissant', stepField: Math.abs(inner), signedStep: -Math.abs(inner) }
     }
+    const absValue = absArgument(expr)
+    if (absValue !== null) return { mode: 'croissant', stepField: Math.abs(absValue), signedStep: Math.abs(absValue) }
+    const literal = this.numericLiteral(expr)
+    if (literal !== null) return { mode: 'personnalise', stepField: literal, signedStep: literal }
     return null
   }
 
@@ -2328,12 +2514,39 @@ class Importer {
     const rawPattern = match[1]!
     // Le générateur replie les accents dans les identifiants C++ (`Flèche` → `Fleche`) : on retrouve le vrai nom.
     const folded = rawPattern.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    const patternName = Object.keys(matrixPatterns).find(key => key.normalize('NFD').replace(/[\u0300-\u036f]/g, '') === folded) ?? rawPattern
+    const presetName = Object.keys(matrixPatterns).find(key => key.normalize('NFD').replace(/[\u0300-\u036f]/g, '') === folded)
     const brightness = this.toField(call.args[1]!).value
-    const pattern = patternName === 'Selection' ? this.toField(patternArg.index).value : patternName
-    const block = this.mk('matrix_draw', { pattern, brightness }, [])
+    if (presetName === 'Selection' || rawPattern === 'Selection') {
+      const block = this.mk('matrix_draw', { pattern: this.toField(patternArg.index).value, brightness }, [])
+      block.parentId = parent.id
+      return { block, consumed: 2 }
+    }
+    const rows = this.matrixArrays.get(arrayName)
+    const presetRows = presetName ? this.gridToRows(matrixPatterns[presetName]!) : null
+    if (presetName && (!rows || rows.every((row, index) => row === presetRows![index]))) {
+      const block = this.mk('matrix_draw', { pattern: presetName, brightness }, [])
+      block.parentId = parent.id
+      return { block, consumed: 2 }
+    }
+    if (!rows) {
+      // Motif inconnu sans tableau décodable : ne pas retomber silencieusement
+      // sur le motif vide, laisser la traduction ordinaire signaler les lignes.
+      throw new Untranslatable('motif de matrice inconnu')
+    }
+    // Grille personnalisée : le tableau de bytes est décodé en grille 8×8.
+    if (typeof brightness === 'number' && brightness !== 8) {
+      this.warn(first.line, `Luminosité ${brightness} non reprise pour la matrice personnalisée « ${rawPattern} » (le générateur la fixe à 8).`)
+    }
+    const grid = rows.flatMap(row => Array.from({ length: 8 }, (_, column) => (row >> (7 - column)) & 1))
+    const block = this.mk('matrix_custom', { name: rawPattern, grid }, [])
     block.parentId = parent.id
     return { block, consumed: 2 }
+  }
+
+  /** Convertit une grille 64 pixels en 8 octets (bit de poids fort = pixel de gauche). */
+  private gridToRows(grid: number[]): number[] {
+    return Array.from({ length: 8 }, (_, row) =>
+      grid.slice(row * 8, row * 8 + 8).reduce((byte, pixel) => (byte << 1) | (pixel === 1 ? 1 : 0), 0))
   }
 }
 
@@ -2352,7 +2565,7 @@ export function parseIno(source: string): InoImportResult {
   }
   const lines = source.split('\n')
   const libraries: string[] = []
-  const defines = new Map<string, { type: ParameterDataType; value: FieldValue }>()
+  const defines = new Map<string, { type: ParameterDataType; value: FieldValue; unsupported?: boolean }>()
   const untranslated: InoImportUntranslated[] = []
   const warnings: InoImportWarning[] = []
   const codeParts: string[] = []
@@ -2389,7 +2602,7 @@ export function parseIno(source: string): InoImportResult {
       } else if (/^-?\d*\.\d+f?$/.test(literal)) {
         defines.set(name, { type: 'float', value: Number(literal.replace(/f$/i, '')) })
       } else if (/^".*"$/.test(literal)) {
-        defines.set(name, { type: 'int', value: 0 })
+        defines.set(name, { type: 'int', value: 0, unsupported: true })
         untranslated.push({ line: lineNo, source: trimmed, reason: 'macro chaîne non supportée' })
       } else if (literal === 'true' || literal === 'false') {
         defines.set(name, { type: 'bool', value: literal === 'true' ? 1 : 0 })
