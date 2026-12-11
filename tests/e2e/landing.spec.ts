@@ -26,7 +26,7 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   await expect(wiringSection.locator('img[alt^="Capture de l\'éditeur de câblage"]'))
     .toHaveAttribute('src', /landing\/wiring-screenshot\.png$/)
   await expect(wiringSection.getByRole('link', { name: /Essayer l'éditeur de câblage/ }))
-    .toHaveAttribute('href', /\/editor\/$/)
+    .toHaveAttribute('href', /\/editor\/\?mode=wiring$/)
   const editorLinks = page.getByRole('link', { name: /Essayer gratuitement|Lancer l'éditeur/ })
   await expect(editorLinks.first()).toHaveAttribute('href', /\/editor\/$/)
   await editorLinks.first().click()
@@ -82,4 +82,21 @@ test('E2E-LAND-03: mobile landing has proportionate buttons and a single-line el
   expect(metrics.urlHeight).toBeLessThanOrEqual(40)
   expect(metrics.urlScrollWidth).toBeGreaterThan(metrics.urlClientWidth)
   await expect(page.locator('body')).toContainText('Installation du programme')
+})
+
+test('E2E-LAND-04: the wiring call to action opens the editor with wiring mode preselected', async ({ page }) => {
+  await page.goto('./')
+  const wiringSection = page.locator('section[aria-labelledby="landing-wiring-title"]')
+  await wiringSection.getByRole('link', { name: /Essayer l'éditeur de câblage/ }).click()
+  await expect(page).toHaveURL(/\/editor\/\?mode=wiring$/)
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  // Mode câblage déjà sélectionné : commutateur coché, vue câblage visible,
+  // sans aucun clic supplémentaire.
+  await expect(page.locator('#editor-mode-switch')).toBeChecked()
+  await expect(page.locator('#wiring-editor')).toBeVisible()
+  // Non-régression : sans paramètre, l'éditeur s'ouvre en mode Blocs.
+  await page.goto('editor/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await expect(page.locator('#editor-mode-switch')).not.toBeChecked()
+  await expect(page.locator('#wiring-editor')).toBeHidden()
 })

@@ -25,7 +25,7 @@ Valider le contenu de la section éditeur de câblage de la landing page.
 La section affiche son titre, mentionne le commutateur Blocs / Câblage en haut
 au centre, la récupération du schéma depuis les blocs et l'export SVG, montre
 la capture réelle `landing/wiring-screenshot.png`, et son bouton renvoie vers
-`/editor`.
+`/editor/?mode=wiring` (arrivée directe en mode câblage).
 
 ### Réalisation automatisée
 

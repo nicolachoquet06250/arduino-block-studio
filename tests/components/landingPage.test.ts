@@ -70,7 +70,8 @@ describe('landing page', () => {
       expect(screenshot.attributes('src')).toContain('landing/wiring-screenshot.png')
       const cta = section.findAll('a').find(link => link.text().includes('Essayer l\'éditeur de câblage'))
       expect(cta).toBeDefined()
-      expect(cta!.attributes('href')).toBe(editorHref)
+      // Arrivée directe en mode câblage, sans clic sur le commutateur.
+      expect(cta!.attributes('href')).toBe(editorHref + '?mode=wiring')
     } finally { wrapper.unmount() }
   })
 })

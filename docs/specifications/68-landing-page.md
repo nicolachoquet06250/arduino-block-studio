@@ -66,8 +66,14 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   schéma est logique uniquement. Sa capture est une vraie capture de l'application
   (`public/landing/wiring-screenshot.png`, légendée « Capture réelle de
   l'application »), dans le même cadre navigateur que le hero (barre d'adresse sur une
-  ligne, croppée en ellipsis), et son bouton renvoie vers `base + 'editor/'`. En
-  écran étroit, la section s'empile comme le hero.
+  ligne, croppée en ellipsis), et son bouton « Essayer l'éditeur de câblage » renvoie
+  vers `base + 'editor/?mode=wiring'` : à l'arrivée, l'éditeur sélectionne d'emblée le
+  mode câblage (commutateur en position Câblage, vue câblage affichée), sans clic
+  supplémentaire. Le paramètre `mode` reprend le nom interne du mode (`'blocks'` /
+  `'wiring'` dans `App.vue`) ; sans paramètre ou avec une valeur inconnue, l'éditeur
+  s'ouvre en mode Blocs comme avant, et les autres boutons de la landing gardent leur
+  lien `base + 'editor/'` sans paramètre. En écran étroit, la section s'empile comme
+  le hero.
 - Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
   `editorHref` (`src/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
   les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton
