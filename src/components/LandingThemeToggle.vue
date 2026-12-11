@@ -13,7 +13,8 @@ const options = [
 </script>
 
 <template>
-  <div :class="$style.toggle" role="radiogroup" aria-label="Thème de la page">
+  <div :class="$style.toggle" :data-selected-theme="theme" role="radiogroup" aria-label="Thème de la page">
+    <span :class="$style.indicator" data-theme-indicator aria-hidden="true" />
     <label v-for="option in options" :key="option.value" :class="$style.segment" :title="option.label">
       <input v-model="theme" type="radio" :name="groupName" :value="option.value" :aria-label="option.label" />
       <span :class="$style.face">
@@ -37,12 +38,30 @@ const options = [
 <style module>
 .toggle {
   --segment-width: 34px;
+  --segment-offset: 0;
   position: relative;
   flex: none;
   display: inline-flex;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--surface);
+}
+.toggle[data-selected-theme="system"] { --segment-offset: 1; }
+.toggle[data-selected-theme="dark"] { --segment-offset: 2; }
+.indicator {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: calc(var(--segment-width) - 4px);
+  height: 30px;
+  border-radius: 6px;
+  background: var(--cta);
+  pointer-events: none;
+  transform: translate(calc(var(--segment-offset) * var(--segment-width)), -50%);
+  transition: transform 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .indicator { transition: none; }
 }
 .segment {
   position: relative;
@@ -72,7 +91,6 @@ const options = [
 }
 .face svg { width: 17px; height: 17px; }
 .segment input:checked + .face {
-  background: var(--cta);
   color: var(--on-cta);
 }
 .segment input:focus-visible + .face {
@@ -87,7 +105,8 @@ const options = [
 }
 @media (forced-colors: active) {
   .toggle { border-color: ButtonText; }
-  .segment input:checked + .face { border: 2px solid Highlight; color: ButtonText; }
+  .indicator { border: 2px solid Highlight; }
+  .segment input:checked + .face { color: ButtonText; }
   .segment input:focus-visible + .face { outline-color: Highlight; }
 }
 </style>

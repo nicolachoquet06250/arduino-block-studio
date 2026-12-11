@@ -457,4 +457,4 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [COMPILER-RETRY-C02 — component: retry action stays hidden for permanent asset and C++ errors](compiler-retry-c02.md) — [`tests/components/compiler.test.ts`](../../tests/components/compiler.test.ts)
 - [E2E-C13 — retry button recompiles after a persistent AVR manifest 503](e2e-c13.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
 
-- [Thème : préférences et stockage indisponible](spec68-landing-u09.md) · [Stockage bloqué](spec68-landing-u10.md) · [Thème système et persistance en navigateur](spec68-landing-e05.md)
+- [Thème : préférences et stockage indisponible](spec68-landing-u09.md) · [Stockage bloqué](spec68-landing-u10.md) · [Thème système et persistance en navigateur](spec68-landing-e05.md) · [Glissement et animations réduites](spec68-landing-e06.md)

@@ -127,3 +127,53 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
   await expect(system).toBeChecked()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
 })
+
+test('E2E-LAND-06: the theme indicator slides without delaying the theme and respects reduced motion', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
+  await page.goto('./')
+  const theme = page.getByRole('radiogroup', { name: 'Thème de la page' })
+  const indicator = theme.locator('[data-theme-indicator]')
+  const surface = page.locator('[data-theme]')
+  await expect(theme.getByRole('radio', { name: 'Système' })).toBeChecked()
+
+  // The OS changes the surface, not the selected theme or the indicator position.
+  const transform = await indicator.evaluate(element => getComputedStyle(element).transform)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect(surface).toHaveCSS('color-scheme', 'light')
+  await expect(indicator).toHaveCSS('transform', transform)
+  expect(await indicator.evaluate(element => element.getAnimations().length)).toBe(0)
+
+  // Freeze the real CSS transition halfway through rather than rely on wall-clock timing.
+  const slide = await theme.evaluate(async element => {
+    const square = element.querySelector<HTMLElement>('[data-theme-indicator]')!
+    const dark = element.querySelector<HTMLInputElement>('input[value="dark"]')!
+    const x = () => new DOMMatrixReadOnly(getComputedStyle(square).transform).m41
+    const start = x()
+    dark.click()
+    await Promise.resolve()
+    x()
+    const transition = square.getAnimations().find(animation =>
+      animation instanceof CSSTransition && animation.transitionProperty === 'transform')
+    if (!transition) return null
+    const immediateScheme = getComputedStyle(element).colorScheme
+    transition.pause()
+    transition.currentTime = 90
+    const middle = x()
+    transition.finish()
+    return { start, middle, end: x(), immediateScheme }
+  })
+  expect(slide).not.toBeNull()
+  expect(slide!.middle).toBeGreaterThan(slide!.start)
+  expect(slide!.middle).toBeLessThan(slide!.end)
+  expect(slide!.immediateScheme).toBe('dark')
+  await expect(theme.getByRole('radio', { name: 'Sombre' })).toBeChecked()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(indicator).toHaveCSS('transition-duration', '0s')
+  await theme.getByRole('radio', { name: 'Clair' }).check()
+  expect(await indicator.evaluate(element => ({
+    x: new DOMMatrixReadOnly(getComputedStyle(element).transform).m41,
+    animations: element.getAnimations().length,
+  }))).toEqual({ x: 0, animations: 0 })
+  await expect(surface).toHaveCSS('color-scheme', 'light')
+})
