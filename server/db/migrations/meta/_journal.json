@@ -8,6 +8,13 @@
       "when": 1797460236181,
       "tag": "0000_saas-lot2",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1797464365018,
+      "tag": "0001_facturation-stripe-abby",
+      "breakpoints": true
     }
   ]
 }

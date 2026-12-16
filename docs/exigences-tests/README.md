@@ -26,6 +26,9 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [E2E-SAAS-06 — lot 2 comptes/dashboard/admin](e2e-saas-06.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-07 — lot 2 comptes/dashboard/admin](e2e-saas-07.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-08 — lot 2 comptes/dashboard/admin](e2e-saas-08.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-09 — lot 3 upgrade/facture Abby](e2e-saas-09.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-10 — lot 3 webhook non signé](e2e-saas-10.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-11 — lot 3 admin paiements](e2e-saas-11.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 
 - [E2E-R15 — menu mobile à droite de la corbeille, chevrons pour les sous-menus](e2e-r15-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 - [E2E-R16 — commandes d'historique entre Blocs et Simulateur](e2e-r16-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)

@@ -2,8 +2,8 @@
 id: "SPEC-77"
 titre: "Abonnements Stripe Billing et facturation légale Abby"
 type: "specification"
-statut: "proposé"
-mise_a_jour: "2026-12-16"
+statut: "implémenté"
+mise_a_jour: "2026-12-17"
 ---
 
 # Abonnements Stripe Billing et facturation légale Abby
@@ -15,9 +15,10 @@ Classe & Pro 19 €/mois, annuel −20 %, essai de 14 jours envisagé) doivent �
 encaissés et facturés légalement. Nicolas a décidé le 2026-12-16 : **Stripe Billing
 encaisse, Abby facture**. Stripe est utilisé dès le départ en **mode test** ; les
 factures légales sont émises via l'API REST Abby. La décision et le flux détaillé
-sont dans [ADR-0027](../adr/0027-stripe-billing-facturation-abby.md). Rien n'est
-implémenté au lot 1 : aucun compte Stripe/Abby n'est branché, aucun paiement réel
-n'est possible.
+sont dans [ADR-0027](../adr/0027-stripe-billing-facturation-abby.md). Implémenté au lot 3 (2026-12-17) : Checkout, portail, webhooks signés,
+synchronisation base, facturation Abby idempotente avec file de reprise et
+avoirs, doubles en mode dev local. Reste à brancher les vraies clés test
+Stripe/Abby de Nicolas par variables d'environnement pour le test réel.
 
 ## Objectifs
 
@@ -105,8 +106,8 @@ n'est possible.
   (hors avoirs).
 - Aucun secret (clé Stripe, secret de webhook, clé Abby) dans le code, la doc ou
   les captures.
-- Lot 1 : spec proposée ; ni Checkout, ni portail, ni webhook, ni appel Abby
-  n'existent encore.
+- Lot 3 : implémenté et testé en doubles dev ; flux réel Stripe/Abby à valider
+  dès les clés test posées (procédure dans la doc des variables).
 
 ## Validation
 

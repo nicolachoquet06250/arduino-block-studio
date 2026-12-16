@@ -11,6 +11,16 @@ export interface SaasConfig {
   ownerEmail: string
   appOrigin: string
   authDevMode: boolean
+  stripeSecretKey: string
+  stripeWebhookSecret: string
+  stripePriceMakerMonthly: string
+  stripePriceMakerYearly: string
+  stripePriceClasseMonthly: string
+  stripePriceClasseYearly: string
+  stripeTrialDays: number
+  abbyApiKey: string
+  abbyVatCode: string
+  abbyBaseUrl: string
 }
 export function saasConfig(event?: any): SaasConfig {
   const rc = event ? useRuntimeConfig(event) : ({} as any)
@@ -30,9 +40,21 @@ export function saasConfig(event?: any): SaasConfig {
     // Mode dev explicite uniquement : jamais activé par défaut, jamais en prod
     // sans que Nicolas pose lui-même la variable.
     authDevMode: pick('authDevMode', 'NUXT_AUTH_DEV_MODE', 'AUTH_DEV_MODE') === 'true',
+    stripeSecretKey: pick('stripeSecretKey', 'NUXT_STRIPE_SECRET_KEY', 'STRIPE_SECRET_KEY'),
+    stripeWebhookSecret: pick('stripeWebhookSecret', 'NUXT_STRIPE_WEBHOOK_SECRET', 'STRIPE_WEBHOOK_SECRET'),
+    stripePriceMakerMonthly: pick('stripePriceMakerMonthly', 'NUXT_STRIPE_PRICE_MAKER_MONTHLY', 'STRIPE_PRICE_MAKER_MONTHLY'),
+    stripePriceMakerYearly: pick('stripePriceMakerYearly', 'NUXT_STRIPE_PRICE_MAKER_YEARLY', 'STRIPE_PRICE_MAKER_YEARLY'),
+    stripePriceClasseMonthly: pick('stripePriceClasseMonthly', 'NUXT_STRIPE_PRICE_CLASSE_MONTHLY', 'STRIPE_PRICE_CLASSE_MONTHLY'),
+    stripePriceClasseYearly: pick('stripePriceClasseYearly', 'NUXT_STRIPE_PRICE_CLASSE_YEARLY', 'STRIPE_PRICE_CLASSE_YEARLY'),
+    stripeTrialDays: Number(pick('stripeTrialDays', 'NUXT_STRIPE_TRIAL_DAYS', 'STRIPE_TRIAL_DAYS') || 14),
+    abbyApiKey: pick('abbyApiKey', 'NUXT_ABBY_API_KEY', 'ABBY_API_KEY'),
+    abbyVatCode: pick('abbyVatCode', 'NUXT_ABBY_VAT_CODE', 'ABBY_VAT_CODE'),
+    abbyBaseUrl: pick('abbyBaseUrl', 'NUXT_ABBY_BASE_URL', 'ABBY_BASE_URL') || 'https://api.abby.fr',
   }
 }
 export const cognitoConfigured = (c: SaasConfig) => !!(c.cognitoUserPoolId && c.cognitoClientId)
+export const stripeConfigured = (c: SaasConfig) => !!(c.stripeSecretKey && c.stripePriceMakerMonthly && c.stripePriceMakerYearly && c.stripePriceClasseMonthly && c.stripePriceClasseYearly)
+export const abbyConfigured = (c: SaasConfig) => !!c.abbyApiKey
 export const dbConfigured = (c: SaasConfig) => !!c.databaseUrl
 export function saasUnavailable(what: string) {
   return createError({ statusCode: 503, statusMessage: `${what} non configuré : variables d'environnement manquantes (voir docs/technique/variables-environnement-saas.md).` })

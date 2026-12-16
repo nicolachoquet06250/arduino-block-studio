@@ -75,6 +75,10 @@ export const invoices = mysqlTable('invoices', {
   amountCents: int('amount_cents').notNull().default(0),
   currency: varchar('currency', { length: 8 }).notNull().default('EUR'),
   vatCode: varchar('vat_code', { length: 32 }), pdfUrl: varchar('pdf_url', { length: 512 }),
+  stripeChargeId: varchar('stripe_charge_id', { length: 64 }),
+  stripeRefundId: varchar('stripe_refund_id', { length: 64 }).unique(),
+  abbyAttempts: int('abby_attempts').notNull().default(0),
+  abbyLastError: text('abby_last_error'), nextRetryAt: datetime('next_retry_at'),
   issuedAt: datetime('issued_at'), paidAt: datetime('paid_at'),
   createdAt: createdAt(), updatedAt: updatedAt(),
 })

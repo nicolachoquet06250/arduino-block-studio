@@ -5,7 +5,7 @@ const tab = ref('overview')
 const session = ref<any>(null); const overview = ref<any>(null); const projects = ref<any[]>([])
 const invoices = ref<any[]>([]); const subInfo = ref<any>(null); const classes = ref<any[]>([])
 const error = ref(''); const info = ref('')
-const newProject = ref(''); const newClass = ref('')
+const newProject = ref(''); const newClass = ref(''); const period = ref<'mensuel' | 'annuel'>('mensuel')
 const profile = ref<any>({})
 const totp = ref<any>(null); const totpCode = ref('')
 const tabs = [
@@ -51,6 +51,18 @@ async function verifyTotp() {
   catch (e: any) { error.value = e?.data?.statusMessage ?? 'Code incorrect.' }
 }
 async function disableTotp() { await $fetch('/api/auth/totp/disable', { method: 'POST' }); await load() }
+async function subscribe(planCode: string) {
+  try {
+    const { url } = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode, period: period.value } })
+    await navigateTo(url, { external: !url.startsWith('/') })
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Paiement indisponible.' }
+}
+async function openPortal() {
+  try {
+    const { url } = await $fetch<any>('/api/me/billing/portal', { method: 'POST' })
+    await navigateTo(url, { external: !url.startsWith('/') })
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Portail indisponible.' }
+}
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
 <template>
@@ -100,18 +112,26 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           </form>
         </SaasCard>
         <SaasCard v-else-if="tab === 'subscription' && subInfo" title="Mon abonnement">
-          <p>Plan actuel : <strong>{{ subInfo.plan.name }}</strong> — {{ subInfo.subscription?.status ?? 'actif' }}</p>
+          <p>Plan actuel : <strong>{{ subInfo.plan.name }}</strong> — {{ subInfo.subscription?.status ?? 'actif' }}<span v-if="subInfo.subscription?.currentPeriodEnd"> · période jusqu’au {{ new Date(subInfo.subscription.currentPeriodEnd).toLocaleDateString('fr-FR') }}</span></p>
+          <p v-if="subInfo.subscription?.status === 'impaye'" :class="$style.error">Paiement en échec : régularisez via le portail Stripe pour conserver votre plan.</p>
+          <div :class="$style.inline" role="group" aria-label="Périodicité">
+            <button type="button" :data-active="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
+            <button type="button" :data-active="period === 'annuel'" @click="period = 'annuel'">Annuel −20 %</button>
+          </div>
           <div :class="$style.grid">
             <div v-for="p in subInfo.plans" :key="p.code" :class="$style.plan">
-              <h3>{{ p.name }}</h3><p :class="$style.big">{{ euros(p.priceMonthlyCents) }}/mois</p>
-              <p>{{ euros(p.priceYearlyCents) }}/an (annuel −20 %)</p>
-              <button type="button" disabled :title="'Paiement Stripe au lot suivant'">{{ p.code === subInfo.plan.code ? 'Plan actuel' : 'Bientôt disponible' }}</button>
+              <h3>{{ p.name }}</h3><p :class="$style.big">{{ period === 'annuel' ? euros(p.priceYearlyCents) + '/an' : euros(p.priceMonthlyCents) + '/mois' }}</p>
+              <p>{{ euros(p.priceMonthlyCents) }}/mois · {{ euros(p.priceYearlyCents) }}/an</p>
+              <button v-if="p.code !== 'decouverte' && p.code !== subInfo.plan.code" type="button" :class="$style.primary" :disabled="!subInfo.billingConfigured" @click="subscribe(p.code)">Passer à {{ p.name }}</button>
+              <button v-else type="button" disabled>{{ p.code === subInfo.plan.code ? 'Plan actuel' : 'Gratuit' }}</button>
             </div>
           </div>
-          <p :class="$style.muted">Le paiement Stripe arrive au lot suivant ; aucun prélèvement n’est possible pour le moment.</p>
+          <p v-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>
+          <p v-else :class="$style.muted">Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
+          <button type="button" :class="$style.linkBtn" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
         </SaasCard>
         <SaasCard v-else-if="tab === 'invoices'" title="Mes factures">
-          <ul :class="$style.list"><li v-for="i in invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}</span><a v-if="i.pdfUrl" :href="i.pdfUrl">PDF</a></li></ul>
+          <ul :class="$style.list"><li v-for="i in invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}</span><a v-if="i.abbyInvoiceId" :href="`/api/me/invoices/${i.id}/pdf`">PDF</a><span v-else>Facture en cours d’émission</span></li></ul>
           <p v-if="!invoices.length">Aucune facture pour le moment.</p>
         </SaasCard>
         <SaasCard v-else-if="tab === 'security'" title="Sécurité">

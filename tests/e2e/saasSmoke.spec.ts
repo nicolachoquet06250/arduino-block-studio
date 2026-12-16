@@ -88,3 +88,40 @@ test('E2E-SAAS-08: statut auth sans secret exposé', async ({ request }) => {
   expect(body.region).toBe('eu-west-3')
   expect(JSON.stringify(body)).not.toMatch(/secret|password/i)
 })
+
+// Lot 3 SaaS (SPEC-77) : Stripe/Abby en doubles dev local uniquement.
+test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ page }) => {
+  const email = `upgrade-${Date.now()}@exemple.fr`
+  await page.goto('inscription')
+  await page.getByLabel('Nom affiché').fill('Upgrade Test')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await page.getByLabel('Code', { exact: true }).fill('123456')
+  await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  await login(page, email, devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Mon abonnement' }).click()
+  await expect(page.getByText(/paiement simulé/)).toBeVisible()
+  await page.getByRole('button', { name: 'Passer à Maker' }).click()
+  await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
+  await page.goto('dashboard')
+  await expect(page.getByText('Plan Maker')).toBeVisible()
+  await page.getByRole('button', { name: 'Factures' }).click()
+  await expect(page.getByText(/9,00 €/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'PDF' })).toBeVisible()
+})
+
+test('E2E-SAAS-10: webhook Stripe non signé rejeté', async ({ request }) => {
+  const response = await request.post('api/stripe/webhook', {
+    data: { type: 'invoice.paid', data: { object: { id: 'in_faux' } } },
+  })
+  expect([400, 503]).toContain(response.status())
+})
+
+test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  await page.goto('admin')
+  await expect(page.getByText('Revenus encaissés')).toBeVisible()
+  await page.getByRole('button', { name: 'Abonnements / paiements' }).click()
+  await expect(page.getByText('Factures et avoirs')).toBeVisible()
+})

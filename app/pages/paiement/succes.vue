@@ -1,0 +1,15 @@
+<script setup lang="ts">
+useSeoMeta({ title: 'Paiement confirmé — ArduinoBlock Studio', robots: 'noindex' })
+</script>
+<template>
+  <SaasShell title="Paiement confirmé" subtitle="Merci ! Votre abonnement est en cours d'activation.">
+    <SaasCard title="Et maintenant ?">
+      <p>Stripe a confirmé votre paiement. Votre plan est mis à jour dès réception du webhook Stripe, et votre facture légale Abby arrive par email puis dans votre espace, onglet Factures.</p>
+      <p><a href="/dashboard">Retourner à mon espace</a> · <a href="/editor/">Ouvrir l'éditeur</a></p>
+    </SaasCard>
+  </SaasShell>
+</template>
+<style module>
+a { color: #5eead4; }
+p { margin-bottom: 14px; line-height: 1.6; }
+</style>

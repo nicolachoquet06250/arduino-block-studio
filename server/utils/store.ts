@@ -254,6 +254,63 @@ export async function overview(c: SaasConfig) {
     trials: subs.filter(s => s.status === 'essai').length,
     unpaid: subs.filter(s => s.status === 'impaye').length,
     mrrCents, invoices: invoices.length,
+    revenueCents: invoices.filter(i => i.kind === 'facture' && ['rapprochee', 'payee'].includes(i.status)).reduce((a, i) => a + i.amountCents, 0)
+      - invoices.filter(i => i.kind === 'avoir' && ['rapprochee', 'payee'].includes(i.status)).reduce((a, i) => a + i.amountCents, 0),
+    pendingAbby: invoices.filter(i => ['en_attente', 'a_reprendre'].includes(i.status) && !i.abbyInvoiceId).length,
     byPlan: Object.fromEntries(plans.map(p => [p.code, active.filter(s => planCode(s.planId) === p.code).length])),
   }
+}
+
+// ---------------- Lot 3 : facturation Stripe/Abby ----------------
+export async function getUserById(c: SaasConfig, id: number): Promise<Row | null> {
+  const m = mem(c); if (m) return clean(m.users.find(u => u.id === id))
+  return clean((await getDb(c).select().from(t.users).where(eq(t.users.id, id)).limit(1))[0] as Row)
+}
+export async function getUserByStripeCustomer(c: SaasConfig, customerId: string): Promise<Row | null> {
+  const m = mem(c); if (m) return clean(m.users.find(u => u.stripeCustomerId === customerId))
+  return clean((await getDb(c).select().from(t.users).where(eq(t.users.stripeCustomerId, customerId)).limit(1))[0] as Row)
+}
+export async function upsertSubscription(c: SaasConfig, userId: number, planId: number, data: Row): Promise<Row> {
+  const m = mem(c)
+  if (m) {
+    let s = data.stripeSubscriptionId ? m.subscriptions.find(x => x.stripeSubscriptionId === data.stripeSubscriptionId) : undefined
+    s ??= m.subscriptions.filter(x => x.userId === userId).sort((a, b) => b.id - a.id)[0]
+    if (!s) { s = { id: ++m.seq, userId, createdAt: now() }; m.subscriptions.push(s) }
+    Object.assign(s, { planId, ...data, updatedAt: now() }); return clean(s)!
+  }
+  const d = getDb(c)
+  const existing = data.stripeSubscriptionId
+    ? (await d.select().from(t.subscriptions).where(eq(t.subscriptions.stripeSubscriptionId, data.stripeSubscriptionId)).limit(1))[0]
+    : (await d.select().from(t.subscriptions).where(eq(t.subscriptions.userId, userId)).orderBy(desc(t.subscriptions.id)).limit(1))[0]
+  if (existing) await d.update(t.subscriptions).set({ planId, ...data }).where(eq(t.subscriptions.id, existing.id))
+  else await d.insert(t.subscriptions).values({ userId, planId, ...data })
+  return (await getSubscription(c, userId))!
+}
+export async function getInvoiceByStripeId(c: SaasConfig, stripeInvoiceId: string): Promise<Row | null> {
+  const m = mem(c); if (m) return clean(m.invoices.find(i => i.stripeInvoiceId === stripeInvoiceId))
+  return clean((await getDb(c).select().from(t.invoices).where(eq(t.invoices.stripeInvoiceId, stripeInvoiceId)).limit(1))[0] as Row)
+}
+export async function getInvoiceByRefundId(c: SaasConfig, stripeRefundId: string): Promise<Row | null> {
+  const m = mem(c); if (m) return clean(m.invoices.find(i => i.stripeRefundId === stripeRefundId))
+  return clean((await getDb(c).select().from(t.invoices).where(eq(t.invoices.stripeRefundId, stripeRefundId)).limit(1))[0] as Row)
+}
+export async function getInvoiceById(c: SaasConfig, id: number): Promise<Row | null> {
+  const m = mem(c); if (m) return clean(m.invoices.find(i => i.id === id))
+  return clean((await getDb(c).select().from(t.invoices).where(eq(t.invoices.id, id)).limit(1))[0] as Row)
+}
+export async function createInvoice(c: SaasConfig, data: Row): Promise<Row> {
+  const m = mem(c)
+  if (m) { const i = { id: ++m.seq, kind: 'facture', status: 'en_attente', currency: 'EUR', abbyAttempts: 0, createdAt: now(), updatedAt: now(), ...data }; m.invoices.push(i); return clean(i)! }
+  const d = getDb(c); const [res] = await d.insert(t.invoices).values(data as any) as any
+  return (await getInvoiceById(c, res.insertId))!
+}
+export async function updateInvoice(c: SaasConfig, id: number, patch: Row): Promise<Row | null> {
+  const m = mem(c)
+  if (m) { const i = m.invoices.find(x => x.id === id); if (!i) return null; Object.assign(i, patch, { updatedAt: now() }); return clean(i) }
+  const d = getDb(c); await d.update(t.invoices).set(patch).where(eq(t.invoices.id, id))
+  return getInvoiceById(c, id)
+}
+export async function listPendingAbbyInvoices(c: SaasConfig): Promise<Row[]> {
+  const all = await listInvoices(c)
+  return all.filter(i => ['en_attente', 'a_reprendre'].includes(i.status) && !i.abbyInvoiceId)
 }

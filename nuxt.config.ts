@@ -64,6 +64,13 @@ export default defineNuxtConfig({
     stripeSecretKey: '',
     stripeWebhookSecret: '',
     abbyApiKey: '',
+    stripePriceMakerMonthly: '',
+    stripePriceMakerYearly: '',
+    stripePriceClasseMonthly: '',
+    stripePriceClasseYearly: '',
+    stripeTrialDays: '',
+    abbyVatCode: '',
+    abbyBaseUrl: '',
     public: {
       appOrigin: '',
       cognitoRegion: 'eu-west-3',

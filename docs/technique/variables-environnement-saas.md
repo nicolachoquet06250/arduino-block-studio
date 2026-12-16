@@ -1,6 +1,6 @@
 ---
 id: "TECH-SAAS-ENV"
-titre: "Variables d'environnement SaaS — Cognito, MySQL, déploiement"
+titre: "Variables d'environnement SaaS — Cognito, MySQL, Stripe, Abby, déploiement"
 type: "technique"
 statut: "implémenté"
 mise_a_jour: "2026-12-17"
@@ -74,6 +74,41 @@ Déjà posés : `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PASSWORD`,
 4. Toute évolution du schéma : modifier `server/db/schema.ts` puis
    `npm run db:generate` (drizzle-kit) et committer la migration produite.
    Jamais de SQL écrit à la main à la place.
+
+### Lot 3 — Stripe Billing (mode test) et Abby
+
+Même règle : champ « Environnement » Alwaysdata + restart, jamais de fichier
+`.env` en production. Sans ces variables, le paiement répond 503 proprement
+et le site reste inchangé ; en mode dev local, des doubles simulent le
+paiement et la facture (aucun faux paiement silencieux en production).
+
+| Variable | Rôle | Où l'obtenir |
+|---|---|---|
+| `NUXT_STRIPE_SECRET_KEY` | Clé secrète Stripe **mode test** (`sk_test_…`) | Dashboard Stripe → basculer en mode test → Développeurs → Clés API |
+| `NUXT_STRIPE_WEBHOOK_SECRET` | Secret de signature du webhook (`whsec_…`) | Dashboard Stripe (mode test) → Développeurs → Webhooks → ajouter l'endpoint ci-dessous |
+| `NUXT_STRIPE_PRICE_MAKER_MONTHLY` | Price ID Maker mensuel (9 € proposé) | Dashboard Stripe → Produits → créer Maker + prix récurrent mensuel |
+| `NUXT_STRIPE_PRICE_MAKER_YEARLY` | Price ID Maker annuel (86,40 € proposé) | Même produit, prix récurrent annuel |
+| `NUXT_STRIPE_PRICE_CLASSE_MONTHLY` | Price ID Classe & Pro mensuel (19 € proposé) | Produit Classe & Pro, prix mensuel |
+| `NUXT_STRIPE_PRICE_CLASSE_YEARLY` | Price ID Classe & Pro annuel (182,40 € proposé) | Même produit, prix annuel |
+| `NUXT_STRIPE_TRIAL_DAYS` | Jours d'essai Checkout (défaut 14, `0` = aucun) | Décision Nicolas |
+| `NUXT_ABBY_API_KEY` | Clé API Abby (Bearer) | Abby → Paramètres → Intégrations ; accès selon l'offre (402 sinon) |
+| `NUXT_ABBY_VAT_CODE` | Code TVA des lignes de facture selon le régime | Régime fiscal de Nicolas, à confirmer |
+| `NUXT_ABBY_BASE_URL` | Base API Abby, défaut `https://api.abby.fr` | Documentation Abby |
+
+**Webhook Stripe à déclarer** (mode test) :
+`https://arduino-block-studio.nicolas-choquet.fr/api/stripe/webhook`
+Événements : `checkout.session.completed`, `customer.subscription.created`,
+`customer.subscription.updated`, `customer.subscription.deleted`,
+`invoice.paid`, `invoice.payment_failed`, `charge.refunded`.
+Désactiver les factures Stripe comme documents légaux : Abby émet la facture.
+
+**Procédure de test réel** : poser les variables, restart, créer un compte,
+dashboard → Mon abonnement → Passer à Maker, payer avec la carte de test
+Stripe `4242 4242 4242 4242` (date future, CVC libre), vérifier le retour
+`/paiement/succes`, le plan Maker dans le dashboard, la facture Abby par
+email et son PDF dans l'onglet Factures, puis annuler via le portail Stripe
+et rembourser depuis le dashboard Stripe pour contrôler l'avoir Abby.
+Essais Abby avec une entreprise Abby en mode test (pas de clé test séparée).
 
 ### Mode développement local
 

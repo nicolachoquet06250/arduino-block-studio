@@ -1,7 +1,9 @@
 // Administration super admin (SPEC-76, matrice ADR-0029) : refus serveur par
 // rôle, TOTP obligatoire, toute action journalisée dans audit_log.
 import type { Capability } from '#shared/saas/permissions'
-import { saasConfig } from '../../utils/saasConfig'
+import { processPendingAbby } from '../../utils/abby'
+import { saasConfig, stripeConfigured } from '../../utils/saasConfig'
+import { billingDevMode, createStripePromotion } from '../../utils/stripe'
 import { requireAdmin } from '../../utils/session'
 import { audit, createPromo, designateAdmin, listAdmins, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
@@ -46,11 +48,16 @@ export default defineEventHandler(async (event) => {
   if (path === 'promo-codes' && method === 'GET') { await guard('promo'); return { promoCodes: await listPromos(c) } }
   if (path === 'promo-codes' && method === 'POST') {
     const ctx = await guard('promo')
+    const code = String(body.code ?? '').trim().toUpperCase()
+    const percentOff = body.percentOff ? Number(body.percentOff) : null
+    const amountOffCents = body.amountOffCents ? Number(body.amountOffCents) : null
+    const maxRedemptions = body.maxRedemptions ? Number(body.maxRedemptions) : null
+    let stripeIds: any = {}
+    if (stripeConfigured(c) || billingDevMode(c))
+      stripeIds = await createStripePromotion(c, code, percentOff, amountOffCents, maxRedemptions)
     const promo = await createPromo(c, ctx.user.id, {
-      code: String(body.code ?? '').trim().toUpperCase(),
-      percentOff: body.percentOff ? Number(body.percentOff) : null,
-      amountOffCents: body.amountOffCents ? Number(body.amountOffCents) : null,
-      maxRedemptions: body.maxRedemptions ? Number(body.maxRedemptions) : null,
+      code, percentOff, amountOffCents, maxRedemptions,
+      stripeCouponId: stripeIds.couponId ?? null, stripePromotionCodeId: stripeIds.promotionCodeId ?? null,
     })
     await log(ctx, 'promo.create', 'promo_code', String(promo.id), { code: promo.code })
     return { promo }
@@ -71,6 +78,12 @@ export default defineEventHandler(async (event) => {
     })
     await log(ctx, 'flag.upsert', 'feature_flag', flag.key, { enabledGlobally: flag.enabledGlobally })
     return { flag }
+  }
+  if (path === 'billing/retry-abby' && method === 'POST') {
+    const ctx = await guard('subscriptions')
+    const result = await processPendingAbby(c)
+    await log(ctx, 'abby.retry', 'invoice', undefined, result)
+    return result
   }
   if (path === 'support' && method === 'GET') {
     await guard('support')
