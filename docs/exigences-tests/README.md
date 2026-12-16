@@ -21,6 +21,11 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [E2E-SAAS-01 — home Nuxt, landing réelle](e2e-saas-01.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-02 — /api/health ok](e2e-saas-02.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-03 — route éditeur charge l'éditeur existant](e2e-saas-03.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-04 — lot 2 comptes/dashboard/admin](e2e-saas-04.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-05 — lot 2 comptes/dashboard/admin](e2e-saas-05.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-06 — lot 2 comptes/dashboard/admin](e2e-saas-06.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-07 — lot 2 comptes/dashboard/admin](e2e-saas-07.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-08 — lot 2 comptes/dashboard/admin](e2e-saas-08.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 
 - [E2E-R15 — menu mobile à droite de la corbeille, chevrons pour les sous-menus](e2e-r15-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 - [E2E-R16 — commandes d'historique entre Blocs et Simulateur](e2e-r16-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)

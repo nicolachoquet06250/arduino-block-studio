@@ -2,7 +2,7 @@
 id: "SPEC-76"
 titre: "Administration super admin — pilotage de la plateforme"
 type: "specification"
-statut: "proposé"
+statut: "implémenté"
 mise_a_jour: "2026-12-16"
 ---
 
@@ -17,7 +17,7 @@ admin. Elle est **strictement distincte** du dashboard client
 données. Nicolas a insisté le 2026-12-16 sur cette séparation dans les maquettes ;
 elle est décidée dans
 [ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md), qui contient la
-matrice de permissions par rôle. Rien n'est implémenté au lot 1.
+matrice de permissions par rôle. Implémenté au lot 2 (routes /dashboard et /admin, propositions à valider par Nicolas pour les routes et la matrice Support/Finance).
 
 ## Objectifs
 

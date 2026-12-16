@@ -1,0 +1,259 @@
+// Couche données SaaS : MySQL Alwaysdata via Drizzle quand DATABASE_URL est
+// posé, magasin mémoire de démonstration en AUTH_DEV_MODE uniquement, sinon
+// erreur 503 visible (jamais de fausse donnée en production).
+import { and, desc, eq, isNull } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/mysql2'
+import mysql from 'mysql2/promise'
+import { SAAS_PLANS } from '#shared/saas/plans'
+import * as t from '../db/schema'
+import { dbConfigured, saasUnavailable, type SaasConfig } from './saasConfig'
+
+export type Row = Record<string, any>
+const now = () => new Date()
+const iso = (v: any) => v instanceof Date ? v.toISOString() : v
+const clean = (r: Row | undefined | null): Row | null =>
+  r ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k, iso(v)])) : null
+const cleanAll = (rows: Row[]) => rows.map(r => clean(r)!)
+
+// ---------------- Magasin mémoire (dev uniquement) ----------------
+class MemoryStore {
+  seq = 100
+  users: Row[] = []; plans: Row[] = []; projects: Row[] = []; versions: Row[] = []
+  subscriptions: Row[] = []; invoices: Row[] = []; promos: Row[] = []; flags: Row[] = []
+  classes: Row[] = []; members: Row[] = []; admins: Row[] = []; audit: Row[] = []
+  constructor() {
+    this.plans = SAAS_PLANS.map((p, i) => ({ id: i + 1, ...p, isActive: true, createdAt: now(), updatedAt: now() }))
+    const marie = this.addUser('dev-marie', 'marie@exemple.fr', 'Marie Dupont')
+    const nicolas = this.addUser('dev-nicolas', 'nicolas@exemple.fr', 'Nicolas Choquet')
+    this.addUser('dev-support', 'support@exemple.fr', 'Sonia Support')
+    this.addUser('dev-finance', 'finance@exemple.fr', 'Farid Finance')
+    this.subscriptions.push({ id: 1, userId: marie.id, planId: 2, status: 'actif', billingPeriod: 'mensuel', currentPeriodStart: now(), currentPeriodEnd: new Date(Date.now() + 30 * 864e5), createdAt: now(), updatedAt: now() })
+    this.projects.push(
+      { id: 1, ownerUserId: marie.id, name: 'Feu tricolore', description: 'Séquence LED du carrefour', visibility: 'prive', blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null },
+      { id: 2, ownerUserId: marie.id, name: 'Distributeur croquettes', description: 'Pesée + moteur pas à pas', visibility: 'partage_lecture', blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null },
+    )
+    this.invoices.push({ id: 1, userId: marie.id, subscriptionId: 1, kind: 'facture', status: 'rapprochee', amountCents: 900, currency: 'EUR', pdfUrl: null, issuedAt: now(), paidAt: now(), createdAt: now(), updatedAt: now() })
+    this.promos.push({ id: 1, code: 'BIENVENUE20', percentOff: 20, amountOffCents: null, planId: null, maxRedemptions: 100, timesRedeemed: 3, expiresAt: null, isActive: true, createdByUserId: nicolas.id, createdAt: now(), updatedAt: now() })
+    this.flags.push(
+      { id: 1, key: 'classes_beta', description: 'Classes en bêta', enabledGlobally: false, enabledForPlans: 'classe_pro', updatedByUserId: nicolas.id, createdAt: now(), updatedAt: now() },
+      { id: 2, key: 'partage_public', description: 'Partage public de projets', enabledGlobally: true, enabledForPlans: null, updatedByUserId: nicolas.id, createdAt: now(), updatedAt: now() },
+    )
+    this.admins.push({ id: 1, userId: nicolas.id, role: 'proprietaire', isOwner: true, designatedByUserId: null, designatedAt: now(), revokedAt: null, createdAt: now(), updatedAt: now() })
+    this.audit.push({ id: 1, actorUserId: nicolas.id, actorRole: 'proprietaire', action: 'admin.designate', targetType: 'user', targetId: String(nicolas.id), detail: { role: 'proprietaire' }, createdAt: now() })
+  }
+  addUser(sub: string, email: string, name: string): Row {
+    const u = { id: this.users.length + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingVatNumber: null, themePreference: 'systeme', status: 'actif', createdAt: now(), updatedAt: now(), deletedAt: null }
+    this.users.push(u); return u
+  }
+}
+let memory: MemoryStore | null = null
+let db: any = null
+function getDb(c: SaasConfig): any {
+  if (!db) db = drizzle(mysql.createPool(c.databaseUrl), { schema: t, mode: 'default' })
+  return db
+}
+export function storeMode(c: SaasConfig): 'mysql' | 'dev-memory' | 'unconfigured' {
+  if (dbConfigured(c)) return 'mysql'
+  return c.authDevMode ? 'dev-memory' : 'unconfigured'
+}
+function mem(c: SaasConfig): MemoryStore | null {
+  if (storeMode(c) === 'dev-memory') { memory ??= new MemoryStore(); return memory }
+  if (storeMode(c) === 'unconfigured') throw saasUnavailable('Base de données')
+  return null
+}
+
+// ---------------- Opérations ----------------
+export async function ensureUser(c: SaasConfig, sub: string, email: string, name: string): Promise<Row> {
+  const m = mem(c)
+  if (m) {
+    let u = m.users.find(x => x.cognitoSub === sub)
+    if (!u) u = m.addUser(sub, email, name || email.split('@')[0]!)
+    if (c.ownerEmail && email.toLowerCase() === c.ownerEmail && !m.admins.some(a => a.userId === u!.id && !a.revokedAt))
+      m.admins.push({ id: ++m.seq, userId: u.id, role: 'proprietaire', isOwner: true, designatedByUserId: null, designatedAt: now(), revokedAt: null, createdAt: now(), updatedAt: now() })
+    return clean(u)!
+  }
+  const d = getDb(c)
+  const found = await d.select().from(t.users).where(eq(t.users.cognitoSub, sub)).limit(1)
+  let user = found[0]
+  if (!user) {
+    await d.insert(t.users).values({ cognitoSub: sub, email, displayName: name || email.split('@')[0]! })
+    user = (await d.select().from(t.users).where(eq(t.users.cognitoSub, sub)).limit(1))[0]
+    await seedPlans(c)
+    const decouverte = (await d.select().from(t.plans).where(eq(t.plans.code, 'decouverte')).limit(1))[0]
+    if (decouverte && user) await d.insert(t.subscriptions).values({ userId: user.id, planId: decouverte.id, status: 'actif' })
+  }
+  if (user && c.ownerEmail && email.toLowerCase() === c.ownerEmail) {
+    const existing = await d.select().from(t.superAdmins).where(eq(t.superAdmins.userId, user.id)).limit(1)
+    if (!existing[0]) await d.insert(t.superAdmins).values({ userId: user.id, role: 'proprietaire', isOwner: true })
+  }
+  return clean(user as Row)!
+}
+export async function seedPlans(c: SaasConfig) {
+  if (mem(c)) return
+  const d = getDb(c)
+  for (const p of SAAS_PLANS)
+    await d.insert(t.plans).values({ code: p.code, name: p.name, priceMonthlyCents: p.priceMonthlyCents, priceYearlyCents: p.priceYearlyCents, maxCloudProjects: p.maxCloudProjects, maxHistoryVersions: p.maxHistoryVersions, sharingEnabled: p.sharingEnabled, classesEnabled: p.classesEnabled, prioritySupport: p.prioritySupport })
+      .onDuplicateKeyUpdate({ set: { name: p.name } })
+}
+export async function listPlans(c: SaasConfig): Promise<Row[]> {
+  const m = mem(c); if (m) return cleanAll(m.plans)
+  await seedPlans(c)
+  return cleanAll(await getDb(c).select().from(t.plans) as Row[])
+}
+export async function updatePlan(c: SaasConfig, id: number, patch: Row) {
+  const m = mem(c)
+  if (m) { const p = m.plans.find(x => x.id === id); if (p) Object.assign(p, patch, { updatedAt: now() }); return clean(p) }
+  await getDb(c).update(t.plans).set(patch).where(eq(t.plans.id, id))
+  return clean((await getDb(c).select().from(t.plans).where(eq(t.plans.id, id)).limit(1))[0] as Row)
+}
+export async function getSubscription(c: SaasConfig, userId: number): Promise<Row | null> {
+  const m = mem(c)
+  if (m) return clean(m.subscriptions.filter(s => s.userId === userId).sort((a, b) => b.id - a.id)[0])
+  const rows = await getDb(c).select().from(t.subscriptions).where(eq(t.subscriptions.userId, userId)).orderBy(desc(t.subscriptions.id)).limit(1)
+  return clean(rows[0] as Row)
+}
+export async function listProjects(c: SaasConfig, ownerId: number): Promise<Row[]> {
+  const m = mem(c)
+  if (m) return cleanAll(m.projects.filter(p => p.ownerUserId === ownerId && !p.deletedAt))
+  return cleanAll(await getDb(c).select().from(t.projects).where(and(eq(t.projects.ownerUserId, ownerId), isNull(t.projects.deletedAt))) as Row[])
+}
+export async function createProject(c: SaasConfig, ownerId: number, name: string, description?: string): Promise<Row> {
+  const m = mem(c)
+  if (m) { const p = { id: ++m.seq, ownerUserId: ownerId, name, description: description ?? null, visibility: 'prive', classId: null, blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null }; m.projects.push(p); return clean(p)! }
+  const d = getDb(c)
+  const [res] = await d.insert(t.projects).values({ ownerUserId: ownerId, name, description: description ?? null, blocks: [] }) as any
+  return clean((await d.select().from(t.projects).where(eq(t.projects.id, res.insertId)).limit(1))[0] as Row)!
+}
+export async function updateProject(c: SaasConfig, ownerId: number, id: number, patch: Row): Promise<Row | null> {
+  const m = mem(c)
+  if (m) { const p = m.projects.find(x => x.id === id && x.ownerUserId === ownerId && !x.deletedAt); if (!p) return null; Object.assign(p, patch, { updatedAt: now() }); return clean(p) }
+  const d = getDb(c)
+  await d.update(t.projects).set(patch).where(and(eq(t.projects.id, id), eq(t.projects.ownerUserId, ownerId), isNull(t.projects.deletedAt)))
+  return clean((await d.select().from(t.projects).where(and(eq(t.projects.id, id), eq(t.projects.ownerUserId, ownerId))).limit(1))[0] as Row)
+}
+export async function deleteProject(c: SaasConfig, ownerId: number, id: number): Promise<boolean> {
+  return !!(await updateProject(c, ownerId, id, { deletedAt: now() }))
+}
+export async function updateUser(c: SaasConfig, id: number, patch: Row): Promise<Row | null> {
+  const m = mem(c)
+  if (m) { const u = m.users.find(x => x.id === id); if (!u) return null; Object.assign(u, patch, { updatedAt: now() }); return clean(u) }
+  const d = getDb(c)
+  await d.update(t.users).set(patch).where(eq(t.users.id, id))
+  return clean((await d.select().from(t.users).where(eq(t.users.id, id)).limit(1))[0] as Row)
+}
+export async function listInvoices(c: SaasConfig, userId?: number): Promise<Row[]> {
+  const m = mem(c)
+  if (m) return cleanAll(m.invoices.filter(i => userId === undefined || i.userId === userId))
+  const q = getDb(c).select().from(t.invoices)
+  return cleanAll((userId === undefined ? await q : await q.where(eq(t.invoices.userId, userId))) as Row[])
+}
+export async function listUsers(c: SaasConfig): Promise<Row[]> {
+  const m = mem(c); if (m) return cleanAll(m.users)
+  return cleanAll(await getDb(c).select().from(t.users) as Row[])
+}
+export async function listSubscriptions(c: SaasConfig): Promise<Row[]> {
+  const m = mem(c); if (m) return cleanAll(m.subscriptions)
+  return cleanAll(await getDb(c).select().from(t.subscriptions) as Row[])
+}
+export async function listPromos(c: SaasConfig): Promise<Row[]> {
+  const m = mem(c); if (m) return cleanAll(m.promos)
+  return cleanAll(await getDb(c).select().from(t.promoCodes) as Row[])
+}
+export async function createPromo(c: SaasConfig, by: number, data: Row): Promise<Row> {
+  const m = mem(c)
+  if (m) { const p = { id: ++m.seq, timesRedeemed: 0, isActive: true, createdByUserId: by, createdAt: now(), updatedAt: now(), ...data }; m.promos.push(p); return clean(p)! }
+  const d = getDb(c); const [res] = await d.insert(t.promoCodes).values({ ...data, createdByUserId: by } as any) as any
+  return clean((await d.select().from(t.promoCodes).where(eq(t.promoCodes.id, res.insertId)).limit(1))[0] as Row)!
+}
+export async function updatePromo(c: SaasConfig, id: number, patch: Row) {
+  const m = mem(c)
+  if (m) { const p = m.promos.find(x => x.id === id); if (p) Object.assign(p, patch, { updatedAt: now() }); return clean(p) }
+  const d = getDb(c); await d.update(t.promoCodes).set(patch).where(eq(t.promoCodes.id, id))
+  return clean((await d.select().from(t.promoCodes).where(eq(t.promoCodes.id, id)).limit(1))[0] as Row)
+}
+export async function listFlags(c: SaasConfig): Promise<Row[]> {
+  const m = mem(c); if (m) return cleanAll(m.flags)
+  return cleanAll(await getDb(c).select().from(t.featureFlags) as Row[])
+}
+export async function upsertFlag(c: SaasConfig, by: number, key: string, data: Row): Promise<Row> {
+  const m = mem(c)
+  if (m) { let f = m.flags.find(x => x.key === key); if (!f) { f = { id: ++m.seq, key, createdAt: now() }; m.flags.push(f) } Object.assign(f, data, { updatedByUserId: by, updatedAt: now() }); return clean(f)! }
+  const d = getDb(c)
+  await d.insert(t.featureFlags).values({ key, description: data.description ?? '', enabledGlobally: !!data.enabledGlobally, enabledForPlans: data.enabledForPlans ?? null, updatedByUserId: by })
+    .onDuplicateKeyUpdate({ set: { description: data.description ?? '', enabledGlobally: !!data.enabledGlobally, enabledForPlans: data.enabledForPlans ?? null, updatedByUserId: by } })
+  return clean((await d.select().from(t.featureFlags).where(eq(t.featureFlags.key, key)).limit(1))[0] as Row)!
+}
+export async function listClasses(c: SaasConfig, ownerId: number): Promise<Row[]> {
+  const m = mem(c)
+  if (m) return cleanAll(m.classes.filter(x => x.ownerUserId === ownerId && !x.deletedAt))
+  return cleanAll(await getDb(c).select().from(t.classes).where(and(eq(t.classes.ownerUserId, ownerId), isNull(t.classes.deletedAt))) as Row[])
+}
+export async function createClass(c: SaasConfig, ownerId: number, name: string): Promise<Row> {
+  const joinCode = Math.random().toString(36).slice(2, 8).toUpperCase()
+  const m = mem(c)
+  if (m) { const cl = { id: ++m.seq, ownerUserId: ownerId, name, joinCode, createdAt: now(), updatedAt: now(), deletedAt: null }; m.classes.push(cl); return clean(cl)! }
+  const d = getDb(c); const [res] = await d.insert(t.classes).values({ ownerUserId: ownerId, name, joinCode }) as any
+  return clean((await d.select().from(t.classes).where(eq(t.classes.id, res.insertId)).limit(1))[0] as Row)!
+}
+export async function listAdmins(c: SaasConfig): Promise<Row[]> {
+  const m = mem(c); if (m) return cleanAll(m.admins.filter(a => !a.revokedAt))
+  return cleanAll(await getDb(c).select().from(t.superAdmins).where(isNull(t.superAdmins.revokedAt)) as Row[])
+}
+export async function getAdmin(c: SaasConfig, userId: number): Promise<Row | null> {
+  const m = mem(c)
+  if (m) return clean(m.admins.find(a => a.userId === userId && !a.revokedAt))
+  return clean((await getDb(c).select().from(t.superAdmins).where(and(eq(t.superAdmins.userId, userId), isNull(t.superAdmins.revokedAt))).limit(1))[0] as Row)
+}
+export async function designateAdmin(c: SaasConfig, by: number, userId: number, role: string): Promise<Row> {
+  const m = mem(c)
+  if (m) {
+    let a = m.admins.find(x => x.userId === userId && !x.revokedAt)
+    if (a?.isOwner) return clean(a)!
+    if (!a) { a = { id: ++m.seq, userId, designatedByUserId: by, designatedAt: now(), revokedAt: null, createdAt: now() }; m.admins.push(a) }
+    Object.assign(a, { role, isOwner: false, updatedAt: now() }); return clean(a)!
+  }
+  const d = getDb(c)
+  const existing = await getAdmin(c, userId)
+  if (existing?.isOwner) return existing
+  if (existing) await d.update(t.superAdmins).set({ role }).where(eq(t.superAdmins.id, existing.id))
+  else await d.insert(t.superAdmins).values({ userId, role, designatedByUserId: by })
+  return (await getAdmin(c, userId))!
+}
+export async function revokeAdmin(c: SaasConfig, userId: number): Promise<boolean> {
+  const target = await getAdmin(c, userId)
+  if (!target || target.isOwner) return false
+  const m = mem(c)
+  if (m) { const a = m.admins.find(x => x.userId === userId && !x.revokedAt); if (a) a.revokedAt = now(); return !!a }
+  await getDb(c).update(t.superAdmins).set({ revokedAt: now() }).where(eq(t.superAdmins.id, target.id))
+  return true
+}
+export async function audit(c: SaasConfig, actorId: number, actorRole: string, action: string, targetType?: string, targetId?: string, detail?: Row) {
+  const m = mem(c)
+  if (m) { m.audit.push({ id: ++m.seq, actorUserId: actorId, actorRole, action, targetType: targetType ?? null, targetId: targetId ?? null, detail: detail ?? null, createdAt: now() }); return }
+  await getDb(c).insert(t.auditLog).values({ actorUserId: actorId, actorRole, action, targetType: targetType ?? null, targetId: targetId ?? null, detail: detail ?? null })
+}
+export async function listAudit(c: SaasConfig, limit = 100): Promise<Row[]> {
+  const m = mem(c)
+  if (m) return cleanAll([...m.audit].sort((a, b) => b.id - a.id).slice(0, limit))
+  return cleanAll(await getDb(c).select().from(t.auditLog).orderBy(desc(t.auditLog.id)).limit(limit) as Row[])
+}
+export async function overview(c: SaasConfig) {
+  const [users, subs, plans, invoices, projects] = await Promise.all([
+    listUsers(c), listSubscriptions(c), listPlans(c), listInvoices(c), (async () => {
+      const m = mem(c); return m ? m.projects.filter(p => !p.deletedAt) : await getDb(c).select().from(t.projects).where(isNull(t.projects.deletedAt))
+    })(),
+  ])
+  const planCode = (id: number) => plans.find(p => p.id === id)?.code ?? 'decouverte'
+  const active = subs.filter(s => ['actif', 'essai'].includes(s.status))
+  const mrrCents = active.reduce((sum, s) => {
+    const p = plans.find(x => x.id === s.planId)
+    return sum + (p ? (s.billingPeriod === 'annuel' ? Math.round(p.priceYearlyCents / 12) : p.priceMonthlyCents) : 0)
+  }, 0)
+  return {
+    users: users.length, projects: projects.length, subscriptions: active.length,
+    trials: subs.filter(s => s.status === 'essai').length,
+    unpaid: subs.filter(s => s.status === 'impaye').length,
+    mrrCents, invoices: invoices.length,
+    byPlan: Object.fromEntries(plans.map(p => [p.code, active.filter(s => planCode(s.planId) === p.code).length])),
+  }
+}

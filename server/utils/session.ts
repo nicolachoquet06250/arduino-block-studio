@@ -1,0 +1,66 @@
+// Session serveur : jetons Cognito en cookies httpOnly, droits revérifiés
+// à chaque requête (JWT JWKS + groupes + rôle base + TOTP admin).
+import { roleFromGroups, type AdminRole } from '#shared/saas/permissions'
+import { authRefresh, verifyIdentity, type AuthIdentity, type AuthTokens } from './cognito'
+import { saasConfig } from './saasConfig'
+import { ensureUser, getAdmin, type Row } from './store'
+
+const COOKIE = { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: process.env.NODE_ENV === 'production' }
+export function setSessionCookies(event: any, tokens: AuthTokens) {
+  setCookie(event, 'abs_id', tokens.idToken, { ...COOKIE, maxAge: tokens.expiresIn })
+  setCookie(event, 'abs_access', tokens.accessToken, { ...COOKIE, maxAge: tokens.expiresIn })
+  if (tokens.refreshToken) setCookie(event, 'abs_refresh', tokens.refreshToken, { ...COOKIE, maxAge: 30 * 86400 })
+}
+export function clearSessionCookies(event: any) {
+  for (const name of ['abs_id', 'abs_access', 'abs_refresh']) deleteCookie(event, name, { path: '/' })
+}
+export interface SessionContext {
+  identity: AuthIdentity
+  user: Row
+  adminRole: AdminRole | null
+  accessToken: string
+}
+export async function requireSession(event: any): Promise<SessionContext> {
+  const c = saasConfig(event)
+  let idToken = getCookie(event, 'abs_id') ?? ''
+  let accessToken = getCookie(event, 'abs_access') ?? ''
+  let identity = idToken ? await verifyIdentity(c, idToken, accessToken) : null
+  if (!identity) {
+    const refresh = getCookie(event, 'abs_refresh')
+    // Le sub est lu sans confiance pour le SECRET_HASH ; le nouveau jeton est revérifié.
+    const sub = idToken ? safeSub(idToken) : ''
+    if (refresh && sub) {
+      const tokens = await authRefresh(c, refresh, sub)
+      if (tokens) {
+        setSessionCookies(event, tokens)
+        idToken = tokens.idToken; accessToken = tokens.accessToken
+        identity = await verifyIdentity(c, idToken, accessToken)
+      }
+    }
+  }
+  if (!identity) throw createError({ statusCode: 401, statusMessage: 'Session expirée ou absente : reconnectez-vous.' })
+  const user = await ensureUser(c, identity.sub, identity.email, identity.name)
+  if (user.status === 'suspendu') throw createError({ statusCode: 403, statusMessage: 'Compte suspendu : contactez le support.' })
+  const admin = await getAdmin(c, user.id)
+  const groupRole = roleFromGroups(identity.groups)
+  // Divergence groupe/base : on refuse plutôt qu'accorder le droit le plus large (SPEC-76),
+  // sauf propriétaire désigné en base par SAAS_OWNER_EMAIL et mode dev documenté.
+  let adminRole: AdminRole | null = null
+  if (admin?.isOwner) adminRole = 'proprietaire'
+  else if (admin && (c.authDevMode || groupRole === admin.role)) adminRole = admin.role as AdminRole
+  return { identity, user, adminRole, accessToken }
+}
+function safeSub(jwt: string): string {
+  if (jwt.startsWith('dev-id.')) return jwt.slice(7)
+  try { return String(JSON.parse(Buffer.from(jwt.split('.')[1]!, 'base64url').toString()).sub ?? '') } catch { return '' }
+}
+export async function requireAdmin(event: any, capability?: Parameters<typeof import('#shared/saas/permissions').canAdmin>[1]): Promise<SessionContext> {
+  const { canAdmin } = await import('#shared/saas/permissions')
+  const ctx = await requireSession(event)
+  if (!ctx.adminRole) throw createError({ statusCode: 403, statusMessage: 'Accès administration refusé.' })
+  if (!ctx.identity.totpEnabled)
+    throw createError({ statusCode: 403, statusMessage: 'MFA TOTP obligatoire pour l’administration : enrôlez votre application d’authentification.', data: { code: 'TOTP_REQUIRED' } })
+  if (capability && !canAdmin(ctx.adminRole, capability))
+    throw createError({ statusCode: 403, statusMessage: 'Rôle insuffisant pour cette action.' })
+  return ctx
+}

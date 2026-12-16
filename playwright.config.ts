@@ -20,7 +20,7 @@ export default defineConfig({
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'], browserName: 'chromium' } },
   ],
   webServer: {
-    command: 'HOST=127.0.0.1 PORT=4173 npm run preview',
+    command: 'HOST=127.0.0.1 PORT=4173 NUXT_AUTH_DEV_MODE=true npm run preview',
     url: 'http://127.0.0.1:4173/',
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,

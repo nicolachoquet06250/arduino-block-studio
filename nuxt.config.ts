@@ -50,14 +50,20 @@ export default defineNuxtConfig({
     '/docs/**': { ssr: false },
   },
   runtimeConfig: {
-    // Secrets futurs (lots Cognito/Stripe/Abby) : noms seulement, aucune
-    // valeur dans le dépôt. Voir docs/specifications/78.
+    // TOUT par variables d'environnement (NUXT_*), aucune valeur dans le
+    // dépôt. Voir docs/technique/variables-environnement-saas.md.
+    cognitoRegion: 'eu-west-3',
     cognitoUserPoolId: '',
     cognitoClientId: '',
+    cognitoClientSecret: '',
+    awsAccessKeyId: '',
+    awsSecretAccessKey: '',
+    databaseUrl: '',
+    saasOwnerEmail: '',
+    authDevMode: '',
     stripeSecretKey: '',
     stripeWebhookSecret: '',
     abbyApiKey: '',
-    databaseUrl: '',
     public: {
       appOrigin: '',
       cognitoRegion: 'eu-west-3',

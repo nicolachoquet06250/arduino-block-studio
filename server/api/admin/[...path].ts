@@ -1,0 +1,108 @@
+// Administration super admin (SPEC-76, matrice ADR-0029) : refus serveur par
+// rôle, TOTP obligatoire, toute action journalisée dans audit_log.
+import type { Capability } from '#shared/saas/permissions'
+import { saasConfig } from '../../utils/saasConfig'
+import { requireAdmin } from '../../utils/session'
+import { audit, createPromo, designateAdmin, listAdmins, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
+
+export default defineEventHandler(async (event) => {
+  const c = saasConfig(event)
+  const path = (getRouterParam(event, 'path') ?? '').replace(/\/$/, '')
+  const method = getMethod(event)
+  const body = method === 'GET' ? {} : await readBody(event).catch(() => ({})) ?? {}
+  const guard = (capability?: Capability) => requireAdmin(event, capability)
+  const log = async (ctx: any, action: string, targetType?: string, targetId?: string, detail?: any) =>
+    audit(c, ctx.user.id, ctx.adminRole, action, targetType, targetId, detail)
+
+  if (path === 'overview' && method === 'GET') { await guard('kpi'); return await overview(c) }
+  if (path === 'users' && method === 'GET') {
+    await guard('users')
+    const [users, subs, plans, admins] = await Promise.all([listUsers(c), listSubscriptions(c), listPlans(c), listAdmins(c)])
+    return { users: users.map(u => ({ ...u, planCode: plans.find(p => p.id === subs.find(s => s.userId === u.id)?.planId)?.code ?? 'decouverte', adminRole: admins.find(a => a.userId === u.id)?.role ?? null })) }
+  }
+  const suspend = path.match(/^users\/(\d+)\/(suspend|reactivate)$/)
+  if (suspend && method === 'POST') {
+    const ctx = await guard('suspend')
+    const user = await updateUser(c, Number(suspend[1]), { status: suspend[2] === 'suspend' ? 'suspendu' : 'actif' })
+    await log(ctx, `user.${suspend[2]}`, 'user', suspend[1])
+    return { user }
+  }
+  if (path === 'subscriptions' && method === 'GET') {
+    await guard('subscriptions')
+    const [subs, users, plans, invoices] = await Promise.all([listSubscriptions(c), listUsers(c), listPlans(c), listInvoices(c)])
+    return { subscriptions: subs.map(s => ({ ...s, email: users.find(u => u.id === s.userId)?.email, planCode: plans.find(p => p.id === s.planId)?.code })), invoices }
+  }
+  if (path === 'plans' && method === 'GET') { await guard('plans'); return { plans: await listPlans(c) } }
+  const planPatch = path.match(/^plans\/(\d+)$/)
+  if (planPatch && method === 'PATCH') {
+    const ctx = await guard('plans')
+    const patch: Record<string, any> = {}
+    for (const k of ['priceMonthlyCents', 'priceYearlyCents', 'maxCloudProjects', 'maxHistoryVersions', 'isActive'])
+      if (body[k] !== undefined) patch[k] = body[k]
+    const plan = await updatePlan(c, Number(planPatch[1]), patch)
+    await log(ctx, 'plan.update', 'plan', planPatch[1], patch)
+    return { plan }
+  }
+  if (path === 'promo-codes' && method === 'GET') { await guard('promo'); return { promoCodes: await listPromos(c) } }
+  if (path === 'promo-codes' && method === 'POST') {
+    const ctx = await guard('promo')
+    const promo = await createPromo(c, ctx.user.id, {
+      code: String(body.code ?? '').trim().toUpperCase(),
+      percentOff: body.percentOff ? Number(body.percentOff) : null,
+      amountOffCents: body.amountOffCents ? Number(body.amountOffCents) : null,
+      maxRedemptions: body.maxRedemptions ? Number(body.maxRedemptions) : null,
+    })
+    await log(ctx, 'promo.create', 'promo_code', String(promo.id), { code: promo.code })
+    return { promo }
+  }
+  const promoPatch = path.match(/^promo-codes\/(\d+)$/)
+  if (promoPatch && method === 'PATCH') {
+    const ctx = await guard('promo')
+    const promo = await updatePromo(c, Number(promoPatch[1]), { isActive: !!body.isActive })
+    await log(ctx, 'promo.update', 'promo_code', promoPatch[1], { isActive: !!body.isActive })
+    return { promo }
+  }
+  if (path === 'feature-flags' && method === 'GET') { await guard('flags'); return { flags: await listFlags(c) } }
+  if (path === 'feature-flags' && method === 'PUT') {
+    const ctx = await guard('flags')
+    const flag = await upsertFlag(c, ctx.user.id, String(body.key ?? ''), {
+      description: String(body.description ?? ''), enabledGlobally: !!body.enabledGlobally,
+      enabledForPlans: body.enabledForPlans ? String(body.enabledForPlans) : null,
+    })
+    await log(ctx, 'flag.upsert', 'feature_flag', flag.key, { enabledGlobally: flag.enabledGlobally })
+    return { flag }
+  }
+  if (path === 'support' && method === 'GET') {
+    await guard('support')
+    const users = await listUsers(c)
+    return { suspended: users.filter(u => u.status === 'suspendu'), totalUsers: users.length }
+  }
+  if (path === 'admins' && method === 'GET') {
+    await guard()
+    const [admins, users] = await Promise.all([listAdmins(c), listUsers(c)])
+    return { admins: admins.map(a => ({ ...a, email: users.find(u => u.id === a.userId)?.email, displayName: users.find(u => u.id === a.userId)?.displayName })) }
+  }
+  if (path === 'admins' && method === 'POST') {
+    const ctx = await guard('designate_admin')
+    const role = String(body.role ?? '')
+    if (!['super_admin', 'support', 'finance'].includes(role))
+      throw createError({ statusCode: 400, statusMessage: 'Rôle invalide.' })
+    const admin = await designateAdmin(c, ctx.user.id, Number(body.userId), role)
+    await log(ctx, 'admin.designate', 'user', String(body.userId), { role })
+    return { admin, note: 'Pensez à ajouter aussi l’utilisateur au groupe Cognito correspondant (super-admin/support/finance).' }
+  }
+  const adminDelete = path.match(/^admins\/(\d+)$/)
+  if (adminDelete && method === 'DELETE') {
+    const ctx = await guard('designate_admin')
+    if (!await revokeAdmin(c, Number(adminDelete[1])))
+      throw createError({ statusCode: 403, statusMessage: 'Révocation refusée : le propriétaire est non révocable.' })
+    await log(ctx, 'admin.revoke', 'user', adminDelete[1])
+    return { revoked: true }
+  }
+  if (path === 'audit' && method === 'GET') {
+    await guard('audit')
+    const [entries, users] = await Promise.all([listAudit(c), listUsers(c)])
+    return { entries: entries.map(e => ({ ...e, actorEmail: users.find(u => u.id === e.actorUserId)?.email })) }
+  }
+  throw createError({ statusCode: 404, statusMessage: 'Route administration inconnue.' })
+})

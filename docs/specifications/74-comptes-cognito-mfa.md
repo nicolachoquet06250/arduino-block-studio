@@ -2,7 +2,7 @@
 id: "SPEC-74"
 titre: "Comptes utilisateurs — Cognito eu-west-3, interface maison et MFA TOTP"
 type: "specification"
-statut: "proposé"
+statut: "implémenté"
 mise_a_jour: "2026-12-16"
 ---
 
@@ -14,9 +14,7 @@ Le SaaS proposé en [SPEC-73](73-saas-vue-ensemble-plans.md) exige des comptes p
 les services payants (cloud, historique, partage, classes), alors que l'application
 actuelle n'a ni backend ni compte. Nicolas a décidé le 2026-12-16 d'utiliser Amazon
 Cognito en région eu-west-3 (Paris), avec une interface maison dans le thème du
-produit. Cette spec décrit le comportement cible ; **rien n'est implémenté au
-lot 1** (branche + specs/ADR + squelette Nuxt 4) : le user pool, les écrans et les
-routes serveur arrivent dans un lot ultérieur. La décision est justifiée dans
+produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : écrans maison, routes serveur, TOTP et groupes, pilotés par variables d'environnement (pool créé par Nicolas, base MySQL à créer). La décision est justifiée dans
 [ADR-0025](../adr/0025-cognito-eu-west-3-mfa-groupes.md).
 
 ## Objectifs

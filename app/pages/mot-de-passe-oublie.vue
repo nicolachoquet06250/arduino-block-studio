@@ -1,0 +1,37 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+useSeoMeta({ title: 'Mot de passe oublié — ArduinoBlock Studio' })
+const email = ref(''); const code = ref(''); const password = ref('')
+const step = ref(1); const error = ref(''); const busy = ref(false)
+async function submit() {
+  busy.value = true; error.value = ''
+  try {
+    if (step.value === 1) { await $fetch('/api/auth/forgot', { method: 'POST', body: { email: email.value } }); step.value = 2 }
+    else { await $fetch('/api/auth/reset', { method: 'POST', body: { email: email.value, code: code.value, password: password.value } }); await navigateTo('/connexion') }
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Opération impossible, réessayez.' }
+  finally { busy.value = false }
+}
+</script>
+<template>
+  <SaasShell title="Mot de passe oublié" :subtitle="step === 1 ? 'Nous vous enverrons un code par email.' : 'Saisissez le code et votre nouveau mot de passe.'">
+    <div :class="$style.wrap"><SaasCard :title="step === 1 ? 'Votre email' : 'Nouveau mot de passe'">
+      <form :class="$style.form" @submit.prevent="submit">
+        <label>Email<input v-model="email" type="email" required /></label>
+        <template v-if="step === 2">
+          <label>Code reçu<input v-model="code" inputmode="numeric" required autocomplete="one-time-code" /></label>
+          <label>Nouveau mot de passe<input v-model="password" type="password" required autocomplete="new-password" /></label>
+        </template>
+        <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
+        <button :class="$style.primary" :disabled="busy">{{ step === 1 ? 'Recevoir un code' : 'Réinitialiser' }}</button>
+      </form>
+    </SaasCard></div>
+  </SaasShell>
+</template>
+<style module>
+.wrap { max-width: 460px; margin: 40px auto 0; }
+.form { display: grid; gap: 16px; }
+.form label { display: grid; gap: 6px; font-weight: 600; color: #c9e8e2; }
+.form input { background: #04121a; border: 1px solid #1d5a55; border-radius: 10px; padding: 12px 14px; color: #e6f4f1; min-height: 48px; }
+.primary { background: #2dd4bf; color: #04211d; font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
+.error { color: #fca5a5; }
+</style>

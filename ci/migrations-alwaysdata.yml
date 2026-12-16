@@ -1,0 +1,21 @@
+# À intégrer par Nicolas dans .github/workflows/saas-nuxt4.yml (Muse n'a pas
+# la permission workflows) : appliquer les migrations Drizzle AVANT le
+# transfert .output, déploiement bloqué si une migration échoue (ADR-0026).
+# Secret GitHub à créer : DATABASE_URL (même valeur que sur Alwaysdata).
+#
+#  migrate:
+#    name: Migrations Drizzle MySQL
+#    needs: [checks, e2e]
+#    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/saas-nuxt4' && vars.SAAS_DEPLOY_ENABLED == 'true'
+#    runs-on: ubuntu-latest
+#    steps:
+#      - uses: actions/checkout@v4
+#      - uses: actions/setup-node@v4
+#        with: { node-version: 22, cache: npm }
+#      - run: npm ci --include=optional
+#      - name: Appliquer les migrations (bloquant)
+#        env:
+#          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+#        run: npm run db:migrate
+#
+# Puis ajouter `migrate` aux `needs` du job deploy.

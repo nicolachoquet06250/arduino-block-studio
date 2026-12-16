@@ -24,6 +24,7 @@ function closeMenu(event: KeyboardEvent) {
   <nav id="landing-navigation" :class="$style.nav" :data-open="menuOpen" aria-label="Navigation principale">
     <a href="#fonctionnalites" @click="menuOpen = false">Fonctionnalités</a>
     <a href="/docs/">Documentation</a>
+    <a href="/connexion">Se connecter</a>
   </nav>
   <div :class="$style.headerActions">
     <LandingThemeToggle :model-value="theme" @update:model-value="emit('update:theme', $event)" />

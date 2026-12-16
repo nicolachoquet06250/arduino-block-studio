@@ -2,7 +2,7 @@
 id: "SPEC-75"
 titre: "Dashboard client — espace personnel de chaque inscrit"
 type: "specification"
-statut: "proposé"
+statut: "implémenté"
 mise_a_jour: "2026-12-16"
 ---
 
@@ -16,7 +16,7 @@ de l'administration super admin ([SPEC-76](76-administration-super-admin.md)) :
 le dashboard client ne montre que les données de l'utilisateur connecté, jamais
 celles d'autres comptes ni les indicateurs de la plateforme. La séparation est
 décidée dans [ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md).
-Rien n'est implémenté au lot 1 ; cette spec décrit la cible des lots ultérieurs,
+Implémenté au lot 2 (2026-12-16) ; cette spec décrit la cible,
 à partir des maquettes validées par Nicolas le 2026-12-16.
 
 ## Objectifs

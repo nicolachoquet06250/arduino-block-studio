@@ -33,24 +33,32 @@
     "vr:preview": "npm --prefix vr run preview",
     "vr:typecheck": "npm --prefix vr run typecheck",
     "vr:install": "npm --prefix vr install --no-audit --no-fund",
-    "postinstall": "nuxt prepare"
+    "postinstall": "nuxt prepare",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/db-migrate.mjs"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",
     "cpp-compiler": "file:vendor/cpp-compiler",
     "dompurify": "^3.2.6",
+    "drizzle-orm": "^0.45.4",
     "highlight.js": "^11.11.1",
+    "jose": "^6.3.1",
     "marked": "^15.0.12",
     "mermaid": "^11.12.0",
+    "mysql2": "^3.27.0",
     "pinia": "^3.0.3",
+    "qrcode": "^1.5.4",
     "vue": "^3.5.13"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
     "@types/node": "^22.15.30",
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vitest/coverage-v8": "3.2.4",
     "@vue/test-utils": "^2.4.6",
+    "drizzle-kit": "^0.31.11",
     "jsdom": "^26.1.0",
     "nuxt": "^4.7.1",
     "typescript": "~5.8.3",

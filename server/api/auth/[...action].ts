@@ -1,0 +1,80 @@
+// Routes d'authentification maison (SPEC-74) : aucun mot de passe stocké chez
+// nous, Cognito eu-west-3 via variables d'environnement, cookies httpOnly.
+import QRCode from 'qrcode'
+import { AuthError, authChangePassword, authConfirm, authDeleteUser, authForgot, authGlobalSignOut, authLogin, authMfa, authRegister, authResend, authReset, authTotpDisable, authTotpEnroll, authTotpVerify } from '../../utils/cognito'
+import { saasConfig, cognitoConfigured } from '../../utils/saasConfig'
+import { clearSessionCookies, requireSession, setSessionCookies } from '../../utils/session'
+import { getSubscription, listPlans, storeMode, updateUser } from '../../utils/store'
+
+export default defineEventHandler(async (event) => {
+  const c = saasConfig(event)
+  const action = (getRouterParam(event, 'action') ?? '').replace(/\/$/, '')
+  const method = getMethod(event)
+  try {
+    if (action === 'status' && method === 'GET')
+      return { cognitoConfigured: cognitoConfigured(c), region: c.cognitoRegion, storeMode: storeMode(c), devMode: c.authDevMode }
+    if (action === 'session' && method === 'GET') {
+      const ctx = await requireSession(event)
+      const [plans, sub] = await Promise.all([listPlans(c), getSubscription(c, ctx.user.id)])
+      const plan = plans.find(p => p.id === sub?.planId) ?? plans[0]
+      return {
+        user: { id: ctx.user.id, email: ctx.user.email, displayName: ctx.user.displayName, themePreference: ctx.user.themePreference },
+        plan: plan ? { code: plan.code, name: plan.name } : null,
+        subscription: sub, adminRole: ctx.adminRole, totpEnabled: ctx.identity.totpEnabled, devMode: c.authDevMode,
+      }
+    }
+    if (method !== 'POST') throw createError({ statusCode: 405, statusMessage: 'Méthode non autorisée.' })
+    const body = await readBody(event).catch(() => ({})) ?? {}
+    const email = String(body.email ?? ''), password = String(body.password ?? ''), code = String(body.code ?? '')
+    switch (action) {
+      case 'register': return await authRegister(c, email, password, String(body.name ?? ''))
+      case 'confirm': return await authConfirm(c, email, code)
+      case 'resend': return await authResend(c, email)
+      case 'forgot': return await authForgot(c, email)
+      case 'reset': return await authReset(c, email, code, password)
+      case 'login': {
+        const result = await authLogin(c, email, password)
+        if (result.kind === 'tokens') { setSessionCookies(event, result.tokens); return { authenticated: true } }
+        return { challenge: result.kind, session: result.session, email }
+      }
+      case 'mfa': {
+        const tokens = await authMfa(c, email, String(body.session ?? ''), code)
+        setSessionCookies(event, tokens); return { authenticated: true }
+      }
+      case 'logout': {
+        const access = getCookie(event, 'abs_access')
+        if (access) await authGlobalSignOut(c, access)
+        clearSessionCookies(event); return { loggedOut: true }
+      }
+      case 'totp/enroll': {
+        const ctx = await requireSession(event)
+        const enroll = await authTotpEnroll(c, ctx.accessToken, ctx.identity.email)
+        return { ...enroll, qrDataUrl: await QRCode.toDataURL(enroll.otpauth, { width: 220, margin: 1 }) }
+      }
+      case 'totp/verify': {
+        const ctx = await requireSession(event)
+        return await authTotpVerify(c, ctx.accessToken, ctx.identity.sub, code)
+      }
+      case 'totp/disable': {
+        const ctx = await requireSession(event)
+        if (ctx.adminRole) throw createError({ statusCode: 403, statusMessage: 'MFA obligatoire pour les administrateurs : désactivation refusée.' })
+        return await authTotpDisable(c, ctx.accessToken, ctx.identity.sub)
+      }
+      case 'password': {
+        const ctx = await requireSession(event)
+        return await authChangePassword(c, ctx.accessToken, ctx.identity.sub, String(body.previous ?? ''), String(body.proposed ?? ''))
+      }
+      case 'delete-account': {
+        const ctx = await requireSession(event)
+        if (body.confirm !== 'SUPPRIMER') throw createError({ statusCode: 400, statusMessage: 'Confirmation « SUPPRIMER » requise.' })
+        await updateUser(c, ctx.user.id, { status: 'supprime', deletedAt: new Date() })
+        await authDeleteUser(c, ctx.accessToken, ctx.identity.sub)
+        clearSessionCookies(event); return { deleted: true }
+      }
+      default: throw createError({ statusCode: 404, statusMessage: 'Route auth inconnue.' })
+    }
+  } catch (err: any) {
+    if (err instanceof AuthError) throw createError({ statusCode: 400, statusMessage: err.message, data: { code: err.code } })
+    throw err
+  }
+})
