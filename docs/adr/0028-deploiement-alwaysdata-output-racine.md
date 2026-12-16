@@ -33,8 +33,11 @@ l'arborescence déployée.
   le dossier, on ne l'aplatit pas en copiant son contenu à la place. Le site
   démarre avec **`.output/server/index.mjs`**.
 - Pipeline GitHub Actions (lot ultérieur) : tests, build Nuxt 4, **migrations
-  Drizzle bloquantes** (échec = déploiement bloqué), génération du `.env` serveur
-  depuis les **secrets GitHub Actions individuels** (noms listés en
+  Drizzle bloquantes** (échec = déploiement bloqué), variables runtime posées
+  dans le champ « Environnement » du site Node Alwaysdata (jamais un fichier
+  `.env` déposé sur le serveur : le serveur Nuxt construit ne le lit pas en
+  production), secrets du pipeline en **secrets GitHub Actions individuels**
+  (noms listés en
   [SPEC-78](../specifications/78-deploiement-alwaysdata.md)), transfert par
   **scp-action**, **redémarrage via l'API REST Alwaysdata**, vérification que le
   site répond.
@@ -45,9 +48,11 @@ l'arborescence déployée.
 
 - L'arborescence serveur est exactement celle du build Nuxt : pas de chemins
   réécrits, pas de divergence entre build local et production sur la structure.
-- La configuration ne vit que dans les secrets GitHub Actions et le `.env`
-  régénéré sur le serveur ; aucun secret dans le dépôt, ni `.env` entier stocké en
-  secret unique.
+- La configuration ne vit que dans les secrets GitHub Actions (pipeline) et
+  le champ « Environnement » du site Node Alwaysdata (runtime) ; aucun secret
+  dans le dépôt, ni `.env` entier stocké en secret unique. Un fichier `.env`
+  déposé à côté de `.output/` serait ignoré en production : `.env` est
+  réservé au développement local.
 - Le redémarrage par API rend le déploiement entièrement automatisable depuis le
   pipeline, sans connexion manuelle au panneau Alwaysdata.
 - L'accès GitHub de Muse n'a pas la permission `workflows` : le fichier de

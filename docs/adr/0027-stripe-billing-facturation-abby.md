@@ -91,7 +91,9 @@ sequenceDiagram
   « facture en cours d'émission » côté client) ; voir
   [SPEC-77](../specifications/77-abonnements-stripe-facturation-abby.md).
 - Les clés Stripe, le secret de webhook et la clé Abby vivent en secrets GitHub
-  Actions / `.env` serveur (noms en
+  Actions (pipeline) et dans le champ « Environnement » du site Alwaysdata
+  (runtime, jamais un fichier `.env` déposé sur le serveur, ignoré en
+  production par le serveur Nuxt construit) (noms en
   [SPEC-78](../specifications/78-deploiement-alwaysdata.md)), jamais dans le dépôt.
 
 ### Autres options

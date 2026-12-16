@@ -3,7 +3,7 @@ id: "TECH-SAAS-ENV"
 titre: "Variables d'environnement SaaS — Cognito, MySQL, déploiement"
 type: "technique"
 statut: "implémenté"
-mise_a_jour: "2026-12-16"
+mise_a_jour: "2026-12-17"
 ---
 
 # Variables d'environnement SaaS — Cognito, MySQL, déploiement
@@ -19,12 +19,23 @@ auth/dashboard répondent 503 proprement (jamais de faux auth silencieux).
 ## Objectifs
 
 Lister chaque variable, où l'obtenir et où la renseigner : runtime Alwaysdata
-(fichier `.env` à côté de `.output/`, ou variables du site dans l'admin) et
-secrets GitHub Actions pour les migrations/déploiement.
+(champ « Environnement » du site Node dans l'admin Alwaysdata, puis restart)
+et secrets GitHub Actions pour les migrations/déploiement.
+
+> **Piège à éviter** : ne pas poser les variables runtime dans un fichier
+> `.env` à côté de `.output/` sur le serveur. En production, le serveur Nuxt
+> construit (`.output/server/index.mjs`) ne lit pas les fichiers `.env`
+> (Nuxt ne les charge qu'en développement et au build) : les variables
+> seraient ignorées en silence et les routes auth/dashboard resteraient en
+> 503. Le fichier `.env` est réservé au développement local.
 
 ## Description
 
 ### Runtime Alwaysdata (préfixe NUXT_ lu par Nuxt)
+
+À renseigner dans le champ « Environnement » du site Node (admin Alwaysdata →
+Sites → votre site → Environnement), une variable par ligne, puis
+**redémarrer le site** pour les appliquer.
 
 | Variable | Rôle | Où l'obtenir |
 |---|---|---|
