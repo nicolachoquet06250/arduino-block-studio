@@ -4,8 +4,11 @@ test('E2E-L01: splash appears before Vue and stays while application resources l
   let scriptDelayed = false
   await page.route('**/_nuxt/*.js', async route => {
     scriptDelayed = true
-    await page.waitForTimeout(1300)
-    await route.continue()
+    // Plain timer, not page.waitForTimeout: lazy chunks requested after the
+    // app mounts are also delayed, and a handler still in flight at the end
+    // of the test must not fail it ("Test ended" while running callback).
+    await new Promise(resolve => setTimeout(resolve, 1300))
+    await route.continue().catch(() => {})
   })
 
   // 'commit' does not wait for deferred/module scripts: the HTML splash is immediately visible.
@@ -23,6 +26,7 @@ test('E2E-L01: splash appears before Vue and stays while application resources l
     (window as Window & { __appLoadingStartedAt?: number }).__appLoadingStartedAt!)
   expect(elapsed).toBeGreaterThanOrEqual(1000)
   await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toBeVisible()
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('E2E-L02: documentation pages also wait for the initial splash before rendering', async ({ page }) => {
