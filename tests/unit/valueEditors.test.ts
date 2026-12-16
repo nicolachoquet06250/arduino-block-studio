@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '@/services/valueEditors'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '~/services/valueEditors'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('type-aware literal input and comparison inference', () => {

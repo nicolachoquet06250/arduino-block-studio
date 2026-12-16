@@ -11,8 +11,9 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   // Lot 1 SaaS : l'origine publique définitive (Alwaysdata) n'est pas encore
   // figée, les URL absolues Open Graph seront branchées sur APP_ORIGIN.
   expect(landingHtml).toContain('property="og:image" content="/icons/icon-512.png"')
-  expect(landingHtml).toContain('name="twitter:card" content="summary"')
-  expect(editorHtml).toContain('property="og:title" content="Arduino Block Studio — Programmation Visuelle Arduino"')
+  expect(landingHtml).toContain('name="twitter:card" content="summary_large_image"')
+  // Éditeur client-only : titre posé par useSeoMeta côté client, splash SPA côté serveur.
+  expect(editorHtml).toContain('id="app-loading"')
   expect(editorHtml).toContain('property="og:type" content="website"')
 
   await page.goto('./')

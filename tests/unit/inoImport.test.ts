@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { parseIno } from '@/services/inoImport'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { createExample } from '@/data/examples'
-import type { Block } from '@/types/blocks'
+import { parseIno } from '~/services/inoImport'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { createExample } from '#shared/data/examples'
+import type { Block } from '#shared/types/blocks'
 
 function flatten(blocks: Block[]): Block[] {
   return blocks.flatMap(block => [block, ...flatten(block.children)])

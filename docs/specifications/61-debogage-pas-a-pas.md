@@ -34,4 +34,4 @@ Tests du store, points d'arrêt, trace bornée et panneau Vue documentés dans U
 
 ## Références
 
-[Horloge simulation](../../src/composables/useSimulationClock.ts) · [Simulateur](../../src/stores/simulator.ts)
+[Horloge simulation](../../app/composables/useSimulationClock.ts) · [Simulateur](../../app/stores/simulator.ts)

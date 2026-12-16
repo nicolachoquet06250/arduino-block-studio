@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import AppHeader from '@/components/AppHeader.vue'
-import ProjectsModal from '@/components/ProjectsModal.vue'
-import { useProjectsStore } from '@/stores/projects'
+import AppHeader from '~/components/AppHeader.vue'
+import ProjectsModal from '~/components/ProjectsModal.vue'
+import { useProjectsStore } from '~/stores/projects'
 
 beforeEach(() => {
   localStorage.clear()

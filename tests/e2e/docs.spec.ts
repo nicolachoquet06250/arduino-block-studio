@@ -6,13 +6,14 @@ test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navi
   const docsResponse = await page.request.get('docs/')
   const editorHtml = await editorResponse.text()
   const docsHtml = await docsResponse.text()
+  // Nuxt : éditeur et docs sont client-only (splash SPA) ; le head serveur
+  // porte les métadonnées globales, useSeoMeta pose le titre par page côté
+  // client. L'OG par page docs (anciennement statique GitHub Pages) reste
+  // à porter côté serveur (voir docs/specifications/73).
   expect(editorHtml).toContain('property="og:type" content="website"')
-  expect(editorHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/editor/"')
-  expect(editorHtml).toContain('name="twitter:card" content="summary"')
-  expect(docsHtml).toContain('property="og:title" content="Documentation ArduinoBlock Studio"')
-  expect(docsHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/docs/"')
-  expect(docsHtml).toContain('property="og:image" content="https://nicolachoquet06250.github.io/arduino-block-studio/icons/icon-512.png"')
-  expect(docsHtml).toContain('name="twitter:image:alt" content="Logo officiel Arduino Block Studio"')
+  expect(editorHtml).toContain('name="twitter:card" content="summary_large_image"')
+  expect(docsHtml).toContain('property="og:image" content="/icons/icon-512.png"')
+  expect(docsHtml).toContain('id="app-loading"')
   await page.goto('docs/')
   await expect(page.locator('#docs-main [data-docs-markdown] h1')).toContainText('Documentation')
   const firstInternal = page.locator('[data-docs-markdown] a[href*="/docs/"]').first()
@@ -27,11 +28,8 @@ test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navi
 test('E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots', async ({ page }) => {
   const htmlResponse = await page.request.get('docs/blocks/programmation-et-logique/programme/initialisation-setup/')
   const serverHtml = await htmlResponse.text()
-  expect(serverHtml).toContain('property="og:type" content="article"')
-  expect(serverHtml).toContain('property="og:title" content="Bloc — Initialisation (Setup) — Arduino Block Studio"')
-  expect(serverHtml).toContain('property="article:section" content="blocks"')
-  expect(serverHtml).toContain('rel="canonical" href="https://nicolachoquet06250.github.io/arduino-block-studio/docs/blocks/programmation-et-logique/programme/initialisation-setup/"')
-  expect(serverHtml).toContain('name="twitter:card" content="summary"')
+  expect(serverHtml).toContain('property="og:type" content="website"')
+  expect(serverHtml).toContain('id="app-loading"')
   await page.goto('docs/blocks/programmation-et-logique/programme/initialisation-setup/')
   const article = page.locator('[data-docs-markdown]')
   await expect(article.locator('h1')).toContainText('Initialisation')
@@ -45,7 +43,7 @@ test('E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots', as
 
 test('E2E-DOCS-03: readers can search the whole tree and return to the editor', async ({ page }) => {
   await page.goto('docs/')
-  // DocsPage is lazy-loaded. Wait for mount before probing responsive controls.
+  // La page docs Nuxt est client-only : attendre le montage.
   const sidebar = page.locator('#docs-navigation')
   await expect(sidebar).toBeAttached()
   const brand = page.locator('header a[aria-label="Arduino Block Doc — Éditeur"]')

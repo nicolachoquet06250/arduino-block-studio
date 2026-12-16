@@ -40,4 +40,4 @@ Aucune garantie supplémentaire n’est fournie au-delà du comportement du code
 
 ## Références
 
-[ArduinoSimulator.vue](../../src/components/ArduinoSimulator.vue) · [simulator.ts](../../src/stores/simulator.ts)
+[ArduinoSimulator.vue](../../app/components/ArduinoSimulator.vue) · [simulator.ts](../../app/stores/simulator.ts)

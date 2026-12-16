@@ -30,4 +30,4 @@ Tester la classification des erreurs, le cycle état erreur → relance → succ
 
 ## Références
 
-`src/services/compilerDiagnostics.ts` · `src/stores/compiler.ts` · `src/components/CompilationModal.vue` · `docs/specifications/48-compilation-arduino-wasm.md`
+`app/services/compilerDiagnostics.ts` · `app/stores/compiler.ts` · `app/components/CompilationModal.vue` · `docs/specifications/48-compilation-arduino-wasm.md`

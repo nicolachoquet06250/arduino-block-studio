@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import WorkspaceCanvas from '@/components/WorkspaceCanvas.vue'
-import PinDiagnostics from '@/components/PinDiagnostics.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useUiStore } from '@/stores/ui'
+import WorkspaceCanvas from '~/components/WorkspaceCanvas.vue'
+import PinDiagnostics from '~/components/PinDiagnostics.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useUiStore } from '~/stores/ui'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('SPEC-60: diagnostics de broches dans l’éditeur', () => {

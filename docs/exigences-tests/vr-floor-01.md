@@ -39,4 +39,4 @@ Ce test vérifie les coordonnées, pas le confort de calibration réelle du casq
 
 ## Références
 
-[Spécification VR](../specifications/72-atelier-vr-iwsdk.md) · [Implémentation du sol](../../vr/src/floor.ts) · [Tests](../../tests/unit/vrFloor.test.ts)
+[Spécification VR](../specifications/72-atelier-vr-iwsdk.md) · [Implémentation du sol](../../vr/app/floor.ts) · [Tests](../../tests/unit/vrFloor.test.ts)

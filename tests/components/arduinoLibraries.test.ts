@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import AppHeader from '@/components/AppHeader.vue'
-import LibrariesModal from '@/components/LibrariesModal.vue'
-import { useProjectsStore } from '@/stores/projects'
-import { useUiStore } from '@/stores/ui'
+import AppHeader from '~/components/AppHeader.vue'
+import LibrariesModal from '~/components/LibrariesModal.vue'
+import { useProjectsStore } from '~/stores/projects'
+import { useUiStore } from '~/stores/ui'
 
 beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
 describe('SPEC-63: interface de sélection de bibliothèques', () => {

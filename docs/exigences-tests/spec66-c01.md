@@ -22,7 +22,7 @@ Vérifier « component: project creation modal offers ino and hex import choices
 - Nom / identification : `component: project creation modal offers ino and hex import choices`
 - Identifiant : `SPEC66-C01`
 - Niveau : Vitest composant
-- Préconditions : modale « Mes projets » montée (`src/components/ProjectsModal.vue`) ; aucun projet ouvert
+- Préconditions : modale « Mes projets » montée (`app/components/ProjectsModal.vue`) ; aucun projet ouvert
 - Résultat attendu : toutes les assertions réussissent
 
 ## Contraintes et limites

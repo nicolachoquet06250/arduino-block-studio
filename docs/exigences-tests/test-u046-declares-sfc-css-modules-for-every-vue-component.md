@@ -40,7 +40,7 @@ expect(source, filename).toContain('<style module>')
 expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
 expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
 expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`src/components/${file}`)).toContain('blockColors[')
+expect(read(`app/components/${file}`)).toContain('blockColors[')
 expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
 expect(declarations).toContain(`gap: ${gap}px;`)
 ```

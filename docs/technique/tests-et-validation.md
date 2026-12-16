@@ -20,7 +20,7 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 
 ### Configuration
 
-`vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/components/setup.ts']`, `clearMocks: true` et `coverage` activée à la demande (`--coverage`), avec `provider: 'v8'`, `all: true`, `include: ['src/**/*.{ts,vue}']`, exclusions ciblées et rapports au format terminal, HTML, LCOV et JSON résumé.
+`vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/components/setup.ts']`, `clearMocks: true` et `coverage` activée à la demande (`--coverage`), avec `provider: 'v8'`, `all: true`, `include: ['app/**/*.{ts,vue}']`, exclusions ciblées et rapports au format terminal, HTML, LCOV et JSON résumé.
 
 ### Programmation USB et tests matériels
 
@@ -65,7 +65,7 @@ npm run test:requirements:check
 
 ### Compilation Arduino WebAssembly
 
-`src/services/firmwareCompiler.ts` et `src/stores/compiler.ts` sont couverts par des tests Vitest isolant le backend. `tests/e2e/compiler.spec.ts` réalise en complément une véritable compilation d'un sketch Blink dans Chromium, vérifie le téléchargement HEX, simule l'absence des assets et contrôle le bouton responsive. `npm run build` prépare automatiquement les ressources du moteur externe via `npm run prepare:compiler` et la CI refuse le build si les modules WASM et le manifeste ne sont pas copiés. Cette validation ne certifie pas le fonctionnement de bibliothèques non incluses par le backend.
+`app/services/firmwareCompiler.ts` et `app/stores/compiler.ts` sont couverts par des tests Vitest isolant le backend. `tests/e2e/compiler.spec.ts` réalise en complément une véritable compilation d'un sketch Blink dans Chromium, vérifie le téléchargement HEX, simule l'absence des assets et contrôle le bouton responsive. `npm run build` prépare automatiquement les ressources du moteur externe via `npm run prepare:compiler` et la CI refuse le build si les modules WASM et le manifeste ne sont pas copiés. Cette validation ne certifie pas le fonctionnement de bibliothèques non incluses par le backend.
 
 ### Contrôle CI avant publication
 
@@ -82,7 +82,7 @@ Le job CI `e2e` télécharge le build du job `coverage` et lance Playwright sur 
 
 
 
-Les validations CI doivent être consultées par commit : les exécutions précédentes ne garantissent pas la réussite d'une nouvelle version. Les rapports V8 et Playwright sont publiés sous forme d'artefacts GitHub Actions. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. La première mesure CI validée avant fixation des seuils indiquait 98,17 % des instructions, 84,18 % des branches, 82,05 % des fonctions et 98,17 % des lignes. Les quatre seuils globaux Vitest V8 sont maintenant fixés à **80 %** pour empêcher une régression sous le niveau vert. Les métriques seront recalculées à chaque CI. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
+Les validations CI doivent être consultées par commit : les exécutions précédentes ne garantissent pas la réussite d'une nouvelle version. Les rapports V8 et Playwright sont publiés sous forme d'artefacts GitHub Actions. Les fichiers TypeScript et Vue SFC de `app/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. La première mesure CI validée avant fixation des seuils indiquait 98,17 % des instructions, 84,18 % des branches, 82,05 % des fonctions et 98,17 % des lignes. Les quatre seuils globaux Vitest V8 sont maintenant fixés à **80 %** pour empêcher une régression sous le niveau vert. Les métriques seront recalculées à chaque CI. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
 
 ## Validation
 

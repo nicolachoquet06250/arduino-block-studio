@@ -40,4 +40,4 @@ Tests Vitest, composants Vue, E2E Playwright, couverture V8 et build Vite avec e
 
 ## Références
 
-[SPEC-45](../specifications/45-fonctions-en-valeurs.md) · [Types](../../src/types/blocks.ts) · [Store](../../src/stores/workspace.ts)
+[SPEC-45](../specifications/45-fonctions-en-valeurs.md) · [Types](../../shared/types/blocks.ts) · [Store](../../app/stores/workspace.ts)

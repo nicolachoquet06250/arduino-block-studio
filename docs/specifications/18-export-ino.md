@@ -40,4 +40,4 @@ Tester manuellement la copie (contexte sécurisé) et le contenu du fichier tél
 
 ## Références
 
-[useCodeExport.ts](../../src/composables/useCodeExport.ts) · [CodePanel.vue](../../src/components/CodePanel.vue)
+[useCodeExport.ts](../../app/composables/useCodeExport.ts) · [CodePanel.vue](../../app/components/CodePanel.vue)

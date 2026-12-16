@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useDebuggerStore } from '@/stores/debugger'
+import { useDebuggerStore } from '~/stores/debugger'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('SPEC-61: state de débogage', () => {

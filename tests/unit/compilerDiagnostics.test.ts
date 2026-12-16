@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCompilationFailure, isRetryableCompilationNetworkError } from '@/services/compilerDiagnostics'
+import { formatCompilationFailure, isRetryableCompilationNetworkError } from '~/services/compilerDiagnostics'
 
 const source = [
   '#include <Arduino.h>',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { blockDefinitions, categories, categoryFamilies } from '@/data/blocks'
+import { blockDefinitions, categories, categoryFamilies } from '#shared/data/blocks'
 
 const root = resolve(process.cwd())
 const docFolder = resolve(root, 'docs/blocks')

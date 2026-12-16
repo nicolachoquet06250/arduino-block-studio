@@ -52,10 +52,10 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
 - La dernière section distingue l’éditeur gratuit des « Offres à venir ». Elle ne présente
   ni tarif contractuel, ni abonnement disponible, ni bouton de paiement.
 - Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
-  `editorHref` (`src/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
+  `editorHref` (`app/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
   les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton
   « Éditeur 2D complet » du panneau VR vise aussi `/editor/` à côté de la base VR
-  (`vr/src/editorUrl.ts`, `VITE_EDITOR_URL` prioritaire si définie).
+  (`vr/app/editorUrl.ts`, `VITE_EDITOR_URL` prioritaire si définie).
 - Les métadonnées sociales suivent le déménagement : la racine porte les métadonnées de
   la landing (`landingSocialMetadata`), `/editor/` celles de l'éditeur
   (`editorSocialMetadata`, URL canonique `…/arduino-block-studio/editor/`).
@@ -78,7 +78,7 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
 
 ## Contraintes et limites
 
-Le routage reste par `pathname` dans `src/main.ts`, sans vue-router, en suivant le
+Le routage reste par `pathname` dans `app/app.vue`, sans vue-router, en suivant le
 pattern `/docs`. Le plugin Vite `staticDocsRoutes` émet en plus `dist/editor/index.html`
 pour que `/editor/` fonctionne en accès direct sur GitHub Pages. La branche `gh-pages`
 publie `dist/` tel que construit ; aucune réécriture serveur n'est disponible.
@@ -94,4 +94,4 @@ vers `editor/` au lieu de `/`. Commandes : `test:requirements:check`, `typecheck
 
 ## Références
 
-[`LandingPage.vue`](../../src/components/LandingPage.vue) · [`main.ts`](../../src/main.ts) · [`docsCatalog.ts`](../../src/services/docsCatalog.ts) · [`socialMetadata.ts`](../../src/services/socialMetadata.ts) · [`vite.config.ts`](../../vite.config.ts) · [ADR-0023](../adr/0023-landing-page-accueil-editor.md) · [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts) · [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
+[`LandingPage.vue`](../../app/pages/index.vue) · [`main.ts`](../../app/app.vue) · [`docsCatalog.ts`](../../app/services/docsCatalog.ts) · [`socialMetadata.ts`](../../shared/services/socialMetadata.ts) · [`vite.config.ts`](../../vite.config.ts) · [ADR-0023](../adr/0023-landing-page-accueil-editor.md) · [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts) · [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useCompilerStore } from '@/stores/compiler'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useUiStore } from '@/stores/ui'
-import { compileFirmware, downloadFirmware } from '@/services/firmwareCompiler'
+import { useCompilerStore } from '~/stores/compiler'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useUiStore } from '~/stores/ui'
+import { compileFirmware, downloadFirmware } from '~/services/firmwareCompiler'
 import type { CompileOutput } from 'cpp-compiler'
 
-vi.mock('@/services/firmwareCompiler', async (original) => {
-  const actual = await original<typeof import('@/services/firmwareCompiler')>()
+vi.mock('~/services/firmwareCompiler', async (original) => {
+  const actual = await original<typeof import('~/services/firmwareCompiler')>()
   return { ...actual, compileFirmware: vi.fn(), downloadFirmware: vi.fn() }
 })
 const compileMock = vi.mocked(compileFirmware)

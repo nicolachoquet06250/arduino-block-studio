@@ -26,7 +26,7 @@ L'application conserve le lien entre le bouton officiel et World.launchXR()/exit
 
 - Fichier de test : [`tests/unit/vrExternalEntry.test.ts`](../../tests/unit/vrExternalEntry.test.ts)
 - Nom / identification : `conserve le contrôle XR officiel et cache visuellement les boutons résiduels`
-- Préconditions : `vr/index.html` fournit la carte de commandes et `vr/src/externalVrEntry.ts` contrôle les éventuels doublons.
+- Préconditions : `vr/index.html` fournit la carte de commandes et `vr/app/externalVrEntry.ts` contrôle les éventuels doublons.
 - Résultat attendu : L'application conserve le lien entre le bouton officiel et World.launchXR()/exitXR(), tandis que le sélecteur CSS masque les doublons, même si des styles tiers sont appliqués.
 
 ## Contraintes et limites
@@ -39,4 +39,4 @@ L'essai DOM automatisé ne remplace pas la vérification sur un navigateur WebXR
 
 ## Références
 
-[Code de masquage](../../vr/src/externalVrEntry.ts) · [Entrée VR](../../vr/src/main.ts) · [Test](../../tests/unit/vrExternalEntry.test.ts)
+[Code de masquage](../../vr/app/externalVrEntry.ts) · [Entrée VR](../../vr/app/app.vue) · [Test](../../tests/unit/vrExternalEntry.test.ts)

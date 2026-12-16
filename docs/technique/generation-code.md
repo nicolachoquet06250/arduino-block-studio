@@ -61,4 +61,4 @@ Le service ne compile pas les sketches et ne vérifie pas les capacités physiqu
 
 ## Références
 
-[Service](../../src/services/arduinoCode.ts) · [Catalogue](../../src/data/blocks.ts) · [Exemples](../../src/data/examples.ts)
+[Service](../../app/services/arduinoCode.ts) · [Catalogue](../../shared/data/blocks.ts) · [Exemples](../../shared/data/examples.ts)

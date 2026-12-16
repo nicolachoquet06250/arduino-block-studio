@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useSimulatorStore } from '@/stores/simulator'
-import type { Block, BlockKey, BlockFields } from '@/types/blocks'
+import { useSimulatorStore } from '~/stores/simulator'
+import type { Block, BlockKey, BlockFields } from '#shared/types/blocks'
 
 function block(key: BlockKey, fields: BlockFields): Block { return { id: 'id', key, fields, parentId: null, children: [] } }
 describe('simulator store', () => {

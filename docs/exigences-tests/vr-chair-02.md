@@ -26,7 +26,7 @@ Le joystick droit déplace simultanément la chaise et l'origine XR selon la dir
 
 - Fichier de test : [`tests/unit/vrChairMotion.test.ts`](../../tests/unit/vrChairMotion.test.ts)
 - Nom / identification : `déplace la chaise et le joueur sur le joystick droit`
-- Préconditions : les modules `vr/src/workshop/chairMotion.ts` et `chairSession.ts` sont disponibles.
+- Préconditions : les modules `vr/app/workshop/chairMotion.ts` et `chairSession.ts` sont disponibles.
 - Résultat attendu : Le joystick droit déplace simultanément la chaise et l'origine XR selon la direction du regard, avec vitesse bornée.
 
 ## Contraintes et limites
@@ -39,4 +39,4 @@ La vérification automatisée contrôle la logique et son intégration ; une sé
 
 ## Références
 
-[Code des mouvements](../../vr/src/workshop/chairMotion.ts) · [Implémentation IWSDK](../../vr/src/workshop/chairSession.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)
+[Code des mouvements](../../vr/app/workshop/chairMotion.ts) · [Implémentation IWSDK](../../vr/app/workshop/chairSession.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)

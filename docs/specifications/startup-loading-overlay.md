@@ -23,8 +23,8 @@ Présenter le pictogramme officiel, le nom « Arduino Block » puis « Studio »
 - Le DOM initial d'[index.html](../../index.html) contient l'overlay plein écran et son CSS critique : il est visible avant les téléchargements JavaScript et CSS.
 - Le pictogramme réutilise `public/brand/pictogramme.webp` ; le chemin passe par `%BASE_URL%` pour la publication dans `/arduino-block-studio/`.
 - Le temps initial est mémorisé lorsque le DOM de l'overlay est parsé.
-- [src/main.ts](../../src/main.ts) monte l'éditeur ou attend l'import puis monte `DocsPage`.
-- [src/services/appLoading.ts](../../src/services/appLoading.ts) ne retire l'écran que lorsque **l'application Vue est montée**, que l'événement `window.load` a été émis (images/ressources initiales comprises), que `document.fonts.ready` est résolue et que **1 000 ms minimum** se sont écoulées depuis l'affichage du splash.
+- [app/app.vue](../../app/app.vue) monte l'éditeur ou attend l'import puis monte `DocsPage`.
+- [app/services/appLoading.ts](../../app/services/appLoading.ts) ne retire l'écran que lorsque **l'application Vue est montée**, que l'événement `window.load` a été émis (images/ressources initiales comprises), que `document.fonts.ready` est résolue et que **1 000 ms minimum** se sont écoulées depuis l'affichage du splash.
 - L'écran est ensuite masqué et retiré du DOM après une courte transition. Si le chargement réel dure plus de 1 000 ms, aucune temporisation supplémentaire n'est ajoutée.
 - La barre indéterminée est animée en CSS (sans inventer un pourcentage). En cas d'erreur de démarrage interceptée, un message et un bouton « Réessayer » remplacent l'attente infinie.
 
@@ -46,4 +46,4 @@ Tests unitaires : borne de 1 000 ms, ressources lentes, état d'erreur. E2E : é
 
 ## Références
 
-[index.html](../../index.html) · [src/main.ts](../../src/main.ts) · [src/services/appLoading.ts](../../src/services/appLoading.ts) · [AppHeader](../../src/components/AppHeader.vue)
+[index.html](../../index.html) · [app/app.vue](../../app/app.vue) · [app/services/appLoading.ts](../../app/services/appLoading.ts) · [AppHeader](../../app/components/AppHeader.vue)

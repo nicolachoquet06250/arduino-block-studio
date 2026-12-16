@@ -38,4 +38,4 @@ Le raycast ne concerne que les hitboxes interactives enregistrées. Il ne fourni
 
 ## Références
 
-[Contrôleur](../../vr/src/browserReticle.ts) · [États et portée](../../vr/src/reticleState.ts) · [HUD](../../vr/index.html) · [Styles](../../vr/src/style.css) · [Tests](../../tests/unit/vrReticle.test.ts)
+[Contrôleur](../../vr/app/browserReticle.ts) · [États et portée](../../vr/app/reticleState.ts) · [HUD](../../vr/index.html) · [Styles](../../vr/app/style.css) · [Tests](../../tests/unit/vrReticle.test.ts)

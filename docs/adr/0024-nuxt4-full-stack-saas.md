@@ -82,8 +82,7 @@ supposées ici.
 
 ## Validation
 
-Lot 1 : squelette Nuxt 4 qui démarre, typecheck et tests existants adaptés verts,
-home conforme à la home en ligne. Lots ultérieurs : chaque capacité serveur
+Lot 1 : squelette Nuxt 4. Adaptation complète (2026-12-16) : migration réelle en `app/`/`shared/`/`server/`, pages natives, alias `~/` et `#shared`, suppression de l'ancien socle Vite ; typecheck, tests unitaires/composants et e2e smoke+landing+docs+loading verts, home conforme à la home en ligne. Lots ultérieurs : chaque capacité serveur
 (comptes, données, paiements, déploiement) validée par ses propres tests Vitest et
 Playwright avant annonce.
 

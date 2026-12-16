@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { builtinType, makeBuiltin } from '@/services/builtins'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { builtinType, makeBuiltin } from '~/services/builtins'
 
 beforeEach(() => setActivePinia(createPinia()))
 
@@ -153,7 +153,7 @@ describe('specialized Arduino blocks and switch nesting contract', () => {
     for(const [key, variants] of Object.entries(modes)) for(const mode of variants) {
       w.clearWorkspace()
       const parent=key==='state_branch'?w.addBlock('state_machine'):null
-      const id=w.addBlock(key as keyof typeof import('@/data/blocks').blockDefinitions,{mode},parent)!
+      const id=w.addBlock(key as keyof typeof import('#shared/data/blocks').blockDefinitions,{mode},parent)!
       expect(id,key+'/'+mode).toBeTruthy()
       expect(generateArduinoCode(w.blocks),key+'/'+mode).toContain('void loop()')
     }

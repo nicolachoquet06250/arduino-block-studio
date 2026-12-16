@@ -4,7 +4,7 @@ import { parseIntelHex } from 'cpp-compiler'
 import {
   flashPages, uploadUnoFirmware, unoPortLabel, type UnoSerialPort,
   type UploadProgress,
-} from '@/services/unoSerial'
+} from '~/services/unoSerial'
 
 function record(address: number, data: number[], type = 0): string {
   const parts = [data.length, address >> 8, address & 255, type, ...data]

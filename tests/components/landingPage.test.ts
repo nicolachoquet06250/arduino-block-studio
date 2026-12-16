@@ -1,8 +1,9 @@
+import './nuxtAutoImport'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import LandingPage from '@/components/LandingPage.vue'
+import LandingPage from '~/pages/index.vue'
 
-const editor = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'editor/'
+const editor = '/editor/'
 const themeKey = 'arduino-block-studio.landing-theme'
 
 afterEach(() => {

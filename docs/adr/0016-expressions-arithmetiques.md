@@ -40,4 +40,4 @@ Exécuter les tests unitaires, composants, Playwright E2E, le typecheck, la couv
 
 ## Références
 
-[Types](../../src/types/blocks.ts) · [Opérations](../../src/services/operations.ts) · [Store](../../src/stores/workspace.ts) · [Code C++](../../src/services/arduinoCode.ts) · [UI](../../src/components/ExpressionValue.vue)
+[Types](../../shared/types/blocks.ts) · [Opérations](../../app/services/operations.ts) · [Store](../../app/stores/workspace.ts) · [Code C++](../../app/services/arduinoCode.ts) · [UI](../../app/components/ExpressionValue.vue)

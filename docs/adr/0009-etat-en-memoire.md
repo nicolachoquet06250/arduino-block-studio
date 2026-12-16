@@ -36,8 +36,8 @@ Cette ADR documente la version actuelle : elle ne prouve pas qu’une discussion
 
 ## Validation
 
-Rechercher l’absence de stockage dans `src/` et valider la condition de démarrage dans `App.vue`.
+Rechercher l’absence de stockage dans `app/` et valider la condition de démarrage dans `App.vue`.
 
 ## Références
 
-[App.vue](../../src/App.vue) · [Store](../../src/stores/workspace.ts)
+[App.vue](../../app/pages/editor.vue) · [Store](../../app/stores/workspace.ts)

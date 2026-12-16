@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import ProjectsModal from '@/components/ProjectsModal.vue'
-import CompilationModal from '@/components/CompilationModal.vue'
-import { useProjectsStore } from '@/stores/projects'
-import { useCompilerStore } from '@/stores/compiler'
+import ProjectsModal from '~/components/ProjectsModal.vue'
+import CompilationModal from '~/components/CompilationModal.vue'
+import { useProjectsStore } from '~/stores/projects'
+import { useCompilerStore } from '~/stores/compiler'
 
 const SKETCH_WITH_UNTRANSLATABLE = `#include <Arduino.h>
 void setup() {

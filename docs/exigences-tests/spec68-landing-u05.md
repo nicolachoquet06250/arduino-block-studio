@@ -23,7 +23,7 @@ Valider automatiquement : vr editor url: VITE_EDITOR_URL wins when configured.
 
 ### Exigence et résultat attendu
 
-La résolution d'URL de l'éditeur (`vr/src/editorUrl.ts`) est vérifiée
+La résolution d'URL de l'éditeur (`vr/app/editorUrl.ts`) est vérifiée
 automatiquement : avec `VITE_EDITOR_URL` définie, l'URL configurée est
 utilisée telle quelle, sans résolution relative à la base VR.
 
@@ -36,7 +36,7 @@ utilisée telle quelle, sans résolution relative à la base VR.
 
 ## Contraintes et limites
 
-La résolution reste une fonction pure sans accès au DOM ; `vr/src/main.ts`
+La résolution reste une fonction pure sans accès au DOM ; `vr/app/app.vue`
 lui passe la base Vite, l'URL de la page et `VITE_EDITOR_URL`.
 
 ## Validation

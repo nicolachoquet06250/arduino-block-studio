@@ -53,4 +53,4 @@ Vérifier l'exhaustivité et l'unicité des catégories, la recherche par mot-cl
 
 ## Références
 
-[BlockPalette.vue](../../src/components/BlockPalette.vue) · [blocks.ts](../../src/data/blocks.ts) · [ui.ts](../../src/stores/ui.ts) · [components.test.ts](../../tests/components/components.test.ts)
+[BlockPalette.vue](../../app/components/BlockPalette.vue) · [blocks.ts](../../shared/data/blocks.ts) · [ui.ts](../../app/stores/ui.ts) · [components.test.ts](../../tests/components/components.test.ts)

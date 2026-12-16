@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { SerialLineDecoder, useSerialMonitorStore } from '@/stores/serialMonitor'
-import { useUsbUploaderStore } from '@/stores/usbUploader'
-import { useCompilerStore } from '@/stores/compiler'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { useWorkspaceStore } from '@/stores/workspace'
+import { SerialLineDecoder, useSerialMonitorStore } from '~/stores/serialMonitor'
+import { useUsbUploaderStore } from '~/stores/usbUploader'
+import { useCompilerStore } from '~/stores/compiler'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { useWorkspaceStore } from '~/stores/workspace'
 
 beforeEach(() => { setActivePinia(createPinia()) })
 

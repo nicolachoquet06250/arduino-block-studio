@@ -1,20 +1,19 @@
-import { fileURLToPath } from 'node:url'
-
-// Lot 1 SaaS : squelette Nuxt 4 sur la branche feat/saas-nuxt4.
-// Le code produit existant reste dans src/ (éditeur, landing, documentation)
-// et est monté par les pages app/ ; les lots suivants porteront
-// progressivement les composants dans app/. Voir docs/adr/0024.
+// ArduinoBlock Studio — Nuxt 4 full-stack (branche feat/saas-nuxt4).
+// Structure idiomatique : app/ (pages, composants, stores, composables,
+// services client, assets), shared/ (types et données partagés
+// client/serveur), server/ (API Nitro). Voir docs/adr/0024.
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-16',
   devtools: { enabled: false },
   css: [
     '@fortawesome/fontawesome-free/css/all.min.css',
-    fileURLToPath(new URL('./src/styles/global.css', import.meta.url)),
+    '~/assets/css/global.css',
   ],
-  alias: {
-    // Les imports existants de src/ utilisent @/ pour désigner src/.
-    '@': fileURLToPath(new URL('./src', import.meta.url)),
-  },
+  // Auto-import des composants sans préfixe de dossier
+  // (app/components/landing/LandingHeader.vue -> <LandingHeader />).
+  components: [{ path: '~/components', pathPrefix: false }],
+  // Auto-import des stores Pinia (app/stores) en plus des composables.
+  imports: { dirs: ['stores'] },
   app: {
     head: {
       htmlAttrs: { lang: 'fr' },
@@ -22,29 +21,33 @@ export default defineNuxtConfig({
       viewport: 'width=device-width, initial-scale=1',
       title: 'ArduinoBlock Studio — Vos idées prennent vie sur Arduino',
       meta: [
-        {
-          name: 'description',
-          content: 'Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.',
-        },
+        { name: 'description', content: 'Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.' },
+        { name: 'theme-color', content: '#020617' },
         { property: 'og:type', content: 'website' },
         { property: 'og:site_name', content: 'Arduino Block Studio' },
         { property: 'og:locale', content: 'fr_FR' },
         { property: 'og:title', content: 'ArduinoBlock Studio — Programmez un Arduino sans écrire une ligne de code' },
         { property: 'og:description', content: 'Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.' },
         { property: 'og:image', content: '/icons/icon-512.png' },
-        { name: 'twitter:card', content: 'summary' },
+        { name: 'twitter:card', content: 'summary_large_image' },
       ],
       link: [
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/icons/icon-32.png' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
         { rel: 'manifest', href: '/manifest.webmanifest' },
       ],
     },
   },
   routeRules: {
-    // Alias historiques du site en ligne vers les routes canoniques du code.
+    // Alias historiques du site en ligne vers les routes canoniques.
     '/app': { redirect: '/editor/' },
     '/doc': { redirect: '/docs/' },
     '/doc/**': { redirect: '/docs/**' },
+    // Éditeur (WASM, Web Serial, localStorage) et documentation
+    // (catalogue Markdown navigateur) : rendu client-only, splash SPA.
+    '/editor/**': { ssr: false },
+    '/docs/**': { ssr: false },
   },
   runtimeConfig: {
     // Secrets futurs (lots Cognito/Stripe/Abby) : noms seulement, aucune
@@ -60,14 +63,5 @@ export default defineNuxtConfig({
       cognitoRegion: 'eu-west-3',
     },
   },
-  vite: {
-    define: {
-      // Le code existant construit ses URL d'assets avec BASE_URL ;
-      // en Nuxt la base est la racine du domaine Alwaysdata.
-      'import.meta.env.BASE_URL': '"/"',
-    },
-  },
-  typescript: {
-    strict: true,
-  },
+  typescript: { strict: true },
 })

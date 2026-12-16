@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
-import AppHeader from '@/components/AppHeader.vue'
-import CompilationModal from '@/components/CompilationModal.vue'
-import { useCompilerStore } from '@/stores/compiler'
-import { compileFirmware, downloadFirmware } from '@/services/firmwareCompiler'
+import AppHeader from '~/components/AppHeader.vue'
+import CompilationModal from '~/components/CompilationModal.vue'
+import { useCompilerStore } from '~/stores/compiler'
+import { compileFirmware, downloadFirmware } from '~/services/firmwareCompiler'
 import type { CompileOutput } from 'cpp-compiler'
 
-vi.mock('@/services/firmwareCompiler', async (original) => {
-  const actual = await original<typeof import('@/services/firmwareCompiler')>()
+vi.mock('~/services/firmwareCompiler', async (original) => {
+  const actual = await original<typeof import('~/services/firmwareCompiler')>()
   return { ...actual, compileFirmware: vi.fn(), downloadFirmware: vi.fn() }
 })
 const compileMock = vi.mocked(compileFirmware)

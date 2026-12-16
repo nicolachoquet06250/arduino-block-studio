@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { analyzePinResources, physicalPin } from '@/services/pinDiagnostics'
-import { makeBuiltin } from '@/services/builtins'
-import type { Block, BlockFields, BlockKey } from '@/types/blocks'
+import { analyzePinResources, physicalPin } from '~/services/pinDiagnostics'
+import { makeBuiltin } from '~/services/builtins'
+import type { Block, BlockFields, BlockKey } from '#shared/types/blocks'
 
 let sequence = 0
 function b(key: BlockKey, fields: BlockFields = {}): Block {

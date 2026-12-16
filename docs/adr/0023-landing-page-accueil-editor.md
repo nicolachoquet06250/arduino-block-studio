@@ -25,7 +25,7 @@ racine et l'éditeur sur `/editor`, en gardant le site 100 % statique.
 
 ### Décision constatée
 
-- Routage par `pathname` dans `src/main.ts`, en suivant le pattern `/docs` déjà en place,
+- Routage par `pathname` dans `app/app.vue`, en suivant le pattern `/docs` déjà en place,
   sans vue-router :
   - racine (base seule, avec ou sans slash final) → `LandingPage.vue` en lazy ;
   - `base + 'editor'` et `base + 'editor/'` → l'éditeur actuel (`App`) ;
@@ -33,7 +33,7 @@ racine et l'éditeur sur `/editor`, en gardant le site 100 % statique.
   - tout autre chemin → landing page (retombée SPA).
 - La landing est chargée en lazy comme la documentation : le bundle initial de l'éditeur
   ne grossit pas et l'éditeur ne charge pas la landing.
-- `editorHref` (`src/services/docsCatalog.ts`) devient `base + 'editor/'` : les liens de
+- `editorHref` (`app/services/docsCatalog.ts`) devient `base + 'editor/'` : les liens de
   retour vers l'éditeur depuis la documentation suivent le déménagement sans autre
   modification. Les appels à l'action de la landing sont des liens `<a href>` vers
   cette même URL.
@@ -87,4 +87,4 @@ système de paiement derrière.
 
 ## Références
 
-[SPEC-68](../specifications/68-landing-page.md) · [`main.ts`](../../src/main.ts) · [`vite.config.ts`](../../vite.config.ts) · [`socialMetadata.ts`](../../src/services/socialMetadata.ts) · [`verify-pages-bundle.mjs`](../../scripts/verify-pages-bundle.mjs) · [Workflow](../../.github/workflows/coverage.yml) · [ADR-0011](0011-branche-build-github-pages.md)
+[SPEC-68](../specifications/68-landing-page.md) · [`main.ts`](../../app/app.vue) · [`vite.config.ts`](../../vite.config.ts) · [`socialMetadata.ts`](../../shared/services/socialMetadata.ts) · [`verify-pages-bundle.mjs`](../../scripts/verify-pages-bundle.mjs) · [Workflow](../../.github/workflows/coverage.yml) · [ADR-0011](0011-branche-build-github-pages.md)

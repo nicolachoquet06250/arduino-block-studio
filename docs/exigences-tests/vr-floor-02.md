@@ -39,4 +39,4 @@ Le contrôle géométrique ne mesure pas les performances du moteur de locomotio
 
 ## Références
 
-[Spécification VR](../specifications/72-atelier-vr-iwsdk.md) · [Implémentation du sol](../../vr/src/floor.ts) · [Tests](../../tests/unit/vrFloor.test.ts)
+[Spécification VR](../specifications/72-atelier-vr-iwsdk.md) · [Implémentation du sol](../../vr/app/floor.ts) · [Tests](../../tests/unit/vrFloor.test.ts)

@@ -47,7 +47,7 @@ La carte cible est Arduino Uno R3. Les accès tableau et EEPROM sont bornés. `r
 
 ## Références
 
-- [Catalogue de blocs](../../src/data/blocks.ts)
-- [Générateur C++](../../src/services/arduinoCode.ts)
-- [Simulateur](../../src/stores/simulator.ts)
+- [Catalogue de blocs](../../shared/data/blocks.ts)
+- [Générateur C++](../../app/services/arduinoCode.ts)
+- [Simulateur](../../app/stores/simulator.ts)
 - [Index des blocs](../blocks/README.md)

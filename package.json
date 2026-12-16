@@ -7,7 +7,7 @@
     "dev": "nuxt dev --host 0.0.0.0",
     "build": "nuxt build",
     "preview": "node .output/server/index.mjs",
-    "typecheck": "vue-tsc --noEmit",
+    "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -33,8 +33,7 @@
     "vr:preview": "npm --prefix vr run preview",
     "vr:typecheck": "npm --prefix vr run typecheck",
     "vr:install": "npm --prefix vr install --no-audit --no-fund",
-    "postinstall": "nuxt prepare",
-    "typecheck:nuxt": "nuxt typecheck"
+    "postinstall": "nuxt prepare"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",

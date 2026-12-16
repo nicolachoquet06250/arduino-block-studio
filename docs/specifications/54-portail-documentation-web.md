@@ -38,4 +38,4 @@ Vérifier automatiquement l'exhaustivité du catalogue, les chemins relatifs, le
 
 ## Références
 
-[`docs/README.md`](../README.md) · [`src/main.ts`](../../src/main.ts) · [`vite.config.ts`](../../vite.config.ts)
+[`docs/README.md`](../README.md) · [`app/app.vue`](../../app/app.vue) · [`vite.config.ts`](../../vite.config.ts)

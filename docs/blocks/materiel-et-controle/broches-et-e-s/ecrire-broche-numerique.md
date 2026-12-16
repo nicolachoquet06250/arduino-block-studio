@@ -72,6 +72,6 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue de blocs](../../../../src/data/blocks.ts)
-- [Composants Vue palette et espace de travail](../../../../src/components/BlockPalette.vue)
+- [Catalogue de blocs](../../../../shared/data/blocks.ts)
+- [Composants Vue palette et espace de travail](../../../../app/components/BlockPalette.vue)
 - [Index de la documentation](../../README.md)

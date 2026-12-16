@@ -1,7 +1,8 @@
+import './nuxtAutoImport'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import DocsPage from '@/components/DocsPage.vue'
-import { docsEntries, docsHomeHref } from '@/services/docsCatalog'
+import DocsPage from '~/pages/docs/[[...slug]].vue'
+import { docsEntries, docsHomeHref } from '~/services/docsCatalog'
 
 describe('documentation web Vue', () => {
   it('COMP-DOCSWEB-01: renders documentation with the original theme, Markdown links and images', async () => {

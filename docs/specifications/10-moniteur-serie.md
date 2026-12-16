@@ -40,4 +40,4 @@ Tester interpolation `{A0}` et effacement/rotation des lignes (`arduinoCode.test
 
 ## Références
 
-[simulator.ts](../../src/stores/simulator.ts) · [ArduinoSimulator.vue](../../src/components/ArduinoSimulator.vue) · [arduinoCode.ts](../../src/services/arduinoCode.ts)
+[simulator.ts](../../app/stores/simulator.ts) · [ArduinoSimulator.vue](../../app/components/ArduinoSimulator.vue) · [arduinoCode.ts](../../app/services/arduinoCode.ts)

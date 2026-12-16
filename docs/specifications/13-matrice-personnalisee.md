@@ -40,4 +40,4 @@ Vérifier le basculement indépendant des pixels (`components.test.ts`) et l’u
 
 ## Références
 
-[MatrixEditor.vue](../../src/components/MatrixEditor.vue) · [matrixPatterns.ts](../../src/data/matrixPatterns.ts) · [WorkspaceBlock.vue](../../src/components/WorkspaceBlock.vue)
+[MatrixEditor.vue](../../app/components/MatrixEditor.vue) · [matrixPatterns.ts](../../shared/data/matrixPatterns.ts) · [WorkspaceBlock.vue](../../app/components/WorkspaceBlock.vue)

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('E2E-L01: splash appears before Vue and stays while application resources load', async ({ page }) => {
   let scriptDelayed = false
-  await page.route('**/assets/index-*.js', async route => {
+  await page.route('**/_nuxt/*.js', async route => {
     scriptDelayed = true
     await page.waitForTimeout(1300)
     await route.continue()

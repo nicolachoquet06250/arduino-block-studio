@@ -30,4 +30,4 @@ Tests unitaires dans `tests/unit/projects.test.ts` : sérialisation, validation 
 
 ## Références
 
-[Store workspace](../../src/stores/workspace.ts) · [Interface](../../src/App.vue)
+[Store workspace](../../app/stores/workspace.ts) · [Interface](../../app/pages/editor.vue)

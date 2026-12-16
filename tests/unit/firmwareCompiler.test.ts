@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { createArduinoCompiler } from 'cpp-compiler'
-import { compileFirmware, downloadFirmware, verifyFirmware } from '@/services/firmwareCompiler'
+import { compileFirmware, downloadFirmware, verifyFirmware } from '~/services/firmwareCompiler'
 import type { CompileOutput } from 'cpp-compiler'
 
 vi.mock('cpp-compiler', () => ({ createArduinoCompiler: vi.fn() }))

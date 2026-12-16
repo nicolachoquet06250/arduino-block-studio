@@ -40,4 +40,4 @@ Tester changement de parent, ordre précis et rejet des cycles (`workspace.test.
 
 ## Références
 
-[useBlockDnD.ts](../../src/composables/useBlockDnD.ts) · [WorkspaceBlock.vue](../../src/components/WorkspaceBlock.vue) · [WorkspaceCanvas.vue](../../src/components/WorkspaceCanvas.vue)
+[useBlockDnD.ts](../../app/composables/useBlockDnD.ts) · [WorkspaceBlock.vue](../../app/components/WorkspaceBlock.vue) · [WorkspaceCanvas.vue](../../app/components/WorkspaceCanvas.vue)

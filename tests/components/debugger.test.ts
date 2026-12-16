@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import WorkspaceBlock from '@/components/WorkspaceBlock.vue'
-import DebuggerPanel from '@/components/DebuggerPanel.vue'
-import { useDebuggerStore } from '@/stores/debugger'
-import { useWorkspaceStore } from '@/stores/workspace'
+import WorkspaceBlock from '~/components/WorkspaceBlock.vue'
+import DebuggerPanel from '~/components/DebuggerPanel.vue'
+import { useDebuggerStore } from '~/stores/debugger'
+import { useWorkspaceStore } from '~/stores/workspace'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('SPEC-61: interface débogage', () => {

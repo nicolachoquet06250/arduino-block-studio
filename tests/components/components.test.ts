@@ -1,11 +1,12 @@
+import './nuxtAutoImport'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import App from '@/App.vue'
-import MatrixEditor from '@/components/MatrixEditor.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useUiStore } from '@/stores/ui'
-import { blockDefinitions, categories, categoryFamilies } from '@/data/blocks'
+import App from '~/pages/editor.vue'
+import MatrixEditor from '~/components/MatrixEditor.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useUiStore } from '~/stores/ui'
+import { blockDefinitions, categories, categoryFamilies } from '#shared/data/blocks'
 
 describe('Vue components with @vue/test-utils and jsdom', () => {
   beforeEach(() => setActivePinia(createPinia()))

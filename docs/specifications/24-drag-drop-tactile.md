@@ -30,6 +30,6 @@ Critères automatiques : E2E-T01, E2E-T02, E2E-T03, E2E-T04, E2E-T05, E2E-T06, E
 
 ## Références
 
-- [`src/composables/useBlockDnD.ts`](../../src/composables/useBlockDnD.ts)
-- [`src/components/BlockPalette.vue`](../../src/components/BlockPalette.vue)
-- [`src/components/WorkspaceBlock.vue`](../../src/components/WorkspaceBlock.vue)
+- [`app/composables/useBlockDnD.ts`](../../app/composables/useBlockDnD.ts)
+- [`app/components/BlockPalette.vue`](../../app/components/BlockPalette.vue)
+- [`app/components/WorkspaceBlock.vue`](../../app/components/WorkspaceBlock.vue)

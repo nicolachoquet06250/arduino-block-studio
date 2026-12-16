@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createExample } from '@/data/examples'
-import { generateArduinoCode, sanitizeIdentifier } from '@/services/arduinoCode'
-import type { Block } from '@/types/blocks'
+import { createExample } from '#shared/data/examples'
+import { generateArduinoCode, sanitizeIdentifier } from '~/services/arduinoCode'
+import type { Block } from '#shared/types/blocks'
 
 describe('Arduino code generator', () => {
   it('emits a minimal complete sketch', () => {

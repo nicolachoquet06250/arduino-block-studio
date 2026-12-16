@@ -1,4 +1,4 @@
-import { MIN_LOADING_SCREEN_MS, remainingLoadingTime } from '@/services/appLoading'
+import { MIN_LOADING_SCREEN_MS, remainingLoadingTime } from '~/services/appLoading'
 
 /**
  * The VR entrypoint uses the SAME splash styling/minimum duration as the 2D

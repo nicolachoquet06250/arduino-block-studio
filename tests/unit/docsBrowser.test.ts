@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { clampDiagramZoom, fencedLanguage, syntaxLanguage } from '@/services/docsCodeEnhancements'
+import { clampDiagramZoom, fencedLanguage, syntaxLanguage } from '~/services/docsCodeEnhancements'
 import { existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   docsEntries, docsHomeHref, docsHref, findDocsPage, isDocsLocation,
   makeDocsTree, resolveDocsLink, routeForMarkdown,
-} from '@/services/docsCatalog'
-import { renderDocsMarkdown } from '@/services/docsMarkdown'
-import type { DocsEntry } from '@/services/docsCatalog'
+} from '~/services/docsCatalog'
+import { renderDocsMarkdown } from '~/services/docsMarkdown'
+import type { DocsEntry } from '~/services/docsCatalog'
 
 const fake = (content: string): DocsEntry => ({
   sourcePath: 'docs/technique/test.md',
@@ -53,8 +53,8 @@ describe('documentation browser', () => {
     const imageUrl = resolveDocsLink(index, screenshot, true)
     expect(imageUrl).toBeTruthy()
     expect(imageUrl).toMatch(/(?:\.png|data:image\/png)/)
-    expect(resolveDocsLink(index, '../../src/data/blocks.ts')).toContain(
-      'github.com/nicolachoquet06250/arduino-block-studio/blob/main/src/data/blocks.ts')
+    expect(resolveDocsLink(index, '../../shared/data/blocks.ts')).toContain(
+      'github.com/nicolachoquet06250/arduino-block-studio/blob/main/shared/data/blocks.ts')
     expect(resolveDocsLink(index, 'javascript:alert(1)')).toBeNull()
     expect(resolveDocsLink(index, 'data:text/html,%3Cscript%3E')).toBeNull()
     expect(resolveDocsLink(index, '//untrusted.example.com/x')).toBeNull()

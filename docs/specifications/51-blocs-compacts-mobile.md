@@ -42,4 +42,4 @@ Le scénario Playwright `E2E-R14` vérifie le CSS calculé sur téléphone (390 
 
 ## Références
 
-[`WorkspaceBlock.vue`](../../src/components/WorkspaceBlock.vue) · [`BlockFields.vue`](../../src/components/BlockFields.vue) · [`ExpressionValue.vue`](../../src/components/ExpressionValue.vue) · [`WorkspaceCanvas.vue`](../../src/components/WorkspaceCanvas.vue) · [Exigence E2E-R14](../exigences-tests/e2e-r14-compact-blocks-mobile-only.md)
+[`WorkspaceBlock.vue`](../../app/components/WorkspaceBlock.vue) · [`BlockFields.vue`](../../app/components/BlockFields.vue) · [`ExpressionValue.vue`](../../app/components/ExpressionValue.vue) · [`WorkspaceCanvas.vue`](../../app/components/WorkspaceCanvas.vue) · [Exigence E2E-R14](../exigences-tests/e2e-r14-compact-blocks-mobile-only.md)

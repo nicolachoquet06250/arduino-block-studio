@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useProjectsStore } from '@/stores/projects'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useProjectsStore } from '~/stores/projects'
 import {
   PROJECTS_STORAGE_KEY, parseProjectFile, readProjectCollection, serializeProject,
-} from '@/services/projects'
+} from '~/services/projects'
 
 beforeEach(() => {
   localStorage.clear()

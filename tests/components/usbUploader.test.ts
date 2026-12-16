@@ -2,17 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import type { CompileOutput } from 'cpp-compiler'
-import AppHeader from '@/components/AppHeader.vue'
-import CompilationModal from '@/components/CompilationModal.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useCompilerStore } from '@/stores/compiler'
-import { useUsbUploaderStore } from '@/stores/usbUploader'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { getWebSerial, uploadUnoFirmware } from '@/services/unoSerial'
-import type { UnoSerial, UnoSerialPort } from '@/services/unoSerial'
+import AppHeader from '~/components/AppHeader.vue'
+import CompilationModal from '~/components/CompilationModal.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useCompilerStore } from '~/stores/compiler'
+import { useUsbUploaderStore } from '~/stores/usbUploader'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { getWebSerial, uploadUnoFirmware } from '~/services/unoSerial'
+import type { UnoSerial, UnoSerialPort } from '~/services/unoSerial'
 
-vi.mock('@/services/unoSerial', async original => ({
-  ...await original<typeof import('@/services/unoSerial')>(),
+vi.mock('~/services/unoSerial', async original => ({
+  ...await original<typeof import('~/services/unoSerial')>(),
   getWebSerial: vi.fn(),
   uploadUnoFirmware: vi.fn(),
 }))

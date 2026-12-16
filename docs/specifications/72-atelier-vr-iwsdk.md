@@ -20,7 +20,7 @@ Permettre la sélection des projets, l'affichage d'une carte Arduino 3D, l'édit
 
 ### Comportement
 
-1. `vr/src/main.ts` charge `home.iwsdk.scene.json` et propose les projets de `useProjectsStore`.
+1. `vr/app/app.vue` charge `home.iwsdk.scene.json` et propose les projets de `useProjectsStore`.
 2. La sélection d'un projet lance `world.loadLevel` avec `workshop.iwsdk.scene.json`, affiche une carte Arduino et les blocs issus de `useWorkspaceStore`.
 3. La palette propose des types de blocs, en conservant les contraintes d'insertion et d'imbrication imposées par les méthodes du store.
 4. Le panneau de propriétés permet l'ajustement des valeurs numériques et listes, avec clavier virtuel rudimentaire pour certains textes, sélection, suppression et réordonnancement des blocs par commandes ou geste de saisie.
@@ -38,7 +38,7 @@ Le modèle FBX d'origine est un prérequis strict des builds : `vr/scripts/check
 
 ### Données et règles métier
 
-Le stockage `localStorage` est réutilisé lorsque le client VR et l'éditeur 2D sont servis depuis la même origine. Les types de blocs, valeurs, contraintes et champs conservent leurs définitions dans `src/data/blocks.ts` et `src/types/blocks.ts`. Les projections spatiales n'altèrent pas les sources.
+Le stockage `localStorage` est réutilisé lorsque le client VR et l'éditeur 2D sont servis depuis la même origine. Les types de blocs, valeurs, contraintes et champs conservent leurs définitions dans `shared/data/blocks.ts` et `shared/types/blocks.ts`. Les projections spatiales n'altèrent pas les sources.
 
 ### Déploiement conjoint sur GitHub Pages
 
@@ -64,4 +64,4 @@ Exécuter `npm run test:unit`, `npm run test:requirements:check`, `npm run agent
 
 ## Références
 
-[Guide VR](../../vr/README.md) · [Projection](../../vr/src/projection.ts) · [Scènes](../../vr/public/scenes/) · [Tests](../../tests/unit/vrProjection.test.ts) · [Meta IWSDK](https://developers.meta.com/vr/documentation/iwsdk/)
+[Guide VR](../../vr/README.md) · [Projection](../../vr/app/projection.ts) · [Scènes](../../vr/public/scenes/) · [Tests](../../tests/unit/vrProjection.test.ts) · [Meta IWSDK](https://developers.meta.com/vr/documentation/iwsdk/)

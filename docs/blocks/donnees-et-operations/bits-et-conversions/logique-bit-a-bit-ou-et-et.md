@@ -64,6 +64,6 @@ Tests de génération du C++ AVR, simulation pédagogique, compilation WASM et c
 
 ## Références
 
-- [Catalogue de blocs](../../../../src/data/blocks.ts)
-- [Générateur Arduino C++](../../../../src/services/arduinoCode.ts)
+- [Catalogue de blocs](../../../../shared/data/blocks.ts)
+- [Générateur Arduino C++](../../../../app/services/arduinoCode.ts)
 - [Index de la documentation](../../README.md)

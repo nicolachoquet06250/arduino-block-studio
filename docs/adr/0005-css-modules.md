@@ -40,4 +40,4 @@ Inspecter les 12 SFC et `tests/components/cssModules.test.ts`.
 
 ## Références
 
-[global.css](../../src/styles/global.css) · [blockColors.module.css](../../src/styles/blockColors.module.css) · [Tests](../../tests/components/cssModules.test.ts)
+[global.css](../../app/assets/css/global.css) · [blockColors.module.css](../../app/assets/css/blockColors.module.css) · [Tests](../../tests/components/cssModules.test.ts)

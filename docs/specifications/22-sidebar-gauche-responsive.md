@@ -30,5 +30,5 @@ Critères automatiques : E2E-R02, E2E-R03, E2E-R05, E2E-R06, E2E-R07, E2E-R08.
 
 ## Références
 
-- [`src/App.vue`](../../src/App.vue)
-- [`src/components/BlockPalette.vue`](../../src/components/BlockPalette.vue)
+- [`app/pages/editor.vue`](../../app/pages/editor.vue)
+- [`app/components/BlockPalette.vue`](../../app/components/BlockPalette.vue)

@@ -146,7 +146,7 @@ Plans des maquettes (proposés, aucun paiement réel au lot 1) :
 
 ## Contraintes et limites
 
-- Lot 1 = branche `feat/saas-nuxt4` + specs/ADR + squelette Nuxt 4 uniquement.
+- Lot 1 = branche `feat/saas-nuxt4` + specs/ADR + squelette Nuxt 4. **Adaptation complète réalisée ensuite (2026-12-16)** : code migré en structure Nuxt 4 idiomatique (`app/` pages/composants/stores/composables/services/assets, `shared/` types+données, `server/` API), ancien socle Vite (`src/`, `index.html`, `vite.config.ts`) supprimé, landing/éditeur/docs en pages Nuxt natives. Limite connue : éditeur et docs client-only, donc métadonnées Open Graph par page posées côté client (`useSeoMeta`) et non dans le HTML serveur — portage serveur à prévoir.
   Cognito, Stripe, Abby, base de données et déploiement réels sont des lots
   ultérieurs ; rien dans cette spec ne doit être lu comme déjà implémenté.
 - `main` est gelée pendant le chantier ; la branche SaaS ne publie rien sur

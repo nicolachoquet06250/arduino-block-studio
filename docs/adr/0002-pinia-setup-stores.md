@@ -40,4 +40,4 @@ Inspecter le type de `defineStore` des trois stores et la souscription des compo
 
 ## Références
 
-[workspace.ts](../../src/stores/workspace.ts) · [simulator.ts](../../src/stores/simulator.ts) · [ui.ts](../../src/stores/ui.ts)
+[workspace.ts](../../app/stores/workspace.ts) · [simulator.ts](../../app/stores/simulator.ts) · [ui.ts](../../app/stores/ui.ts)

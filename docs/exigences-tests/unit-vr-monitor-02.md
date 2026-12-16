@@ -39,4 +39,4 @@ Les tests valident les invariants et l’intégration statique ; seul un casque 
 
 ## Références
 
-[Runtime](../../vr/src/monitorEditor.ts) · [Test](../../tests/unit/vrCurvedMonitor.test.ts)
+[Runtime](../../vr/app/monitorEditor.ts) · [Test](../../tests/unit/vrCurvedMonitor.test.ts)

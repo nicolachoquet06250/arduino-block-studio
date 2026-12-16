@@ -40,4 +40,4 @@ Contrôler l’état du bouton, les messages `[Démarrage de la simulation...]` 
 
 ## Références
 
-[AppHeader.vue](../../src/components/AppHeader.vue) · [useSimulationClock.ts](../../src/composables/useSimulationClock.ts) · [simulator.ts](../../src/stores/simulator.ts)
+[AppHeader.vue](../../app/components/AppHeader.vue) · [useSimulationClock.ts](../../app/composables/useSimulationClock.ts) · [simulator.ts](../../app/stores/simulator.ts)
