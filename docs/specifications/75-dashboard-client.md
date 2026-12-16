@@ -1,0 +1,112 @@
+---
+id: "SPEC-75"
+titre: "Dashboard client — espace personnel de chaque inscrit"
+type: "specification"
+statut: "proposé"
+mise_a_jour: "2026-12-16"
+---
+
+# Dashboard client — espace personnel de chaque inscrit
+
+## Contexte
+
+Dans le SaaS proposé en [SPEC-73](73-saas-vue-ensemble-plans.md), chaque inscrit
+dispose d'un espace personnel : le dashboard client. Il est **strictement distinct**
+de l'administration super admin ([SPEC-76](76-administration-super-admin.md)) :
+le dashboard client ne montre que les données de l'utilisateur connecté, jamais
+celles d'autres comptes ni les indicateurs de la plateforme. La séparation est
+décidée dans [ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md).
+Rien n'est implémenté au lot 1 ; cette spec décrit la cible des lots ultérieurs,
+à partir des maquettes validées par Nicolas le 2026-12-16.
+
+## Objectifs
+
+- Donner à chaque inscrit un point d'entrée unique vers ses projets cloud, son
+  profil, son abonnement, ses factures et sa sécurité.
+- Rendre l'upgrade de plan et la gestion de l'abonnement autonomes (Stripe hébergé,
+  factures Abby), sans intervention manuelle.
+- Garantir par construction qu'aucune donnée d'un autre utilisateur n'y est visible
+  ni modifiable.
+
+## Description
+
+### Comportement
+
+Sections du dashboard client (proposées, routes à fixer dans le lot dashboard) :
+
+- **Vue d'ensemble** : plan actuel, usage par rapport aux limites du plan
+  (projets cloud, historique), derniers projets modifiés, état de l'abonnement
+  (actif, essai, impayé, annulation programmée).
+- **Projets** : liste des projets cloud de l'utilisateur, création, ouverture dans
+  l'éditeur, renommage, duplication, suppression, historique des versions selon le
+  plan, partage selon le plan ([SPEC-73](73-saas-vue-ensemble-plans.md)).
+- **Profil** : nom affiché, email (identité Cognito, voir
+  [SPEC-74](74-comptes-cognito-mfa.md)), informations de facturation transmises à
+  Abby (raison sociale ou nom, adresse, TVA intracommunautaire le cas échéant).
+- **Abonnement / upgrade** : plan actuel, passage à Maker ou Classe & Pro,
+  bascule mensuel/annuel, essai de 14 jours si retenu, annulation et réactivation ;
+  paiement et moyens de paiement via Stripe Checkout et le portail client Stripe
+  hébergés ([SPEC-77](77-abonnements-stripe-facturation-abby.md)) — aucune carte
+  n'est saisie ni stockée chez nous.
+- **Factures** : liste des factures légales Abby de l'utilisateur, téléchargement
+  du PDF, avoirs éventuels ([SPEC-77](77-abonnements-stripe-facturation-abby.md)).
+- **Sécurité** : activation/désactivation du MFA TOTP (optionnel pour les clients),
+  changement de mot de passe, sessions actives et révocation, export des données
+  personnelles, suppression du compte.
+- **Préférences** : thème (clair/système/sombre, cohérent avec le sélecteur de la
+  home), langue et notifications si retenues dans les lots ultérieurs.
+- **Ma classe** (plan Classe & Pro uniquement) : classes de l'enseignant, membres
+  (élèves), invitations, projets partagés à la classe ; invisible et inaccessible
+  pour les autres plans.
+
+### Données et règles métier
+
+- Toutes les données affichées sont filtrées côté serveur par l'identité du jeton
+  Cognito (`cognito_sub` → table `users`) ; un identifiant de projet, de facture ou
+  de classe appartenant à autrui renvoie une erreur, jamais la donnée.
+- Les limites du plan sont appliquées côté serveur à la création (projet, version,
+  membre de classe), pas seulement masquées dans l'interface.
+- L'export des données et la suppression du compte suivent les règles de rétention
+  à préciser dans le lot dashboard (factures légales conservées selon l'obligation
+  comptable, projets supprimés ou anonymisés) ; la suppression exige une
+  confirmation explicite et, si le MFA est actif, un code TOTP.
+- Le modèle de données complet (users, projects, project_versions, subscriptions,
+  invoices, classes, class_members…) est dans
+  [ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md).
+
+### Erreurs et cas limites
+
+- Session expirée : retour à la connexion maison ([SPEC-74](74-comptes-cognito-mfa.md)),
+  sans perte des modifications déjà enregistrées côté serveur.
+- Abonnement impayé ou expiré : bandeau explicite, retombée Découverte, projets
+  cloud conservés en lecture selon les règles de
+  [SPEC-73](73-saas-vue-ensemble-plans.md) ; aucun blocage de l'éditeur gratuit.
+- Limite de plan atteinte : message nommant la limite et le plan qui la lève,
+  lien vers l'upgrade, aucune suppression automatique.
+
+## Contraintes et limites
+
+- Le dashboard client ne contient **aucun** écran d'administration de la plateforme
+  (pas de liste d'utilisateurs, pas de KPI globaux, pas de codes promo à créer) :
+  tout cela relève de [SPEC-76](76-administration-super-admin.md), et la home ne
+  lie jamais vers l'administration.
+- Interface dans le thème du produit, visuels exacts uniquement, comme la home en
+  ligne ([SPEC-73](73-saas-vue-ensemble-plans.md)).
+- Lot 1 : spec proposée, aucun écran n'existe encore ; le squelette Nuxt 4 du lot 1
+  ne contient pas le dashboard.
+
+## Validation
+
+Lots ultérieurs : tests Vitest des routes serveur (cloisonnement par utilisateur,
+limites de plan, refus inter-comptes) et Playwright des parcours vue d'ensemble,
+projets, upgrade vers le Checkout Stripe en mode test, téléchargement de facture
+PDF, activation TOTP, export et suppression. Aucun de ces tests n'existe au lot 1.
+
+## Références
+
+[SPEC-73 — Vue d'ensemble SaaS et plans](73-saas-vue-ensemble-plans.md) ·
+[SPEC-74 — Comptes Cognito et MFA](74-comptes-cognito-mfa.md) ·
+[SPEC-76 — Administration super admin](76-administration-super-admin.md) ·
+[SPEC-77 — Abonnements Stripe et facturation Abby](77-abonnements-stripe-facturation-abby.md) ·
+[ADR-0026 — MySQL Alwaysdata + Drizzle (modèle de données)](../adr/0026-mysql-alwaysdata-drizzle.md) ·
+[ADR-0029 — Séparation dashboard client / super admin](../adr/0029-separation-dashboard-client-super-admin.md)

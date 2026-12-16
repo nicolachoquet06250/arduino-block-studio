@@ -8,10 +8,12 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   const editorHtml = await editorResponse.text()
   expect(landingHtml).toContain('property="og:type" content="website"')
   expect(landingHtml).toContain('property="og:title" content="ArduinoBlock Studio — Programmez un Arduino sans écrire une ligne de code"')
-  expect(landingHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/"')
+  // Lot 1 SaaS : l'origine publique définitive (Alwaysdata) n'est pas encore
+  // figée, les URL absolues Open Graph seront branchées sur APP_ORIGIN.
+  expect(landingHtml).toContain('property="og:image" content="/icons/icon-512.png"')
   expect(landingHtml).toContain('name="twitter:card" content="summary"')
   expect(editorHtml).toContain('property="og:title" content="Arduino Block Studio — Programmation Visuelle Arduino"')
-  expect(editorHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/editor/"')
+  expect(editorHtml).toContain('property="og:type" content="website"')
 
   await page.goto('./')
   await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')

@@ -1,0 +1,118 @@
+---
+id: "SPEC-74"
+titre: "Comptes utilisateurs — Cognito eu-west-3, interface maison et MFA TOTP"
+type: "specification"
+statut: "proposé"
+mise_a_jour: "2026-12-16"
+---
+
+# Comptes utilisateurs — Cognito eu-west-3, interface maison et MFA TOTP
+
+## Contexte
+
+Le SaaS proposé en [SPEC-73](73-saas-vue-ensemble-plans.md) exige des comptes pour
+les services payants (cloud, historique, partage, classes), alors que l'application
+actuelle n'a ni backend ni compte. Nicolas a décidé le 2026-12-16 d'utiliser Amazon
+Cognito en région eu-west-3 (Paris), avec une interface maison dans le thème du
+produit. Cette spec décrit le comportement cible ; **rien n'est implémenté au
+lot 1** (branche + specs/ADR + squelette Nuxt 4) : le user pool, les écrans et les
+routes serveur arrivent dans un lot ultérieur. La décision est justifiée dans
+[ADR-0025](../adr/0025-cognito-eu-west-3-mfa-groupes.md).
+
+## Objectifs
+
+- Inscription et connexion email + mot de passe, confirmation de l'adresse email.
+- MFA TOTP optionnel pour les clients, obligatoire pour les super admins.
+- Rôles portés par les groupes Cognito, droits toujours vérifiés côté serveur Nuxt.
+- Cognito ne stocke que l'identité ; les données applicatives restent en MySQL
+  ([ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md)).
+
+## Description
+
+### Comportement
+
+- **Inscription** : email + mot de passe via un écran maison (thème du produit,
+  visuels exacts, sélecteur de thème cohérent avec la home). Cognito envoie un code
+  de confirmation ; le compte n'est utilisable qu'après confirmation de l'email.
+- **Connexion** : email + mot de passe sur l'écran maison ; si le MFA TOTP est
+  activé sur le compte, un second écran demande le code à 6 chiffres de
+  l'application d'authentification.
+- **Pas de page hébergée AWS** : ni inscription, ni connexion, ni réinitialisation ne
+  passent par l'interface hébergée de Cognito ; tout est rendu par Nuxt et appelle
+  Cognito depuis le serveur (ou via le SDK avec les paramètres du user pool).
+- **Mot de passe oublié** : demande de code par email, puis définition d'un nouveau
+  mot de passe, toujours dans l'interface maison.
+- **MFA TOTP** :
+  - clients : activation volontaire depuis la sécurité du dashboard client
+    ([SPEC-75](75-dashboard-client.md)), avec QR code d'enrôlement et confirmation
+    par un premier code ;
+  - super admins : activation **obligatoire** ; un compte désigné super admin qui
+    n'a pas encore enrôlé son TOTP ne peut pas accéder à l'administration
+    ([SPEC-76](76-administration-super-admin.md)) tant que l'enrôlement n'est pas
+    terminé.
+- **Groupes et rôles** : les groupes Cognito portent les rôles (client par défaut,
+  et côté administration Super admin / Support / Finance, voir
+  [ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md)). Le serveur
+  Nuxt vérifie le jeton et les groupes à chaque requête protégée ; le navigateur ne
+  décide jamais des droits.
+- **Sessions** : le dashboard client liste les sessions actives et permet de les
+  révoquer ; la suppression du compte (dashboard client) supprime l'identité
+  Cognito et les données applicatives associées selon les règles de rétention à
+  préciser dans le lot comptes.
+
+### Données et règles métier
+
+- Cognito stocke uniquement l'identité : email, mot de passe (haché côté AWS),
+  état de confirmation, secret TOTP, groupes. Aucun projet, abonnement ou facture
+  n'y est stocké.
+- Le lien entre l'identité et les données applicatives est le `cognito_sub`
+  (identifiant stable du user pool), clé de la table `users` en MySQL ; le modèle
+  complet est dans [ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md).
+- Le profil applicatif (nom affiché, préférences, plan) vit en MySQL et est créé à
+  la première connexion confirmée, ou à l'inscription selon ce que le lot comptes
+  retiendra ; dans les deux cas, un `cognito_sub` correspond à au plus un profil.
+- Politique de mot de passe : celle du user pool Cognito (longueur minimale et
+  classes de caractères à fixer à la création du pool, lot ultérieur) ; l'écran
+  maison affiche les règles avant soumission et les erreurs renvoyées par Cognito
+  sont traduites en français, sans révéler si un email est déjà inscrit au-delà de
+  ce que Cognito impose.
+
+### Erreurs et cas limites
+
+- Email non confirmé : la connexion est refusée avec un renvoi possible du code de
+  confirmation.
+- Code TOTP faux ou expiré : nouvel essai borné par les limites Cognito, message
+  explicite, aucune session ouverte.
+- Perte de l'application d'authentification : procédure de récupération à définir
+  dans le lot comptes (pour un super admin, réinitialisation par le propriétaire
+  uniquement, journalisée dans l'audit ; voir [SPEC-76](76-administration-super-admin.md)).
+- Cognito indisponible : les écrans de compte affichent une indisponibilité
+  temporaire ; home et éditeur gratuit restent accessibles
+  ([SPEC-73](73-saas-vue-ensemble-plans.md)).
+
+## Contraintes et limites
+
+- Région eu-west-3 (Paris) uniquement pour le user pool.
+- Aucun secret Cognito dans le dépôt : les identifiants du pool et du client
+  applicatif arriveront par variables d'environnement (noms listés en
+  [SPEC-78](78-deploiement-alwaysdata.md)), jamais en dur dans le code ou la doc.
+- Les connexions sociales (Google, etc.) ne sont pas dans le périmètre décidé ;
+  email + mot de passe seulement, sauf décision ultérieure de Nicolas.
+- Lot 1 : cette spec est proposée, aucun user pool n'existe encore.
+
+## Validation
+
+Lot comptes (ultérieur) : tests Vitest des routes serveur d'authentification
+(jeton invalide, groupes insuffisants, MFA requis) et tests Playwright des parcours
+inscription → confirmation → connexion, enrôlement TOTP client, blocage d'un super
+admin sans TOTP, mot de passe oublié. Aucun de ces tests n'existe au lot 1.
+
+## Références
+
+[SPEC-73 — Vue d'ensemble SaaS et plans](73-saas-vue-ensemble-plans.md) ·
+[SPEC-75 — Dashboard client](75-dashboard-client.md) ·
+[SPEC-76 — Administration super admin](76-administration-super-admin.md) ·
+[SPEC-78 — Déploiement Alwaysdata (noms de secrets)](78-deploiement-alwaysdata.md) ·
+[ADR-0025 — Cognito eu-west-3 + MFA + groupes](../adr/0025-cognito-eu-west-3-mfa-groupes.md) ·
+[ADR-0026 — MySQL Alwaysdata + Drizzle](../adr/0026-mysql-alwaysdata-drizzle.md) ·
+[ADR-0029 — Séparation dashboard client / super admin](../adr/0029-separation-dashboard-client-super-admin.md)

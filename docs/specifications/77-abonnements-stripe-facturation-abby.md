@@ -1,0 +1,126 @@
+---
+id: "SPEC-77"
+titre: "Abonnements Stripe Billing et facturation légale Abby"
+type: "specification"
+statut: "proposé"
+mise_a_jour: "2026-12-16"
+---
+
+# Abonnements Stripe Billing et facturation légale Abby
+
+## Contexte
+
+Les plans payants de [SPEC-73](73-saas-vue-ensemble-plans.md) (Maker 9 €/mois,
+Classe & Pro 19 €/mois, annuel −20 %, essai de 14 jours envisagé) doivent être
+encaissés et facturés légalement. Nicolas a décidé le 2026-12-16 : **Stripe Billing
+encaisse, Abby facture**. Stripe est utilisé dès le départ en **mode test** ; les
+factures légales sont émises via l'API REST Abby. La décision et le flux détaillé
+sont dans [ADR-0027](../adr/0027-stripe-billing-facturation-abby.md). Rien n'est
+implémenté au lot 1 : aucun compte Stripe/Abby n'est branché, aucun paiement réel
+n'est possible.
+
+## Objectifs
+
+- Souscription, changement de plan, annulation et moyens de paiement sans jamais
+  manipuler de carte chez nous.
+- Une facture légale Abby par paiement Stripe, envoyée au client et téléchargeable
+  dans son dashboard, sans double émission en cas de rejeu de webhook.
+- Un avoir Abby par remboursement Stripe.
+
+## Description
+
+### Comportement
+
+- **Souscription / upgrade** : depuis le dashboard client
+  ([SPEC-75](75-dashboard-client.md)), redirection vers **Stripe Checkout hébergé**
+  pour le plan et la périodicité choisis (mensuel ou annuel) ; retour sur le
+  dashboard avec l'état de l'abonnement relu côté serveur.
+- **Gestion** : **portail client Stripe hébergé** pour le moyen de paiement, le
+  changement de plan et l'annulation ; l'état affiché dans le dashboard vient de
+  notre base, synchronisée par les **webhooks Stripe signés** (signature vérifiée
+  côté serveur, événements non signés ou rejoués hors tolérance rejetés).
+- **Aucune carte chez nous** : ni saisie, ni stockage, ni transit de données de
+  carte dans Nuxt ou MySQL.
+- **Facturation Abby** : les factures Stripe sont **désactivées comme documents
+  légaux** (elles restent la trace d'encaissement côté Stripe). À chaque événement
+  `invoice.paid` :
+  1. le contact Abby du client est créé ou réutilisé (coordonnées du profil,
+     [SPEC-75](75-dashboard-client.md)) ;
+  2. une facture Abby **brouillon** est créée, avec ses lignes (libellé du plan,
+     période, montant, code TVA selon le régime applicable) ;
+  3. la facture est **finalisée**, puis **envoyée par email** au client ;
+  4. le paiement est **rapproché** de la facture Abby ;
+  5. le **PDF** est mis à disposition dans le dashboard client (factures).
+- **Idempotence** : la correspondance `stripe_invoice_id` → `abby_invoice_id` est
+  stockée en base (table `invoices`, voir
+  [ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md)) ; un webhook rejoué pour une
+  facture déjà traitée ne crée ni seconde facture Abby ni second envoi.
+- **Remboursement** : un remboursement Stripe (depuis l'administration
+  [SPEC-76](76-administration-super-admin.md) ou Stripe) déclenche la création d'un
+  **avoir Abby** lié à la facture d'origine, lui aussi idempotent et visible dans
+  le dashboard client.
+- **Échecs de paiement** : l'abonnement passe en état impayé selon les relances
+  Stripe ; le dashboard affiche l'état et le lien vers le portail pour régulariser ;
+  la retombée Découverte suit [SPEC-73](73-saas-vue-ensemble-plans.md).
+
+### Données et règles métier
+
+- API Abby : `https://api.abby.fr`, authentification par clé Bearer créée dans
+  Abby, Paramètres > Intégrations. Il n'existe **pas de clé de test séparée** :
+  les essais se font avec une **entreprise Abby en mode test**. L'accès API dépend
+  de l'offre Abby souscrite ; sans l'offre adéquate, l'API répond **402** — ce cas
+  doit être détecté et remonté en administration, pas masqué.
+- La clé Abby et les clés Stripe arrivent par variables d'environnement (noms en
+  [SPEC-78](78-deploiement-alwaysdata.md)) ; aucune valeur dans le dépôt ou la doc.
+- Stripe démarre en **mode test** : produits/prix de test correspondant aux plans
+  des maquettes, cartes de test uniquement ; le passage en mode réel est une
+  décision explicite ultérieure de Nicolas, avec re-création des produits/prix et
+  du webhook en mode réel.
+- Le code TVA de chaque ligne Abby dépend du régime de Nicolas (franchise, TVA
+  collectée, autoliquidation B2B UE…) : à confirmer avant le lot facturation ; la
+  spec ne fige aucun taux.
+- Montants : la source de vérité du montant encaissé est la facture Stripe payée ;
+  la facture Abby reprend ce montant et sa ventilation, jamais un montant recalculé
+  côté client.
+
+### Erreurs et cas limites
+
+- Webhook reçu deux fois, ou dans le désordre : l'idempotence par
+  `stripe_invoice_id` et la relecture de l'état Stripe côté serveur évitent les
+  doublons et les retours en arrière d'état.
+- Abby indisponible ou 402 au moment de `invoice.paid` : l'encaissement Stripe
+  reste valide, la facture Abby est mise en file de reprise (état en base), une
+  alerte est visible en administration, et le client voit « facture en cours
+  d'émission » plutôt qu'une erreur de paiement.
+- Contact Abby déjà existant avec des coordonnées différentes : réutilisation par
+  identifiant stocké en base, mise à jour des coordonnées depuis le profil avant
+  émission si elles ont changé.
+- Remboursement partiel : avoir Abby du montant remboursé, pas nécessairement de
+  la facture entière.
+
+## Contraintes et limites
+
+- Stripe encaisse, Abby facture : ne jamais présenter une facture Stripe comme le
+  document légal, ni émettre une facture Abby sans paiement Stripe correspondant
+  (hors avoirs).
+- Aucun secret (clé Stripe, secret de webhook, clé Abby) dans le code, la doc ou
+  les captures.
+- Lot 1 : spec proposée ; ni Checkout, ni portail, ni webhook, ni appel Abby
+  n'existent encore.
+
+## Validation
+
+Lot abonnements (ultérieur), en mode test Stripe et entreprise Abby de test :
+tests Vitest de la vérification de signature webhook, de l'idempotence
+`stripe_invoice_id` → `abby_invoice_id`, du 402 Abby et de la file de reprise ;
+Playwright du parcours upgrade → Checkout de test → facture PDF dans le dashboard,
+annulation via portail, remboursement → avoir. Aucun de ces tests n'existe au lot 1.
+
+## Références
+
+[SPEC-73 — Vue d'ensemble SaaS et plans](73-saas-vue-ensemble-plans.md) ·
+[SPEC-75 — Dashboard client](75-dashboard-client.md) ·
+[SPEC-76 — Administration super admin](76-administration-super-admin.md) ·
+[SPEC-78 — Déploiement Alwaysdata (noms de secrets)](78-deploiement-alwaysdata.md) ·
+[ADR-0026 — MySQL Alwaysdata + Drizzle (modèle de données)](../adr/0026-mysql-alwaysdata-drizzle.md) ·
+[ADR-0027 — Stripe Billing + facturation Abby (flux webhook)](../adr/0027-stripe-billing-facturation-abby.md)

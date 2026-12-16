@@ -18,12 +18,16 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
+- [E2E-SAAS-01 — home Nuxt, landing réelle](e2e-saas-01.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-02 — /api/health ok](e2e-saas-02.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-03 — route éditeur charge l'éditeur existant](e2e-saas-03.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+
 - [E2E-R15 — menu mobile à droite de la corbeille, chevrons pour les sous-menus](e2e-r15-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 - [E2E-R16 — commandes d'historique entre Blocs et Simulateur](e2e-r16-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
 - [E2E-R14 — Blocs compacts uniquement sur smartphone](e2e-r14-compact-blocks-mobile-only.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **575 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **578 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [SPEC66-U09 — ino import: literal define macros materialize as initialized constants](spec66-u09.md) — [`tests/unit/inoImport.test.ts`](../../tests/unit/inoImport.test.ts)
 - [SPEC66-U10 — ino import: descending for loops keep their step direction](spec66-u10.md) — [`tests/unit/inoImport.test.ts`](../../tests/unit/inoImport.test.ts)

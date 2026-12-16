@@ -11,3 +11,11 @@ test-results/
 
 # Compiler WASM resources extracted from the installed npm package (about 55 MB)
 public/arduino-toolchain/
+
+# Nuxt 4 (branche SaaS)
+.nuxt/
+.output/
+.data/
+.env
+.env.*
+!.env.example

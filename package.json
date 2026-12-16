@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "vue-tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "dev": "nuxt dev --host 0.0.0.0",
+    "build": "nuxt build",
+    "preview": "node .output/server/index.mjs",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -32,28 +32,31 @@
     "vr:build": "npm --prefix vr run build",
     "vr:preview": "npm --prefix vr run preview",
     "vr:typecheck": "npm --prefix vr run typecheck",
-    "vr:install": "npm --prefix vr install --no-audit --no-fund"
+    "vr:install": "npm --prefix vr install --no-audit --no-fund",
+    "postinstall": "nuxt prepare",
+    "typecheck:nuxt": "nuxt typecheck"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "6.4.0",
-    "pinia": "^3.0.3",
-    "vue": "^3.5.13",
     "cpp-compiler": "file:vendor/cpp-compiler",
-    "marked": "^15.0.12",
     "dompurify": "^3.2.6",
+    "highlight.js": "^11.11.1",
+    "marked": "^15.0.12",
     "mermaid": "^11.12.0",
-    "highlight.js": "^11.11.1"
+    "pinia": "^3.0.3",
+    "vue": "^3.5.13"
   },
   "devDependencies": {
+    "@playwright/test": "^1.56.1",
     "@types/node": "^22.15.30",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vitest/coverage-v8": "3.2.4",
     "@vue/test-utils": "^2.4.6",
     "jsdom": "^26.1.0",
+    "nuxt": "^4.7.1",
     "typescript": "~5.8.3",
     "vite": "^6.3.5",
     "vitest": "3.2.4",
-    "vue-tsc": "^2.2.8",
-    "@playwright/test": "^1.56.1"
+    "vue-tsc": "^2.2.8"
   }
 }

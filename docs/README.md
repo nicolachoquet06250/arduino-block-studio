@@ -3,7 +3,7 @@ id: GUIDE-DOCS
 titre: "Documentation ArduinoBlock Studio"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-14
+mise_a_jour: 2026-12-16
 ---
 
 # Documentation ArduinoBlock Studio
@@ -284,3 +284,23 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 
 - [SPEC-68 — Landing page commerciale, page d'accueil du site](specifications/68-landing-page.md)
 - [ADR-0023 — Landing page en racine, éditeur sur /editor, routage par pathname](adr/0023-landing-page-accueil-editor.md)
+
+### SaaS (branche feat/saas-nuxt4, en cours)
+
+Monétisation en SaaS décidée le 2026-12-16, sur la branche parallèle
+`feat/saas-nuxt4` (`main` gelée, rien sur `gh-pages`). Lot 1 = specs/ADR ci-dessous
++ squelette Nuxt 4 ; Cognito, Stripe, Abby, MySQL et déploiement réels sont des
+lots ultérieurs, marqués « proposé / à implémenter » dans chaque document.
+
+- [SPEC-73 — SaaS, vue d'ensemble, plans et cœur gratuit](specifications/73-saas-vue-ensemble-plans.md)
+- [SPEC-74 — Comptes Cognito eu-west-3, interface maison et MFA TOTP](specifications/74-comptes-cognito-mfa.md)
+- [SPEC-75 — Dashboard client, espace personnel de chaque inscrit](specifications/75-dashboard-client.md)
+- [SPEC-76 — Administration super admin, pilotage de la plateforme](specifications/76-administration-super-admin.md)
+- [SPEC-77 — Abonnements Stripe Billing et facturation légale Abby](specifications/77-abonnements-stripe-facturation-abby.md)
+- [SPEC-78 — Déploiement Alwaysdata du SaaS Nuxt 4](specifications/78-deploiement-alwaysdata.md)
+- [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
+- [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
+- [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)
+- [ADR-0027 — Stripe Billing encaisse, Abby émet les factures légales](adr/0027-stripe-billing-facturation-abby.md)
+- [ADR-0028 — Déploiement Alwaysdata, dossier .output à la racine](adr/0028-deploiement-alwaysdata-output-racine.md)
+- [ADR-0029 — Séparation stricte dashboard client et administration super admin](adr/0029-separation-dashboard-client-super-admin.md)

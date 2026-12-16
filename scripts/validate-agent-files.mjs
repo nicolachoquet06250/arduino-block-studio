@@ -35,7 +35,7 @@ function files(directory) {
     return item.isDirectory() ? files(path) : item.isFile() ? [path] : []
   })
 }
-const all = files(root).filter(path => !path.includes('/node_modules/') && !path.includes('/dist/') && !path.includes('/coverage/'))
+const all = files(root).filter(path => !path.includes('/node_modules/') && !path.includes('/dist/') && !path.includes('/coverage/') && !path.includes('/.output/') && !path.includes('/.nuxt/') && !path.includes('/.data/') && !path.includes('/public/arduino-toolchain/'))
 const markdowns = all.filter(path => /\.mdc?$|\.agent\.md$/.test(path))
 const names = new Set()
 for (const file of markdowns) {
