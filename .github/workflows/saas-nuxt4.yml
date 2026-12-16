@@ -9,7 +9,7 @@ on:
   push:
     branches: [feat/saas-nuxt4]
   pull_request:
-    branches: [main]
+    branches: [feat/saas-nuxt4]
 
 permissions:
   contents: read
