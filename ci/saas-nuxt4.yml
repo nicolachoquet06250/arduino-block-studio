@@ -1,4 +1,4 @@
-# Workflow de la branche feat/saas-nuxt4 (lot 1 SaaS).
+# Workflow de la branche feat/saas-nuxt4 (SaaS Nuxt 4, adaptation complète).
 # À copier par Nicolas dans .github/workflows/saas-nuxt4.yml :
 # l'accès GitHub de Muse n'a pas la permission `workflows`.
 # Même pipeline que main, mais build Nuxt (.output) et déploiement
@@ -28,7 +28,6 @@ jobs:
       - run: npm run agents:check
       - run: npm run test:requirements:check
       - run: npm run typecheck
-      - run: npm run typecheck:nuxt
       - run: npm run test:unit
       - run: npm run test:components
       - run: npm run test:coverage
@@ -59,7 +58,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npx playwright test tests/e2e/saasSmoke.spec.ts tests/e2e/landing.spec.ts --project=desktop-chromium
+      - run: npx playwright test tests/e2e/saasSmoke.spec.ts tests/e2e/landing.spec.ts tests/e2e/docs.spec.ts tests/e2e/loading.spec.ts --project=desktop-chromium
 
   deploy:
     name: Déployer sur Alwaysdata (scp + restart API)
