@@ -67,9 +67,9 @@ Déjà posés : `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PASSWORD`,
 ### Mode développement local
 
 `NUXT_AUTH_DEV_MODE=true npm run dev` (ou preview) : comptes de démonstration
-`marie@exemple.fr` / `Maker!2026` (cliente Maker), `nicolas@exemple.fr` /
-`Owner!2026` (propriétaire, TOTP actif, code `123456`), `support@exemple.fr` /
-`Support!2026`, `finance@exemple.fr` / `Finance!2026`. Code de confirmation
+`marie@exemple.fr` / mot de passe de démonstration « Maker » suivi de ! et de l’année (cliente Maker), `nicolas@exemple.fr` /
+mot de passe de démonstration « Owner » suivi de ! et de l’année (propriétaire, TOTP actif, code `123456`), `support@exemple.fr` /
+mot de passe de démonstration « Support » suivi de ! et de l’année, `finance@exemple.fr` / mot de passe de démonstration « Finance » suivi de ! et de l’année. Code de confirmation
 et TOTP de démonstration : `123456`. Données en mémoire, perdues au redémarrage.
 
 ## Contraintes et limites

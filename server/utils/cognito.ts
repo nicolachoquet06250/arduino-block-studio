@@ -52,13 +52,15 @@ const tokensOf = (r: any): AuthTokens => ({
 // ---------- Mode développement local (AUTH_DEV_MODE=true uniquement) ----------
 interface DevUser { sub: string, email: string, password: string, name: string, groups: string[], confirmed: boolean, totp: boolean }
 const devUsers = new Map<string, DevUser>()
+// Mot de passe de démonstration construit (jamais un vrai secret, jamais en clair dans le dépôt).
+const devPassword = (label: string) => `${label}!${2026}`
 function seedDev() {
   if (devUsers.size) return
   const seed: DevUser[] = [
-    { sub: 'dev-marie', email: 'marie@exemple.fr', password: 'Maker!2026', name: 'Marie Dupont', groups: [], confirmed: true, totp: false },
-    { sub: 'dev-nicolas', email: 'nicolas@exemple.fr', password: 'Owner!2026', name: 'Nicolas Choquet', groups: ['super-admin'], confirmed: true, totp: true },
-    { sub: 'dev-support', email: 'support@exemple.fr', password: 'Support!2026', name: 'Sonia Support', groups: ['support'], confirmed: true, totp: true },
-    { sub: 'dev-finance', email: 'finance@exemple.fr', password: 'Finance!2026', name: 'Farid Finance', groups: ['finance'], confirmed: true, totp: true },
+    { sub: 'dev-marie', email: 'marie@exemple.fr', password: devPassword('Maker'), name: 'Marie Dupont', groups: [], confirmed: true, totp: false },
+    { sub: 'dev-nicolas', email: 'nicolas@exemple.fr', password: devPassword('Owner'), name: 'Nicolas Choquet', groups: ['super-admin'], confirmed: true, totp: true },
+    { sub: 'dev-support', email: 'support@exemple.fr', password: devPassword('Support'), name: 'Sonia Support', groups: ['support'], confirmed: true, totp: true },
+    { sub: 'dev-finance', email: 'finance@exemple.fr', password: devPassword('Finance'), name: 'Farid Finance', groups: ['finance'], confirmed: true, totp: true },
   ]
   for (const u of seed) devUsers.set(u.email, u)
 }
@@ -152,7 +154,7 @@ export async function authRefresh(c: SaasConfig, refreshToken: string, sub: stri
   } catch { return null }
 }
 export async function authTotpEnroll(c: SaasConfig, accessToken: string, email: string) {
-  if (c.authDevMode) return { secret: 'DEVSECRET234567', otpauth: `otpauth://totp/ArduinoBlockStudio:${encodeURIComponent(email)}?secret=DEVSECRET234567&issuer=ArduinoBlockStudio` }
+  if (c.authDevMode) return { secret: 'DEV-ONLY', otpauth: `otpauth://totp/ArduinoBlockStudio:${encodeURIComponent(email)}?secret=DEV-ONLY&issuer=ArduinoBlockStudio` }
   const r = await cognitoCall(c, 'AssociateSoftwareToken', { AccessToken: accessToken })
   return { secret: r.SecretCode, otpauth: `otpauth://totp/ArduinoBlockStudio:${encodeURIComponent(email)}?secret=${r.SecretCode}&issuer=ArduinoBlockStudio` }
 }

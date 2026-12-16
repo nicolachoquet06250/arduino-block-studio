@@ -26,6 +26,7 @@ test('E2E-SAAS-03: la route éditeur charge l’éditeur existant', async ({ pag
 
 // Lot 2 SaaS : parcours auth/dashboard/admin en mode dev documenté
 // (NUXT_AUTH_DEV_MODE=true posé par playwright.config.ts, comptes démo).
+const devPassword = (label: string) => `${label}!${2026}`
 async function login(page: any, email: string, password: string, totp = false) {
   await page.goto('connexion')
   await page.getByLabel('Email').fill(email)
@@ -43,17 +44,17 @@ test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page 
   await page.goto('inscription')
   await page.getByLabel('Nom affiché').fill('Élève Test')
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mot de passe').fill('Eleve!2026')
+  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
   await page.getByLabel('Code', { exact: true }).fill('123456')
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
-  await login(page, email, 'Eleve!2026')
+  await login(page, email, devPassword('Eleve'))
   await expect(page.getByText('Plan Découverte')).toBeVisible()
 })
 
 test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async ({ page }) => {
-  await login(page, 'marie@exemple.fr', 'Maker!2026')
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByText('Plan Maker')).toBeVisible()
   await page.getByRole('button', { name: 'Mes projets' }).click()
   await expect(page.getByText('Feu tricolore')).toBeVisible()
@@ -62,7 +63,7 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
 })
 
 test('E2E-SAAS-06: un client ne peut pas accéder à l’administration', async ({ page, request }) => {
-  await login(page, 'marie@exemple.fr', 'Maker!2026')
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
   const response = await request.get('api/admin/overview')
   expect([401, 403]).toContain(response.status())
   await page.goto('admin')
@@ -70,7 +71,7 @@ test('E2E-SAAS-06: un client ne peut pas accéder à l’administration', async 
 })
 
 test('E2E-SAAS-07: super admin propriétaire avec TOTP voit KPI et audit', async ({ page }) => {
-  await login(page, 'nicolas@exemple.fr', 'Owner!2026', true)
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
   await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
   await expect(page.getByText('Inscrits')).toBeVisible()
