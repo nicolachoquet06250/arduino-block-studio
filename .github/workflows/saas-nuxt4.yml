@@ -60,9 +60,24 @@ jobs:
       - run: npm run build
       - run: npx playwright test tests/e2e/saasSmoke.spec.ts tests/e2e/landing.spec.ts tests/e2e/docs.spec.ts tests/e2e/loading.spec.ts --project=desktop-chromium
 
+  migrate:
+    name: Migrations Drizzle MySQL
+    needs: [checks, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/saas-nuxt4' && vars.SAAS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --include=optional
+      - name: Appliquer les migrations (bloquant)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: npm run db:migrate
+
   deploy:
     name: Déployer sur Alwaysdata (scp + restart API)
-    needs: [checks, e2e]
+    needs: [checks, e2e, migrate]
     # Activé seulement quand le site Alwaysdata et les secrets existent :
     # définir la variable de dépôt SAAS_DEPLOY_ENABLED=true.
     if: github.event_name == 'push' && github.ref == 'refs/heads/feat/saas-nuxt4' && vars.SAAS_DEPLOY_ENABLED == 'true'
