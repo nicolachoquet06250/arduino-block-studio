@@ -11,7 +11,8 @@ permissions:
 
 jobs:
   coverage:
-    if: github.ref != 'refs/heads/feat/saas-nuxt4'
+    # github.ref vaut refs/pull/N/merge sur une PR : on teste aussi head_ref (branche source).
+    if: github.ref != 'refs/heads/feat/saas-nuxt4' && github.head_ref != 'feat/saas-nuxt4'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
