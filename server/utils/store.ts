@@ -4,7 +4,7 @@
 import { and, desc, eq, isNull } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/mysql2'
 import mysql from 'mysql2/promise'
-import { SAAS_PLANS } from '#shared/saas/plans'
+import { dbBoolean, sameId, SAAS_PLANS } from '#shared/saas/plans'
 import * as t from '../db/schema'
 import { dbConfigured, saasUnavailable, type SaasConfig } from './saasConfig'
 
@@ -70,6 +70,18 @@ export const normalizeEmail = (email: string) => email.trim().toLowerCase()
 export const isOwnerEmail = (c: SaasConfig, email: string) =>
   !!normalizeEmail(c.ownerEmail) && normalizeEmail(email) === normalizeEmail(c.ownerEmail)
 
+// Ligne super_admins du propriétaire : rôle 'proprietaire' OU is_owner vrai,
+// jamais révoquée. Le rôle seul suffit : il n'est attribué qu'à la création
+// du compte propriétaire (la désignation d'admins refuse ce rôle), et la
+// reconnaissance ne dépend ainsi ni du type driver de is_owner (boolean /
+// 1 / '1' / Buffer selon la colonne) ni du secret email. Constat prod
+// 2026-12-17 : ligne role='proprietaire', is_owner=1, revoked_at NULL, et
+// pourtant plan Découverte affiché.
+export const isOwnerAdminRow = (row: Row | null | undefined): boolean =>
+  !!row && !row.revokedAt && (row.role === 'proprietaire' || dbBoolean(row.isOwner))
+const normalizeAdmin = (row: Row | null): Row | null =>
+  row ? { ...row, isOwner: isOwnerAdminRow(row) } : null
+
 // Propriétaire (NUXT_SAAS_OWNER_EMAIL) : plan le plus élevé en abonnement
 // interne gratuit — aucun Stripe, aucune facture, aucune limite. Idempotent
 // à chaque connexion. Un abonnement Stripe réel existant n'est jamais écrasé :
@@ -80,10 +92,14 @@ export async function ensureOwnerPlan(c: SaasConfig, userId: number, email: stri
   const m = mem(c)
   if (m) {
     const top = m.plans.find(x => x.code === 'classe_pro')!
-    let sub = m.subscriptions.filter(x => x.userId === userId).sort((a, b) => b.id - a.id)[0]
-    if (sub?.stripeSubscriptionId) return
+    let sub = m.subscriptions.filter(x => sameId(x.userId, userId)).sort((a, b) => b.id - a.id)[0]
+    // Un identifiant Stripe résiduel sur Découverte (webhook mal mappé) ou
+    // un abonnement annulé ne bloque pas le plan interne propriétaire ;
+    // seul un plan payant Stripe actif est préservé.
+    const subPlan = m.plans.find(x => sameId(x.id, sub?.planId))
+    if (sub?.stripeSubscriptionId && subPlan?.code !== 'decouverte' && ['actif', 'essai', 'impaye'].includes(sub.status)) return
     if (!sub) { sub = { id: ++m.seq, userId, createdAt: now() }; m.subscriptions.push(sub) }
-    Object.assign(sub, { planId: top.id, status: 'actif', billingPeriod: 'interne', trialEndsAt: null, currentPeriodStart: null, currentPeriodEnd: null, cancelAt: null, canceledAt: null, updatedAt: now() })
+    Object.assign(sub, { planId: top.id, stripeSubscriptionId: null, status: 'actif', billingPeriod: 'interne', trialEndsAt: null, currentPeriodStart: null, currentPeriodEnd: null, cancelAt: null, canceledAt: null, updatedAt: now() })
     return
   }
   const d = getDb(c)
@@ -91,8 +107,11 @@ export async function ensureOwnerPlan(c: SaasConfig, userId: number, email: stri
   const top = (await d.select().from(t.plans).where(eq(t.plans.code, 'classe_pro')).limit(1))[0]
   if (!top) return
   const existing = (await d.select().from(t.subscriptions).where(eq(t.subscriptions.userId, userId)).orderBy(desc(t.subscriptions.id)).limit(1))[0]
-  if (existing?.stripeSubscriptionId) return
-  const values = { planId: top.id, status: 'actif', billingPeriod: 'interne', trialEndsAt: null, currentPeriodStart: null, currentPeriodEnd: null, cancelAt: null, canceledAt: null }
+  if (existing?.stripeSubscriptionId && ['actif', 'essai', 'impaye'].includes(existing.status)) {
+    const existingPlan = (await d.select().from(t.plans).where(eq(t.plans.id, existing.planId)).limit(1))[0]
+    if (existingPlan?.code !== 'decouverte') return
+  }
+  const values = { planId: top.id, stripeSubscriptionId: null, status: 'actif', billingPeriod: 'interne', trialEndsAt: null, currentPeriodStart: null, currentPeriodEnd: null, cancelAt: null, canceledAt: null }
   if (existing) await d.update(t.subscriptions).set(values).where(eq(t.subscriptions.id, existing.id))
   else await d.insert(t.subscriptions).values({ userId, ...values })
 }
@@ -106,7 +125,7 @@ export async function ensureUser(c: SaasConfig, sub: string, email: string, name
       m.admins.push({ id: ++m.seq, userId: u.id, role: 'proprietaire', isOwner: true, designatedByUserId: null, designatedAt: now(), revokedAt: null, createdAt: now(), updatedAt: now() })
     // Propriétaire déjà désigné en base (isOwner) : plan interne même si le
     // secret email ne correspond plus exactement au compte.
-    const ownerRow = m.admins.some(a => a.userId === u!.id && a.isOwner && !a.revokedAt)
+    const ownerRow = m.admins.some(a => sameId(a.userId, u!.id) && isOwnerAdminRow(a))
     await ensureOwnerPlan(c, u!.id, email, ownerRow)
     return clean(u)!
   }
@@ -122,7 +141,7 @@ export async function ensureUser(c: SaasConfig, sub: string, email: string, name
   }
   if (user) {
     const existing = await d.select().from(t.superAdmins).where(eq(t.superAdmins.userId, user.id)).limit(1)
-    const ownerRow = !!existing[0]?.isOwner && !existing[0]?.revokedAt
+    const ownerRow = isOwnerAdminRow(existing[0])
     if (isOwnerEmail(c, email) && !existing[0])
       await d.insert(t.superAdmins).values({ userId: user.id, role: 'proprietaire', isOwner: true })
     // Bascule un abonnement Découverte existant en Classe & Pro interne dès
@@ -246,32 +265,32 @@ export async function createClass(c: SaasConfig, ownerId: number, name: string):
   return clean((await d.select().from(t.classes).where(eq(t.classes.id, res.insertId)).limit(1))[0] as Row)!
 }
 export async function listAdmins(c: SaasConfig): Promise<Row[]> {
-  const m = mem(c); if (m) return cleanAll(m.admins.filter(a => !a.revokedAt))
-  return cleanAll(await getDb(c).select().from(t.superAdmins).where(isNull(t.superAdmins.revokedAt)) as Row[])
+  const m = mem(c); if (m) return cleanAll(m.admins.filter(a => !a.revokedAt)).map(a => normalizeAdmin(a)!)
+  return cleanAll(await getDb(c).select().from(t.superAdmins).where(isNull(t.superAdmins.revokedAt)) as Row[]).map(a => normalizeAdmin(a)!)
 }
 export async function getAdmin(c: SaasConfig, userId: number): Promise<Row | null> {
   const m = mem(c)
-  if (m) return clean(m.admins.find(a => a.userId === userId && !a.revokedAt))
-  return clean((await getDb(c).select().from(t.superAdmins).where(and(eq(t.superAdmins.userId, userId), isNull(t.superAdmins.revokedAt))).limit(1))[0] as Row)
+  if (m) return normalizeAdmin(clean(m.admins.find(a => sameId(a.userId, userId) && !a.revokedAt)))
+  return normalizeAdmin(clean((await getDb(c).select().from(t.superAdmins).where(and(eq(t.superAdmins.userId, userId), isNull(t.superAdmins.revokedAt))).limit(1))[0] as Row))
 }
 export async function designateAdmin(c: SaasConfig, by: number, userId: number, role: string): Promise<Row> {
   const m = mem(c)
   if (m) {
     let a = m.admins.find(x => x.userId === userId && !x.revokedAt)
-    if (a?.isOwner) return clean(a)!
+    if (isOwnerAdminRow(a)) return normalizeAdmin(clean(a))!
     if (!a) { a = { id: ++m.seq, userId, designatedByUserId: by, designatedAt: now(), revokedAt: null, createdAt: now() }; m.admins.push(a) }
     Object.assign(a, { role, isOwner: false, updatedAt: now() }); return clean(a)!
   }
   const d = getDb(c)
   const existing = await getAdmin(c, userId)
-  if (existing?.isOwner) return existing
+  if (existing && isOwnerAdminRow(existing)) return existing
   if (existing) await d.update(t.superAdmins).set({ role }).where(eq(t.superAdmins.id, existing.id))
   else await d.insert(t.superAdmins).values({ userId, role, designatedByUserId: by })
   return (await getAdmin(c, userId))!
 }
 export async function revokeAdmin(c: SaasConfig, userId: number): Promise<boolean> {
   const target = await getAdmin(c, userId)
-  if (!target || target.isOwner) return false
+  if (!target || isOwnerAdminRow(target)) return false
   const m = mem(c)
   if (m) { const a = m.admins.find(x => x.userId === userId && !x.revokedAt); if (a) a.revokedAt = now(); return !!a }
   await getDb(c).update(t.superAdmins).set({ revokedAt: now() }).where(eq(t.superAdmins.id, target.id))
@@ -293,10 +312,10 @@ export async function overview(c: SaasConfig) {
       const m = mem(c); return m ? m.projects.filter(p => !p.deletedAt) : await getDb(c).select().from(t.projects).where(isNull(t.projects.deletedAt))
     })(),
   ])
-  const planCode = (id: number) => plans.find(p => p.id === id)?.code ?? 'decouverte'
+  const planCode = (id: number) => plans.find(p => sameId(p.id, id))?.code ?? 'decouverte'
   const active = subs.filter(s => ['actif', 'essai'].includes(s.status) && s.billingPeriod !== 'interne')
   const mrrCents = active.reduce((sum, s) => {
-    const p = plans.find(x => x.id === s.planId)
+    const p = plans.find(x => sameId(x.id, s.planId))
     return sum + (p ? (s.billingPeriod === 'annuel' ? Math.round(p.priceYearlyCents / 12) : p.priceMonthlyCents) : 0)
   }, 0)
   return {

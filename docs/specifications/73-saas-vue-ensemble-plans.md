@@ -83,7 +83,19 @@ d'abonnements payants de l'administration. Si le propriétaire avait déjà un
 abonnement Stripe réel, celui-ci n'est **pas écrasé** : il reste la source de
 vérité tant qu'il existe, les limites restant contournées pour le
 propriétaire. Les super admins désignés non propriétaires ne bénéficient pas
-de ce plan interne.
+de ce plan interne. La reconnaissance propriétaire repose sur la ligne
+`super_admins` non révoquée (`role = 'proprietaire'` ou `is_owner` vrai,
+indépendamment du type renvoyé par le driver MySQL) ou sur l'email
+propriétaire normalisé ; tous les endpoints qui exposent le plan
+(`/api/auth/session`, `/api/me/overview`, `/api/me/subscription`) appliquent
+le même override Classe & Pro, donc le sous-titre du dashboard affiche
+« Plan Classe & Pro · propriétaire ». Un identifiant Stripe résiduel sur un
+abonnement Découverte ou annulé ne bloque pas la bascule interne ; seul un
+plan payant Stripe actif du propriétaire est préservé. L'écran
+« Mon abonnement » garde en état propriétaire l'apparence du visuel de
+référence (toggle Mensuel/Annuel, trois cartes d'offres avec Classe & Pro
+mise en avant « Plan actuel — propriétaire », note et lien), sans bouton
+payer ni portail Stripe.
 
 ### Architecture cible (proposée, lots ultérieurs)
 

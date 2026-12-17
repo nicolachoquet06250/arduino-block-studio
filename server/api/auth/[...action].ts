@@ -1,6 +1,7 @@
 // Routes d'authentification maison (SPEC-74) : aucun mot de passe stocké chez
 // nous, Cognito eu-west-3 via variables d'environnement, cookies httpOnly.
 import QRCode from 'qrcode'
+import { effectivePlan } from '#shared/saas/plans'
 import { AuthError, authChangePassword, authConfirm, authDeleteUser, authForgot, authGlobalSignOut, authLogin, authMfa, authRegister, authResend, authReset, authTotpDisable, authTotpEnroll, authTotpVerify } from '../../utils/cognito'
 import { saasConfig, cognitoConfigured } from '../../utils/saasConfig'
 import { clearSessionCookies, requireSession, setSessionCookies } from '../../utils/session'
@@ -16,10 +17,12 @@ export default defineEventHandler(async (event) => {
     if (action === 'session' && method === 'GET') {
       const ctx = await requireSession(event)
       const [plans, sub] = await Promise.all([listPlans(c), getSubscription(c, ctx.user.id)])
-      const plan = plans.find(p => p.id === sub?.planId) ?? plans[0]
+      // Même override propriétaire que /api/me : le sous-titre dashboard
+      // (session.plan.name) ne doit jamais afficher Découverte pour le
+      // propriétaire, même si l'abonnement brut n'est pas encore basculé.
       return {
         user: { id: ctx.user.id, email: ctx.user.email, displayName: ctx.user.displayName, themePreference: ctx.user.themePreference },
-        plan: plan ? { code: plan.code, name: plan.name } : null,
+        plan: effectivePlan(plans, sub, ctx.isOwner), isOwner: ctx.isOwner,
         subscription: sub, adminRole: ctx.adminRole, totpEnabled: ctx.identity.totpEnabled, devMode: c.authDevMode,
       }
     }

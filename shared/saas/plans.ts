@@ -26,8 +26,38 @@ export const planByCode = (code: string | null | undefined): SaasPlan =>
 export const formatPrice = (cents: number): string =>
   cents === 0 ? '0 €' : `${(cents / 100).toFixed(2).replace('.', ',').replace(',00', '')} €`
 
+// Booléen venu de MySQL/driver : selon le type de colonne et le chemin
+// (tinyint, bit, JSON, magasin mémoire), la même valeur vraie peut arriver
+// en boolean, 1, '1', 1n ou Buffer [1]. La reconnaissance propriétaire et
+// les droits de plan ne doivent jamais dépendre de cette représentation
+// (constat production 2026-12-17 : propriétaire affiché en Découverte).
+export const dbBoolean = (value: unknown): boolean => {
+  if (value === true || value === 1 || value === '1' || value === 1n) return true
+  if (value instanceof Uint8Array) return value.length > 0 && value[0] === 1
+  return false
+}
+
 // Onglet « Ma classe » du dashboard : uniquement Classe & Pro (le plan
 // propriétaire interne a classesEnabled=true). Demande Nicolas 2026-12-17 :
 // même en Découverte, l'onglet ne doit pas être visible.
 export const planAllowsClasses = (plan: { classesEnabled?: unknown } | null | undefined): boolean =>
-  plan?.classesEnabled === true
+  dbBoolean(plan?.classesEnabled)
+
+// Plan effectif exposé par TOUS les endpoints (session, overview,
+// subscription) : le propriétaire voit toujours Classe & Pro, même si
+// l'abonnement brut en base est encore Découverte (bascule en cours,
+// identifiant Stripe résiduel…). Comparaison d'identifiants insensible
+// au type driver (number / string / bigint).
+export const sameId = (a: unknown, b: unknown): boolean =>
+  a !== null && a !== undefined && b !== null && b !== undefined && Number(a) === Number(b)
+export function effectivePlan<T extends { id?: unknown, code?: string, name?: string }>(
+  plans: T[], subscription: { planId?: unknown } | null | undefined, isOwner: boolean,
+): { code: PlanCode, name: string } {
+  if (isOwner) {
+    const top = planByCode('classe_pro')
+    return { code: top.code, name: top.name }
+  }
+  const row = plans.find(p => sameId(p.id, subscription?.planId)) ?? plans[0]
+  const fallback = planByCode(row?.code)
+  return { code: fallback.code, name: row?.name ?? fallback.name }
+}

@@ -3,7 +3,7 @@
 import { roleFromGroups, type AdminRole } from '#shared/saas/permissions'
 import { authRefresh, verifyIdentity, type AuthIdentity, type AuthTokens } from './cognito'
 import { saasConfig } from './saasConfig'
-import { ensureUser, getAdmin, type Row } from './store'
+import { ensureUser, getAdmin, isOwnerAdminRow, isOwnerEmail, type Row } from './store'
 
 const COOKIE = { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: process.env.NODE_ENV === 'production' }
 export function setSessionCookies(event: any, tokens: AuthTokens) {
@@ -18,6 +18,7 @@ export interface SessionContext {
   identity: AuthIdentity
   user: Row
   adminRole: AdminRole | null
+  isOwner: boolean
   accessToken: string
 }
 export async function requireSession(event: any): Promise<SessionContext> {
@@ -46,9 +47,9 @@ export async function requireSession(event: any): Promise<SessionContext> {
   // Divergence groupe/base : on refuse plutôt qu'accorder le droit le plus large (SPEC-76),
   // sauf propriétaire désigné en base par SAAS_OWNER_EMAIL et mode dev documenté.
   let adminRole: AdminRole | null = null
-  if (admin?.isOwner) adminRole = 'proprietaire'
+  if (isOwnerAdminRow(admin)) adminRole = 'proprietaire'
   else if (admin && (c.authDevMode || groupRole === admin.role)) adminRole = admin.role as AdminRole
-  return { identity, user, adminRole, accessToken }
+  return { identity, user, adminRole, isOwner: adminRole === 'proprietaire' || isOwnerEmail(c, user.email) || isOwnerEmail(c, identity.email), accessToken }
 }
 function safeSub(jwt: string): string {
   if (jwt.startsWith('dev-id.')) return jwt.slice(7)

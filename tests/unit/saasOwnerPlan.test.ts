@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
-import { ensureUser, getSubscription, listPlans, listSubscriptions, upsertSubscription } from '../../server/utils/store'
-import { planAllowsClasses, planByCode } from '../../shared/saas/plans'
+import { ensureUser, getSubscription, isOwnerAdminRow, listPlans, listSubscriptions, upsertSubscription } from '../../server/utils/store'
+import { dbBoolean, effectivePlan, planAllowsClasses, planByCode } from '../../shared/saas/plans'
 
 // UNIT-SAAS-20..26 : propriétaire = plan max interne gratuit, sans limites.
 const config = (ownerEmail: string) => ({ authDevMode: true, databaseUrl: '', ownerEmail } as SaasConfig)
@@ -83,5 +83,45 @@ describe('plan propriétaire interne gratuit', () => {
     expect(planAllowsClasses({ ...planByCode('classe_pro'), classesEnabled: true })).toBe(true)
     expect(planAllowsClasses(null)).toBe(false)
     expect(planAllowsClasses(undefined)).toBe(false)
+    // Type driver MySQL : 1 / '1' valent vrai, 0 / '0' faux.
+    expect(planAllowsClasses({ classesEnabled: 1 })).toBe(true)
+    expect(planAllowsClasses({ classesEnabled: '1' })).toBe(true)
+    expect(planAllowsClasses({ classesEnabled: 0 })).toBe(false)
+  })
+
+  it('reconnaissance propriétaire indépendante du type driver de is_owner', () => {
+    // Ligne production : role proprietaire, is_owner=1, revoked_at NULL.
+    expect(isOwnerAdminRow({ role: 'proprietaire', isOwner: 1, revokedAt: null })).toBe(true)
+    expect(isOwnerAdminRow({ role: 'proprietaire', isOwner: '1', revokedAt: null })).toBe(true)
+    expect(isOwnerAdminRow({ role: 'proprietaire', isOwner: Buffer.from([1]), revokedAt: null })).toBe(true)
+    expect(isOwnerAdminRow({ role: 'super_admin', isOwner: true, revokedAt: null })).toBe(true)
+    expect(isOwnerAdminRow({ role: 'super_admin', isOwner: 0, revokedAt: null })).toBe(false)
+    expect(isOwnerAdminRow({ role: 'proprietaire', isOwner: 1, revokedAt: new Date() })).toBe(false)
+    expect(isOwnerAdminRow(null)).toBe(false)
+    expect(dbBoolean(1n)).toBe(true)
+    expect(dbBoolean('0')).toBe(false)
+  })
+
+  it('plan de session : propriétaire en Classe & Pro même si abonnement brut Découverte', async () => {
+    const c = config('boss@exemple.fr')
+    const plans = await listPlans(c)
+    const decouverte = plans.find(p => p.code === 'decouverte')!
+    // Sous-titre dashboard (session.plan.name) : jamais Découverte pour lui.
+    expect(effectivePlan(plans, { planId: decouverte.id }, true)).toEqual({ code: 'classe_pro', name: 'Classe & Pro' })
+    expect(effectivePlan(plans, { planId: String(decouverte.id) }, false).code).toBe('decouverte')
+    expect(effectivePlan(plans, null, false).code).toBe('decouverte')
+  })
+
+  it('propriétaire en Découverte avec identifiant Stripe résiduel : bascule interne', async () => {
+    const c = config('boss4@exemple.fr')
+    const user = await ensureUser(c, 'sub-boss4', 'boss4@exemple.fr', 'Boss4')
+    const plans = await listPlans(c)
+    const decouverte = plans.find(p => p.code === 'decouverte')!
+    await upsertSubscription(c, user.id, decouverte.id, { status: 'actif', billingPeriod: 'mensuel', stripeSubscriptionId: 'sub_residuel' })
+    await ensureUser(c, 'sub-boss4', 'boss4@exemple.fr', 'Boss4')
+    const sub = await getSubscription(c, user.id)
+    expect(plans.find(p => p.id === sub?.planId)?.code).toBe('classe_pro')
+    expect(sub?.billingPeriod).toBe('interne')
+    expect(sub?.stripeSubscriptionId ?? null).toBeNull()
   })
 })

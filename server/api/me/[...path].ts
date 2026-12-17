@@ -1,6 +1,6 @@
 // Dashboard client (SPEC-75) : uniquement les données de l'utilisateur du
 // jeton, filtrées côté serveur. Aucun identifiant d'autrui ne renvoie de donnée.
-import { planByCode } from '#shared/saas/plans'
+import { planByCode, sameId } from '#shared/saas/plans'
 import { recordStripePayment } from '../../utils/abby'
 import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createCheckoutSession, createPortalSession, ensureStripeCustomer } from '../../utils/stripe'
@@ -15,10 +15,10 @@ export default defineEventHandler(async (event) => {
   const body = method === 'GET' ? {} : await readBody(event).catch(() => ({})) ?? {}
   const plans = await listPlans(c)
   const sub = await getSubscription(c, ctx.user.id)
-  const planRow = plans.find(p => p.id === sub?.planId)
+  const planRow = plans.find(p => sameId(p.id, sub?.planId))
   // Propriétaire : plan max interne gratuit, aucune limite appliquée même si
   // les plafonds du plan sont modifiés en base (SPEC-73).
-  const isOwner = isOwnerEmail(c, ctx.user.email) || ctx.adminRole === 'proprietaire'
+  const isOwner = ctx.isOwner || isOwnerEmail(c, ctx.user.email) || ctx.adminRole === 'proprietaire'
   const plan = isOwner
     ? { ...planByCode('classe_pro'), maxCloudProjects: null, maxHistoryVersions: null, sharingEnabled: true, classesEnabled: true, prioritySupport: true }
     : planByCode(planRow?.code)

@@ -1,6 +1,7 @@
 // Administration super admin (SPEC-76, matrice ADR-0029) : refus serveur par
 // rôle, TOTP obligatoire, toute action journalisée dans audit_log.
 import type { Capability } from '#shared/saas/permissions'
+import { sameId } from '#shared/saas/plans'
 import { processPendingAbby } from '../../utils/abby'
 import { saasConfig, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createStripePromotion } from '../../utils/stripe'
@@ -20,7 +21,7 @@ export default defineEventHandler(async (event) => {
   if (path === 'users' && method === 'GET') {
     await guard('users')
     const [users, subs, plans, admins] = await Promise.all([listUsers(c), listSubscriptions(c), listPlans(c), listAdmins(c)])
-    return { users: users.map(u => ({ ...u, planCode: plans.find(p => p.id === subs.find(s => s.userId === u.id)?.planId)?.code ?? 'decouverte', adminRole: admins.find(a => a.userId === u.id)?.role ?? null })) }
+    return { users: users.map(u => { const admin = admins.find(a => sameId(a.userId, u.id)); return { ...u, planCode: admin?.isOwner ? 'classe_pro' : plans.find(p => sameId(p.id, subs.find(s => sameId(s.userId, u.id))?.planId))?.code ?? 'decouverte', adminRole: admin?.role ?? null } }) }
   }
   const suspend = path.match(/^users\/(\d+)\/(suspend|reactivate)$/)
   if (suspend && method === 'POST') {
@@ -32,7 +33,7 @@ export default defineEventHandler(async (event) => {
   if (path === 'subscriptions' && method === 'GET') {
     await guard('subscriptions')
     const [subs, users, plans, invoices] = await Promise.all([listSubscriptions(c), listUsers(c), listPlans(c), listInvoices(c)])
-    return { subscriptions: subs.map(s => ({ ...s, email: users.find(u => u.id === s.userId)?.email, planCode: plans.find(p => p.id === s.planId)?.code })), invoices }
+    return { subscriptions: subs.map(s => ({ ...s, email: users.find(u => sameId(u.id, s.userId))?.email, planCode: plans.find(p => sameId(p.id, s.planId))?.code })), invoices }
   }
   if (path === 'plans' && method === 'GET') { await guard('plans'); return { plans: await listPlans(c) } }
   const planPatch = path.match(/^plans\/(\d+)$/)
@@ -98,7 +99,7 @@ export default defineEventHandler(async (event) => {
   if (path === 'admins' && method === 'GET') {
     await guard()
     const [admins, users] = await Promise.all([listAdmins(c), listUsers(c)])
-    return { admins: admins.map(a => ({ ...a, email: users.find(u => u.id === a.userId)?.email, displayName: users.find(u => u.id === a.userId)?.displayName })) }
+    return { admins: admins.map(a => ({ ...a, email: users.find(u => sameId(u.id, a.userId))?.email, displayName: users.find(u => sameId(u.id, a.userId))?.displayName })) }
   }
   if (path === 'admins' && method === 'POST') {
     const ctx = await guard('designate_admin')

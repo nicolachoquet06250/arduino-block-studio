@@ -123,8 +123,23 @@ test('E2E-SAAS-10: webhook Stripe non signé rejeté', async ({ request }) => {
 test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   // Propriétaire interne : Classe & Pro, onglet « Ma classe » présent.
-  await expect(page.getByText(/Plan Classe & Pro/)).toBeVisible()
+  await expect(page.getByText(/Plan Classe & Pro · propriétaire/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ma classe' })).toBeVisible()
+  // Mon abonnement garde l'apparence du visuel de référence en état
+  // propriétaire : toggle, trois cartes d'offres, note et lien — sans
+  // bouton payer ni portail Stripe.
+  await page.getByRole('button', { name: 'Mon abonnement' }).click()
+  await expect(page.getByText(/propriétaire, abonnement interne gratuit, sans limites/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Mensuel' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Annuel/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Découverte' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Maker' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Classe & Pro' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Plan actuel — propriétaire' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Passer à/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Gérer mon abonnement/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Gérer ma classe' })).toBeVisible()
+  await page.getByRole('button', { name: 'Vue d’ensemble' }).click()
   await page.goto('admin')
   await expect(page.getByText('Revenus encaissés')).toBeVisible()
   await page.getByRole('button', { name: 'Abonnements & paiements' }).click()
