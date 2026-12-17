@@ -8,6 +8,7 @@ import { CloudApiError, cloudSession, createCloudProject, deleteCloudProject, di
 import { normalizeArduinoLibraries } from '~/services/arduinoLibraries'
 import { normalizeWiring } from '~/services/wiringEditor'
 import { useWorkspaceStore } from '~/stores/workspace'
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { useHistoryStore } from '~/stores/history'
 import { useCodeNavigationStore } from '~/stores/codeNavigation'
 import type { Block } from '#shared/types/blocks'
@@ -309,10 +310,11 @@ export const useProjectsStore = defineStore('projects', () => {
   }, { deep: true, flush: 'sync' })
 
   // ---- Éditeur cloud (SPEC-79) : local-first, synchro compte connecté ----
-  // Invité : rien ne change (projets navigateur). Connecté : projets cloud
+  // Déconnecté : mode démo systématique (projets navigateur, compilation et
+  // téléversement désactivés, demande Nicolas 2026-12-17). Connecté : projets cloud
   // listés/ouverts ici, autosauvegarde débouncée du projet actif mappé,
   // copie locale toujours écrite d'abord (hors-ligne sans perte).
-  const cloudState = ref<CloudSyncState>('invite')
+  const cloudState = ref<CloudSyncState>('demo')
   const cloudUser = ref<{ id: number, displayName: string } | null>(null)
   const cloudPlanName = ref('')
   const cloudMax = ref<number | null>(null)
@@ -355,6 +357,7 @@ export const useProjectsStore = defineStore('projects', () => {
     try {
       const session = await cloudSession()
       cloudUser.value = { id: session.user.id, displayName: session.user.displayName }
+      useEditorAccessStore().setConnected(session.plan?.code ?? null, !!session.isOwner, session.user.displayName, session.editor ?? null)
       cloudPlanName.value = session.plan?.name ?? ''
       cloudMap.value = readCloudMap(session.user.id)
       await refreshCloud()
@@ -374,8 +377,9 @@ export const useProjectsStore = defineStore('projects', () => {
     } catch (cause) {
       cloudReady = false
       if (cause instanceof CloudApiError && cause.status === 401) {
-        cloudState.value = 'invite'; cloudUser.value = null; cloudError.value = ''
-      } else setCloudFailure(cause)
+        cloudState.value = 'demo'; cloudUser.value = null; cloudError.value = ''
+        useEditorAccessStore().setDemo()
+      } else { useEditorAccessStore().setDemo(); setCloudFailure(cause) }
     }
   }
   async function pushLocalToCloud(localId: string, automatic = false): Promise<boolean> {

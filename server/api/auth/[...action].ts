@@ -2,6 +2,7 @@
 // nous, Cognito eu-west-3 via variables d'environnement, cookies httpOnly.
 import QRCode from 'qrcode'
 import { effectivePlan } from '#shared/saas/plans'
+import { editorRightsFor } from '#shared/saas/editorRights'
 import { AuthError, authChangePassword, authConfirm, authDeleteUser, authForgot, authGlobalSignOut, authLogin, authMfa, authRegister, authResend, authReset, authTotpDisable, authTotpEnroll, authTotpVerify } from '../../utils/cognito'
 import { saasConfig, cognitoConfigured } from '../../utils/saasConfig'
 import { clearSessionCookies, requireSession, setSessionCookies } from '../../utils/session'
@@ -20,9 +21,13 @@ export default defineEventHandler(async (event) => {
       // Même override propriétaire que /api/me : le sous-titre dashboard
       // (session.plan.name) ne doit jamais afficher Découverte pour le
       // propriétaire, même si l'abonnement brut n'est pas encore basculé.
+      const plan = effectivePlan(plans, sub, ctx.isOwner)
       return {
         user: { id: ctx.user.id, email: ctx.user.email, displayName: ctx.user.displayName, themePreference: ctx.user.themePreference },
-        plan: effectivePlan(plans, sub, ctx.isOwner), isOwner: ctx.isOwner,
+        plan, isOwner: ctx.isOwner,
+        // Droits d'éditeur décidés côté serveur depuis le plan réel
+        // (déconnecté = démo, jamais de session donc jamais ces droits).
+        editor: { ...editorRightsFor(plan.code, ctx.isOwner), maxCloudProjects: ctx.isOwner ? null : (plans.find((row: any) => row.code === plan.code)?.maxCloudProjects ?? editorRightsFor(plan.code).maxCloudProjects) },
         subscription: sub, adminRole: ctx.adminRole, totpEnabled: ctx.identity.totpEnabled, devMode: c.authDevMode,
       }
     }

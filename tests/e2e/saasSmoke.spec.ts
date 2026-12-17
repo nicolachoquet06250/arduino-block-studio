@@ -323,10 +323,10 @@ test('E2E-SAAS-17: éditeur connecté, projets cloud retrouvés et ouverts, indi
 })
 
 test('E2E-SAAS-18: première connexion, import des projets locaux proposé sans perte', async ({ page }) => {
-  // Invité : un projet local existe dans ce navigateur.
+  // Déconnecté = démo : un projet local existe dans ce navigateur.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
-  await expect(page.locator('[data-cloud-state="invite"]')).toBeVisible()
+  await expect(page.locator('[data-cloud-state="demo"]')).toBeVisible()
   // Inscription + connexion (plan Découverte, limite 3).
   const email = `import-${Date.now()}@exemple.fr`
   await page.goto('inscription')
@@ -473,4 +473,61 @@ test('E2E-SAAS-21: propriétaire règle prix TTC et essai, non-propriétaires re
     await req.patch(`api/admin/plans/${makerRow.id}`, { data: { priceMonthlyCents: maker.priceMonthlyCents, priceYearlyCents: maker.priceYearlyCents } })
     await req.put('api/admin/settings', { data: { trialDays: initial.trialDays } })
   }
+})
+
+// Démo/droits par plan (demande Nicolas 2026-12-17) : déconnecté = démo
+// systématique, connecté = droits du plan réel.
+test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.locator('body')).not.toContainText(/sans compte/i)
+  await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
+    .toHaveAttribute('href', /\/connexion$/)
+  await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))
+    .toHaveAttribute('href', /\/editor\/\?demo=1$/)
+  await expect(page.getByRole('link', { name: 'Voir le câblage' }))
+    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+  await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
+    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+  // Accès direct éditeur déconnecté : démo aussi, sans passer par la home.
+  await page.goto('editor/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await expect(page.locator('[data-editor-access="demo"]')).toBeVisible()
+  await expect(page.getByText(/Compilation et téléversement désactivés/)).toBeVisible()
+  await expect(page.locator('#btn-compile')).toBeDisabled()
+  await expect(page.locator('#btn-usb')).toBeDisabled()
+  await expect(page.locator('[data-cloud-state="demo"]')).toBeVisible()
+})
+
+test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais import et partage refusés', async ({ page }) => {
+  const email = `demo-plan-${Date.now()}@exemple.fr`
+  await page.goto('inscription')
+  await fillStable(page, 'Nom affiché', 'Plan Test')
+  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Mot de passe', devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
+  await page.getByLabel('Code', { exact: true }).fill('123456')
+  await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  await login(page, email, devPassword('Eleve'))
+  // Session serveur : droits Découverte explicites.
+  const session = await (await page.request.get('api/auth/session')).json()
+  expect(session.plan.code).toBe('decouverte')
+  expect(session.editor).toMatchObject({ kind: 'decouverte', compile: true, upload: true, cloud: true, importSketch: false, sharing: false, classes: false })
+  // Home connectée : vignette profil/déconnexion, plus de CTA en-tête.
+  await page.goto('./')
+  const chip = page.locator('header').getByRole('link', { name: 'Plan Test' })
+  await expect(chip).toBeVisible()
+  await expect(chip).toHaveAttribute('href', /\/dashboard\?onglet=profil$/)
+  await expect(page.locator('header').getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
+  await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ })).toHaveCount(0)
+  // Éditeur connecté Découverte : compilation/téléversement actifs, pas de bandeau démo.
+  await page.goto('editor/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await expect(page.locator('[data-editor-access="decouverte"]')).toBeVisible()
+  await expect(page.locator('#btn-compile')).toBeEnabled()
+  await expect(page.locator('#btn-usb')).toBeEnabled()
+  // Partage refusé côté serveur en Découverte.
+  const created = await (await page.request.post('api/me/projects', { data: { name: 'Partage test' } })).json()
+  const share = await page.request.patch(`api/me/projects/${created.project.id}`, { data: { visibility: 'partage_lecture' } })
+  expect(share.status()).toBe(403)
 })

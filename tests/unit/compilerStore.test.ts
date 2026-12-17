@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useCompilerStore } from '~/stores/compiler'
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useUiStore } from '~/stores/ui'
 import { compileFirmware, downloadFirmware } from '~/services/firmwareCompiler'
@@ -20,6 +21,7 @@ const firmware: CompileOutput = {
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  useEditorAccessStore().setConnected('decouverte', false, 'Test')
   compileMock.mockReset()
   downloadMock.mockReset()
 })

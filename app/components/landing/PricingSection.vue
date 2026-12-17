@@ -41,7 +41,7 @@ const cards = computed(() => pricing.value.map(plan => ({
   billed: plan.priceMonthlyCents === 0 ? 'Gratuit pour toujours'
     : period.value === 'mensuel' ? `Facturé ${formatPrice(plan.priceMonthlyCents)} TTC chaque mois`
       : `Soit ${formatPrice(plan.priceYearlyCents)} TTC facturés une fois par an`,
-  href: plan.code === 'decouverte' ? '/editor/' : `/inscription?plan=${plan.code}&periode=${period.value}`,
+  href: plan.code === 'decouverte' ? '/inscription' : `/inscription?plan=${plan.code}&periode=${period.value}`,
 })))
 const compare: [string, string | undefined, string, string, string][] = [
   ['Éditeur par blocs, simulateur, câblage', undefined, '✓', '✓', '✓'],
@@ -55,7 +55,7 @@ const compare: [string, string | undefined, string, string, string][] = [
 const faq = computed(() => [
   ['Puis-je annuler quand je veux ?', 'Oui, en un clic depuis « Mon abonnement », sans justification. Vous gardez l’accès payant jusqu’à la fin de la période déjà réglée, puis votre compte repasse en Découverte. Vos projets restent exportables en .ino.'],
   [trialDays.value > 0 ? `Comment fonctionne l’essai de ${trialLabel.value} ?` : 'Y a-t-il un essai gratuit ?', trialDays.value > 0 ? `Vous activez Maker ou Classe & Pro sans carte bancaire. À la fin des ${trialLabel.value}, rien n’est prélevé sans votre accord : vous choisissez de vous abonner ou vous continuez gratuitement en Découverte.` : 'Aucun essai n’est proposé actuellement : Découverte reste gratuit sans limite de durée, et les offres payantes sont sans engagement.'],
-  ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. L’offre Classe & Pro inclut 30 sièges élèves : ils rejoignent votre espace avec un code de classe, sans compte payant ni carte. Au-delà de 30 élèves, chaque siège supplémentaire est facturé 0,50 €/mois.'],
+  ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. L’offre Classe & Pro inclut 30 sièges élèves : ils rejoignent votre espace avec un code de classe, sans abonnement élève ni carte. Au-delà de 30 élèves, chaque siège supplémentaire est facturé 0,50 €/mois.'],
   ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC (TVA française de 20 % incluse). La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
 ] as const)
 </script>

@@ -90,7 +90,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     expect(wrapper.find('[data-palette-key="servo_write"]').exists()).toBe(true)
     expect(wrapper.find('[data-palette-key="dc_motor"]').exists()).toBe(true)
     await search.setValue('inexistant-abc')
-    expect(wrapper.find('[role="status"]').text()).toContain('Aucun bloc')
+    expect(wrapper.findAll('[role="status"]').some(el => el.text().includes('Aucun bloc'))).toBe(true)
     await wrapper.find('button[aria-label="Effacer la recherche"]').trigger('click')
     expect(ui.paletteSearch).toBe('')
     expect(wrapper.find('[data-palette-key="matrix_draw"]').exists()).toBe(true)

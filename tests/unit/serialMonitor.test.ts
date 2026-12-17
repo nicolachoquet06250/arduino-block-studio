@@ -5,8 +5,9 @@ import { useUsbUploaderStore } from '~/stores/usbUploader'
 import { useCompilerStore } from '~/stores/compiler'
 import { generateArduinoCode } from '~/services/arduinoCode'
 import { useWorkspaceStore } from '~/stores/workspace'
+import { useEditorAccessStore } from '~/stores/editorAccess'
 
-beforeEach(() => { setActivePinia(createPinia()) })
+beforeEach(() => { setActivePinia(createPinia()); useEditorAccessStore().setConnected('decouverte', false, 'Test') })
 
 describe('SPEC-58: Web Serial', () => {
   it('decode les lignes UTF-8 reçues par fragments', () => {

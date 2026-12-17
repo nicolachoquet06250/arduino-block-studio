@@ -7,6 +7,7 @@ import CompilationModal from '~/components/CompilationModal.vue'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useCompilerStore } from '~/stores/compiler'
 import { useUsbUploaderStore } from '~/stores/usbUploader'
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { generateArduinoCode } from '~/services/arduinoCode'
 import { getWebSerial, uploadUnoFirmware } from '~/services/unoSerial'
 import type { UnoSerial, UnoSerialPort } from '~/services/unoSerial'
@@ -26,6 +27,7 @@ const image: CompileOutput = {
 function mountUi() {
   const pinia = createPinia()
   setActivePinia(pinia)
+  useEditorAccessStore(pinia).setConnected('decouverte', false, 'Test')
   const header = mount(AppHeader, { global: { plugins: [pinia] } })
   const modal = mount(CompilationModal, { global: { plugins: [pinia] } })
   return {

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import LandingPage from '~/pages/index.vue'
 
-const editor = '/editor/'
+const editor = '/editor/?demo=1'
 const themeKey = 'arduino-block-studio.landing-theme'
 
 afterEach(() => {
@@ -21,12 +21,17 @@ describe('landing page', () => {
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-02: every call to action opens the editor on /editor', () => {
+  it('COMP-LANDING-02: header CTA goes to login when disconnected, page CTA opens the demo editor', () => {
     const wrapper = mount(LandingPage)
     try {
       const ctas = wrapper.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))
       expect(ctas).toHaveLength(2)
-      for (const cta of ctas) expect(cta.attributes('href')).toBe(editor)
+      // En-tête déconnecté -> connexion ; bouton dans la page -> démo.
+      const headerCta = wrapper.get('header').findAll('a[href="/connexion"]')
+        .find(link => /Essayer gratuitement/.test(link.text()))
+      expect(headerCta).toBeDefined()
+      expect(wrapper.get('main a[href="/editor/?demo=1"]').text()).toContain('Essayer gratuitement')
+      expect(wrapper.text()).not.toMatch(/sans compte/i)
       expect(wrapper.get('a[href="#tarifs"]').text()).toBe('Éditeur gratuit')
       expect(wrapper.get('nav a[href="#fonctionnalites"]').text()).toBe('Fonctionnalités')
       expect(wrapper.get('#fonctionnalites h2').text()).toBe('Des blocs au circuit')
@@ -48,7 +53,8 @@ describe('landing page', () => {
   it('COMP-LANDING-04: presents the three benefits without claiming universal hardware support', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).toContain('Sans compte · Sans installation')
+      expect(wrapper.text()).not.toMatch(/sans compte/i)
+      expect(wrapper.text()).not.toContain('Sans installation')
       expect(wrapper.get('#fonctionnalites').text()).toContain('navigateur compatible')
       expect(wrapper.get('#fonctionnalites').findAll('li')).toHaveLength(3)
     } finally { wrapper.unmount() }
@@ -60,7 +66,9 @@ describe('landing page', () => {
       const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
       expect(section.get('h2').text()).toBe('Visualisez vos branchements')
       expect(section.get('img').attributes('src')).toContain('landing/wiring-screenshot.png')
-      expect(section.get('a').attributes('href')).toBe(editor + '?mode=wiring')
+      expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
+      const heroWiring = wrapper.findAll('a').find(link => link.text() === 'Voir le câblage')
+      expect(heroWiring?.attributes('href')).toBe(editor + '&mode=wiring')
     } finally { wrapper.unmount() }
   })
 
@@ -137,5 +145,29 @@ describe('landing page', () => {
       expect(navLinks[navLinks.length - 1]?.attributes('href')).toBe('/docs/')
       expect(footer.get('a[href="/docs/"]').text()).toContain('Documentation')
     } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-10: connected header shows the profile/logout chip instead of the CTA', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/session') return { user: { displayName: 'Marie Dupont' } }
+      return { loggedOut: true }
+    })
+    vi.stubGlobal('$fetch', fetchMock)
+    const navigateMock = vi.fn(async () => {})
+    vi.stubGlobal('navigateTo', navigateMock)
+    const wrapper = mount(LandingPage)
+    try {
+      await vi.waitFor(() => expect(wrapper.get('header').text()).toContain('Marie Dupont'))
+      const header = wrapper.get('header')
+      expect(header.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))).toHaveLength(0)
+      const chip = header.get('a[href="/dashboard?onglet=profil"]')
+      expect(chip.text()).toBe('Marie Dupont')
+      const logout = header.get('button[aria-label="Se déconnecter"]')
+      expect(logout.text()).toBe('')
+      expect(logout.find('svg').exists()).toBe(true)
+      await logout.trigger('click')
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
+      expect(navigateMock).toHaveBeenCalledWith('/connexion')
+    } finally { wrapper.unmount(); vi.unstubAllGlobals() }
   })
 })

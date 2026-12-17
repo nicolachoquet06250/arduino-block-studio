@@ -3,6 +3,8 @@ import { defineStore } from 'pinia'
 import type { CompileOutput } from 'cpp-compiler'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useProjectsStore } from '~/stores/projects'
+import { useEditorAccessStore } from '~/stores/editorAccess'
+import { DEMO_EDITOR_MESSAGE } from '#shared/saas/editorRights'
 import { useToast } from '~/composables/useToast'
 import { generateArduinoCode } from '~/services/arduinoCode'
 import { compileFirmware, downloadFirmware, verifyFirmware } from '~/services/firmwareCompiler'
@@ -37,6 +39,7 @@ export const useCompilerStore = defineStore('compiler', () => {
   function write(message: string) { logs.value.push(message) }
   function close() { open.value = false; embedModel.value = false }
   function download(format: FirmwareFormat = 'hex') {
+    if (!useEditorAccessStore().rights.compile) return false
     if (!result.value || status.value !== 'success') return false
     try {
       downloadFirmware(result.value, format)
@@ -50,6 +53,10 @@ export const useCompilerStore = defineStore('compiler', () => {
   }
 
   async function compile(): Promise<void> {
+    // Déconnecté = démo : compilation désactivée, garde au niveau du
+    // store (aucun contournement par l'UI). Connecté, tous les plans
+    // compilent (SPEC-73).
+    if (!useEditorAccessStore().rights.compile) { showToast(DEMO_EDITOR_MESSAGE, 'error'); return }
     if (status.value === 'running') return
     open.value = true
     status.value = 'running'

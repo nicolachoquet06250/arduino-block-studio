@@ -6,6 +6,7 @@ import ProjectsModal from '~/components/ProjectsModal.vue'
 import CompilationModal from '~/components/CompilationModal.vue'
 import { useProjectsStore } from '~/stores/projects'
 import { useCompilerStore } from '~/stores/compiler'
+import { useEditorAccessStore } from '~/stores/editorAccess'
 
 const SKETCH_WITH_UNTRANSLATABLE = `#include <Arduino.h>
 void setup() {
@@ -26,6 +27,8 @@ beforeEach(() => {
 function mountProjectsModal() {
   const pinia = createPinia()
   setActivePinia(pinia)
+  // Connecté Maker : import .ino/.hex réservé Maker+.
+  useEditorAccessStore(pinia).setConnected('maker', false, 'Test')
   const projects = useProjectsStore()
   projects.initialize()
   projects.open = true

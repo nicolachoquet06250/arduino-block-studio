@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useProjectsStore } from '~/stores/projects'
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { parseIno, type InoImportResult } from '~/services/inoImport'
 import { parseHex, type HexImportResult } from '~/services/hexImport'
 
 const projects = useProjectsStore()
+const access = useEditorAccessStore()
 const name = ref('')
 const renameId = ref<string | null>(null)
 const renameValue = ref('')
@@ -61,6 +63,15 @@ async function importFile(event: Event) {
 }
 /** Import `.ino` / `.hex` (SPEC-66 / SPEC-67) : uniquement à la création de projet, avec prévisualisation. */
 async function importSketchFile(event: Event, kind: 'ino' | 'hex') {
+  // Import .ino/.hex : Maker et Classe & Pro (grille tarifaire), jamais
+  // en démo ni en Découverte. Garde ici en plus des boutons désactivés.
+  if (!access.rights.importSketch) {
+    projects.error = access.demo
+      ? 'Mode démo : connectez-vous ou créez un compte pour importer un fichier .ino/.hex (plans Maker et Classe & Pro).'
+      : `L'import .ino/.hex est réservé aux plans Maker et Classe & Pro (plan actuel : ${access.rights.label}).`
+    ;(event.target as HTMLInputElement).value = ''
+    return
+  }
   const field = event.target as HTMLInputElement
   const file = field.files?.[0]
   field.value = ''
@@ -174,7 +185,7 @@ function exportProject() {
           </div>
           <p v-else :class="$style.hint">Aucun projet cloud pour le moment : créez-en un ou envoyez un projet local ci-dessous.</p>
         </template>
-        <p v-else :class="$style.hint">Connectez-vous pour retrouver vos projets sur tous vos appareils. <a href="/connexion">Se connecter</a> · <a href="/inscription">Créer un compte</a></p>
+        <p v-else :class="$style.hint">Mode démo : aucun accès cloud, aucune sauvegarde serveur. Connectez-vous pour retrouver vos projets sur tous vos appareils. <a href="/connexion">Se connecter</a> · <a href="/inscription">Créer un compte</a></p>
       </div>
       <p v-if="projects.error" role="alert" :class="$style.warning">{{ projects.error }}</p>
       <p v-if="message" role="status" :class="$style.notice">{{ message }}</p>
@@ -194,13 +205,14 @@ function exportProject() {
           :class="$style.hiddenInput" @change="importSketchFile($event, 'ino')" />
         <input ref="hexFile" type="file" accept=".hex" aria-label="Importer un fichier .hex"
           :class="$style.hiddenInput" @change="importSketchFile($event, 'hex')" />
-        <button type="button" id="project-import-ino" :class="$style.secondary" @click="inoFile?.click()">
+        <button type="button" id="project-import-ino" :class="$style.secondary" :disabled="!access.rights.importSketch" @click="inoFile?.click()">
           <i class="fa-solid fa-file-code" aria-hidden="true" /> Importer un fichier .ino
         </button>
-        <button type="button" id="project-import-hex" :class="$style.secondary" @click="hexFile?.click()">
+        <button type="button" id="project-import-hex" :class="$style.secondary" :disabled="!access.rights.importSketch" @click="hexFile?.click()">
           <i class="fa-solid fa-microchip" aria-hidden="true" /> Importer un fichier .hex
         </button>
         <span :class="$style.hint">L’import crée un projet neuf pré-rempli : il n’est proposé qu’ici, à la création.</span>
+        <span v-if="!access.rights.importSketch" :class="$style.hint" role="status">{{ access.demo ? 'Mode démo : import .ino/.hex désactivé — connectez-vous ou créez un compte (Maker et Classe & Pro).' : `Import .ino/.hex réservé aux plans Maker et Classe & Pro (plan actuel : ${access.rights.label}).` }}</span>
       </div>
 
       <div v-if="importPreview" id="import-preview" :class="$style.preview" role="region" aria-label="Aperçu de l’import">
@@ -319,6 +331,7 @@ function exportProject() {
 .iconButton { padding: 7px; color: var(--color-slate-400); font-size: var(--text-xs); }
 .iconButton:hover { color: var(--color-slate-100); }
 .iconButton:disabled { opacity: .35; cursor: not-allowed; }
+.secondary:disabled { opacity: .45; cursor: not-allowed; }
 .footer { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--color-slate-800); padding-top: 12px; }
 .hiddenInput { display: none; }
 .importZone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

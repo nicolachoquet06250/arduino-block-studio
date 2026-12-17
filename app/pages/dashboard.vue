@@ -220,7 +220,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <details><summary>Mes élèves doivent-ils payer ?</summary><p>Non. En Classe &amp; Pro, vos 30 sièges élèves sont inclus : ils rejoignent votre classe avec le code d’invitation, sans carte bancaire.</p></details>
           <details><summary>Que deviennent mes projets si j’annule ?</summary><p>Vous gardez l’accès payant jusqu’à la fin de la période réglée, puis 5 projets en local, le reste en lecture seule 12 mois. Export .ino toujours possible.</p></details>
           <h3 style="margin-top:20px">Écrire au support</h3>
-          <p>Documentation : <a href="/docs/">guides et référence des blocs</a>. Éditeur gratuit, sans compte : <a href="/editor/">ouvrir l’éditeur</a>.</p>
+          <p>Documentation : <a href="/docs/">guides et référence des blocs</a>. Éditeur : <a href="/editor/">ouvrir l’éditeur</a> (droits de votre plan).</p>
         </SaasCard>
       </div>
     </div>

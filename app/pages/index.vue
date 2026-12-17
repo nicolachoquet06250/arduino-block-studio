@@ -26,8 +26,13 @@ onMounted(() => window.addEventListener('storage', syncTheme))
 onUnmounted(() => window.removeEventListener('storage', syncTheme))
 
 const base = '/'
-const editor = base + 'editor/'
-const wiring = editor + '?mode=wiring'
+// Bouton « Essayer gratuitement » DANS la page : démo de l'éditeur
+// (déconnecté = démo systématique ; connecté, les droits du plan
+// s'appliquent). Les liens câblage entrent directement dans la partie
+// câblage de cette même démo. Le CTA d'en-tête, lui, va à la connexion
+// en mode déconnecté (LandingHeader).
+const editor = base + 'editor/?demo=1'
+const wiring = base + 'editor/?demo=1&mode=wiring'
 useSeoMeta({ title: landingTitle, description: landingDescription, ogTitle: landingTitle, ogDescription: landingDescription, ogImage: '/icons/icon-512.png', twitterCard: 'summary_large_image' })
 const benefits = [
   { icon: 'fa-link', title: 'Créez avec des blocs', text: 'Construisez votre programme simplement, bloc par bloc.' },
@@ -50,7 +55,6 @@ const benefits = [
             <a :class="$style.button" :href="editor">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
             <a :class="$style.link" :href="wiring">Voir le câblage</a>
           </div>
-          <p :class="$style.note">Sans compte · Sans installation</p>
         </div>
         <figure :class="$style.heroVisual">
           <img :class="$style.blocksShot" :src="base + 'landing/editor-screenshot.png'"
@@ -149,9 +153,8 @@ const benefits = [
 .heroCopy { min-width: 0; align-self: center; position: relative; z-index: 1; }
 .heroCopy h1 { font-size: clamp(2.6rem, 5.25vw, 5.1rem); line-height: .99; letter-spacing: -.06em; font-weight: 850; max-width: 13ch; }
 .heroCopy h1 span { display: block; }
-.heroCopy > p:not(.note) { font-size: clamp(1.05rem, 1.55vw, 1.35rem); line-height: 1.45; color: var(--muted); margin: 20px 0; max-width: 33ch; }
+.heroCopy > p { font-size: clamp(1.05rem, 1.55vw, 1.35rem); line-height: 1.45; color: var(--muted); margin: 20px 0; max-width: 33ch; }
 .actions { flex-wrap: wrap; gap: 12px 20px; }
-.note { margin-top: 10px; color: var(--muted); font-size: .875rem; }
 .heroVisual { min-width: 0; position: relative; margin: 0 1.5% 0 0; padding: 0 1% 8%; }
 .blocksShot, .wiringVisual img { width: 100%; height: auto; display: block; border: 1px solid #61767d; border-radius: 12px; background: #101820; box-shadow: 0 14px 28px var(--shadow), 0 3px 4px #0005; }
 .blocksShot { transform: rotate(3deg); }
@@ -179,7 +182,7 @@ const benefits = [
   .header { gap: 16px; }
   .hero { grid-template-columns: 1fr; gap: 32px; }
   .heroCopy h1 { max-width: 14ch; }
-  .heroCopy > p:not(.note) { max-width: 44ch; }
+  .heroCopy > p { max-width: 44ch; }
   .heroVisual { width: min(96%, 695px); margin-inline: auto; }
   .blocksShot { transform: rotate(-2.2deg); }
   .hardware { width: 61%; }
@@ -198,12 +201,11 @@ const benefits = [
   .nav a { display: flex; min-height: 44px; align-items: center; }
   .hero { padding-block: 26px 28px; gap: 22px; }
   .heroCopy h1 { font-size: clamp(2.1rem, 8.5vw, 3.5rem); }
-  .heroCopy > p:not(.note) { margin: 12px 0 15px; }
+  .heroCopy > p { margin: 12px 0 15px; }
   .actions { display: grid; text-align: center; gap: 8px; }
   .actions .button { justify-self: center; }
   .actions .link { display: grid; min-height: 44px; place-content: center; }
-  .note { text-align: center; margin-top: 2px; }
-  .benefits { grid-template-columns: 1fr; }
+    .benefits { grid-template-columns: 1fr; }
   .wiring { padding: 16px; gap: 18px; }
   .offer { gap: 6px 12px; }
   .offer p { order: 2; flex: 1 0 100%; }

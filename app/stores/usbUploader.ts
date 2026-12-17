@@ -2,6 +2,8 @@ import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { useProjectsStore } from '~/stores/projects'
 import { useCompilerStore } from '~/stores/compiler'
+import { useEditorAccessStore } from '~/stores/editorAccess'
+import { DEMO_EDITOR_MESSAGE } from '#shared/saas/editorRights'
 import { useToast } from '~/composables/useToast'
 import {
   getWebSerial, unoPortLabel, uploadUnoFirmware, type UnoSerialPort, type UploadProgress,
@@ -25,7 +27,7 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   const logs = ref<string[]>([])
   const connectionError = ref('')
   const portLabel = computed(() => selected.value ? unoPortLabel(selected.value) : '')
-  const canUpload = computed(() => supported.value && selected.value !== null &&
+  const canUpload = computed(() => useEditorAccessStore().rights.upload && supported.value && selected.value !== null &&
     compiler.firmwareCurrent && projects.wiringErrors.length === 0 && !uploading.value && !monitorActive.value && compiler.status !== 'running')
   let listening = false
 
@@ -127,6 +129,8 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   }
 
   async function upload(): Promise<boolean> {
+    // Déconnecté = démo : téléversement désactivé, garde au niveau du store.
+    if (!useEditorAccessStore().rights.upload) { showToast(DEMO_EDITOR_MESSAGE, 'error'); return false }
     if (projects.wiringErrors.length) {
       status.value = 'error'
       logs.value = projects.wiringErrors.map(issue => issue.title + ' : ' + issue.message)

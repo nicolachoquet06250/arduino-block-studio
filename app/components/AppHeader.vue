@@ -11,6 +11,8 @@ import { useDragTrash } from '~/composables/useDragTrash'
 import { useCompilerStore } from '~/stores/compiler'
 import { useUsbUploaderStore } from '~/stores/usbUploader'
 import { useProjectsStore } from '~/stores/projects'
+import { useEditorAccessStore } from '~/stores/editorAccess'
+import { DEMO_EDITOR_MESSAGE } from '#shared/saas/editorRights'
 import BrandMark from './BrandMark.vue'
 import type { ExampleKey } from '#shared/types/blocks'
 
@@ -19,6 +21,7 @@ const workspace = useWorkspaceStore()
 const compiler = useCompilerStore()
 const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
+const access = useEditorAccessStore()
 const simulator = useSimulatorStore()
 const debuggerStore = useDebuggerStore()
 const ui = useUiStore()
@@ -143,14 +146,15 @@ function trashDrop(event: DragEvent) {
         <span>{{ simulator.running ? 'Arrêter' : 'Simuler' }}</span>
       </button>
       <button id="btn-compile" type="button" :aria-label="compiler.status === 'running' ? 'Compilation en cours' : 'Compiler'"
-        :disabled="compiler.status === 'running' || usb.uploading" :aria-busy="compiler.status === 'running'"
+        :title="access.rights.compile ? undefined : DEMO_EDITOR_MESSAGE"
+        :disabled="!access.rights.compile || compiler.status === 'running' || usb.uploading" :aria-busy="compiler.status === 'running'"
         :class="[$style.simulateButton, $style.compileButton]" @click="compiler.compile()">
         <i class="fa-solid" :class="compiler.status === 'running' ? 'fa-spinner fa-spin' : 'fa-gears'" aria-hidden="true" />
         <span>{{ compiler.status === 'running' ? 'Compilation…' : 'Compiler' }}</span>
       </button>
-      <button id="btn-usb" type="button"
+      <button id="btn-usb" type="button" :disabled="!access.rights.upload"
         :aria-label="usb.selected ? 'Arduino USB connecté' : 'Connecter un Arduino USB'"
-        :title="usb.selected ? usb.portLabel : 'Connexion USB Arduino Uno'"
+        :title="access.rights.upload ? (usb.selected ? usb.portLabel : 'Connexion USB Arduino Uno') : DEMO_EDITOR_MESSAGE"
         :class="[$style.clearButton, $style.usbButton, usb.selected ? $style.usbConnected : '']"
         @click="compiler.open = true">
         <i class="fa-solid fa-usb" aria-hidden="true" />
@@ -278,7 +282,8 @@ function trashDrop(event: DragEvent) {
   box-shadow:0 5px 12px rgb(0 0 0 / .12);
 }
 .simulateButton:hover:not(:disabled) { filter:brightness(1.08); }
-.simulateButton:disabled { opacity:.65; cursor:progress; }
+.simulateButton:disabled { opacity:.45; cursor:not-allowed; }
+.clearButton:disabled { opacity:.45; cursor:not-allowed; }
 .state1 { background:var(--color-red-600); }
 .state2 { background:var(--color-emerald-600); }
 .compileButton { background:var(--color-brand-600); }

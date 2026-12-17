@@ -307,3 +307,4 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0028 — Déploiement Alwaysdata, dossier .output à la racine](adr/0028-deploiement-alwaysdata-output-racine.md)
 - [ADR-0029 — Séparation stricte dashboard client et administration super admin](adr/0029-separation-dashboard-client-super-admin.md)
 - [ADR-0030 — Synchronisation cloud local-first des projets éditeur, enveloppe versionnée sans migration](adr/0030-synchronisation-cloud-local-first.md)
+- [ADR-0032 — Éditeur déconnecté en mode démo, droits selon le plan](adr/0032-editeur-demo-deconnecte-droits-plan.md)

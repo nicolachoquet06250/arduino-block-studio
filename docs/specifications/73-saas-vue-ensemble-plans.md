@@ -164,11 +164,16 @@ Plans des maquettes (proposés, aucun paiement réel au lot 1) :
 
 ### Erreurs et cas limites
 
-- Un visiteur sans compte doit toujours pouvoir ouvrir l'éditeur gratuit ; aucune
-  page publique ne doit exiger une connexion.
+- Un visiteur déconnecté ouvre systématiquement l'éditeur en mode démo
+  (blocs, câblage, simulateur ; compilation, téléversement, cloud et import
+  .ino/.hex désactivés, demande Nicolas 2026-12-17, [ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)).
+  Connecté, les droits suivent le plan réel : Découverte compile/téléverse
+  avec cloud limité, Maker ajoute cloud illimité, import .ino/.hex et
+  partage, Classe & Pro ajoute les classes, propriétaire illimité.
 - Si un service payant (Cognito, MySQL, Stripe, Abby) est indisponible, la home et
-  l'éditeur gratuit doivent rester utilisables ; seuls les écrans de compte sont
-  dégradés, avec un message explicite.
+  l'éditeur démo doivent rester utilisables ; seuls les écrans de compte sont
+  dégradés, avec un message explicite. Session injoignable : démo fermée par
+  défaut jusqu'à preuve de connexion.
 - Les prix affichés tant que Stripe est en mode test ne déclenchent aucun paiement
   réel et doivent être présentés comme des offres à venir, comme le bandeau actuel
   « Éditeur gratuit / Offres à venir ».

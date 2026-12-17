@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useCompilerStore } from '~/stores/compiler'
 import { useUsbUploaderStore } from '~/stores/usbUploader'
+import { useEditorAccessStore } from '~/stores/editorAccess'
+import { DEMO_EDITOR_MESSAGE } from '#shared/saas/editorRights'
 
 const compiler = useCompilerStore()
 const usb = useUsbUploaderStore()
+const access = useEditorAccessStore()
 </script>
 
 <template>
@@ -18,6 +21,9 @@ const usb = useUsbUploaderStore()
           <i class="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </div>
+      <p v-if="!access.rights.compile" role="status" :class="$style.warning">
+        {{ DEMO_EDITOR_MESSAGE }} <a href="/connexion">Se connecter</a> · <a href="/inscription">Créer un compte</a>
+      </p>
       <p id="compilation-status" role="status" :class="$style.status">
         <i class="fa-solid" :class="compiler.status === 'running' ? 'fa-spinner fa-spin' : compiler.status === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation'" aria-hidden="true" />
         {{ compiler.status === 'running' ? 'Compilation en cours…' : compiler.status === 'success' ? 'Compilation terminée' : compiler.status === 'idle' ? 'Prêt à compiler' : 'Échec de la compilation' }}
@@ -58,7 +64,7 @@ const usb = useUsbUploaderStore()
             Le port doit être libre : ferme le moniteur série Arduino IDE avant de téléverser. Seule l'Arduino Uno R3 (ATmega328P) avec bootloader Optiboot est prise en charge.
           </p>
           <div :class="$style.usbActions">
-            <button id="usb-select-port" type="button" :disabled="usb.uploading" :class="$style.secondary" @click="usb.choosePort()">
+            <button id="usb-select-port" type="button" :disabled="!access.rights.upload || usb.uploading" :class="$style.secondary" @click="usb.choosePort()">
               <i class="fa-solid fa-plug" aria-hidden="true" />
               {{ usb.selected ? 'Changer de port' : 'Connecter un Arduino' }}
             </button>
@@ -81,7 +87,7 @@ const usb = useUsbUploaderStore()
         </template>
       </section>
       <div :class="$style.footer">
-        <button id="btn-compile-modal" type="button" :disabled="compiler.status === 'running'"
+        <button id="btn-compile-modal" type="button" :disabled="!access.rights.compile || compiler.status === 'running'"
           :class="$style.download" @click="compiler.compile()">
           <i class="fa-solid fa-gears" aria-hidden="true" /> Compiler
         </button>
@@ -156,5 +162,7 @@ const usb = useUsbUploaderStore()
 .secondary { border: 1px solid var(--color-slate-700); background-color: var(--color-slate-800); color: var(--color-slate-200); }
 .download { background-color: var(--color-brand-600); color: var(--color-white); }
 .secondary:hover { background-color: var(--color-slate-700); }
+.footer button:disabled { opacity: .5; cursor: not-allowed; }
+.warning a { color: var(--color-brand-400); font-weight: 700; }
 .download:hover { background-color: var(--color-brand-500); }
 </style>

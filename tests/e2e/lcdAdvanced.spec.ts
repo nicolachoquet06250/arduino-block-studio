@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { showPaletteBlock } from './helpers'
+import { loginDev, showPaletteBlock } from './helpers'
 
 test('E2E-L11: browser compiles ten LCD blocks with the native Uno WebAssembly toolchain', async ({page}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Compilation AVR réelle unique')
   test.setTimeout(240_000)
+  await loginDev(page)
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()

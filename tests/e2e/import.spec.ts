@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
-import { cards } from './helpers'
+import { cards, loginDev } from './helpers'
 
 const BLINK_INO = `#include <Arduino.h>
 void setup() {
@@ -47,6 +47,8 @@ function findEmbeddedModelInHex(hex: string): { offset: number; json: string } {
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Import flows checked once in desktop Chromium')
+  // Connecté Maker : import .ino/.hex réservé Maker+, démo déconnectée exclue.
+  await loginDev(page)
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
 })

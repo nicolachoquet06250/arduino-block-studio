@@ -23,7 +23,7 @@ Décision d'architecture : [ADR-0030](../adr/0030-synchronisation-cloud-local-fi
 - Indicateur de synchronisation visible : enregistré, en cours, erreur,
   hors-ligne, invité.
 - Limites de plan appliquées côté serveur, propriétaire illimité.
-- Invité inchangé ; à la première connexion, proposition d'import des projets
+- Déconnecté en démo locale ; à la première connexion, proposition d'import des projets
   locaux sans aucune perte.
 
 ## Description
@@ -70,7 +70,7 @@ Décision d'architecture : [ADR-0030](../adr/0030-synchronisation-cloud-local-fi
 
 ### Erreurs et cas limites
 
-- Session absente (401) : état invité, éditeur strictement inchangé.
+- Session absente (401) : mode démo systématique (état `demo`), projets locaux navigateur, compilation/téléversement/cloud/import désactivés avec bandeau explicite ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)). Connecté, `/api/auth/session` renvoie les droits d'éditeur du plan réel.
 - Limite atteinte à la création : projet local conservé, erreur visible avec
   lien vers les plans, aucun blocage de l'édition locale.
 - Conflit multi-appareils : dernier enregistrement gagnant (pas de fusion) —

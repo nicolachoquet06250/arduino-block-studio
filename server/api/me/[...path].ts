@@ -1,6 +1,7 @@
 // Dashboard client (SPEC-75) : uniquement les données de l'utilisateur du
 // jeton, filtrées côté serveur. Aucun identifiant d'autrui ne renvoie de donnée.
 import { planByCode, sameId } from '#shared/saas/plans'
+import { editorRightsFor } from '#shared/saas/editorRights'
 import { cloudContentError, cloudLimitReached, decodeCloudProject, encodeCloudProject, planLocalImport } from '#shared/saas/cloudProject'
 import { recordStripePayment } from '../../utils/abby'
 import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '../../utils/saasConfig'
@@ -34,7 +35,7 @@ export default defineEventHandler(async (event) => {
   // propriétaire illimité. Le contenu est l'enveloppe versionnée des blocs.
   const cloudMax = isOwner ? null : (planRow?.maxCloudProjects ?? plan.maxCloudProjects)
   const limitError = () => createError({ statusCode: 403, statusMessage: `Limite du plan ${plan.name} atteinte (${cloudMax} projets cloud) : passez à Maker pour continuer. Vos projets locaux sont conservés.`, data: { code: 'CLOUD_LIMIT', max: cloudMax } })
-  if (path === 'projects' && method === 'GET') return { projects: await listProjects(c, ctx.user.id), plan, isOwner, maxCloudProjects: cloudMax }
+  if (path === 'projects' && method === 'GET') return { projects: await listProjects(c, ctx.user.id), plan, isOwner, maxCloudProjects: cloudMax, editor: { ...editorRightsFor(plan.code, isOwner), maxCloudProjects: cloudMax } }
   if (path === 'projects' && method === 'POST') {
     const projects = await listProjects(c, ctx.user.id)
     if (cloudLimitReached(projects.length, cloudMax)) throw limitError()
@@ -75,7 +76,13 @@ export default defineEventHandler(async (event) => {
     const patch: Record<string, any> = {}
     if (body.name) patch.name = String(body.name)
     if (body.description !== undefined) patch.description = String(body.description)
-    if (body.visibility) patch.visibility = String(body.visibility)
+    if (body.visibility) {
+      // Partage réservé aux plans avec sharingEnabled (Maker+) ; le
+      // propriétaire est illimité. Revérifié serveur, jamais l'UI seule.
+      if (String(body.visibility) !== 'prive' && !isOwner && !plan.sharingEnabled)
+        throw createError({ statusCode: 403, statusMessage: `Le partage de projets est réservé aux plans Maker et Classe & Pro (plan actuel : ${plan.name}).`, data: { code: 'PLAN_SHARING' } })
+      patch.visibility = String(body.visibility)
+    }
     if (body.content !== undefined) {
       const invalid = cloudContentError(body.content)
       if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })

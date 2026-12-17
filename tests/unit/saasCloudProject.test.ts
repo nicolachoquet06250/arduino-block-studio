@@ -41,7 +41,8 @@ describe('contenu cloud des projets éditeur', () => {
   it('libelle chaque état de synchronisation pour l’indicateur éditeur', () => {
     expect(CLOUD_SYNC_LABELS.enregistre).toMatch(/cloud/i)
     expect(CLOUD_SYNC_LABELS['hors-ligne']).toMatch(/locale/i)
-    expect(CLOUD_SYNC_LABELS.invite).toMatch(/navigateur/i)
+    expect(CLOUD_SYNC_LABELS.demo).toMatch(/démo/i)
+    expect(CLOUD_SYNC_LABELS.demo).toMatch(/navigateur/i)
     expect(Object.keys(CLOUD_SYNC_LABELS)).toHaveLength(6)
   })
 })

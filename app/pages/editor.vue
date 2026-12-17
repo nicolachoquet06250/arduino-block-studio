@@ -4,6 +4,7 @@ import { useUsbUploaderStore } from '~/stores/usbUploader'
 import { useProjectsStore } from '~/stores/projects'
 import { useHistoryStore } from '~/stores/history'
 import { useUiStore } from '~/stores/ui'
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { useRoute, useSeoMeta } from '#imports'
 import { editorDescription, editorTitle } from '#shared/services/socialMetadata'
 import type { EditorMode } from '~/services/editorMode'
@@ -12,9 +13,14 @@ const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
 const history = useHistoryStore()
 const ui = useUiStore()
+const access = useEditorAccessStore()
 const desktopPaletteOpen = ref(false)
 // `?mode=wiring` (lien de la section câblage de la landing) ouvre
 // directement la vue câblage ; sinon mode Blocs par défaut.
+// `?demo=1` est le point d'entrée démo de la home, mais la règle est
+// systématique (Nicolas 2026-12-17) : déconnecté = démo, connecté =
+// droits du plan réel, quel que soit le lien d'arrivée. La résolution
+// se fait dans projects.initCloud() via la session serveur.
 useSeoMeta({ title: editorTitle, description: editorDescription, ogTitle: editorTitle, ogDescription: editorDescription, ogImage: '/icons/icon-512.png', twitterCard: 'summary_large_image' })
 const route = useRoute()
 const editorMode = ref<EditorMode>(route.query.mode === 'wiring' ? 'wiring' : 'blocks')
@@ -49,8 +55,14 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :class="$style.appShell">
+  <div :class="$style.appShell" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
     <AppHeader />
+    <div v-if="access.resolved && access.demo" :class="$style.demoBanner" role="status">
+      <strong>Mode démo</strong>
+      <span>Compilation et téléversement désactivés — créez un compte ou connectez-vous pour les activer. Blocs, câblage et simulateur restent utilisables ; aucun projet n'est enregistré sur le serveur.</span>
+      <a href="/connexion">Se connecter</a>
+      <a href="/inscription">Créer un compte</a>
+    </div>
     <div :class="[$style.mainLayout, (!desktopPaletteOpen || editorMode === 'wiring') ? $style.paletteCollapsed : '']"
       :data-desktop-palette="desktopPaletteOpen && editorMode === 'blocks' ? 'open' : 'closed'">
       <!-- These controls and the overlay do not exist visually in the desktop layout. -->
@@ -101,7 +113,7 @@ onUnmounted(() => {
           </div>
           <button type="button" :class="$style.cloudIndicator" :data-cloud-state="projects.cloudState"
             :title="projects.cloudError || projects.cloudLabel" @click="projects.open = true">
-            <i class="fa-solid" :class="projects.cloudState === 'enregistre' ? 'fa-cloud' : projects.cloudState === 'en-cours' || projects.cloudState === 'chargement' ? 'fa-cloud-arrow-up' : projects.cloudState === 'invite' ? 'fa-hard-drive' : 'fa-triangle-exclamation'" aria-hidden="true" />
+            <i class="fa-solid" :class="projects.cloudState === 'enregistre' ? 'fa-cloud' : projects.cloudState === 'en-cours' || projects.cloudState === 'chargement' ? 'fa-cloud-arrow-up' : projects.cloudState === 'demo' ? 'fa-hard-drive' : 'fa-triangle-exclamation'" aria-hidden="true" />
             <span role="status">{{ projects.cloudLabel }}</span>
           </button>
         </div>
@@ -116,6 +128,9 @@ onUnmounted(() => {
 </template>
 
 <style module>
+.demoBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#3b2f0b; color:#fde68a; border-bottom:1px solid #92600e; font-size:13px; }
+.demoBanner strong { text-transform:uppercase; letter-spacing:.04em; }
+.demoBanner a { color:#5eead4; font-weight:700; }
 .appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
