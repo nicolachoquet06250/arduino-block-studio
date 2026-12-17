@@ -1,29 +1,30 @@
 ---
 id: "UNIT-SAAS-PRIX-09"
-titre: "Exigence de test — price_data TTC + trial_period_days issus des réglages"
+titre: "Exigence de test — line_items price = ID sélectionné + trial_period_days des réglages"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-18
 ---
 
-# Exigence de test — price_data TTC + trial_period_days issus des réglages
+# Exigence de test — line_items price = ID sélectionné + trial_period_days des réglages
 
 ## Contexte
 
-ADR-0031 : prix TTC et jours d'essai paramétrés par le propriétaire en base,
-priorité base > environnement, Checkout Stripe au prix dynamique.
+ADR-0033 : prix Stripe sélectionnés en dropdown par le propriétaire,
+priorité base > environnement, Checkout Stripe au Price ID sélectionné ;
+essai paramétrable en administration (ADR-0031).
 
 ## Objectifs
 
-price_data TTC + trial_period_days issus des réglages.
+line_items price = ID sélectionné + trial_period_days des réglages.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/unit/saasPricing.test.ts`](../../tests/unit/saasPricing.test.ts)
-- Nom / identification : `price_data TTC + trial_period_days issus des réglages`
-- Résultat attendu : comportement ADR-0031 vérifié par le cas unitaire associé.
+- Nom / identification : `line_items price = ID sélectionné + trial_period_days des réglages`
+- Résultat attendu : comportement ADR-0033 vérifié par le cas unitaire associé.
 
 ## Contraintes et limites
 

@@ -10,23 +10,27 @@ const admins = ref<any[]>([]); const auditEntries = ref<any[]>([]); const suppor
 const promoForm = ref({ code: '', percentOff: 20 }); const flagForm = ref({ key: '', description: '', enabledGlobally: false })
 const designate = ref({ userId: 0, role: 'support' })
 const pricing = ref<any>(null); const trialForm = ref({ trialDays: 14 })
-// Prix saisis en euros TTC dans l'UI, persistés en centimes côté serveur.
-const planEuros = ref<Record<number, { monthly: number, yearly: number, discount: number }>>({})
+// Prix Stripe (ADR-0033) : dropdowns alimentés par l'API Stripe via
+// /api/admin/plans, sélection persistée en base (ID + montant).
+const stripeCatalog = ref<any>(null)
+const planStripe = ref<Record<number, { monthly: string, yearly: string }>>({})
 const isOwner = () => session.value?.adminRole === 'proprietaire'
-function syncPlanEuros() {
-  planEuros.value = Object.fromEntries(plans.value.map((pl: any) => [pl.id, {
-    monthly: pl.priceMonthlyCents / 100, yearly: pl.priceYearlyCents / 100,
-    discount: pl.priceMonthlyCents ? Math.round((1 - pl.priceYearlyCents / (pl.priceMonthlyCents * 12)) * 100) : 0,
-  }]))
+const pricedPlan = (code: string) => pricing.value?.plans?.find((pl: any) => pl.code === code)
+function syncPlanStripe() {
+  planStripe.value = Object.fromEntries(plans.value.map((pl: any) => {
+    const priced = pricedPlan(pl.code)
+    return [pl.id, { monthly: priced?.stripePriceMonthlyId ?? '', yearly: priced?.stripePriceYearlyId ?? '' }]
+  }))
 }
-function planEuro(pl: any) {
-  planEuros.value[pl.id] ??= { monthly: pl.priceMonthlyCents / 100, yearly: pl.priceYearlyCents / 100, discount: 0 }
-  return planEuros.value[pl.id]!
+function planSelection(pl: any) {
+  planStripe.value[pl.id] ??= { monthly: '', yearly: '' }
+  return planStripe.value[pl.id]!
 }
-function applyDiscount(pl: any) {
-  const f = planEuros.value[pl.id]; if (!f) return
-  f.yearly = Math.round(f.monthly * 12 * (1 - Math.min(90, Math.max(0, f.discount || 0)) / 100) * 100) / 100
-}
+const stripeOptions = (interval: string) => (stripeCatalog.value?.prices ?? []).filter((pr: any) => pr.interval === interval)
+const selectionStatus = (code: string, period: string) =>
+  stripeCatalog.value?.selections?.find((x: any) => x.planCode === code && x.period === period)
+const priceOptionLabel = (pr: any) =>
+  `${(pr.amountCents / 100).toFixed(2).replace('.', ',')} ${String(pr.currency).toUpperCase()} TTC / ${pr.interval === 'year' ? 'an' : 'mois'} — ${pr.nickname || pr.productName || 'Produit Stripe'} (${pr.id})${pr.taxBehavior && pr.taxBehavior !== 'inclusive' ? ` · taxe : ${pr.taxBehavior}` : ''}`
 const groups = [
   ['Plateforme', [['kpi', 'Vue d’ensemble plateforme'], ['users', 'Utilisateurs & clients'], ['subscriptions', 'Abonnements & paiements']]],
   ['Offre & revenus', [['plans', 'Plans & prix'], ['promos', 'Codes promo'], ['flags', 'Feature flags']]],
@@ -46,8 +50,9 @@ async function load() {
     subs.value = await tryFetch('/api/admin/subscriptions')
     const plansRes = await tryFetch('/api/admin/plans')
     plans.value = plansRes?.plans ?? []; pricing.value = plansRes?.pricing ?? (await tryFetch('/api/admin/settings'))?.pricing ?? null
+    stripeCatalog.value = plansRes?.stripe ?? null
     if (pricing.value) trialForm.value.trialDays = pricing.value.trialDays
-    syncPlanEuros()
+    syncPlanStripe()
     promos.value = (await tryFetch('/api/admin/promo-codes'))?.promoCodes ?? []
     flags.value = (await tryFetch('/api/admin/feature-flags'))?.flags ?? []
     admins.value = (await tryFetch('/api/admin/admins'))?.admins ?? []
@@ -98,15 +103,35 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <ul :class="$style.list"><li v-for="i in subs?.invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}<template v-if="i.abbyLastError"> · {{ i.abbyLastError }}</template></span></li></ul>
         </SaasCard>
         <SaasCard v-else-if="tab === 'plans'" title="Plans & prix">
-          <p :class="$style.muted">Prix <strong>TTC</strong> paramétrés par le propriétaire, persistés en base : home, page Abonnements, dashboard client et Checkout Stripe les reflètent immédiatement (prix Stripe dynamique, aucun secret à modifier). Les abonnements déjà en cours conservent leur prix jusqu’à un changement d’offre ou une nouvelle souscription.{{ isOwner() ? '' : ' Votre rôle peut consulter ces prix, seul le propriétaire les modifie (refus serveur).' }}</p>
-          <form v-for="p in plans" :key="p.id" :class="$style.planForm" @submit.prevent="act(() => $fetch(`/api/admin/plans/${p.id}`, { method: 'PATCH', body: isOwner() ? { priceMonthlyCents: Math.round(planEuro(p).monthly * 100), priceYearlyCents: Math.round(planEuro(p).yearly * 100), maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } : { maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } }), 'Plan enregistré : prix TTC reflétés partout.')">
+          <p :class="$style.muted">Prix <strong>Stripe</strong> choisis par le propriétaire dans les listes déroulantes (prix actifs récurrents listés depuis l’API Stripe{{ stripeCatalog?.mode === 'dev' ? ', double de démonstration local' : stripeCatalog?.mode ? `, mode ${stripeCatalog.mode}` : '' }}) : l’ID sélectionné et son montant TTC sont persistés en base, home, page Abonnements, dashboard client et Checkout Stripe les reflètent immédiatement. Aucune création ni modification de prix depuis l’application : créez ou archivez les prix dans Stripe, puis sélectionnez-les ici. Les abonnements déjà en cours conservent leur prix jusqu’à un changement d’offre ou une nouvelle souscription.{{ isOwner() ? '' : ' Votre rôle peut consulter ces prix, seul le propriétaire les modifie (refus serveur).' }}</p>
+          <p><a :href="stripeCatalog?.dashboardUrl ?? 'https://dashboard.stripe.com/products'" target="_blank" rel="noopener noreferrer" data-stripe-products-link>Ouvrir les produits et prix dans Stripe{{ stripeCatalog?.mode && stripeCatalog.mode !== 'dev' ? ` (mode ${stripeCatalog.mode})` : '' }} ↗</a></p>
+          <p v-if="stripeCatalog?.error" :class="$style.error" role="alert">{{ stripeCatalog.error }}</p>
+          <form v-for="p in plans" :key="p.id" :class="$style.planForm" @submit.prevent="act(() => $fetch(`/api/admin/plans/${p.id}`, { method: 'PATCH', body: isOwner() && p.code !== 'decouverte' ? { stripePriceMonthlyId: planSelection(p).monthly, stripePriceYearlyId: planSelection(p).yearly, maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } : { maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } }), 'Plan enregistré : prix Stripe sélectionnés reflétés partout.')">
             <strong>{{ p.name }}</strong>
-            <label>Prix mensuel TTC (€)<input v-model.number="planEuro(p).monthly" type="number" min="0" max="1000" step="0.01" :disabled="!isOwner() || p.code === 'decouverte'" /></label>
-            <label>Prix annuel TTC (€)<input v-model.number="planEuro(p).yearly" type="number" min="0" max="1000" step="0.01" :disabled="!isOwner() || p.code === 'decouverte'" /></label>
-            <label>Remise annuelle (%)<span :class="$style.inline"><input v-model.number="planEuro(p).discount" type="number" min="0" max="90" step="1" :disabled="!isOwner() || p.code === 'decouverte'" /><button type="button" :disabled="!isOwner() || p.code === 'decouverte'" @click="applyDiscount(p)">Appliquer au prix annuel</button></span></label>
+            <template v-if="p.code === 'decouverte'">
+              <span>0 € TTC — plan gratuit verrouillé, aucun prix Stripe.</span>
+            </template>
+            <template v-else>
+              <label>Prix Stripe mensuel
+                <select v-model="planSelection(p).monthly" :title="stripeOptions('month').find((pr: any) => pr.id === planSelection(p).monthly) ? priceOptionLabel(stripeOptions('month').find((pr: any) => pr.id === planSelection(p).monthly)) : ''" :disabled="!isOwner() || !!stripeCatalog?.error" :aria-label="`Prix Stripe mensuel ${p.name}`" required>
+                  <option value="" disabled>Choisir un prix mensuel actif…</option>
+                  <option v-if="planSelection(p).monthly && !stripeOptions('month').some((pr: any) => pr.id === planSelection(p).monthly)" :value="planSelection(p).monthly" disabled>{{ planSelection(p).monthly }} — archivé ou introuvable dans Stripe</option>
+                  <option v-for="pr in stripeOptions('month')" :key="pr.id" :value="pr.id">{{ priceOptionLabel(pr) }}</option>
+                </select>
+              </label>
+              <label>Prix Stripe annuel
+                <select v-model="planSelection(p).yearly" :title="stripeOptions('year').find((pr: any) => pr.id === planSelection(p).yearly) ? priceOptionLabel(stripeOptions('year').find((pr: any) => pr.id === planSelection(p).yearly)) : ''" :disabled="!isOwner() || !!stripeCatalog?.error" :aria-label="`Prix Stripe annuel ${p.name}`" required>
+                  <option value="" disabled>Choisir un prix annuel actif…</option>
+                  <option v-if="planSelection(p).yearly && !stripeOptions('year').some((pr: any) => pr.id === planSelection(p).yearly)" :value="planSelection(p).yearly" disabled>{{ planSelection(p).yearly }} — archivé ou introuvable dans Stripe</option>
+                  <option v-for="pr in stripeOptions('year')" :key="pr.id" :value="pr.id">{{ priceOptionLabel(pr) }}</option>
+                </select>
+              </label>
+              <span>{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an — derniers prix connus affichés publiquement<template v-if="pricedPlan(p.code)?.stripePriceSource === 'environnement'"> · sélection actuelle : secours variables d’environnement, enregistrez pour la figer en base</template><template v-else-if="pricedPlan(p.code)?.stripePriceSource === 'aucun'"> · aucun prix Stripe sélectionné : le Checkout de ce plan est refusé tant qu’un prix n’est pas choisi</template></span>
+              <span v-if="selectionStatus(p.code, 'mensuel')?.status === 'archive' || selectionStatus(p.code, 'annuel')?.status === 'archive'" :class="$style.error" role="alert">⚠ Prix sélectionné archivé ou introuvable dans Stripe : derniers prix connus conservés publiquement, choisissez un prix actif.</span>
+              <span v-if="selectionStatus(p.code, 'mensuel')?.productUrl"><a :href="selectionStatus(p.code, 'mensuel').productUrl" target="_blank" rel="noopener noreferrer">Modifier ce produit dans Stripe ↗</a></span>
+            </template>
             <label>Projets max (vide = illimité)<input v-model.number="p.maxCloudProjects" type="number" min="0" /></label>
             <label>Historique max (vide = illimité)<input v-model.number="p.maxHistoryVersions" type="number" min="0" /></label>
-            <span>{{ euros(Math.round((planEuro(p).monthly) * 100)) }} TTC/mois · {{ euros(Math.round((planEuro(p).yearly) * 100)) }} TTC/an</span>
             <button :class="$style.primary">Enregistrer les modifications</button>
           </form>
         </SaasCard>
@@ -156,7 +181,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <span v-if="pricing">Valeur effective : {{ pricing.trialDays }} jour(s) — source : {{ pricing.trialSource === 'base' ? 'base de données (ce réglage)' : 'variable d’environnement NUXT_STRIPE_TRIAL_DAYS (secours, rien d’enregistré)' }}. Prix : source {{ pricing.pricesSource === 'base' ? 'base de données' : 'valeurs proposées' }}.</span>
             <button :class="$style.primary" :disabled="!isOwner()">Enregistrer les jours d’essai</button>
           </form>
-          <p :class="$style.muted">Les prix TTC se règlent dans « Plans &amp; prix ». Inscriptions, relances de paiement, mode maintenance, émetteur et code TVA Abby restent pilotés par les variables d’environnement du pipeline : ils ne sont pas éditables ici, pour ne pas afficher de réglage sans effet réel.</p>
+          <p :class="$style.muted">Les prix Stripe se sélectionnent dans « Plans &amp; prix » (listes déroulantes depuis l’API Stripe, lien vers le dashboard Stripe pour créer/modifier les prix). Inscriptions, relances de paiement, mode maintenance, émetteur et code TVA Abby restent pilotés par les variables d’environnement du pipeline : ils ne sont pas éditables ici, pour ne pas afficher de réglage sans effet réel.</p>
           <button type="button" :class="$style.primary" @click="tab = 'flags'">Ouvrir les feature flags</button>
         </SaasCard>
       </div>
@@ -177,7 +202,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .inline input, .inline select { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: #e6f4f1; min-height: 46px; }
 .primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .badge { margin-inline-start: auto; background: #f59e0b; color: #1c1005; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 1px 8px; } .side button { display: flex; align-items: center; gap: 10px; width: 100%; } .search { width: 100%; background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 11px 14px; color: #f1f5f9; min-height: 46px; margin-bottom: 12px; } .planForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-top: 14px; background: #111a2e; } .planForm label { display: grid; gap: 6px; color: #cbd5e1; font-weight: 600; } .planForm input { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; color: #f1f5f9; min-height: 44px; }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .badge { margin-inline-start: auto; background: #f59e0b; color: #1c1005; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 1px 8px; } .side button { display: flex; align-items: center; gap: 10px; width: 100%; } .search { width: 100%; background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 11px 14px; color: #f1f5f9; min-height: 46px; margin-bottom: 12px; } .planForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-top: 14px; background: #111a2e; } .planForm label { display: grid; gap: 6px; color: #cbd5e1; font-weight: 600; min-width: 0; } .planForm > span { min-width: 0; overflow-wrap: anywhere; } .planForm input, .planForm select { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; color: #f1f5f9; min-height: 44px; width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .muted { color: #94a3b8; margin-top: 14px; }
 .error { color: #fca5a5; margin-top: 16px; } .info { color: #5eead4; margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }

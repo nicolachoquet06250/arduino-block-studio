@@ -99,17 +99,19 @@ Stripe/Abby de Nicolas par variables d'environnement pour le test réel.
 - Remboursement partiel : avoir Abby du montant remboursé, pas nécessairement de
   la facture entière.
 
-### Checkout au prix paramétré (2026-12-17, ADR-0031)
+### Checkout au prix Stripe sélectionné (2026-12-18, ADR-0033)
 
-Le Checkout Stripe utilise un prix dynamique `price_data` TTC
-(`tax_behavior: inclusive`) au montant paramétré en base et
-`trial_period_days` issu des réglages propriétaire : aucun Price ID à
-resynchroniser dans les secrets, seule `NUXT_STRIPE_SECRET_KEY` est requise
-pour facturer. Les Price IDs d'environnement ne servent plus qu'au mapping
-webhook des abonnements antérieurs. Un abonnement existant conserve son
-prix jusqu'à un changement d'offre ou une nouvelle souscription ; le
-portail Stripe ne connaît que le catalogue Stripe, les changements d'offre
-au prix courant passent par le Checkout de l'application.
+Le Checkout Stripe facture le Price ID sélectionné par le propriétaire
+en administration (`line_items: [{ price: <ID> }]`, prix actifs listés
+depuis l'API Stripe en dropdowns) et `trial_period_days` issu des
+réglages propriétaire. Le prix dynamique `price_data` d'ADR-0031 est
+remplacé. Priorité base > Price IDs d'environnement (secours initial et
+mapping webhook des anciens abonnements ; le mapping lit d'abord les IDs
+en base). Sans ID sélectionné ni secours : Checkout refusé avec message
+clair. Montants affichés (home, `/abonnements`, dashboard) = montants
+des prix sélectionnés, persistés en base (derniers prix connus si
+Stripe injoignable). Un abonnement existant conserve son prix jusqu'à un
+changement d'offre ou une nouvelle souscription.
 
 ## Contraintes et limites
 

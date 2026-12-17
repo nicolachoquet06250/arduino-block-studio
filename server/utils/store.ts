@@ -23,7 +23,7 @@ class MemoryStore {
   classes: Row[] = []; members: Row[] = []; admins: Row[] = []; audit: Row[] = []
   settings: Row | null = null
   constructor() {
-    this.plans = SAAS_PLANS.map((p, i) => ({ id: i + 1, ...p, isActive: true, createdAt: now(), updatedAt: now() }))
+    this.plans = SAAS_PLANS.map((p, i) => ({ id: i + 1, ...p, stripeProductId: null, stripePriceMonthlyId: null, stripePriceYearlyId: null, isActive: true, createdAt: now(), updatedAt: now() }))
     const marie = this.addUser('dev-marie', 'marie@exemple.fr', 'Marie Dupont')
     const nicolas = this.addUser('dev-nicolas', 'nicolas@exemple.fr', 'Nicolas Choquet')
     this.addUser('dev-support', 'support@exemple.fr', 'Sonia Support')

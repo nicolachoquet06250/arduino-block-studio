@@ -4,6 +4,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { billingDisplayName, buildCheckoutPayload, type BillingPeriod, type CheckoutPricing, type PriceMap } from '#shared/saas/billing'
 import type { PlanCode } from '#shared/saas/plans'
+import { normalizeStripePrices, stripeDashboardProductsUrl, stripeModeFromKey, type StripePriceOption } from '#shared/saas/pricing'
 import { stripeConfigured, type SaasConfig } from './saasConfig'
 
 export const priceMap = (c: SaasConfig): PriceMap => ({
@@ -46,8 +47,8 @@ export async function createCheckoutSession(c: SaasConfig, user: any, customerId
   const origin = c.appOrigin || 'https://arduino-block-studio.nicolas-choquet.fr'
   if (billingDevMode(c))
     return `/paiement/succes?dev=1&plan=${plan}&period=${period}`
-  // Prix dynamique TTC issu de la base (ADR-0031) : aucun Price ID à
-  // resynchroniser dans les secrets quand le propriétaire change un prix.
+  // Price ID sélectionné par le propriétaire en administration (ADR-0033),
+  // secours environnement tant que rien n'est enregistré en base.
   const session = await stripeApi(c, 'checkout/sessions',
     buildCheckoutPayload({ customerId, userId: user.id, plan, period, pricing, origin }))
   return session.url
@@ -85,4 +86,50 @@ export function verifyStripeSignature(payload: string, header: string, secret: s
 }
 export function signStripePayloadForTest(payload: string, secret: string, timestamp: number): string {
   return `t=${timestamp},v1=${createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex')}`
+}
+
+// ---- Catalogue prix Stripe (ADR-0033) ----
+// Lecture seule : liste des prix actifs récurrents pour les dropdowns
+// d'administration. Aucune création/modification de prix depuis l'app.
+export interface StripeCatalog {
+  configured: boolean
+  mode: 'test' | 'live' | 'dev' | null
+  dashboardUrl: string
+  prices: StripePriceOption[]
+  error: string | null
+}
+// Double de démonstration (AUTH_DEV_MODE sans clé Stripe uniquement,
+// jamais en production) : permet de tester dropdowns/sélection/e2e sans
+// appel Stripe réel, comme le Checkout dev.
+export const DEV_STRIPE_PRICES: StripePriceOption[] = [
+  { id: 'price_dev_maker_monthly', productId: 'prod_dev_maker', productName: 'ArduinoBlock Studio Maker', nickname: 'Maker mensuel', amountCents: 900, currency: 'eur', interval: 'month', active: true, taxBehavior: 'inclusive', lookupKey: null },
+  { id: 'price_dev_maker_monthly_1200', productId: 'prod_dev_maker', productName: 'ArduinoBlock Studio Maker', nickname: 'Maker mensuel 2027', amountCents: 1200, currency: 'eur', interval: 'month', active: true, taxBehavior: 'inclusive', lookupKey: null },
+  { id: 'price_dev_maker_yearly', productId: 'prod_dev_maker', productName: 'ArduinoBlock Studio Maker', nickname: 'Maker annuel', amountCents: 8640, currency: 'eur', interval: 'year', active: true, taxBehavior: 'inclusive', lookupKey: null },
+  { id: 'price_dev_maker_yearly_11520', productId: 'prod_dev_maker', productName: 'ArduinoBlock Studio Maker', nickname: 'Maker annuel 2027', amountCents: 11520, currency: 'eur', interval: 'year', active: true, taxBehavior: 'inclusive', lookupKey: null },
+  { id: 'price_dev_classe_monthly', productId: 'prod_dev_classe', productName: 'ArduinoBlock Studio Classe & Pro', nickname: 'Classe & Pro mensuel', amountCents: 1900, currency: 'eur', interval: 'month', active: true, taxBehavior: 'inclusive', lookupKey: null },
+  { id: 'price_dev_classe_yearly', productId: 'prod_dev_classe', productName: 'ArduinoBlock Studio Classe & Pro', nickname: 'Classe & Pro annuel', amountCents: 18240, currency: 'eur', interval: 'year', active: true, taxBehavior: 'inclusive', lookupKey: null },
+]
+export async function listStripePrices(c: SaasConfig): Promise<StripeCatalog> {
+  if (billingDevMode(c))
+    return { configured: true, mode: 'dev', dashboardUrl: stripeDashboardProductsUrl('dev'), prices: DEV_STRIPE_PRICES, error: null }
+  const mode = stripeModeFromKey(c.stripeSecretKey)
+  if (!stripeConfigured(c))
+    return { configured: false, mode: null, dashboardUrl: stripeDashboardProductsUrl(null), prices: [],
+      error: 'Stripe non configuré (NUXT_STRIPE_SECRET_KEY absente) : impossible de lister les prix. Les derniers prix connus restent affichés publiquement.' }
+  try {
+    const prices: StripePriceOption[] = []
+    let startingAfter = ''
+    for (let page = 0; page < 10; page++) {
+      const q = new URLSearchParams({ active: 'true', limit: '100', 'expand[]': 'data.product' })
+      if (startingAfter) q.set('starting_after', startingAfter)
+      const json = await stripeApi(c, `prices?${q.toString()}`)
+      prices.push(...normalizeStripePrices(json))
+      if (!json?.has_more || !json?.data?.length) break
+      startingAfter = String(json.data[json.data.length - 1].id)
+    }
+    return { configured: true, mode, dashboardUrl: stripeDashboardProductsUrl(mode), prices, error: null }
+  } catch (e: any) {
+    return { configured: true, mode, dashboardUrl: stripeDashboardProductsUrl(mode), prices: [],
+      error: `Stripe injoignable (${e?.statusMessage ?? e?.message ?? 'erreur réseau'}) : les derniers prix connus restent affichés publiquement, réessayez plus tard.` }
+  }
 }

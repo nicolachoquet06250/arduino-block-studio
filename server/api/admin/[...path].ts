@@ -2,11 +2,11 @@
 // rôle, TOTP obligatoire, toute action journalisée dans audit_log.
 import type { Capability } from '#shared/saas/permissions'
 import { sameId } from '#shared/saas/plans'
-import { validatePriceCents, validateTrialDays } from '#shared/saas/pricing'
+import { stripeDashboardProductsUrl, validateStripeSelection, validateTrialDays } from '#shared/saas/pricing'
 import { processPendingAbby } from '../../utils/abby'
 import { getPricing } from '../../utils/pricing'
 import { saasConfig, stripeConfigured } from '../../utils/saasConfig'
-import { billingDevMode, createStripePromotion } from '../../utils/stripe'
+import { billingDevMode, createStripePromotion, listStripePrices } from '../../utils/stripe'
 import { requireAdmin } from '../../utils/session'
 import { audit, createPromo, designateAdmin, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
@@ -37,7 +37,22 @@ export default defineEventHandler(async (event) => {
     const [subs, users, plans, invoices] = await Promise.all([listSubscriptions(c), listUsers(c), listPlans(c), listInvoices(c)])
     return { subscriptions: subs.map(s => ({ ...s, email: users.find(u => sameId(u.id, s.userId))?.email, planCode: plans.find(p => sameId(p.id, s.planId))?.code })), invoices }
   }
-  if (path === 'plans' && method === 'GET') { await guard('plans'); return { plans: await listPlans(c), pricing: await getPricing(c) } }
+  if (path === 'plans' && method === 'GET') {
+    await guard('plans')
+    const [plans, pricing, stripe] = await Promise.all([listPlans(c), getPricing(c), listStripePrices(c)])
+    // Statut de chaque sélection : prix actif retrouvé dans le catalogue,
+    // ou archivé/introuvable (signalé, derniers prix connus conservés).
+    const selections = pricing.plans.filter(pl => pl.code !== 'decouverte').flatMap(pl =>
+      (['mensuel', 'annuel'] as const).map((period) => {
+        const priceId = period === 'mensuel' ? pl.stripePriceMonthlyId : pl.stripePriceYearlyId
+        const found = priceId ? stripe.prices.find(pr => pr.id === priceId) ?? null : null
+        return { planCode: pl.code, period, priceId, source: pl.stripePriceSource,
+          status: !priceId ? 'aucun' : found ? 'actif' : stripe.error ? 'inconnu' : 'archive',
+          amountCents: found?.amountCents ?? (period === 'mensuel' ? pl.priceMonthlyCents : pl.priceYearlyCents),
+          productUrl: found ? stripeDashboardProductsUrl(stripe.mode, found.productId) : null }
+      }))
+    return { plans, pricing, stripe: { ...stripe, selections } }
+  }
   // Réglages plateforme (ADR-0031) : lecture finance/super admin/propriétaire,
   // écriture des jours d'essai réservée au propriétaire (capacité pricing).
   if (path === 'settings' && method === 'GET') { await guard('plans'); return { pricing: await getPricing(c) } }
@@ -52,24 +67,46 @@ export default defineEventHandler(async (event) => {
   }
   const planPatch = path.match(/^plans\/(\d+)$/)
   if (planPatch && method === 'PATCH') {
-    // Prix TTC : propriétaire uniquement. Limites/activation : capacité plans.
-    const touchesPrice = body.priceMonthlyCents !== undefined || body.priceYearlyCents !== undefined
+    // Sélection de prix Stripe : propriétaire uniquement (capacité
+    // pricing). Limites/activation : capacité plans. La saisie libre de
+    // montants est supprimée (ADR-0033) : le catalogue Stripe fait foi.
+    const touchesPrice = body.stripePriceMonthlyId !== undefined || body.stripePriceYearlyId !== undefined
+      || body.priceMonthlyCents !== undefined || body.priceYearlyCents !== undefined
     const ctx = await guard(touchesPrice ? 'pricing' : 'plans')
     const existing = (await listPlans(c)).find(pl => sameId(pl.id, Number(planPatch[1])))
     if (!existing) throw createError({ statusCode: 404, statusMessage: 'Plan introuvable.' })
+    if (body.priceMonthlyCents !== undefined || body.priceYearlyCents !== undefined)
+      throw createError({ statusCode: 400, statusMessage: 'Saisie libre de prix supprimée : choisissez un prix Stripe actif dans la liste déroulante (création/modification dans le dashboard Stripe).' })
     const patch: Record<string, any> = {}
-    for (const k of ['priceMonthlyCents', 'priceYearlyCents', 'maxCloudProjects', 'maxHistoryVersions', 'isActive'])
+    for (const k of ['maxCloudProjects', 'maxHistoryVersions', 'isActive'])
       if (body[k] !== undefined) patch[k] = body[k]
-    for (const k of ['priceMonthlyCents', 'priceYearlyCents'] as const) {
-      if (patch[k] === undefined) continue
-      const invalid = validatePriceCents(existing.code, patch[k])
-      if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+    const auditDetail: Record<string, any> = { code: existing.code }
+    if (touchesPrice) {
+      const catalog = await listStripePrices(c)
+      if (catalog.error) throw createError({ statusCode: 502, statusMessage: catalog.error })
+      for (const [field, period, idKey, centsKey] of [
+        ['stripePriceMonthlyId', 'mensuel', 'stripePriceMonthlyId', 'priceMonthlyCents'],
+        ['stripePriceYearlyId', 'annuel', 'stripePriceYearlyId', 'priceYearlyCents'],
+      ] as const) {
+        if (body[field] === undefined) continue
+        const priceId = String(body[field] ?? '').trim()
+        if (!priceId) throw createError({ statusCode: 400, statusMessage: `Choisissez un prix Stripe ${period} dans la liste.` })
+        const price = catalog.prices.find(pr => pr.id === priceId) ?? null
+        const invalid = validateStripeSelection(existing.code, period, price)
+        if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+        patch[idKey] = price!.id
+        patch[centsKey] = price!.amountCents // derniers prix connus affichés partout
+        patch.stripeProductId = price!.productId || existing.stripeProductId || null
+        auditDetail[`${field}Before`] = existing[idKey] ?? null
+        auditDetail[`${field}After`] = price!.id
+        auditDetail[`${centsKey}Before`] = existing[centsKey]
+        auditDetail[`${centsKey}After`] = price!.amountCents
+        auditDetail[`${period}ProductName`] = price!.productName
+        auditDetail[`${period}TaxBehavior`] = price!.taxBehavior
+      }
     }
     const plan = await updatePlan(c, Number(planPatch[1]), patch)
-    await log(ctx, touchesPrice ? 'plan.price.update' : 'plan.update', 'plan', planPatch[1], {
-      code: existing.code, patch,
-      priceMonthlyCentsBefore: existing.priceMonthlyCents, priceYearlyCentsBefore: existing.priceYearlyCents,
-    })
+    await log(ctx, touchesPrice ? 'plan.price.update' : 'plan.update', 'plan', planPatch[1], { ...auditDetail, patch })
     return { plan, pricing: await getPricing(c) }
   }
   if (path === 'promo-codes' && method === 'GET') { await guard('promo'); return { promoCodes: await listPromos(c) } }

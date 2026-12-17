@@ -3,10 +3,18 @@ id: "ADR-0031"
 titre: "Prix TTC et jours d'essai paramétrés par le propriétaire en base, Checkout Stripe au prix dynamique"
 type: "adr"
 statut: "adopté"
-mise_a_jour: "2026-12-17"
+mise_a_jour: "2026-12-18"
 ---
 
 # Prix TTC et jours d'essai paramétrés par le propriétaire en base
+
+> **Amendé le 2026-12-18 par [ADR-0033](0033-prix-stripe-selection-dropdown-admin.md)** :
+> la saisie libre des prix et le Checkout en prix dynamique `price_data`
+> sont remplacés par la sélection en dropdown des prix actifs listés
+> depuis l'API Stripe (ID persisté, Checkout par Price ID, lien
+> dashboard Stripe). Le reste de cette décision demeure : jours d'essai
+> paramétrables en administration, priorité base > environnement,
+> capacité `pricing` propriétaire uniquement, audit, Découverte 0 €.
 
 ## Contexte
 

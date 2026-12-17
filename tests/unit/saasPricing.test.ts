@@ -6,7 +6,7 @@ import { getStoredTrialDays, setStoredTrialDays, updatePlan, listPlans, audit, l
 import { getPricing } from '../../server/utils/pricing'
 import type { SaasConfig } from '../../server/utils/saasConfig'
 
-// ADR-0031 : prix TTC + essai paramétrés par le propriétaire, base > env.
+// ADR-0031/0033 : prix Stripe sélectionnés + essai propriétaire, base > env.
 const devConfig = (trial = 14) => ({ authDevMode: true, databaseUrl: '', stripeTrialDays: trial } as SaasConfig)
 
 describe('capacité pricing propriétaire uniquement', () => {
@@ -66,25 +66,24 @@ describe('prix publics et remise annuelle', () => {
   })
 })
 
-describe('Checkout Stripe au prix paramétré', () => {
-  it('price_data TTC + trial_period_days issus des réglages', () => {
+describe('Checkout Stripe au Price ID sélectionné (ADR-0033)', () => {
+  it('line_items price = ID sélectionné + trial_period_days des réglages', () => {
     const payload = buildCheckoutPayload({
       customerId: 'cus_1', userId: 42, plan: 'maker', period: 'annuel',
-      pricing: { amountCents: 11520, planName: 'Maker', trialDays: 21 }, origin: 'https://exemple.fr',
+      pricing: { amountCents: 11520, planName: 'Maker', trialDays: 21, stripePriceId: 'price_maker_yearly' }, origin: 'https://exemple.fr',
     })
-    expect(payload.line_items[0].price_data).toMatchObject({
-      currency: 'eur', tax_behavior: 'inclusive', unit_amount: 11520, recurring: { interval: 'year' },
-    })
+    expect(payload.line_items).toEqual([{ price: 'price_maker_yearly', quantity: 1 }])
+    expect(payload.line_items[0].price_data).toBeUndefined()
     expect(payload.subscription_data.trial_period_days).toBe(21)
-    expect(payload.subscription_data.metadata).toMatchObject({ plan_code: 'maker', price_cents_ttc: '11520' })
+    expect(payload.subscription_data.metadata).toMatchObject({ plan_code: 'maker', stripe_price_id: 'price_maker_yearly', price_cents_ttc: '11520' })
   })
   it('essai à 0 : aucun trial_period_days', () => {
     const payload = buildCheckoutPayload({
       customerId: 'cus_1', userId: 42, plan: 'classe_pro', period: 'mensuel',
-      pricing: { amountCents: 2400, planName: 'Classe & Pro', trialDays: 0 }, origin: 'https://exemple.fr',
+      pricing: { amountCents: 2400, planName: 'Classe & Pro', trialDays: 0, stripePriceId: 'price_classe_monthly' }, origin: 'https://exemple.fr',
     })
     expect(payload.subscription_data.trial_period_days).toBeUndefined()
-    expect(payload.line_items[0].price_data.recurring.interval).toBe('month')
+    expect(payload.line_items[0].price).toBe('price_classe_monthly')
   })
 })
 

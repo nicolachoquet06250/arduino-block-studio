@@ -2,7 +2,7 @@
 // événements non signés ou hors tolérance rejetés. Synchronise abonnement,
 // plan et facturation Abby idempotente. URL publique à déclarer dans Stripe :
 // https://arduino-block-studio.nicolas-choquet.fr/api/stripe/webhook
-import { mapStripeSubscriptionStatus, planFromPriceId } from '#shared/saas/billing'
+import { mapStripeSubscriptionStatus, planFromPriceId, priceMapFromPlans } from '#shared/saas/billing'
 import { recordStripePayment, recordStripeRefund } from '../../utils/abby'
 import { saasConfig, saasUnavailable } from '../../utils/saasConfig'
 import { getSubscription, getUserById, getUserByStripeCustomer, listPlans, upsertSubscription } from '../../utils/store'
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
   }
   async function syncSubscription(subscription: any, user: any) {
     const priceId = subscription?.items?.data?.[0]?.price?.id ?? ''
-    const mapped = planFromPriceId(priceMap(c), priceId)
+    const mapped = planFromPriceId(priceMapFromPlans(plans, priceMap(c)), priceId)
     const planCode = mapped?.plan ?? subscription?.metadata?.plan_code ?? 'decouverte'
     const planRow = plans.find(p => p.code === planCode) ?? plans[0]!
     return upsertSubscription(c, user.id, planRow.id, {

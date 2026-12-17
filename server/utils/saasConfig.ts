@@ -55,9 +55,9 @@ export function saasConfig(event?: any): SaasConfig {
   }
 }
 export const cognitoConfigured = (c: SaasConfig) => !!(c.cognitoUserPoolId && c.cognitoClientId)
-// Prix dynamique au Checkout (ADR-0031) : seule la clé secrète est requise.
-// Les Price IDs d'environnement ne servent plus qu'au mapping webhook des
-// abonnements créés avant cette évolution.
+// Prix Stripe sélectionnés en administration (ADR-0033) : la clé secrète
+// liste le catalogue. Les Price IDs d'environnement sont le secours
+// initial (base vide) et le mapping webhook des anciens abonnements.
 export const stripeConfigured = (c: SaasConfig) => !!c.stripeSecretKey
 export const abbyConfigured = (c: SaasConfig) => !!c.abbyApiKey
 export const dbConfigured = (c: SaasConfig) => !!c.databaseUrl

@@ -117,13 +117,17 @@ export default defineEventHandler(async (event) => {
     const pricing = await getPricing(c)
     const priced = pricing.plans.find(p => p.code === planCode)!
     const amountCents = period === 'annuel' ? priced.priceYearlyCents : priced.priceMonthlyCents
+    // Price ID sélectionné en administration (base > environnement).
+    const stripePriceId = period === 'annuel' ? priced.stripePriceYearlyId : priced.stripePriceMonthlyId
+    if (!stripePriceId && !billingDevMode(c))
+      throw createError({ statusCode: 503, statusMessage: 'Prix Stripe non sélectionné pour ce plan : le propriétaire doit choisir un prix actif dans Administration → Plans & prix.' })
     const url = await createCheckoutSession(c, ctx.user, customerId, planCode as any, period,
-      { amountCents, planName: priced.name, trialDays: pricing.trialDays })
+      { amountCents, planName: priced.name, trialDays: pricing.trialDays, stripePriceId: stripePriceId ?? '' })
     if (billingDevMode(c)) {
       // Double dev local uniquement : simule checkout.session.completed +
       // invoice.paid (jamais en production, aucun faux paiement silencieux).
       const targetPlan = plans.find(p => p.code === planCode)!
-      const amount = period === 'annuel' ? targetPlan.priceYearlyCents : targetPlan.priceMonthlyCents
+      const amount = amountCents // montant du prix Stripe sélectionné
       const newSub = await upsertSubscription(c, ctx.user.id, targetPlan.id, {
         stripeSubscriptionId: `sub_dev_${ctx.user.id}`,
         status: pricing.trialDays > 0 ? 'essai' : 'actif', billingPeriod: period,

@@ -102,21 +102,26 @@ paiement et la facture (aucun faux paiement silencieux en production).
 |---|---|---|
 | `NUXT_STRIPE_SECRET_KEY` | Clé secrète Stripe **mode test** (`sk_test_…`) | Dashboard Stripe → basculer en mode test → Développeurs → Clés API |
 | `NUXT_STRIPE_WEBHOOK_SECRET` | Secret de signature du webhook (`whsec_…`) | Dashboard Stripe (mode test) → Développeurs → Webhooks → ajouter l'endpoint ci-dessous |
-| `NUXT_STRIPE_PRICE_MAKER_MONTHLY` | Price ID Maker mensuel — **héritage** : mapping webhook des abonnements antérieurs à ADR-0031 uniquement, plus requis pour facturer | Dashboard Stripe → Produits |
-| `NUXT_STRIPE_PRICE_MAKER_YEARLY` | Price ID Maker annuel — **héritage** (mapping webhook antérieur ADR-0031) | Dashboard Stripe → Produits |
-| `NUXT_STRIPE_PRICE_CLASSE_MONTHLY` | Price ID Classe & Pro mensuel — **héritage** (mapping webhook antérieur ADR-0031) | Dashboard Stripe → Produits |
-| `NUXT_STRIPE_PRICE_CLASSE_YEARLY` | Price ID Classe & Pro annuel — **héritage** (mapping webhook antérieur ADR-0031) | Dashboard Stripe → Produits |
+| `NUXT_STRIPE_PRICE_MAKER_MONTHLY` | Price ID Maker mensuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
+| `NUXT_STRIPE_PRICE_MAKER_YEARLY` | Price ID Maker annuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
+| `NUXT_STRIPE_PRICE_CLASSE_MONTHLY` | Price ID Classe & Pro mensuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
+| `NUXT_STRIPE_PRICE_CLASSE_YEARLY` | Price ID Classe & Pro annuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
 | `NUXT_STRIPE_TRIAL_DAYS` | Jours d'essai Checkout — **secours initial** (défaut 14) tant que le propriétaire n'a rien enregistré dans Administration → Paramètres plateforme ; ensuite la base fait foi (ADR-0031) | Décision Nicolas |
 | `NUXT_ABBY_API_KEY` | Clé API Abby (Bearer) | Abby → Paramètres → Intégrations ; accès selon l'offre (402 sinon) |
 | `NUXT_ABBY_VAT_CODE` | Code TVA des lignes de facture selon le régime | Régime fiscal de Nicolas, à confirmer |
 | `NUXT_ABBY_BASE_URL` | Base API Abby, défaut `https://api.abby.fr` | Documentation Abby |
 
-**Prix TTC et essai (ADR-0031)** : depuis le 2026-12-17, les prix TTC des
-plans payants et les jours d'essai se paramètrent dans l'administration
-(propriétaire uniquement, persistés en base, journalisés). Le Checkout
-Stripe facture en prix dynamique TTC : aucun Price ID à créer ni à mettre
-dans les secrets pour changer un prix. Priorité : base > environnement >
-valeurs proposées.
+**Prix Stripe et essai (ADR-0033, essai ADR-0031)** : depuis le
+2026-12-18, les prix des plans payants se sélectionnent dans
+l'administration (propriétaire uniquement) parmi les prix actifs
+récurrents listés depuis l'API Stripe (dropdown par plan et période,
+lien vers le dashboard Stripe test/live pour créer/modifier les prix) ;
+l'ID choisi et son montant TTC sont persistés en base et journalisés,
+le Checkout facture cet ID. Les jours d'essai restent paramétrables
+dans Administration → Paramètres plateforme. Priorité : base >
+environnement (Price IDs ci-dessus, secours initial) > valeurs
+proposées. Stripe non configuré/injoignable : derniers prix connus
+conservés publiquement, message clair en administration.
 
 **Webhook Stripe à déclarer** (mode test) :
 `https://arduino-block-studio.nicolas-choquet.fr/api/stripe/webhook`

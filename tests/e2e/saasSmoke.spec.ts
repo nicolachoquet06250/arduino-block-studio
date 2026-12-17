@@ -401,9 +401,9 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
 })
 
-// ADR-0031 : prix TTC + jours d'essai paramétrés par le propriétaire seul,
-// reflétés home/abonnements/dashboard/Checkout, audit journalisé.
-test('E2E-SAAS-21: propriétaire règle prix TTC et essai, non-propriétaires refusés', async ({ page, browser }) => {
+// ADR-0033 : prix Stripe sélectionnés en dropdown par le propriétaire seul
+// (double Stripe dev), reflétés home/abonnements/dashboard/Checkout, audit.
+test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et règle l’essai, non-propriétaires refusés', async ({ page, browser }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   const req = page.request
   const initial = await (await req.get('api/pricing')).json()
@@ -416,10 +416,30 @@ test('E2E-SAAS-21: propriétaire règle prix TTC et essai, non-propriétaires re
       const u = users.find((x: any) => x.email === email)
       await req.post('api/admin/admins', { data: { userId: u.id, role } })
     }
-    const plans = (await (await req.get('api/admin/plans')).json()).plans
-    const makerRow = plans.find((p: any) => p.code === 'maker')
-    const patch = await req.patch(`api/admin/plans/${makerRow.id}`, { data: { priceMonthlyCents: 1200, priceYearlyCents: 11520 } })
-    expect(patch.ok()).toBeTruthy()
+    const plansRes = await (await req.get('api/admin/plans')).json()
+    const makerRow = plansRes.plans.find((p: any) => p.code === 'maker')
+    // Catalogue Stripe (double dev) listé pour les dropdowns + lien dashboard.
+    expect(plansRes.stripe.dashboardUrl).toBe('https://dashboard.stripe.com/test/products')
+    expect(plansRes.stripe.prices.some((pr: any) => pr.id === 'price_dev_maker_monthly_1200')).toBe(true)
+    // UI administration : dropdowns par plan/période + lien Stripe nouvel onglet.
+    await page.goto('admin')
+    await page.getByRole('button', { name: 'Plans & prix' }).click()
+    await expect(page.getByLabel('Prix Stripe mensuel Maker')).toBeVisible()
+    await expect(page.getByLabel('Prix Stripe annuel Classe & Pro')).toBeVisible()
+    const stripeLink = page.locator('[data-stripe-products-link]')
+    await expect(stripeLink).toHaveAttribute('href', 'https://dashboard.stripe.com/test/products')
+    await expect(stripeLink).toHaveAttribute('target', '_blank')
+    await page.getByLabel('Prix Stripe mensuel Maker').selectOption('price_dev_maker_monthly_1200')
+    await page.getByLabel('Prix Stripe annuel Maker').selectOption('price_dev_maker_yearly_11520')
+    await page.locator('form', { hasText: 'Maker' }).first().getByRole('button', { name: 'Enregistrer les modifications' }).click()
+    await expect(page.getByText(/prix Stripe sélectionnés reflétés partout/)).toBeVisible()
+    // Saisie libre supprimée, prix archivé/inconnu et mauvaise période refusés.
+    const free = await req.patch(`api/admin/plans/${makerRow.id}`, { data: { priceMonthlyCents: 100 } })
+    expect(free.status()).toBe(400)
+    const archived = await req.patch(`api/admin/plans/${makerRow.id}`, { data: { stripePriceMonthlyId: 'price_archive_inconnu' } })
+    expect(archived.status()).toBe(400)
+    const wrongPeriod = await req.patch(`api/admin/plans/${makerRow.id}`, { data: { stripePriceMonthlyId: 'price_dev_maker_yearly' } })
+    expect(wrongPeriod.status()).toBe(400)
     const put = await req.put('api/admin/settings', { data: { trialDays: 21 } })
     expect(put.ok()).toBeTruthy()
     expect((await put.json()).pricing).toMatchObject({ trialDays: 21, trialSource: 'base' })
@@ -448,7 +468,7 @@ test('E2E-SAAS-21: propriétaire règle prix TTC et essai, non-propriétaires re
       const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
       const p2 = await ctx.newPage()
       await login(p2, email, password, totp)
-      const r1 = await p2.request.patch(`api/admin/plans/${makerRow.id}`, { data: { priceMonthlyCents: 100 } })
+      const r1 = await p2.request.patch(`api/admin/plans/${makerRow.id}`, { data: { stripePriceMonthlyId: 'price_dev_maker_monthly' } })
       expect(r1.status(), email).toBe(403)
       const r2 = await p2.request.put('api/admin/settings', { data: { trialDays: 3 } })
       expect(r2.status(), email).toBe(403)
@@ -470,7 +490,7 @@ test('E2E-SAAS-21: propriétaire règle prix TTC et essai, non-propriétaires re
     // Restaurer prix et essai initiaux pour les autres parcours.
     const plans = (await (await req.get('api/admin/plans')).json()).plans
     const makerRow = plans.find((p: any) => p.code === 'maker')
-    await req.patch(`api/admin/plans/${makerRow.id}`, { data: { priceMonthlyCents: maker.priceMonthlyCents, priceYearlyCents: maker.priceYearlyCents } })
+    await req.patch(`api/admin/plans/${makerRow.id}`, { data: { stripePriceMonthlyId: 'price_dev_maker_monthly', stripePriceYearlyId: 'price_dev_maker_yearly' } })
     await req.put('api/admin/settings', { data: { trialDays: initial.trialDays } })
   }
 })

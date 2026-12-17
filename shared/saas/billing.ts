@@ -46,13 +46,13 @@ export function retryDelayMinutes(attempts: number): number {
   return Math.min(24 * 60, 5 * 2 ** Math.max(0, attempts))
 }
 
-// Checkout Stripe au prix paramétré en base (ADR-0031) : prix dynamique
-// price_data TTC (tax_behavior inclusive) plutôt qu'un Price ID figé en
-// variable d'environnement — un changement de prix dans l'administration
-// est reflété au prochain Checkout sans toucher aux secrets. Les
-// abonnements déjà créés conservent leur prix Stripe jusqu'à un
-// changement d'offre ou une nouvelle souscription.
-export interface CheckoutPricing { amountCents: number, planName: string, trialDays: number }
+// Checkout Stripe au Price ID sélectionné en administration (ADR-0033,
+// remplace le prix dynamique price_data d'ADR-0031) : le catalogue Stripe
+// fait foi, l'ID choisi par le propriétaire est facturé tel quel, avec
+// l'essai paramétré en base. Sans ID sélectionné ni secours
+// environnement, l'API refuse le Checkout avec un message clair plutôt
+// que de facturer un prix ad hoc divergent du catalogue.
+export interface CheckoutPricing { amountCents: number, planName: string, trialDays: number, stripePriceId: string }
 export function buildCheckoutPayload(args: {
   customerId: string, userId: number, plan: PlanCode, period: BillingPeriod,
   pricing: CheckoutPricing, origin: string,
@@ -60,22 +60,28 @@ export function buildCheckoutPayload(args: {
   const { pricing } = args
   return {
     mode: 'subscription', customer: args.customerId,
-    line_items: [{
-      price_data: {
-        currency: 'eur', tax_behavior: 'inclusive',
-        product_data: { name: `ArduinoBlock Studio ${pricing.planName}` },
-        unit_amount: pricing.amountCents,
-        recurring: { interval: args.period === 'annuel' ? 'year' : 'month' },
-      },
-      quantity: 1,
-    }],
+    line_items: [{ price: pricing.stripePriceId, quantity: 1 }],
     allow_promotion_codes: true,
     subscription_data: {
       ...(pricing.trialDays > 0 ? { trial_period_days: pricing.trialDays } : {}),
-      metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period, price_cents_ttc: String(pricing.amountCents), trial_days: String(pricing.trialDays) },
+      metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period, stripe_price_id: pricing.stripePriceId, price_cents_ttc: String(pricing.amountCents), trial_days: String(pricing.trialDays) },
     },
     metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period },
     success_url: `${args.origin}/paiement/succes?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${args.origin}/paiement/annule`,
+  }
+}
+// Mapping webhook : Price IDs sélectionnés en base d'abord, environnement
+// en secours (abonnements créés avant la sélection en administration).
+export function priceMapFromPlans(
+  plans: Array<{ code?: string, stripePriceMonthlyId?: string | null, stripePriceYearlyId?: string | null }>,
+  env: PriceMap,
+): PriceMap {
+  const by = (code: string) => plans.find(p => p.code === code)
+  return {
+    makerMonthly: by('maker')?.stripePriceMonthlyId?.trim() || env.makerMonthly,
+    makerYearly: by('maker')?.stripePriceYearlyId?.trim() || env.makerYearly,
+    classeMonthly: by('classe_pro')?.stripePriceMonthlyId?.trim() || env.classeMonthly,
+    classeYearly: by('classe_pro')?.stripePriceYearlyId?.trim() || env.classeYearly,
   }
 }

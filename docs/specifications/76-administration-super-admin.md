@@ -85,15 +85,23 @@ matrice de permissions par rôle. Implémenté au lot 2 (routes /dashboard et /a
 - Action sensible (remboursement, suspension, révocation d'admin) : confirmation
   explicite nommant la cible, puis journalisation.
 
-### Plans & prix et Paramètres plateforme éditables (2026-12-17, ADR-0031)
+### Plans & prix et Paramètres plateforme éditables (2026-12-17, ADR-0031 ; prix Stripe 2026-12-18, ADR-0033)
 
-« Plans & prix » : prix mensuel/annuel TTC en euros (remise annuelle
-applicable en un clic) et limites ; « Paramètres plateforme » : jours
-d'essai des plans payants. Écriture des prix et de l'essai réservée au
-propriétaire (capacité `pricing`, refus serveur 403 pour support, finance,
-super admin non-propriétaire et client ; lecture conservée pour finance et
-super admin). Source effective affichée (base ou secours environnement),
-chaque changement journalisé (`plan.price.update`, `settings.update`).
+« Plans & prix » : dropdown par plan payant et période listant les prix
+actifs récurrents depuis l'API Stripe (montant TTC, devise, période,
+produit, ID), sélection persistée en base (ID + montant = derniers prix
+connus), lien nouvel onglet vers les produits/prix du dashboard Stripe
+(test/live selon la clé) pour créer/modifier/archiver les prix — aucune
+création/modification depuis l'application, saisie libre supprimée.
+Stripe non configuré/injoignable : message clair, derniers prix connus
+conservés publiquement ; prix sélectionné archivé signalé ; Découverte
+0 € verrouillé. Limites par plan inchangées. « Paramètres plateforme » :
+jours d'essai des plans payants. Écriture des prix et de l'essai
+réservée au propriétaire (capacité `pricing`, refus serveur 403 pour
+support, finance, super admin non-propriétaire et client ; lecture
+conservée pour finance et super admin). Source effective affichée (base
+ou secours environnement), chaque changement journalisé
+(`plan.price.update`, `settings.update`).
 
 ## Contraintes et limites
 
