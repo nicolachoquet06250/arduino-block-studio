@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { authPathWithRedirect, planQuerySuffix } from '#shared/saas/authRedirect'
 useSeoMeta({ title: 'Créer un compte — ArduinoBlock Studio' })
 const route = useRoute()
-const planSuffix = ['maker', 'classe_pro'].includes(String(route.query.plan)) ? `&plan=${route.query.plan}&periode=${route.query.periode === 'annuel' ? 'annuel' : 'mensuel'}` : ''
+const planSuffix = planQuerySuffix(route.query, '&')
+const connexionHref = authPathWithRedirect(`/connexion${planQuerySuffix(route.query, '?')}`, route.query.redirect)
 const name = ref(''); const email = ref(''); const password = ref('')
 const error = ref(''); const busy = ref(false)
 async function submit() {
   busy.value = true; error.value = ''
   try {
     await $fetch('/api/auth/register', { method: 'POST', body: { name: name.value, email: email.value, password: password.value } })
-    await navigateTo(`/confirmation?email=${encodeURIComponent(email.value)}${planSuffix}`)
+    await navigateTo(authPathWithRedirect(`/confirmation?email=${encodeURIComponent(email.value)}${planSuffix}`, route.query.redirect))
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Inscription impossible, réessayez.' }
   finally { busy.value = false }
 }
@@ -25,7 +27,7 @@ async function submit() {
         <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
         <button :class="$style.primary" :disabled="busy">{{ busy ? 'Création…' : 'Créer mon compte' }}</button>
       </form>
-      <p :class="$style.links">Déjà inscrit ? <a href="/connexion">Se connecter</a></p>
+      <p :class="$style.links">Déjà inscrit ? <a :href="connexionHref">Se connecter</a></p>
     </SaasCard></div>
   </SaasShell>
 </template>

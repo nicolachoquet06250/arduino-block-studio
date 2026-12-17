@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { planAllowsClasses } from '#shared/saas/plans'
+import { authPathWithRedirect } from '#shared/saas/authRedirect'
 useSeoMeta({ title: 'Mon espace — ArduinoBlock Studio' })
 const route = useRoute()
 const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : route.query.onglet === 'profil' ? 'profile' : 'overview')
@@ -32,7 +33,7 @@ async function load() {
     if (planAllowsClasses(subInfo.value.plan)) classes.value = (await $fetch<any>('/api/me/classes')).classes
     else if (tab.value === 'classes') { tab.value = 'subscription'; info.value = 'Ma classe est incluse dans le plan Classe & Pro.' }
   } catch (e: any) {
-    if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo('/connexion')
+    if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo(authPathWithRedirect('/connexion', route.fullPath))
     else error.value = e?.data?.statusMessage ?? 'Espace momentanément indisponible.'
   }
 }

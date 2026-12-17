@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { authPathWithRedirect, planQuerySuffix } from '#shared/saas/authRedirect'
 useSeoMeta({ title: 'Confirmer votre email — ArduinoBlock Studio' })
 const route = useRoute()
 const email = ref(String(route.query.email ?? ''))
-const planSuffix = ['maker', 'classe_pro'].includes(String(route.query.plan)) ? `?plan=${route.query.plan}&periode=${route.query.periode === 'annuel' ? 'annuel' : 'mensuel'}` : ''; const code = ref('')
+const planSuffix = planQuerySuffix(route.query, '?'); const code = ref('')
 const error = ref(''); const info = ref(''); const busy = ref(false)
 async function submit() {
   busy.value = true; error.value = ''
   try {
     await $fetch('/api/auth/confirm', { method: 'POST', body: { email: email.value, code: code.value } })
-    await navigateTo(`/connexion${planSuffix}`)
+    await navigateTo(authPathWithRedirect(`/connexion${planSuffix}`, route.query.redirect))
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Confirmation impossible.' }
   finally { busy.value = false }
 }

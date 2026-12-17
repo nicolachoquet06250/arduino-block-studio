@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { authPathWithRedirect, planQuerySuffix } from '#shared/saas/authRedirect'
+const route = useRoute()
 useSeoMeta({ title: 'Mot de passe oublié — ArduinoBlock Studio' })
 const email = ref(''); const code = ref(''); const password = ref('')
 const step = ref(1); const error = ref(''); const busy = ref(false)
@@ -7,7 +9,7 @@ async function submit() {
   busy.value = true; error.value = ''
   try {
     if (step.value === 1) { await $fetch('/api/auth/forgot', { method: 'POST', body: { email: email.value } }); step.value = 2 }
-    else { await $fetch('/api/auth/reset', { method: 'POST', body: { email: email.value, code: code.value, password: password.value } }); await navigateTo('/connexion') }
+    else { await $fetch('/api/auth/reset', { method: 'POST', body: { email: email.value, code: code.value, password: password.value } }); await navigateTo(authPathWithRedirect(`/connexion${planQuerySuffix(route.query, '?')}`, route.query.redirect)) }
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Opération impossible, réessayez.' }
   finally { busy.value = false }
 }

@@ -57,6 +57,10 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [UNIT-SAAS-34 — limite de plan cloud et illimité](unit-saas-34.md) — [`tests/unit/saasCloudProject.test.ts`](../../tests/unit/saasCloudProject.test.ts)
 - [UNIT-SAAS-35 — plan d’import local sans perte](unit-saas-35.md) — [`tests/unit/saasCloudProject.test.ts`](../../tests/unit/saasCloudProject.test.ts)
 - [UNIT-SAAS-36 — libellés des états de synchronisation](unit-saas-36.md) — [`tests/unit/saasCloudProject.test.ts`](../../tests/unit/saasCloudProject.test.ts)
+- [E2E-SAAS-24 — destination préservée après connexion](e2e-saas-24.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [UNIT-SAAS-37 — destination interne préservée](unit-saas-37.md) — [`tests/unit/saasAuthRedirect.test.ts`](../../tests/unit/saasAuthRedirect.test.ts)
+- [UNIT-SAAS-38 — destinations externes rejetées](unit-saas-38.md) — [`tests/unit/saasAuthRedirect.test.ts`](../../tests/unit/saasAuthRedirect.test.ts)
+- [UNIT-SAAS-39 — présélection de plan inchangée](unit-saas-39.md) — [`tests/unit/saasAuthRedirect.test.ts`](../../tests/unit/saasAuthRedirect.test.ts)
 
 - [E2E-R15 — menu mobile à droite de la corbeille, chevrons pour les sous-menus](e2e-r15-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 - [E2E-R16 — commandes d'historique entre Blocs et Simulateur](e2e-r16-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)

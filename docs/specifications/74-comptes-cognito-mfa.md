@@ -20,6 +20,7 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
 ## Objectifs
 
 - Inscription et connexion email + mot de passe, confirmation de l'adresse email.
+- Redirection post-connexion (2026-12-17) : une page protégée ouverte déconnecté redirige vers `/connexion?redirect=<destination encodée>` ; le paramètre `redirect`, chemin interne validé anti open-redirect, est propagé à travers inscription, confirmation, mot de passe oublié et TOTP, puis utilisé après connexion. Destination invalide ou absente : repli dashboard ou présélection de plan.
 - MFA TOTP optionnel pour les clients, obligatoire pour les super admins.
 - Rôles portés par les groupes Cognito, droits toujours vérifiés côté serveur Nuxt.
 - Cognito ne stocke que l'identité ; les données applicatives restent en MySQL

@@ -531,3 +531,23 @@ test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais imp
   const share = await page.request.patch(`api/me/projects/${created.project.id}`, { data: { visibility: 'partage_lecture' } })
   expect(share.status()).toBe(403)
 })
+
+
+// Redirection post-connexion (demande Nicolas 2026-12-17) : la destination
+// finale voyage dans l'URL et est utilisée après reconnexion.
+test('E2E-SAAS-24: page protégée déconnecté, destination préservée après connexion et inscription', async ({ page }) => {
+  await page.goto('dashboard?onglet=profil')
+  await expect(page).toHaveURL(/\/connexion\?redirect=%2Fdashboard%3Fonglet%3Dprofil$/)
+  await fillStable(page, 'Email', 'marie@exemple.fr')
+  await fillStable(page, 'Mot de passe', devPassword('Maker'))
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await expect(page).toHaveURL(/\/dashboard\?onglet=profil$/)
+  await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
+  // Destination externe rejetée : repli dashboard, jamais hors du site.
+  await page.context().clearCookies()
+  await page.goto('connexion?redirect=https%3A%2F%2Fevil.example%2Fphishing')
+  await fillStable(page, 'Email', 'marie@exemple.fr')
+  await fillStable(page, 'Mot de passe', devPassword('Maker'))
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await expect(page).toHaveURL(/\/dashboard$/)
+})

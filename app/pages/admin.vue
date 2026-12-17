@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { authPathWithRedirect } from '#shared/saas/authRedirect'
 useSeoMeta({ title: 'Administration — ArduinoBlock Studio', robots: 'noindex' })
+const route = useRoute()
 const tab = ref('kpi'); const session = ref<any>(null); const error = ref(''); const info = ref('')
 const kpi = ref<any>(null); const users = ref<any[]>([]); const subs = ref<any>(null)
 const plans = ref<any[]>([]); const promos = ref<any[]>([]); const flags = ref<any[]>([])
@@ -53,7 +55,7 @@ async function load() {
     support.value = await tryFetch('/api/admin/support')
     projects.value = (await tryFetch('/api/admin/projects'))?.projects ?? []
   } catch (e: any) {
-    if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo('/connexion')
+    if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo(authPathWithRedirect('/connexion', route.fullPath))
     else error.value = e?.data?.statusMessage ?? 'Administration momentanément indisponible.'
   }
 }

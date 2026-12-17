@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { authPathWithRedirect, planQuerySuffix, safeAuthRedirect } from '#shared/saas/authRedirect'
 useSeoMeta({ title: 'Se connecter — ArduinoBlock Studio' })
 const route = useRoute()
-const dashboardTarget = ['maker', 'classe_pro'].includes(String(route.query.plan)) ? `/dashboard?onglet=abonnement&plan=${route.query.plan}&periode=${route.query.periode === 'annuel' ? 'annuel' : 'mensuel'}` : '/dashboard'
+const planTarget = planQuerySuffix(route.query, '&') ? `/dashboard?onglet=abonnement${planQuerySuffix(route.query, '&')}` : '/dashboard'
+const dashboardTarget = safeAuthRedirect(route.query.redirect, planTarget)
+const inscriptionHref = authPathWithRedirect(`/inscription${planQuerySuffix(route.query, '?')}`, route.query.redirect)
+const forgotHref = authPathWithRedirect(`/mot-de-passe-oublie${planQuerySuffix(route.query, '?')}`, route.query.redirect)
 const email = ref(''); const password = ref(''); const code = ref('')
 const error = ref(''); const busy = ref(false); const mfaSession = ref('')
 async function submit() {
@@ -33,7 +37,7 @@ async function submit() {
           <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
           <button :class="$style.primary" :disabled="busy">{{ busy ? 'Connexion…' : 'Se connecter' }}</button>
         </form>
-        <p :class="$style.links"><a href="/inscription">Créer un compte</a> · <a href="/mot-de-passe-oublie">Mot de passe oublié</a></p>
+        <p :class="$style.links"><a :href="inscriptionHref">Créer un compte</a> · <a :href="forgotHref">Mot de passe oublié</a></p>
       </SaasCard>
     </div>
   </SaasShell>
