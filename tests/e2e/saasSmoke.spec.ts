@@ -99,6 +99,7 @@ test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ pa
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
   await page.getByLabel('Code', { exact: true }).fill('123456')
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
   await login(page, email, devPassword('Eleve'))
@@ -313,6 +314,7 @@ test('E2E-SAAS-18: première connexion, import des projets locaux proposé sans 
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
   await page.getByLabel('Code', { exact: true }).fill('123456')
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
   await login(page, email, devPassword('Eleve'))
@@ -341,20 +343,33 @@ test('E2E-SAAS-19: pages légales brouillon et liens footer', async ({ page }) =
   await expect(page.getByText(/renoncez expressément/)).toBeVisible()
 })
 
+// Remplissage robuste à l'hydratation Nuxt : un champ rempli avant la fin
+// de l'hydratation est réinitialisé par Vue ; on réessaie jusqu'à stabilité.
+async function fillStable(page: any, label: string, value: string) {
+  await expect(async () => {
+    await page.getByLabel(label).fill(value)
+    await expect(page.getByLabel(label)).toHaveValue(value, { timeout: 1000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan présélectionné vers facture', async ({ page }) => {
   const email = `vente-${Date.now()}@exemple.fr`
   await page.goto('abonnements')
   await page.getByRole('link', { name: 'Essayer 14 jours gratuitement' }).first().click()
   await expect(page).toHaveURL(/inscription\?plan=maker/)
-  await page.getByLabel('Nom affiché').fill('Vente Test')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  // Attendre l'hydratation : remplir avant réinitialise les champs Vue.
+  await page.waitForLoadState('networkidle')
+  await fillStable(page, 'Nom affiché', 'Vente Test')
+  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
   await page.getByLabel('Code', { exact: true }).fill('123456')
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
   // Connexion avec plan présélectionné : atterrissage direct sur Mon abonnement.
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await page.waitForLoadState('networkidle')
+  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   await page.getByRole('button', { name: 'Se connecter' }).click()
   await expect(page.getByRole('heading', { name: 'Mon abonnement' })).toBeVisible()
   await expect(page.getByText(/paiement simulé/)).toBeVisible()
