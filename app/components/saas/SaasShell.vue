@@ -105,7 +105,11 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
   }
 }
 .adminBanner { background: #92400e; color: #fff7ed; text-align: center; padding: 8px 16px; font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
-.header { width: min(100% - 32px, 1360px); margin-inline: auto; min-height: 64px; background: #0f172a; padding: 10px 18px; border: 1px solid var(--saas-line); border-radius: 16px 16px 0 0; margin-top: 18px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--saas-line); }
+/* Espaces connectés (dashboard / admin) : pas de carte à la racine — le
+   contenu vit directement à la racine de la page, pleine largeur, sur le
+   fond nuit du shell (demande Nicolas 2026-12-17). Seules les cartes
+   internes de la maquette (sidebar, SaasCard…) gardent fond et bordure. */
+.header { width: 100%; min-height: 64px; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--saas-line); }
 .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--saas-fg); text-decoration: none; font-weight: 800; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
 .brand img { width: clamp(34px, 4vw, 50px); height: auto; }
 .accent { color: #2dd4bf; }
@@ -115,7 +119,14 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
 .user { color: #5eead4; font-weight: 650; }
 .logout { border: 1px solid #1d5a55; color: var(--saas-fg); border-radius: 8px; padding: 8px 14px; min-height: 40px; }
 .logout:hover { background: #0a2e33; }
-.main { width: min(100% - 32px, 1360px); margin: 0 auto; padding: 24px; background: #0f172a; background-image: radial-gradient(#16203a 1px, transparent 1px); background-size: 24px 24px; border: 1px solid var(--saas-line); border-top: none; border-radius: 0 0 16px 16px; margin-bottom: 32px; }
+.main { flex: 1; width: 100%; padding: 24px; background-image: radial-gradient(#16203a 1px, transparent 1px); background-size: 24px 24px; }
 .main h1 { font-size: 24px; font-weight: 800; }
 .subtitle { color: var(--saas-muted); font-size: 14.5px; margin: 4px 0 20px; }
+/* Pages publiques (auth) : la carte centrée historique est conservée, seule
+   la racine dashboard/admin est sans carte. */
+.pagePublic .main { flex: none; width: min(100% - 32px, 1360px); margin: 0 auto 32px; background-color: #0f172a; border: 1px solid var(--saas-line); border-top: none; border-radius: 0 0 16px 16px; }
+@media (max-width: 800px) {
+  .header { padding: 14px 16px; }
+  .main { padding: 16px; }
+}
 </style>

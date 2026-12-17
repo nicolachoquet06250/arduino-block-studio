@@ -168,3 +168,44 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   await expect(items.nth(1)).toHaveAttribute('open', '')
   await expect(items.first()).not.toHaveAttribute('open', '')
 })
+
+test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de la page', async ({ page }) => {
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  // Dashboard puis admin partagent le shell : ni header ni main ne doivent
+  // former une carte englobante (bordure, radius, marges, largeur réduite).
+  for (const route of ['dashboard', 'admin']) {
+    await page.goto(route)
+    const geometry = await page.evaluate(() => {
+      const header = document.querySelector('header')!
+      const main = document.querySelector('main')!
+      const style = (el: Element) => {
+        const cs = getComputedStyle(el)
+        const box = el.getBoundingClientRect()
+        return {
+          x: box.x, width: box.width,
+          borderTop: cs.borderTopWidth, borderLeft: cs.borderLeftWidth,
+          borderRight: cs.borderRightWidth, borderBottom: cs.borderBottomWidth,
+          radius: cs.borderTopLeftRadius,
+          marginTop: cs.marginTop, marginBottom: cs.marginBottom,
+          marginLeft: cs.marginLeft, marginRight: cs.marginRight,
+        }
+      }
+      return { viewport: window.innerWidth, header: style(header), main: style(main) }
+    })
+    for (const part of [geometry.header, geometry.main]) {
+      expect(part.x).toBe(0)
+      expect(part.width).toBe(geometry.viewport)
+      expect(part.radius).toBe('0px')
+      expect(part.marginTop).toBe('0px')
+      expect(part.marginBottom).toBe('0px')
+      expect(part.marginLeft).toBe('0px')
+      expect(part.marginRight).toBe('0px')
+      expect(part.borderTop).toBe('0px')
+      expect(part.borderLeft).toBe('0px')
+      expect(part.borderRight).toBe('0px')
+    }
+    // Le main n'a aucune bordure ; seul le header garde son filet bas.
+    expect(geometry.main.borderBottom).toBe('0px')
+    expect(geometry.header.borderBottom).toBe('1px')
+  }
+})
