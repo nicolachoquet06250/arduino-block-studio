@@ -131,11 +131,21 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </SaasCard>
         <SaasCard v-else-if="tab === 'profile'" title="Mon profil">
           <form :class="$style.form" @submit.prevent="saveProfile">
-            <label>Nom affiché<input v-model="profile.displayName" /></label>
-            <label>Email<input :value="profile.email" disabled /></label>
-            <label>Nom / raison sociale de facturation<input v-model="profile.billingName" /></label>
-            <label>Adresse de facturation<input v-model="profile.billingAddress" /></label>
-            <label>TVA intracommunautaire<input v-model="profile.billingVatNumber" /></label>
+            <fieldset :class="$style.formSection">
+              <legend>Identité</legend>
+              <label>Nom affiché<input v-model="profile.displayName" /></label>
+              <label>Email<input :value="profile.email" disabled /></label>
+            </fieldset>
+            <fieldset :class="$style.formSection">
+              <legend>Facturation</legend>
+              <label>Nom facturé<input v-model="profile.billingName" placeholder="Nom ou raison sociale sur vos factures" /></label>
+              <p :class="$style.muted">Nom qui apparaîtra sur vos factures. Laissez vide pour utiliser votre nom affiché.</p>
+              <label>TVA intracommunautaire<input v-model="profile.billingVatNumber" /></label>
+            </fieldset>
+            <fieldset :class="$style.formSection">
+              <legend>Adresse</legend>
+              <label>Adresse de facturation<input v-model="profile.billingAddress" /></label>
+            </fieldset>
             <button :class="$style.primary">Enregistrer</button>
           </form>
         </SaasCard>
@@ -216,6 +226,9 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .inline { display: flex; gap: 10px; flex-wrap: wrap; }
 .inline input, .form input, .form select { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: #e6f4f1; min-height: 46px; flex: 1; }
 .form { display: grid; gap: 15px; margin-top: 8px; }
+.formSection { display: grid; gap: 15px; border: 1px solid #1e293b; border-radius: 12px; padding: 16px 18px 18px; margin: 0; min-width: 0; }
+.formSection legend { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; font-weight: 700; padding: 0 6px; }
+.formSection .muted { margin-top: 0; }
 .form label { display: grid; gap: 6px; font-weight: 600; color: #cbd5e1; }
 .primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
 .linkBtn { color: #5eead4; text-decoration: underline; padding: 6px 0; }

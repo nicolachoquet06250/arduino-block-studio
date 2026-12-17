@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abbyActionFor, mapStripeSubscriptionStatus, planFromPriceId, priceIdFor, retryDelayMinutes } from '#shared/saas/billing'
+import { abbyActionFor, billingDisplayName, mapStripeSubscriptionStatus, planFromPriceId, priceIdFor, retryDelayMinutes } from '#shared/saas/billing'
 import { signStripePayloadForTest, verifyStripeSignature } from '../../server/utils/stripe'
 
 // UNIT-SAAS-07..10 (lot 3, SPEC-77) : mapping plans/statuts, idempotence
@@ -53,5 +53,14 @@ describe('signature webhook Stripe (SPEC-77)', () => {
     expect(verifyStripeSignature(payload, header, 'whsec_autre', 300, now)).toBe(false)
     expect(verifyStripeSignature(payload, header, secret, 300, now + 3600)).toBe(false)
     expect(verifyStripeSignature(payload, '', secret, 300, now)).toBe(false)
+  })
+})
+
+describe('nom facturé (SPEC-75/77)', () => {
+  it('nom facturé prioritaire, sinon nom affiché, sinon email', () => {
+    expect(billingDisplayName({ billingName: ' Studio Exemple ', displayName: 'Marie', email: 'm@exemple.fr' })).toBe('Studio Exemple')
+    expect(billingDisplayName({ billingName: '', displayName: 'Marie', email: 'm@exemple.fr' })).toBe('Marie')
+    expect(billingDisplayName({ billingName: null, displayName: null, email: 'm@exemple.fr' })).toBe('m@exemple.fr')
+    expect(billingDisplayName({})).toBe('')
   })
 })

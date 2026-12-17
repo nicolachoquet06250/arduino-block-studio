@@ -1,7 +1,7 @@
 // Facturation légale Abby (SPEC-77, ADR-0027) : Stripe encaisse, Abby facture.
 // Flux idempotent stripe_invoice_id -> abby_invoice_id, file de reprise si
 // Abby indisponible ou 402 (offre sans accès API). Double dev local sans clé.
-import { abbyActionFor, retryDelayMinutes } from '#shared/saas/billing'
+import { abbyActionFor, billingDisplayName, retryDelayMinutes } from '#shared/saas/billing'
 import { planByCode } from '#shared/saas/plans'
 import { abbyConfigured, type SaasConfig } from './saasConfig'
 import { audit, createInvoice, getInvoiceById, getInvoiceByRefundId, getInvoiceByStripeId, getSubscription, getUserById, listPendingAbbyInvoices, listPlans, updateInvoice, updateUser, type Row } from './store'
@@ -30,7 +30,7 @@ async function ensureAbbyContact(c: SaasConfig, user: Row): Promise<string> {
     return id
   }
   const contact = await abbyApi(c, '/v1/contacts', 'POST', {
-    name: user.billingName || user.displayName || user.email,
+    name: billingDisplayName(user),
     email: user.email,
     address: user.billingAddress ?? undefined,
     vatNumber: user.billingVatNumber ?? undefined,

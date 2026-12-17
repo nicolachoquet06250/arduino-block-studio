@@ -139,6 +139,18 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Passer à/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Gérer mon abonnement/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Gérer ma classe' })).toBeVisible()
+  // Mon profil : sections Identité / Facturation / Adresse, champ
+  // « Nom facturé » persisté après enregistrement et rechargement.
+  await page.getByRole('button', { name: 'Mon profil' }).click()
+  await expect(page.getByText('Identité', { exact: true })).toBeVisible()
+  await expect(page.getByText('Facturation', { exact: true })).toBeVisible()
+  await expect(page.getByText('Adresse', { exact: true })).toBeVisible()
+  await page.getByLabel(/Nom facturé/).fill('Studio Facturé Test')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByText('Profil enregistré.')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Mon profil' }).click()
+  await expect(page.getByLabel(/Nom facturé/)).toHaveValue('Studio Facturé Test')
   await page.getByRole('button', { name: 'Vue d’ensemble' }).click()
   await page.goto('admin')
   await expect(page.getByText('Revenus encaissés')).toBeVisible()

@@ -2,7 +2,7 @@
 // Mode test attendu : clés sk_test_ par variables d'environnement.
 // Aucune carte ne transite par l'application (Checkout + portail hébergés).
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { priceIdFor, type BillingPeriod, type PriceMap } from '#shared/saas/billing'
+import { billingDisplayName, priceIdFor, type BillingPeriod, type PriceMap } from '#shared/saas/billing'
 import type { PlanCode } from '#shared/saas/plans'
 import { stripeConfigured, type SaasConfig } from './saasConfig'
 
@@ -37,7 +37,7 @@ export async function ensureStripeCustomer(c: SaasConfig, user: any): Promise<st
   if (user.stripeCustomerId) return user.stripeCustomerId
   if (billingDevMode(c)) return `cus_dev_${user.id}`
   const customer = await stripeApi(c, 'customers', {
-    email: user.email, name: user.billingName || user.displayName,
+    email: user.email, name: billingDisplayName(user),
     metadata: { user_id: String(user.id), cognito_sub: user.cognitoSub },
   })
   return customer.id

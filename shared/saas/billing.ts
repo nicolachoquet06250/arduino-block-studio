@@ -28,6 +28,12 @@ export function mapStripeSubscriptionStatus(status: string): string {
     default: return status || 'en_attente'
   }
 }
+// Nom facturé (champ « Nom facturé » de Mon profil, colonne billing_name) :
+// utilisé pour le contact Abby et le customer Stripe quand il est renseigné,
+// sinon repli sur le nom d'affichage, puis l'email.
+export function billingDisplayName(user: { billingName?: string | null, displayName?: string | null, email?: string | null }): string {
+  return user.billingName?.trim() || user.displayName?.trim() || user.email?.trim() || ''
+}
 export const isPaidPlanActive = (status: string) => ['actif', 'essai'].includes(status)
 // Idempotence Abby : une facture déjà émise ne doit jamais être réémise.
 export function abbyActionFor(invoice: { abbyInvoiceId?: string | null, status?: string } | null): 'emit' | 'skip' {

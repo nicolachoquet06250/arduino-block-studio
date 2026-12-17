@@ -40,9 +40,12 @@ Sections du dashboard client (proposées, routes à fixer dans le lot dashboard)
 - **Projets** : liste des projets cloud de l'utilisateur, création, ouverture dans
   l'éditeur, renommage, duplication, suppression, historique des versions selon le
   plan, partage selon le plan ([SPEC-73](73-saas-vue-ensemble-plans.md)).
-- **Profil** : nom affiché, email (identité Cognito, voir
-  [SPEC-74](74-comptes-cognito-mfa.md)), informations de facturation transmises à
-  Abby (raison sociale ou nom, adresse, TVA intracommunautaire le cas échéant).
+- **Profil** : champs groupés en sections — **Identité** (nom affiché, email
+  identité Cognito, voir [SPEC-74](74-comptes-cognito-mfa.md)),
+  **Facturation** (champ « Nom facturé », colonne `billing_name` existante,
+  TVA intracommunautaire le cas échéant) et **Adresse** (adresse de
+  facturation). Le nom facturé, quand il est renseigné, est le nom transmis
+  au contact Abby et au customer Stripe ; sinon repli sur le nom affiché.
 - **Abonnement / upgrade** : plan actuel, passage à Maker ou Classe & Pro,
   bascule mensuel/annuel, essai de 14 jours si retenu, annulation et réactivation ;
   paiement et moyens de paiement via Stripe Checkout et le portail client Stripe
