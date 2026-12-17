@@ -80,8 +80,17 @@ const faq = [
       </div>
     </div>
     <h3 :class="$style.faqTitle">Questions sur les prix</h3>
+    <!-- Accordéon natif : même attribut name = un seul bloc ouvert à la fois. -->
     <div :class="$style.faq">
-      <details v-for="[q, a] in faq" :key="q"><summary>{{ q }}</summary><p>{{ a }}</p></details>
+      <details v-for="[q, a] in faq" :key="q" name="faq-prix" :class="$style.faqItem">
+        <summary :class="$style.faqQuestion">
+          <span :class="$style.faqQuestionText">{{ q }}</span>
+          <span :class="$style.faqMarker" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </span>
+        </summary>
+        <p :class="$style.faqAnswer">{{ a }}</p>
+      </details>
     </div>
   </section>
 </template>
@@ -123,10 +132,17 @@ const faq = [
 .no { opacity: .6; }
 .feat small { display: block; opacity: .7; font-size: 12.5px; }
 .faqTitle { font-size: clamp(1.4rem, 2.4vw, 2rem); letter-spacing: -.04em; margin: 40px 0 16px; }
-.faq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.faq details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; color: var(--fg); }
-.faq summary { font-weight: 750; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
-.faq details p { color: var(--muted); line-height: 1.55; margin-top: 8px; }
+/* align-items:start : chaque bloc garde sa hauteur naturelle, aucun
+   étirement à la hauteur du voisin de rangée. */
+.faq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.faqItem { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; color: var(--fg); }
+.faqQuestion { font-weight: 750; cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 16px; list-style: none; }
+.faqQuestion::-webkit-details-marker { display: none; }
+.faqQuestionText { flex: 1; min-width: 0; }
+/* Marker à droite, centré verticalement sur la question, même multi-lignes. */
+.faqMarker { flex: none; margin-left: auto; align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); transition: transform .2s ease; }
+.faqItem[open] .faqMarker { transform: rotate(180deg); }
+.faqAnswer { color: var(--muted); line-height: 1.55; margin-top: 8px; }
 @media (max-width: 980px) { .plans { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .faq { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .row { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, .72fr)); padding: 11px 12px; font-size: 13px; gap: 6px; } }

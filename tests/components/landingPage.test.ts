@@ -98,4 +98,36 @@ describe('landing page', () => {
       expect(wrapper.attributes('data-theme')).toBe('dark')
     } finally { wrapper.unmount() }
   })
+
+  it('COMP-LANDING-08: pricing FAQ is a native exclusive accordion with a right marker', () => {
+    const wrapper = mount(LandingPage)
+    try {
+      const items = wrapper.findAll('details[name="faq-prix"]')
+      expect(items).toHaveLength(4)
+      for (const item of items) {
+        const summary = item.get('summary')
+        // Question à gauche, marker chevron à droite dans le summary.
+        expect(summary.element.children).toHaveLength(2)
+        expect(summary.element.lastElementChild?.querySelector('svg')).not.toBeNull()
+        expect(summary.element.lastElementChild?.getAttribute('aria-hidden')).toBe('true')
+      }
+    } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-09: home footer is the editor footer plus the documentation link', () => {
+    const wrapper = mount(LandingPage)
+    try {
+      const footer = wrapper.get('footer')
+      expect(footer.text()).toContain('By Nicolas Choquet | nicovers06.fr')
+      expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block ICARE Studio`)
+      expect(footer.findAll('a').map(link => link.attributes('href'))).toEqual([
+        'https://nicovers06.fr',
+        '/docs/',
+        'https://www.linkedin.com/in/nicolas-choquet-23323993',
+        'https://github.com/nicolachoquet06250/arduino-block-studio',
+        'https://github.com/nicolachoquet06250',
+      ])
+      expect(footer.get('a[href="/docs/"]').text()).toContain('Documentation')
+    } finally { wrapper.unmount() }
+  })
 })

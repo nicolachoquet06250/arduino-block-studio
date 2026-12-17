@@ -137,3 +137,29 @@ test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', asy
   await page.getByRole('link', { name: 'Essayer 14 jours gratuitement' }).first().click()
   await expect(page).toHaveURL(/inscription\?plan=maker/)
 })
+
+test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indépendantes', async ({ page }) => {
+  await page.goto('abonnements')
+  await page.getByRole('heading', { name: 'Questions sur les prix' }).scrollIntoViewIfNeeded()
+  const items = page.locator('details[name="faq-prix"]')
+  await expect(items).toHaveCount(4)
+  const summaries = items.locator('summary')
+  // Marker à droite, centré verticalement sur la question.
+  const summaryBox = await summaries.first().boundingBox()
+  const markerBox = await summaries.first().locator('span[aria-hidden="true"]').boundingBox()
+  expect(summaryBox).not.toBeNull(); expect(markerBox).not.toBeNull()
+  expect(markerBox!.x).toBeGreaterThan(summaryBox!.x + summaryBox!.width / 2)
+  expect(Math.abs((markerBox!.y + markerBox!.height / 2) - (summaryBox!.y + summaryBox!.height / 2))).toBeLessThan(2)
+  // Ouverture du premier bloc : le voisin garde sa hauteur naturelle.
+  const neighbourBefore = (await items.nth(1).boundingBox())!.height
+  await summaries.first().click()
+  await expect(items.first()).toHaveAttribute('open', '')
+  const openedHeight = (await items.first().boundingBox())!.height
+  const neighbourAfter = (await items.nth(1).boundingBox())!.height
+  expect(neighbourAfter).toBeCloseTo(neighbourBefore, 0)
+  expect(neighbourAfter).toBeLessThan(openedHeight)
+  // Accordéon natif exclusif : ouvrir le deuxième ferme le premier.
+  await summaries.nth(1).click()
+  await expect(items.nth(1)).toHaveAttribute('open', '')
+  await expect(items.first()).not.toHaveAttribute('open', '')
+})
