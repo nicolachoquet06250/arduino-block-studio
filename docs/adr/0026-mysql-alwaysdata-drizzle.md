@@ -227,6 +227,19 @@ erDiagram
 - Les plafonds chiffrés des plans (`max_cloud_projects`, `max_history_versions`)
   restent à fixer par Nicolas avant le lot abonnements ; le modèle les prévoit
   sans les figer ([SPEC-73](../specifications/73-saas-vue-ensemble-plans.md)).
+- Clés étrangères et index (migration `0002_cles-etrangeres-index`, 2026-12-17) :
+  18 FK entre les 12 tables, `ON UPDATE CASCADE` partout. `ON DELETE CASCADE`
+  pour les données possédées (classes/projets de l'utilisateur, versions d'un
+  projet, membres d'une classe, ligne super admin) ; `RESTRICT` pour
+  l'historique qui doit survivre (abonnements, factures, journal d'audit,
+  auteur de version, créateur de code promo, plan d'un abonnement) ; `SET NULL`
+  pour les liens optionnels (projet→classe, facture→abonnement/avoir d'origine,
+  code promo→plan, désignant d'un super admin, auteur de feature flag). Les
+  suppressions applicatives restent en soft-delete (`deleted_at`) : les FK
+  protègent l'intégrité sans casser l'historique légal. Index secondaires sur
+  les colonnes de liaison et de recherche (propriétaire, utilisateur+statut,
+  file de reprise Abby, cible d'audit) et unicité composite
+  (classe, membre) et (projet, numéro de version).
 - Sauvegardes et restauration MySQL Alwaysdata : procédure à documenter au lot
   données/déploiement.
 

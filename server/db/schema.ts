@@ -1,6 +1,9 @@
-// Schéma Drizzle MySQL — modèle cible ADR-0026 (12 tables).
+// Schéma Drizzle MySQL — modèle cible ADR-0026 (12 tables, clés étrangères et index).
+// Suppressions applicatives en soft-delete ; les FK protègent l'intégrité en base :
+// cascade pour les données possédées, restrict pour l'historique légal/audit,
+// set null pour les liens optionnels (voir ADR-0026).
 // Aucun identifiant en dur : la connexion vient de DATABASE_URL.
-import { bigint, boolean, datetime, int, json, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core'
+import { bigint, boolean, datetime, index, int, json, mysqlTable, text, uniqueIndex, varchar, type AnyMySqlColumn } from 'drizzle-orm/mysql-core'
 
 const id = () => bigint('id', { mode: 'number' }).autoincrement().primaryKey()
 const createdAt = () => datetime('created_at').notNull().$defaultFn(() => new Date())
@@ -36,41 +39,41 @@ export const plans = mysqlTable('plans', {
   createdAt: createdAt(), updatedAt: updatedAt(),
 })
 export const classes = mysqlTable('classes', {
-  id: id(), ownerUserId: bigint('owner_user_id', { mode: 'number' }).notNull(),
+  id: id(), ownerUserId: bigint('owner_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   name: varchar('name', { length: 120 }).notNull(),
   joinCode: varchar('join_code', { length: 16 }).notNull().unique(),
   createdAt: createdAt(), updatedAt: updatedAt(), deletedAt: datetime('deleted_at'),
-})
+}, t => [index('idx_classes_owner').on(t.ownerUserId)])
 export const projects = mysqlTable('projects', {
-  id: id(), ownerUserId: bigint('owner_user_id', { mode: 'number' }).notNull(),
+  id: id(), ownerUserId: bigint('owner_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   name: varchar('name', { length: 160 }).notNull(), description: text('description'),
   visibility: varchar('visibility', { length: 24 }).notNull().default('prive'),
-  classId: bigint('class_id', { mode: 'number' }), blocks: json('blocks'),
+  classId: bigint('class_id', { mode: 'number' }).references(() => classes.id, { onDelete: 'set null', onUpdate: 'cascade' }), blocks: json('blocks'),
   createdAt: createdAt(), updatedAt: updatedAt(), deletedAt: datetime('deleted_at'),
-})
+}, t => [index('idx_projects_owner').on(t.ownerUserId), index('idx_projects_class').on(t.classId)])
 export const projectVersions = mysqlTable('project_versions', {
-  id: id(), projectId: bigint('project_id', { mode: 'number' }).notNull(),
-  authorUserId: bigint('author_user_id', { mode: 'number' }).notNull(),
+  id: id(), projectId: bigint('project_id', { mode: 'number' }).notNull().references(() => projects.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  authorUserId: bigint('author_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
   versionNumber: int('version_number').notNull(), blocks: json('blocks'),
   label: varchar('label', { length: 160 }), createdAt: createdAt(),
-})
+}, t => [index('idx_versions_project').on(t.projectId), index('idx_versions_author').on(t.authorUserId), uniqueIndex('uq_versions_project_number').on(t.projectId, t.versionNumber)])
 export const subscriptions = mysqlTable('subscriptions', {
-  id: id(), userId: bigint('user_id', { mode: 'number' }).notNull(),
-  planId: bigint('plan_id', { mode: 'number' }).notNull(),
+  id: id(), userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  planId: bigint('plan_id', { mode: 'number' }).notNull().references(() => plans.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
   stripeSubscriptionId: varchar('stripe_subscription_id', { length: 64 }).unique(),
   status: varchar('status', { length: 32 }).notNull().default('actif'),
   billingPeriod: varchar('billing_period', { length: 16 }).notNull().default('mensuel'),
   trialEndsAt: datetime('trial_ends_at'), currentPeriodStart: datetime('current_period_start'),
   currentPeriodEnd: datetime('current_period_end'), cancelAt: datetime('cancel_at'),
   canceledAt: datetime('canceled_at'), createdAt: createdAt(), updatedAt: updatedAt(),
-})
+}, t => [index('idx_subscriptions_user_status').on(t.userId, t.status), index('idx_subscriptions_plan').on(t.planId)])
 export const invoices = mysqlTable('invoices', {
-  id: id(), userId: bigint('user_id', { mode: 'number' }).notNull(),
-  subscriptionId: bigint('subscription_id', { mode: 'number' }),
+  id: id(), userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  subscriptionId: bigint('subscription_id', { mode: 'number' }).references(() => subscriptions.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   stripeInvoiceId: varchar('stripe_invoice_id', { length: 64 }).unique(),
   abbyInvoiceId: varchar('abby_invoice_id', { length: 64 }).unique(),
   kind: varchar('kind', { length: 16 }).notNull().default('facture'),
-  creditForInvoiceId: bigint('credit_for_invoice_id', { mode: 'number' }),
+  creditForInvoiceId: bigint('credit_for_invoice_id', { mode: 'number' }).references((): AnyMySqlColumn => invoices.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   status: varchar('status', { length: 24 }).notNull().default('en_attente'),
   amountCents: int('amount_cents').notNull().default(0),
   currency: varchar('currency', { length: 8 }).notNull().default('EUR'),
@@ -81,46 +84,46 @@ export const invoices = mysqlTable('invoices', {
   abbyLastError: text('abby_last_error'), nextRetryAt: datetime('next_retry_at'),
   issuedAt: datetime('issued_at'), paidAt: datetime('paid_at'),
   createdAt: createdAt(), updatedAt: updatedAt(),
-})
+}, t => [index('idx_invoices_user_status').on(t.userId, t.status), index('idx_invoices_subscription').on(t.subscriptionId), index('idx_invoices_credit_for').on(t.creditForInvoiceId), index('idx_invoices_next_retry').on(t.nextRetryAt)])
 export const promoCodes = mysqlTable('promo_codes', {
   id: id(), code: varchar('code', { length: 64 }).notNull().unique(),
   stripePromotionCodeId: varchar('stripe_promotion_code_id', { length: 64 }),
   stripeCouponId: varchar('stripe_coupon_id', { length: 64 }),
   percentOff: int('percent_off'), amountOffCents: int('amount_off_cents'),
-  planId: bigint('plan_id', { mode: 'number' }), maxRedemptions: int('max_redemptions'),
+  planId: bigint('plan_id', { mode: 'number' }).references(() => plans.id, { onDelete: 'set null', onUpdate: 'cascade' }), maxRedemptions: int('max_redemptions'),
   timesRedeemed: int('times_redeemed').notNull().default(0), expiresAt: datetime('expires_at'),
   isActive: boolean('is_active').notNull().default(true),
-  createdByUserId: bigint('created_by_user_id', { mode: 'number' }).notNull(),
+  createdByUserId: bigint('created_by_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
   createdAt: createdAt(), updatedAt: updatedAt(),
-})
+}, t => [index('idx_promo_plan').on(t.planId), index('idx_promo_created_by').on(t.createdByUserId)])
 export const featureFlags = mysqlTable('feature_flags', {
   id: id(), key: varchar('key', { length: 96 }).notNull().unique(),
   description: varchar('description', { length: 255 }).notNull().default(''),
   enabledGlobally: boolean('enabled_globally').notNull().default(false),
   enabledForPlans: varchar('enabled_for_plans', { length: 255 }),
-  updatedByUserId: bigint('updated_by_user_id', { mode: 'number' }),
+  updatedByUserId: bigint('updated_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   createdAt: createdAt(), updatedAt: updatedAt(),
 })
 export const classMembers = mysqlTable('class_members', {
-  id: id(), classId: bigint('class_id', { mode: 'number' }).notNull(),
-  userId: bigint('user_id', { mode: 'number' }).notNull(),
+  id: id(), classId: bigint('class_id', { mode: 'number' }).notNull().references(() => classes.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   role: varchar('role', { length: 16 }).notNull().default('eleve'),
   status: varchar('status', { length: 16 }).notNull().default('invite'),
   joinedAt: datetime('joined_at'), createdAt: createdAt(), updatedAt: updatedAt(),
-})
+}, t => [uniqueIndex('uq_class_members_class_user').on(t.classId, t.userId), index('idx_class_members_user').on(t.userId)])
 export const superAdmins = mysqlTable('super_admins', {
-  id: id(), userId: bigint('user_id', { mode: 'number' }).notNull().unique(),
+  id: id(), userId: bigint('user_id', { mode: 'number' }).notNull().unique().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   role: varchar('role', { length: 24 }).notNull(),
   isOwner: boolean('is_owner').notNull().default(false),
-  designatedByUserId: bigint('designated_by_user_id', { mode: 'number' }),
+  designatedByUserId: bigint('designated_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   designatedAt: datetime('designated_at').notNull().$defaultFn(() => new Date()),
   revokedAt: datetime('revoked_at'), createdAt: createdAt(), updatedAt: updatedAt(),
 })
 export const auditLog = mysqlTable('audit_log', {
-  id: id(), actorUserId: bigint('actor_user_id', { mode: 'number' }).notNull(),
+  id: id(), actorUserId: bigint('actor_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
   actorRole: varchar('actor_role', { length: 24 }).notNull(),
   action: varchar('action', { length: 96 }).notNull(),
   targetType: varchar('target_type', { length: 48 }), targetId: varchar('target_id', { length: 64 }),
   detail: json('detail'), createdAt: createdAt(),
-})
+}, t => [index('idx_audit_actor_created').on(t.actorUserId, t.createdAt), index('idx_audit_target').on(t.targetType, t.targetId)])
 export const schema = { users, plans, classes, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog }

@@ -15,6 +15,13 @@
       "when": 1797464365018,
       "tag": "0001_facturation-stripe-abby",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797488975764,
+      "tag": "0002_cles-etrangeres-index",
+      "breakpoints": true
     }
   ]
 }
