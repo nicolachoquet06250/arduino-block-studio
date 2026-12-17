@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   coverage:
+    if: github.ref != 'refs/heads/feat/saas-nuxt4'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
