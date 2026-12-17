@@ -18,24 +18,31 @@ auth/dashboard répondent 503 proprement (jamais de faux auth silencieux).
 
 ## Objectifs
 
-Lister chaque variable, où l'obtenir et où la renseigner : runtime Alwaysdata
-(champ « Environnement » du site Node dans l'admin Alwaysdata, puis restart)
-et secrets GitHub Actions pour les migrations/déploiement.
+Lister chaque variable, où l'obtenir et où la renseigner. Depuis le
+2026-12-17 (consigne de Nicolas), **la source de vérité est les secrets
+GitHub Actions** : le pipeline génère le fichier `.env` à partir
+d'un secret par variable, le transfère par scp à côté de `.output/`, et le
+plugin Nitro `server/plugins/runtime-env.ts` le charge au démarrage du
+serveur construit, avant toute requête.
 
-> **Piège à éviter** : ne pas poser les variables runtime dans un fichier
-> `.env` à côté de `.output/` sur le serveur. En production, le serveur Nuxt
-> construit (`.output/server/index.mjs`) ne lit pas les fichiers `.env`
-> (Nuxt ne les charge qu'en développement et au build) : les variables
-> seraient ignorées en silence et les routes auth/dashboard resteraient en
-> 503. Le fichier `.env` est réservé au développement local.
+> **Ne plus poser les variables dans le champ « Environnement » Alwaysdata**
+> ni dans un `.env` manuel : elles seraient écrasées ou ignorées. Le serveur
+> Nuxt construit ne lit pas `.env` tout seul ; seul `.env`, généré
+> par le pipeline et chargé explicitement par le plugin, fait foi. Rotation
+> d'un secret : changer sa valeur dans GitHub Actions puis relancer le
+> pipeline (push sur la branche ou « Re-run jobs »). Secret absent =
+> variable omise, avertissement dans le log du pipeline, dégradation propre
+> des routes concernées (503 explicite), déploiement non bloqué.
 
 ## Description
 
-### Runtime Alwaysdata (préfixe NUXT_ lu par Nuxt)
+### Secrets GitHub Actions runtime (préfixe NUXT_ lu par Nuxt)
 
-À renseigner dans le champ « Environnement » du site Node (admin Alwaysdata →
-Sites → votre site → Environnement), une variable par ligne, puis
-**redémarrer le site** pour les appliquer.
+À renseigner dans GitHub → Settings → Secrets and variables → Actions →
+onglet Secrets, **un secret par variable, même nom que la variable**
+(sauf `NUXT_DATABASE_URL`, alimentée par le secret existant `DATABASE_URL`).
+Le pipeline génère `.env`, le transfère avec `.output/` et redémarre
+le site : aucune action dans l'admin Alwaysdata.
 
 | Variable | Rôle | Où l'obtenir |
 |---|---|---|
@@ -56,9 +63,14 @@ optionnel au niveau du pool ; l'application l'impose aux administrateurs.
 
 Déjà posés : `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PASSWORD`,
 `SSH_TARGET_DIR`, `ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID` et la variable
-`SAAS_DEPLOY_ENABLED=true`. À ajouter pour les migrations bloquantes :
-`DATABASE_URL` (même valeur que `NUXT_DATABASE_URL`), puis intégrer
-`ci/migrations-alwaysdata.yml` dans le workflow.
+`SAAS_DEPLOY_ENABLED=true`. À ajouter : `DATABASE_URL` (migrations
+bloquantes + `NUXT_DATABASE_URL` générée) et un secret par variable runtime
+des tableaux ci-dessous (`NUXT_COGNITO_*`, `NUXT_AWS_*`,
+`NUXT_SAAS_OWNER_EMAIL`, `NUXT_PUBLIC_APP_ORIGIN`, `NUXT_STRIPE_*`,
+`NUXT_ABBY_*`). `NUXT_AUTH_DEV_MODE` n'est jamais généré en production.
+Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` : Nicolas le copie
+dans `.github/workflows/saas-nuxt4.yml` (permission `workflows` absente
+côté Muse).
 
 ### Procédure base MySQL Alwaysdata + migrations Drizzle
 
@@ -66,7 +78,7 @@ Déjà posés : `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PASSWORD`,
    nom de la base, utilisateur et mot de passe ; l'hôte est indiqué dans
    l'admin (souvent `mysql-<compte>.alwaysdata.net`, port 3306).
 2. Composer `NUXT_DATABASE_URL=mysql://<utilisateur>:<motdepasse>@<hote>:3306/<base>`
-   et la poser sur le site Alwaysdata + secret GitHub `DATABASE_URL`.
+   et la poser en secret GitHub `DATABASE_URL` (le pipeline en génère `NUXT_DATABASE_URL`).
 3. Appliquer les migrations générées par drizzle-kit
    (`server/db/migrations/`, versionnées) : `npm run db:migrate`
    (localement avec la variable, ou via le job CI préparé dans
@@ -77,8 +89,8 @@ Déjà posés : `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PASSWORD`,
 
 ### Lot 3 — Stripe Billing (mode test) et Abby
 
-Même règle : champ « Environnement » Alwaysdata + restart, jamais de fichier
-`.env` en production. Sans ces variables, le paiement répond 503 proprement
+Même règle : secrets GitHub Actions, fichier `.env` généré par le
+pipeline et chargé au démarrage. Sans ces variables, le paiement répond 503 proprement
 et le site reste inchangé ; en mode dev local, des doubles simulent le
 paiement et la facture (aucun faux paiement silencieux en production).
 
@@ -102,7 +114,7 @@ paiement et la facture (aucun faux paiement silencieux en production).
 `invoice.paid`, `invoice.payment_failed`, `charge.refunded`.
 Désactiver les factures Stripe comme documents légaux : Abby émet la facture.
 
-**Procédure de test réel** : poser les variables, restart, créer un compte,
+**Procédure de test réel** : poser les secrets GitHub, relancer le pipeline, créer un compte,
 dashboard → Mon abonnement → Passer à Maker, payer avec la carte de test
 Stripe `4242 4242 4242 4242` (date future, CVC libre), vérifier le retour
 `/paiement/succes`, le plan Maker dans le dashboard, la facture Abby par

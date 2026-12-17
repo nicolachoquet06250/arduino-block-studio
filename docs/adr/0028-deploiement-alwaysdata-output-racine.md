@@ -33,10 +33,12 @@ l'arborescence déployée.
   le dossier, on ne l'aplatit pas en copiant son contenu à la place. Le site
   démarre avec **`.output/server/index.mjs`**.
 - Pipeline GitHub Actions (lot ultérieur) : tests, build Nuxt 4, **migrations
-  Drizzle bloquantes** (échec = déploiement bloqué), variables runtime posées
-  dans le champ « Environnement » du site Node Alwaysdata (jamais un fichier
-  `.env` déposé sur le serveur : le serveur Nuxt construit ne le lit pas en
-  production), secrets du pipeline en **secrets GitHub Actions individuels**
+  Drizzle bloquantes** (échec = déploiement bloqué), variables runtime
+  **générées par le pipeline depuis les secrets GitHub Actions** (décision
+  Nicolas 2026-12-17) : le job deploy produit `.env`, le transfère
+  à côté de `.output/` et le plugin Nitro `server/plugins/runtime-env.ts`
+  le charge au démarrage, le serveur construit ne lisant pas `.env` tout
+  seul ; secrets en **secrets GitHub Actions individuels**
   (noms listés en
   [SPEC-78](../specifications/78-deploiement-alwaysdata.md)), transfert par
   **scp-action**, **redémarrage via l'API REST Alwaysdata**, vérification que le
@@ -48,11 +50,13 @@ l'arborescence déployée.
 
 - L'arborescence serveur est exactement celle du build Nuxt : pas de chemins
   réécrits, pas de divergence entre build local et production sur la structure.
-- La configuration ne vit que dans les secrets GitHub Actions (pipeline) et
-  le champ « Environnement » du site Node Alwaysdata (runtime) ; aucun secret
-  dans le dépôt, ni `.env` entier stocké en secret unique. Un fichier `.env`
-  déposé à côté de `.output/` serait ignoré en production : `.env` est
-  réservé au développement local.
+- La configuration ne vit que dans les secrets GitHub Actions : le pipeline
+  génère `.env` (un secret par variable, jamais de `.env` entier
+  stocké en secret unique), le transfère avec `.output/` en permissions
+  restreintes, et le plugin Nitro le charge au démarrage. Rien dans le champ
+  « Environnement » Alwaysdata ni en `.env` manuel ; `.env` reste réservé au
+  développement local. Rotation = changer le secret puis relancer le
+  pipeline.
 - Le redémarrage par API rend le déploiement entièrement automatisable depuis le
   pipeline, sans connexion manuelle au panneau Alwaysdata.
 - L'accès GitHub de Muse n'a pas la permission `workflows` : le fichier de

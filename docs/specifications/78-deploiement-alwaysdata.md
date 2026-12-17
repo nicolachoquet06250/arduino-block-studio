@@ -40,14 +40,16 @@ succédera) :
 3. **Migrations Drizzle** versionnées appliquées à la base MySQL Alwaysdata ;
    **si une migration échoue, le déploiement est bloqué** et l'ancienne version
    continue de servir ([ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md)).
-4. Variables runtime posées dans le champ « Environnement » du site Node
-   dans l'admin Alwaysdata, puis restart du site. **Pas de fichier `.env`
-   déposé sur le serveur** : en production, le serveur Nuxt construit
-   (`.output/server/index.mjs`) ne lit pas les fichiers `.env` (chargés
-   seulement en développement et au build) ; les variables y seraient
-   ignorées en silence. Les secrets du pipeline vivent en **secrets GitHub
-   Actions individuels** listés ci-dessous (un secret par variable, pas un
-   `.env` entier stocké en secret).
+4. Variables runtime **générées par le pipeline depuis les secrets GitHub
+   Actions** (décision Nicolas 2026-12-17) : le job deploy produit
+   `.env` (`scripts/generate-runtime-env.mjs`, un secret par
+   variable, pas un `.env` entier stocké en secret), le transfère par scp à
+   côté de `.output/`, restreint ses permissions, et le plugin Nitro
+   `server/plugins/runtime-env.ts` le charge au démarrage — le serveur
+   construit ne lisant pas `.env` tout seul. Secret absent = variable omise,
+   avertissement dans le log, dégradation propre, déploiement non bloqué.
+   Rotation : changer le secret GitHub puis relancer le pipeline. Liste
+   exacte : `docs/technique/variables-environnement-saas.md`.
 5. Transfert par **scp-action** : le dossier **`.output/` lui-même est à la racine
    du déploiement** — on ne l'aplatit pas (on ne copie pas son contenu à la place
    du dossier). Le site Alwaysdata démarre avec `.output/server/index.mjs`.
@@ -84,10 +86,10 @@ Noms des secrets GitHub Actions futurs (**noms uniquement, aucune valeur**) :
 
 - Cette liste est le contrat de nommage du lot déploiement ; elle peut être
   complétée alors, mais aucun nom ne doit changer sans mettre cette spec à jour.
-- Les variables runtime vivent uniquement dans le champ « Environnement » du
-  site Alwaysdata ; elles ne sont ni committées, ni téléversées depuis un
-  poste, ni affichées dans les journaux du pipeline. Le fichier `.env` est
-  réservé au développement local.
+- Les variables runtime vivent uniquement dans les secrets GitHub Actions ;
+  le fichier `.env` généré n'est ni committé, ni affiché dans les
+  journaux du pipeline (noms seulement), et ses permissions serveur sont
+  restreintes. Le fichier `.env` est réservé au développement local.
 
 ### Erreurs et cas limites
 

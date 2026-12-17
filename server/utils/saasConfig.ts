@@ -25,8 +25,10 @@ export interface SaasConfig {
 export function saasConfig(event?: any): SaasConfig {
   const rc = event ? useRuntimeConfig(event) : ({} as any)
   const env = process.env
+  // Valeur runtimeConfig vide = absente : on retombe sur process.env, où le
+  // plugin runtime-env charge .env généré par le pipeline.
   const pick = (rcKey: string, ...envNames: string[]) =>
-    String(rc[rcKey] ?? envNames.map(n => env[n]).find(Boolean) ?? '')
+    String(rc[rcKey] || envNames.map(n => env[n]).find(Boolean) || '')
   return {
     cognitoRegion: pick('cognitoRegion', 'NUXT_COGNITO_REGION', 'COGNITO_REGION') || 'eu-west-3',
     cognitoUserPoolId: pick('cognitoUserPoolId', 'NUXT_COGNITO_USER_POOL_ID', 'COGNITO_USER_POOL_ID'),
