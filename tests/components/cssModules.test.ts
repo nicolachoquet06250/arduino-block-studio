@@ -33,6 +33,12 @@ describe('CSS Modules migration', () => {
     for (const file of ['BlockPalette.vue', 'WorkspaceBlock.vue']) {
       expect(read(`app/components/${file}`)).toContain('blockColors[')
     }
+    // Le redesign Studio Pro n'a pas été validé par Nicolas : le rendu des
+    // blocs reste celui d'origine tant qu'il n'a pas choisi entre A, B et C.
+    const workspaceBlock = read('app/components/WorkspaceBlock.vue')
+    for (const redesignMarker of ['Studio Pro', 'iconTile', 'titleWrap', 'typeBadge', '#16203a', 'border-left-width: 6px']) {
+      expect(workspaceBlock).not.toContain(redesignMarker)
+    }
   })
 
   it('spaces cards and navigation buttons through local CSS Modules', () => {

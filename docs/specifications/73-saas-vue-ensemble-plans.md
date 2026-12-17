@@ -233,8 +233,8 @@ branche : home avec section prix et bascule mensuel/annuel −20 %
 travers inscription/confirmation/connexion jusqu'à « Mon abonnement » du
 dashboard client, dashboard et administration super admin alignés sur la
 maquette (sidebar groupée 228 px, palette slate, cartes radius 12) branchés
-sur les vraies données, et redesign des blocs en direction **A · Studio Pro**
-(carte slate, rail de couleur métier, badges de type) de façon réversible —
-Nicolas n'ayant pas encore tranché entre A, B (Puzzle) et C (Circuit PCB).
-Les données d'exemple de la maquette ne sont jamais affichées : seuls les
-chiffres réels de l'API le sont.
+sur les vraies données. Le redesign des blocs n'est **pas implémenté** : il
+reste en attente du choix de Nicolas entre A (Studio Pro), B (Puzzle) et
+C (Circuit PCB), et l'éditeur de code graphique conserve son rendu d'origine
+jusqu'à cette décision. Les données d'exemple de la maquette ne sont jamais
+affichées : seuls les chiffres réels de l'API le sont.
