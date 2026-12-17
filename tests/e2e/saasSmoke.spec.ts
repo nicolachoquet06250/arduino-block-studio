@@ -236,3 +236,27 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
     expect(geometry.header.borderBottom).toBe('1px')
   }
 })
+
+test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', async ({ page }) => {
+  // Propriétaire : lien visible dans la sidebar du dashboard, mène à /admin,
+  // lien retour « Mon espace » présent dans l'en-tête admin.
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  const adminLink = page.getByRole('link', { name: 'Administration', exact: true })
+  await expect(adminLink).toBeVisible()
+  await adminLink.click()
+  await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
+  await page.getByRole('link', { name: 'Mon espace' }).click()
+  await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
+  await page.getByRole('button', { name: 'Se déconnecter' }).click()
+  await expect(page.getByRole('heading', { name: /Connexion|Se connecter/ })).toBeVisible()
+  // Cliente Maker : aucun lien Administration.
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await expect(page.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Se déconnecter' }).click()
+  // Rôles support et finance : aucun lien Administration non plus.
+  for (const [email, label] of [['support@exemple.fr', 'Support'], ['finance@exemple.fr', 'Finance']] as const) {
+    await login(page, email, devPassword(label), true)
+    await expect(page.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+  }
+})

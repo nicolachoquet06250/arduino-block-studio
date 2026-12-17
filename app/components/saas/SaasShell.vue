@@ -45,7 +45,7 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
       <nav :class="$style.topNav">
         <a href="/editor/">Éditeur</a>
         <a href="/docs/">Documentation</a>
-        <a v-if="!admin" href="/dashboard">Mon espace</a>
+        <a href="/dashboard">Mon espace</a>
         <span v-if="userLabel" :class="$style.user">{{ userLabel }}</span>
         <button type="button" :class="$style.logout" @click="logout">Se déconnecter</button>
       </nav>

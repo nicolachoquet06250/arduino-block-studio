@@ -83,6 +83,14 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <h4 :class="$style.sideGroup">{{ group }}</h4>
           <button v-for="[key, label] in items" :key="key" type="button" :data-active="tab === key" :aria-selected="tab === key" @click="tab = key">{{ label }}</button>
         </template>
+        <!-- Lien Administration réservé au propriétaire uniquement
+             (session.isOwner renvoyé par /api/auth/session) : invisible
+             pour support, finance, super admin non-propriétaire et client.
+             L'accès /admin reste vérifié côté serveur. -->
+        <template v-if="session?.isOwner">
+          <h4 :class="$style.sideGroup">Propriétaire</h4>
+          <a href="/admin" :class="$style.sideLink">Administration</a>
+        </template>
       </nav>
       <div :class="$style.content">
         <template v-if="tab === 'overview' && overview">
@@ -217,6 +225,8 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .side { display: grid; gap: 6px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 16px 12px; }
 .side button { text-align: left; padding: 10px 11px; border-radius: 8px; color: #cbd5e1; font-weight: 600; font-size: 14.5px; min-height: 40px; }
 .side button[data-active="true"] { background: rgba(20,184,166,.18); color: #5eead4; }
+.sideLink { display: block; text-align: left; padding: 10px 11px; border-radius: 8px; color: #fbbf24; font-weight: 700; font-size: 14.5px; min-height: 40px; text-decoration: none; }
+.sideLink:hover { background: rgba(251,191,36,.14); }
 .content { display: grid; gap: 20px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
 .big { font-size: 28px; font-weight: 800; color: #f1f5f9; }
