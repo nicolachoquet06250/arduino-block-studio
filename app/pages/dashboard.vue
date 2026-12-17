@@ -168,12 +168,12 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <p v-if="!subInfo.isOwner && subInfo.subscription?.status === 'impaye'" :class="$style.error">Paiement en échec : régularisez via le portail Stripe pour conserver votre plan.</p>
           <div :class="$style.inline" role="group" aria-label="Périodicité">
             <button type="button" :data-active="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
-            <button type="button" :data-active="period === 'annuel'" @click="period = 'annuel'">Annuel −20 %</button>
+            <button type="button" :data-active="period === 'annuel'" @click="period = 'annuel'">Annuel</button>
           </div>
           <div :class="$style.grid">
             <div v-for="p in subInfo.plans" :key="p.code" :class="[$style.plan, (preselectedPlan === p.code || (subInfo.isOwner && p.code === 'classe_pro')) && $style.planHot]">
-              <h3>{{ p.name }}</h3><p :class="$style.big">{{ period === 'annuel' ? euros(p.priceYearlyCents) + '/an' : euros(p.priceMonthlyCents) + '/mois' }}</p>
-              <p>{{ euros(p.priceMonthlyCents) }}/mois · {{ euros(p.priceYearlyCents) }}/an</p>
+              <h3>{{ p.name }}</h3><p :class="$style.big">{{ period === 'annuel' ? euros(p.priceYearlyCents) + '/an' : euros(p.priceMonthlyCents) + '/mois' }} TTC</p>
+              <p>{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an<template v-if="p.code !== 'decouverte' && subInfo.trialDays > 0"> · essai de {{ subInfo.trialDays }} jours</template></p>
               <button v-if="subInfo.isOwner && p.code === 'classe_pro'" type="button" :class="$style.primary" disabled>Plan actuel — propriétaire</button>
               <button v-else-if="subInfo.isOwner" type="button" disabled>{{ p.code === 'decouverte' ? 'Gratuit' : 'Inclus' }}</button>
               <button v-else-if="p.code !== 'decouverte' && p.code !== subInfo.plan.code" type="button" :class="$style.primary" :disabled="!subInfo.billingConfigured || !acceptTerms" @click="subscribe(p.code)">Passer à {{ p.name }}</button>
@@ -186,7 +186,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           </label>
           <p v-if="subInfo.isOwner" :class="$style.muted">Compte propriétaire : abonnement interne gratuit et sans limites — aucun paiement, aucune facture et aucun portail Stripe à gérer. Les tarifs ci-dessus sont ceux proposés à vos clients.</p>
           <p v-else-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>
-          <p v-else :class="$style.muted">Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
+          <p v-else :class="$style.muted">Prix TTC. Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Un abonnement en cours conserve son prix jusqu’à un changement d’offre ou une nouvelle souscription. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
           <button v-if="subInfo.isOwner" type="button" :class="$style.linkBtn" @click="tab = 'classes'">Gérer ma classe</button>
           <button v-else type="button" :class="$style.linkBtn" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
         </SaasCard>

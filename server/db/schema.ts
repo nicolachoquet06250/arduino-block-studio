@@ -126,4 +126,12 @@ export const auditLog = mysqlTable('audit_log', {
   targetType: varchar('target_type', { length: 48 }), targetId: varchar('target_id', { length: 64 }),
   detail: json('detail'), createdAt: createdAt(),
 }, t => [index('idx_audit_actor_created').on(t.actorUserId, t.createdAt), index('idx_audit_target').on(t.targetType, t.targetId)])
-export const schema = { users, plans, classes, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog }
+// Réglages plateforme paramétrés par le propriétaire (ADR-0031) : ligne
+// unique id=1. trial_days NULL = jamais paramétré, repli environnement.
+export const platformSettings = mysqlTable('platform_settings', {
+  id: id(),
+  trialDays: int('trial_days'),
+  updatedByUserId: bigint('updated_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+})
+export const schema = { users, plans, classes, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog, platformSettings }

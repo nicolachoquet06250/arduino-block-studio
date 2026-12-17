@@ -2,7 +2,7 @@
 // Mode test attendu : clés sk_test_ par variables d'environnement.
 // Aucune carte ne transite par l'application (Checkout + portail hébergés).
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { billingDisplayName, priceIdFor, type BillingPeriod, type PriceMap } from '#shared/saas/billing'
+import { billingDisplayName, buildCheckoutPayload, type BillingPeriod, type CheckoutPricing, type PriceMap } from '#shared/saas/billing'
 import type { PlanCode } from '#shared/saas/plans'
 import { stripeConfigured, type SaasConfig } from './saasConfig'
 
@@ -42,23 +42,14 @@ export async function ensureStripeCustomer(c: SaasConfig, user: any): Promise<st
   })
   return customer.id
 }
-export async function createCheckoutSession(c: SaasConfig, user: any, customerId: string, plan: PlanCode, period: BillingPeriod): Promise<string> {
+export async function createCheckoutSession(c: SaasConfig, user: any, customerId: string, plan: PlanCode, period: BillingPeriod, pricing: CheckoutPricing): Promise<string> {
   const origin = c.appOrigin || 'https://arduino-block-studio.nicolas-choquet.fr'
   if (billingDevMode(c))
     return `/paiement/succes?dev=1&plan=${plan}&period=${period}`
-  const price = priceIdFor(priceMap(c), plan, period)
-  const session = await stripeApi(c, 'checkout/sessions', {
-    mode: 'subscription', customer: customerId,
-    line_items: [{ price, quantity: 1 }],
-    allow_promotion_codes: true,
-    subscription_data: {
-      ...(c.stripeTrialDays > 0 ? { trial_period_days: c.stripeTrialDays } : {}),
-      metadata: { user_id: String(user.id), plan_code: plan, billing_period: period },
-    },
-    metadata: { user_id: String(user.id), plan_code: plan, billing_period: period },
-    success_url: `${origin}/paiement/succes?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${origin}/paiement/annule`,
-  })
+  // Prix dynamique TTC issu de la base (ADR-0031) : aucun Price ID à
+  // resynchroniser dans les secrets quand le propriétaire change un prix.
+  const session = await stripeApi(c, 'checkout/sessions',
+    buildCheckoutPayload({ customerId, userId: user.id, plan, period, pricing, origin }))
   return session.url
 }
 export async function createPortalSession(c: SaasConfig, customerId: string): Promise<string> {

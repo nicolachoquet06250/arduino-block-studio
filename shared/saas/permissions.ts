@@ -3,7 +3,7 @@
 export type AdminRole = 'proprietaire' | 'super_admin' | 'support' | 'finance'
 export type Capability =
   | 'kpi' | 'users' | 'support' | 'suspend' | 'subscriptions' | 'refund'
-  | 'plans' | 'promo' | 'flags' | 'audit' | 'designate_admin' | 'reset_admin_mfa'
+  | 'plans' | 'pricing' | 'promo' | 'flags' | 'audit' | 'designate_admin' | 'reset_admin_mfa'
 
 const MATRIX: Record<Capability, AdminRole[]> = {
   kpi: ['finance', 'super_admin', 'proprietaire'],
@@ -13,6 +13,10 @@ const MATRIX: Record<Capability, AdminRole[]> = {
   subscriptions: ['finance', 'super_admin', 'proprietaire'],
   refund: ['finance', 'super_admin', 'proprietaire'],
   plans: ['finance', 'super_admin', 'proprietaire'],
+  // Prix TTC et jours d'essai : propriétaire uniquement (décision Nicolas
+  // 2026-12-17, ADR-0031). Finance/super admin lisent les plans mais ne
+  // modifient ni les prix ni l'essai ; refus serveur, pas seulement UI.
+  pricing: ['proprietaire'],
   promo: ['finance', 'super_admin', 'proprietaire'],
   flags: ['super_admin', 'proprietaire'],
   audit: ['finance', 'super_admin', 'proprietaire'],

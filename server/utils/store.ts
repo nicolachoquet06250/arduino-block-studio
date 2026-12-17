@@ -21,6 +21,7 @@ class MemoryStore {
   users: Row[] = []; plans: Row[] = []; projects: Row[] = []; versions: Row[] = []
   subscriptions: Row[] = []; invoices: Row[] = []; promos: Row[] = []; flags: Row[] = []
   classes: Row[] = []; members: Row[] = []; admins: Row[] = []; audit: Row[] = []
+  settings: Row | null = null
   constructor() {
     this.plans = SAAS_PLANS.map((p, i) => ({ id: i + 1, ...p, isActive: true, createdAt: now(), updatedAt: now() }))
     const marie = this.addUser('dev-marie', 'marie@exemple.fr', 'Marie Dupont')
@@ -387,4 +388,25 @@ export async function updateInvoice(c: SaasConfig, id: number, patch: Row): Prom
 export async function listPendingAbbyInvoices(c: SaasConfig): Promise<Row[]> {
   const all = await listInvoices(c)
   return all.filter(i => ['en_attente', 'a_reprendre'].includes(i.status) && !i.abbyInvoiceId)
+}
+
+// ---------------- Réglages plateforme (ADR-0031) ----------------
+// Jours d'essai paramétrés par le propriétaire : null tant que rien n'a
+// été enregistré (repli NUXT_STRIPE_TRIAL_DAYS côté pricing.ts).
+export async function getStoredTrialDays(c: SaasConfig): Promise<number | null> {
+  const m = mem(c)
+  if (m) return m.settings?.trialDays ?? null
+  const row = (await getDb(c).select().from(t.platformSettings).where(eq(t.platformSettings.id, 1)).limit(1))[0]
+  return row?.trialDays ?? null
+}
+export async function setStoredTrialDays(c: SaasConfig, byUserId: number, trialDays: number): Promise<Row> {
+  const m = mem(c)
+  if (m) {
+    m.settings = { id: 1, trialDays, updatedByUserId: byUserId, createdAt: m.settings?.createdAt ?? now(), updatedAt: now() }
+    return clean(m.settings)!
+  }
+  const d = getDb(c)
+  await d.insert(t.platformSettings).values({ id: 1, trialDays, updatedByUserId: byUserId })
+    .onDuplicateKeyUpdate({ set: { trialDays, updatedByUserId: byUserId } })
+  return clean((await d.select().from(t.platformSettings).where(eq(t.platformSettings.id, 1)).limit(1))[0] as Row)!
 }

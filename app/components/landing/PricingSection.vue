@@ -1,11 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { SAAS_PLANS, formatPrice } from '#shared/saas/plans'
+import { useFetch } from '#imports'
+import { formatPrice } from '#shared/saas/plans'
+import { annualDiscountPercent, mergePlanPrices } from '#shared/saas/pricing'
 
-// Section prix de la maquette SaaS (home + page abonnements) : mêmes textes,
-// même bascule mensuel/annuel −20 %, prix lus depuis shared/saas/plans.ts.
+// Section prix (home + page abonnements) : prix TTC et jours d'essai
+// paramétrés par le propriétaire dans l'administration (ADR-0031), lus
+// via /api/pricing en SSR ; repli valeurs proposées si l'API est absente
+// (build statique, base non configurée).
+const { data: pricingData } = useFetch<any>('/api/pricing', { default: () => null })
+const pricing = computed(() => mergePlanPrices(pricingData.value?.plans).plans)
+const trialDays = computed(() => Number.isInteger(pricingData.value?.trialDays) ? pricingData.value.trialDays : 14)
+const trialLabel = computed(() => trialDays.value > 0 ? `${trialDays.value} jours` : 'sans essai')
+const annualDiscount = computed(() => {
+  const maker = pricing.value.find(p => p.code === 'maker')!
+  return annualDiscountPercent(maker.priceMonthlyCents, maker.priceYearlyCents)
+})
 const period = ref<'mensuel' | 'annuel'>('mensuel')
-const copy: Record<string, { tag: string, desc: string, feats: string[], off: string[], cta: string, note: string }> = {
+const copy = computed<Record<string, { tag: string, desc: string, feats: string[], off: string[], cta: string, note: string }>>(() => ({
   decouverte: {
     tag: 'Découverte', desc: 'Pour découvrir l’éditeur et faire vos premiers montages.',
     feats: ['Éditeur par blocs complet (70+ blocs)', 'Simulateur pédagogique', 'Compilation + téléversement USB', '5 projets, en local', 'Éditeur de câblage'],
@@ -15,20 +27,20 @@ const copy: Record<string, { tag: string, desc: string, feats: string[], off: st
   maker: {
     tag: 'Maker — le plus choisi', desc: 'Pour créer sans limite et retrouver vos projets partout.',
     feats: ['Tout Découverte', 'Projets illimités + sauvegarde cloud', 'Historique de versions (90 jours)', 'Import .ino et .hex', 'Partage par lien', 'Moniteur série et traceur avancés', 'Support par email'],
-    off: [], cta: 'Essayer 14 jours gratuitement', note: '14 jours d’essai, sans carte · annulation en 1 clic',
+    off: [], cta: trialDays.value > 0 ? `Essayer ${trialLabel.value} gratuitement` : 'Passer à Maker', note: trialDays.value > 0 ? `${trialLabel.value} d’essai, sans carte · annulation en 1 clic` : 'Sans engagement · annulation en 1 clic',
   },
   classe_pro: {
     tag: 'Classe & Pro', desc: 'Pour enseigner et travailler à plusieurs, élèves inclus.',
     feats: ['Tout Maker', 'Espaces classe + 30 sièges élèves inclus', 'Distribution de projets et suivi des rendus', 'Historique de versions illimité', 'LED Matrix et LCD avancés', 'Facturation établissement (TVA)', 'Support prioritaire'],
-    off: [], cta: 'Essayer 14 jours gratuitement', note: '14 jours d’essai, sans carte · siège supp. 0,50 €/mois',
+    off: [], cta: trialDays.value > 0 ? `Essayer ${trialLabel.value} gratuitement` : 'Passer à Classe & Pro', note: trialDays.value > 0 ? `${trialLabel.value} d’essai, sans carte · siège supp. 0,50 €/mois TTC` : 'Sans engagement · siège supp. 0,50 €/mois TTC',
   },
-}
-const cards = computed(() => SAAS_PLANS.map(plan => ({
-  plan, ...copy[plan.code]!, hot: plan.code === 'maker',
+}))
+const cards = computed(() => pricing.value.map(plan => ({
+  plan, ...copy.value[plan.code]!, hot: plan.code === 'maker',
   perMonth: plan.priceMonthlyCents === 0 ? 0 : period.value === 'mensuel' ? plan.priceMonthlyCents : Math.round(plan.priceYearlyCents / 12),
   billed: plan.priceMonthlyCents === 0 ? 'Gratuit pour toujours'
-    : period.value === 'mensuel' ? `Facturé ${formatPrice(plan.priceMonthlyCents)} chaque mois`
-      : `Soit ${formatPrice(plan.priceYearlyCents)} facturés une fois par an`,
+    : period.value === 'mensuel' ? `Facturé ${formatPrice(plan.priceMonthlyCents)} TTC chaque mois`
+      : `Soit ${formatPrice(plan.priceYearlyCents)} TTC facturés une fois par an`,
   href: plan.code === 'decouverte' ? '/editor/' : `/inscription?plan=${plan.code}&periode=${period.value}`,
 })))
 const compare: [string, string | undefined, string, string, string][] = [
@@ -40,21 +52,21 @@ const compare: [string, string | undefined, string, string, string][] = [
   ['Espaces classe et sièges élèves', undefined, '—', '—', '30 sièges inclus'],
   ['Support', undefined, 'Communauté', 'Email', 'Prioritaire'],
 ]
-const faq = [
+const faq = computed(() => [
   ['Puis-je annuler quand je veux ?', 'Oui, en un clic depuis « Mon abonnement », sans justification. Vous gardez l’accès payant jusqu’à la fin de la période déjà réglée, puis votre compte repasse en Découverte. Vos projets restent exportables en .ino.'],
-  ['Comment fonctionne l’essai de 14 jours ?', 'Vous activez Maker ou Classe & Pro sans carte bancaire. À la fin des 14 jours, rien n’est prélevé : vous choisissez de vous abonner ou vous continuez gratuitement en Découverte.'],
+  [trialDays.value > 0 ? `Comment fonctionne l’essai de ${trialLabel.value} ?` : 'Y a-t-il un essai gratuit ?', trialDays.value > 0 ? `Vous activez Maker ou Classe & Pro sans carte bancaire. À la fin des ${trialLabel.value}, rien n’est prélevé sans votre accord : vous choisissez de vous abonner ou vous continuez gratuitement en Découverte.` : 'Aucun essai n’est proposé actuellement : Découverte reste gratuit sans limite de durée, et les offres payantes sont sans engagement.'],
   ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. L’offre Classe & Pro inclut 30 sièges élèves : ils rejoignent votre espace avec un code de classe, sans compte payant ni carte. Au-delà de 30 élèves, chaque siège supplémentaire est facturé 0,50 €/mois.'],
   ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC (TVA française de 20 % incluse). La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
-] as const
+] as const)
 </script>
 
 <template>
   <section id="tarifs" :class="$style.pricing" aria-labelledby="pricing-title">
     <h2 id="pricing-title">Commencez gratuitement, <span :class="$style.accent">évoluez quand vous voulez</span></h2>
-    <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets illimités et synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement, essai de 14 jours sans carte.</p>
+    <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets illimités et synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement<template v-if="trialDays > 0">, essai de {{ trialLabel }} sans carte</template>.</p>
     <div :class="$style.toggle" role="group" aria-label="Période de facturation">
       <button type="button" :aria-pressed="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
-      <button type="button" :aria-pressed="period === 'annuel'" @click="period = 'annuel'">Annuel <span :class="$style.save">−20 %</span></button>
+      <button type="button" :aria-pressed="period === 'annuel'" @click="period = 'annuel'">Annuel <span v-if="annualDiscount > 0" :class="$style.save">−{{ annualDiscount }} %</span></button>
     </div>
     <div :class="$style.plans">
       <article v-for="card in cards" :key="card.plan.code" :class="[$style.plan, card.hot && $style.hot]">
@@ -62,7 +74,7 @@ const faq = [
         <p :class="$style.tag">{{ card.tag }}</p>
         <p :class="$style.name">{{ card.plan.name }}</p>
         <p :class="$style.desc">{{ card.desc }}</p>
-        <p :class="$style.price">{{ formatPrice(card.perMonth) }} <small>/ mois</small></p>
+        <p :class="$style.price">{{ formatPrice(card.perMonth) }} <small>/ mois TTC</small></p>
         <p :class="$style.billed">{{ card.billed }}</p>
         <ul>
           <li v-for="feat in card.feats" :key="feat">{{ feat }}</li>

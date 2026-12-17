@@ -5,6 +5,7 @@ import { cloudContentError, cloudLimitReached, decodeCloudProject, encodeCloudPr
 import { recordStripePayment } from '../../utils/abby'
 import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createCheckoutSession, createPortalSession, ensureStripeCustomer } from '../../utils/stripe'
+import { getPricing } from '../../utils/pricing'
 import { requireSession } from '../../utils/session'
 import { createClass, createProject, deleteProject, getInvoiceById, getProject, getSubscription, isOwnerEmail, listClasses, listInvoices, listPlans, listProjects, updateProject, updateUser, upsertSubscription } from '../../utils/store'
 
@@ -97,7 +98,7 @@ export default defineEventHandler(async (event) => {
     return { user: await updateUser(c, ctx.user.id, patch) }
   }
   if (path === 'subscription' && method === 'GET')
-    return { plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, plans, billingConfigured: stripeConfigured(c) || billingDevMode(c), billingDevMode: billingDevMode(c), abbyConfigured: abbyConfigured(c) }
+    return { plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, plans, trialDays: (await getPricing(c)).trialDays, billingConfigured: stripeConfigured(c) || billingDevMode(c), billingDevMode: billingDevMode(c), abbyConfigured: abbyConfigured(c) }
   if (path === 'billing/checkout' && method === 'POST') {
     if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : plan max interne gratuit, aucun paiement.' })
     if (!stripeConfigured(c) && !billingDevMode(c)) throw saasUnavailable('Paiement Stripe')
@@ -106,14 +107,20 @@ export default defineEventHandler(async (event) => {
     if (!['maker', 'classe_pro'].includes(planCode)) throw createError({ statusCode: 400, statusMessage: 'Plan payant invalide.' })
     const customerId = await ensureStripeCustomer(c, ctx.user)
     if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })
-    const url = await createCheckoutSession(c, ctx.user, customerId, planCode as any, period)
+    const pricing = await getPricing(c)
+    const priced = pricing.plans.find(p => p.code === planCode)!
+    const amountCents = period === 'annuel' ? priced.priceYearlyCents : priced.priceMonthlyCents
+    const url = await createCheckoutSession(c, ctx.user, customerId, planCode as any, period,
+      { amountCents, planName: priced.name, trialDays: pricing.trialDays })
     if (billingDevMode(c)) {
       // Double dev local uniquement : simule checkout.session.completed +
       // invoice.paid (jamais en production, aucun faux paiement silencieux).
       const targetPlan = plans.find(p => p.code === planCode)!
       const amount = period === 'annuel' ? targetPlan.priceYearlyCents : targetPlan.priceMonthlyCents
       const newSub = await upsertSubscription(c, ctx.user.id, targetPlan.id, {
-        stripeSubscriptionId: `sub_dev_${ctx.user.id}`, status: 'actif', billingPeriod: period,
+        stripeSubscriptionId: `sub_dev_${ctx.user.id}`,
+        status: pricing.trialDays > 0 ? 'essai' : 'actif', billingPeriod: period,
+        trialEndsAt: pricing.trialDays > 0 ? new Date(Date.now() + pricing.trialDays * 864e5) : null,
         currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + (period === 'annuel' ? 365 : 30) * 864e5),
       })
       await recordStripePayment(c, { userId: ctx.user.id, subscriptionId: newSub.id, stripeInvoiceId: `in_dev_${Date.now()}`, amountCents: amount })

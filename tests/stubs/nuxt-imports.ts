@@ -11,3 +11,8 @@ export function useRoute() {
     params: { slug: slug ? slug.split('/') : [] as string[] },
   }
 }
+import { ref } from 'vue'
+// PricingSection lit /api/pricing en SSR ; hors Nuxt, repli valeurs proposées.
+export function useFetch<T>(_url: string, opts?: { default?: () => T }) {
+  return { data: ref(opts?.default ? opts.default() : null) }
+}

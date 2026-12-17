@@ -25,7 +25,7 @@ onMounted(() => window.addEventListener('storage', syncTheme))
 onUnmounted(() => window.removeEventListener('storage', syncTheme))
 useSeoMeta({
   title: 'Abonnements — ArduinoBlock Studio',
-  description: 'Découverte gratuit, Maker 9 €/mois, Classe & Pro 19 €/mois : projets cloud illimités, historique, partage et espaces classe. Essai de 14 jours sans carte.',
+  description: 'Découverte gratuit, Maker et Classe & Pro en abonnement mensuel ou annuel, prix TTC : projets cloud illimités, historique, partage et espaces classe.',
 })
 </script>
 

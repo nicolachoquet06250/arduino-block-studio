@@ -7,6 +7,24 @@ const plans = ref<any[]>([]); const promos = ref<any[]>([]); const flags = ref<a
 const admins = ref<any[]>([]); const auditEntries = ref<any[]>([]); const support = ref<any>(null); const projects = ref<any[]>([]); const search = ref(''); const auditFilter = ref('')
 const promoForm = ref({ code: '', percentOff: 20 }); const flagForm = ref({ key: '', description: '', enabledGlobally: false })
 const designate = ref({ userId: 0, role: 'support' })
+const pricing = ref<any>(null); const trialForm = ref({ trialDays: 14 })
+// Prix saisis en euros TTC dans l'UI, persistés en centimes côté serveur.
+const planEuros = ref<Record<number, { monthly: number, yearly: number, discount: number }>>({})
+const isOwner = () => session.value?.adminRole === 'proprietaire'
+function syncPlanEuros() {
+  planEuros.value = Object.fromEntries(plans.value.map((pl: any) => [pl.id, {
+    monthly: pl.priceMonthlyCents / 100, yearly: pl.priceYearlyCents / 100,
+    discount: pl.priceMonthlyCents ? Math.round((1 - pl.priceYearlyCents / (pl.priceMonthlyCents * 12)) * 100) : 0,
+  }]))
+}
+function planEuro(pl: any) {
+  planEuros.value[pl.id] ??= { monthly: pl.priceMonthlyCents / 100, yearly: pl.priceYearlyCents / 100, discount: 0 }
+  return planEuros.value[pl.id]!
+}
+function applyDiscount(pl: any) {
+  const f = planEuros.value[pl.id]; if (!f) return
+  f.yearly = Math.round(f.monthly * 12 * (1 - Math.min(90, Math.max(0, f.discount || 0)) / 100) * 100) / 100
+}
 const groups = [
   ['Plateforme', [['kpi', 'Vue d’ensemble plateforme'], ['users', 'Utilisateurs & clients'], ['subscriptions', 'Abonnements & paiements']]],
   ['Offre & revenus', [['plans', 'Plans & prix'], ['promos', 'Codes promo'], ['flags', 'Feature flags']]],
@@ -24,7 +42,10 @@ async function load() {
     kpi.value = await tryFetch('/api/admin/overview')
     users.value = (await tryFetch('/api/admin/users'))?.users ?? []
     subs.value = await tryFetch('/api/admin/subscriptions')
-    plans.value = (await tryFetch('/api/admin/plans'))?.plans ?? []
+    const plansRes = await tryFetch('/api/admin/plans')
+    plans.value = plansRes?.plans ?? []; pricing.value = plansRes?.pricing ?? (await tryFetch('/api/admin/settings'))?.pricing ?? null
+    if (pricing.value) trialForm.value.trialDays = pricing.value.trialDays
+    syncPlanEuros()
     promos.value = (await tryFetch('/api/admin/promo-codes'))?.promoCodes ?? []
     flags.value = (await tryFetch('/api/admin/feature-flags'))?.flags ?? []
     admins.value = (await tryFetch('/api/admin/admins'))?.admins ?? []
@@ -75,14 +96,15 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <ul :class="$style.list"><li v-for="i in subs?.invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}<template v-if="i.abbyLastError"> · {{ i.abbyLastError }}</template></span></li></ul>
         </SaasCard>
         <SaasCard v-else-if="tab === 'plans'" title="Plans & prix">
-          <p :class="$style.muted">Modifiez les tarifs et les limites : la home et les limites appliquées suivent. Les abonnés en cours gardent leur prix jusqu’au renouvellement. Attention : le prix en base ne remplace pas les Price IDs Stripe configurés par variables d’environnement.</p>
-          <form v-for="p in plans" :key="p.id" :class="$style.planForm" @submit.prevent="act(() => $fetch(`/api/admin/plans/${p.id}`, { method: 'PATCH', body: { priceMonthlyCents: Math.round(p.priceMonthlyCents), priceYearlyCents: Math.round(p.priceYearlyCents), maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } }), 'Plan enregistré.')">
+          <p :class="$style.muted">Prix <strong>TTC</strong> paramétrés par le propriétaire, persistés en base : home, page Abonnements, dashboard client et Checkout Stripe les reflètent immédiatement (prix Stripe dynamique, aucun secret à modifier). Les abonnements déjà en cours conservent leur prix jusqu’à un changement d’offre ou une nouvelle souscription.{{ isOwner() ? '' : ' Votre rôle peut consulter ces prix, seul le propriétaire les modifie (refus serveur).' }}</p>
+          <form v-for="p in plans" :key="p.id" :class="$style.planForm" @submit.prevent="act(() => $fetch(`/api/admin/plans/${p.id}`, { method: 'PATCH', body: isOwner() ? { priceMonthlyCents: Math.round(planEuro(p).monthly * 100), priceYearlyCents: Math.round(planEuro(p).yearly * 100), maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } : { maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } }), 'Plan enregistré : prix TTC reflétés partout.')">
             <strong>{{ p.name }}</strong>
-            <label>Prix mensuel TTC (centimes)<input v-model.number="p.priceMonthlyCents" type="number" min="0" /></label>
-            <label>Prix annuel TTC (centimes)<input v-model.number="p.priceYearlyCents" type="number" min="0" /></label>
+            <label>Prix mensuel TTC (€)<input v-model.number="planEuro(p).monthly" type="number" min="0" max="1000" step="0.01" :disabled="!isOwner() || p.code === 'decouverte'" /></label>
+            <label>Prix annuel TTC (€)<input v-model.number="planEuro(p).yearly" type="number" min="0" max="1000" step="0.01" :disabled="!isOwner() || p.code === 'decouverte'" /></label>
+            <label>Remise annuelle (%)<span :class="$style.inline"><input v-model.number="planEuro(p).discount" type="number" min="0" max="90" step="1" :disabled="!isOwner() || p.code === 'decouverte'" /><button type="button" :disabled="!isOwner() || p.code === 'decouverte'" @click="applyDiscount(p)">Appliquer au prix annuel</button></span></label>
             <label>Projets max (vide = illimité)<input v-model.number="p.maxCloudProjects" type="number" min="0" /></label>
             <label>Historique max (vide = illimité)<input v-model.number="p.maxHistoryVersions" type="number" min="0" /></label>
-            <span>{{ euros(p.priceMonthlyCents) }}/mois · {{ euros(p.priceYearlyCents) }}/an</span>
+            <span>{{ euros(Math.round((planEuro(p).monthly) * 100)) }} TTC/mois · {{ euros(Math.round((planEuro(p).yearly) * 100)) }} TTC/an</span>
             <button :class="$style.primary">Enregistrer les modifications</button>
           </form>
         </SaasCard>
@@ -125,7 +147,14 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <input v-model="auditFilter" :class="$style.search" placeholder="Filtrer par type d’action…" aria-label="Filtrer le journal d’audit" /><ul :class="$style.list"><li v-for="e in filteredAudit()" :key="e.id"><strong>{{ e.action }}</strong><span>{{ e.actorEmail }} ({{ e.actorRole }}) · {{ e.targetType }} {{ e.targetId }} · {{ e.createdAt }}</span></li></ul>
         </SaasCard>
         <SaasCard v-else-if="tab === 'settings'" title="Paramètres plateforme">
-          <p :class="$style.muted">Réglages généraux de la plateforme — super admins uniquement, chaque changement part au journal d’audit. Inscriptions, essai sans carte, relances de paiement, mode maintenance, émetteur et TVA sont aujourd’hui pilotés par les variables d’environnement du pipeline (essai Stripe, code TVA Abby) : ils ne sont pas encore éditables ici, pour ne pas afficher de réglage sans effet réel.</p>
+          <p :class="$style.muted">Réglages du propriétaire, persistés en base et journalisés dans l’audit. Priorité : <strong>base de données &gt; variables d’environnement</strong> — l’environnement ne sert que de secours initial tant que rien n’est enregistré ici.{{ isOwner() ? '' : ' Votre rôle peut consulter ces réglages, seul le propriétaire les modifie (refus serveur).' }}</p>
+          <form :class="$style.planForm" @submit.prevent="act(() => $fetch('/api/admin/settings', { method: 'PUT', body: { trialDays: trialForm.trialDays } }), 'Jours d’essai enregistrés : home, abonnements, dashboard et Checkout Stripe suivent.')">
+            <strong>Essai gratuit des plans payants</strong>
+            <label>Jours d’essai (0 = aucun essai)<input v-model.number="trialForm.trialDays" type="number" min="0" max="90" step="1" :disabled="!isOwner()" /></label>
+            <span v-if="pricing">Valeur effective : {{ pricing.trialDays }} jour(s) — source : {{ pricing.trialSource === 'base' ? 'base de données (ce réglage)' : 'variable d’environnement NUXT_STRIPE_TRIAL_DAYS (secours, rien d’enregistré)' }}. Prix : source {{ pricing.pricesSource === 'base' ? 'base de données' : 'valeurs proposées' }}.</span>
+            <button :class="$style.primary" :disabled="!isOwner()">Enregistrer les jours d’essai</button>
+          </form>
+          <p :class="$style.muted">Les prix TTC se règlent dans « Plans &amp; prix ». Inscriptions, relances de paiement, mode maintenance, émetteur et code TVA Abby restent pilotés par les variables d’environnement du pipeline : ils ne sont pas éditables ici, pour ne pas afficher de réglage sans effet réel.</p>
           <button type="button" :class="$style.primary" @click="tab = 'flags'">Ouvrir les feature flags</button>
         </SaasCard>
       </div>

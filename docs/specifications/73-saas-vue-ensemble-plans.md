@@ -173,6 +173,17 @@ Plans des maquettes (proposés, aucun paiement réel au lot 1) :
   réel et doivent être présentés comme des offres à venir, comme le bandeau actuel
   « Éditeur gratuit / Offres à venir ».
 
+### Prix TTC et essai paramétrés par le propriétaire (2026-12-17, ADR-0031)
+
+Les prix TTC des plans payants et le nombre de jours d'essai se règlent dans
+l'administration (propriétaire uniquement) et sont persistés en base
+(`plans`, `platform_settings`). Priorité : base > variables d'environnement
+> valeurs proposées ci-dessus, qui ne sont plus que le secours initial.
+Home, `/abonnements`, dashboard et Checkout Stripe lisent le même réglage
+(`/api/pricing`, prix Stripe dynamique TTC) ; un abonnement en cours
+conserve son prix jusqu'à un changement d'offre ou une nouvelle
+souscription. Détail : [ADR-0031](../adr/0031-prix-ttc-essai-proprietaire-base.md).
+
 ## Contraintes et limites
 
 - Lot 1 = branche `feat/saas-nuxt4` + specs/ADR + squelette Nuxt 4. **Adaptation complète réalisée ensuite (2026-12-16)** : code migré en structure Nuxt 4 idiomatique (`app/` pages/composants/stores/composables/services/assets, `shared/` types+données, `server/` API), ancien socle Vite (`src/`, `index.html`, `vite.config.ts`) supprimé, landing/éditeur/docs en pages Nuxt natives. Limite connue : éditeur et docs client-only, donc métadonnées Open Graph par page posées côté client (`useSeoMeta`) et non dans le HTML serveur — portage serveur à prévoir.

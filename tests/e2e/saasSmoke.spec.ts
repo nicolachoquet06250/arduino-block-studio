@@ -400,3 +400,77 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
 })
+
+// ADR-0031 : prix TTC + jours d'essai paramétrés par le propriétaire seul,
+// reflétés home/abonnements/dashboard/Checkout, audit journalisé.
+test('E2E-SAAS-21: propriétaire règle prix TTC et essai, non-propriétaires refusés', async ({ page, browser }) => {
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  const req = page.request
+  const initial = await (await req.get('api/pricing')).json()
+  const maker = initial.plans.find((p: any) => p.code === 'maker')
+  expect(initial.pricesIncludeTax).toBe(true)
+  try {
+    // Désigner finance + support pour prouver le refus serveur par rôle.
+    const users = (await (await req.get('api/admin/users')).json()).users
+    for (const [email, role] of [['finance@exemple.fr', 'finance'], ['support@exemple.fr', 'support']] as const) {
+      const u = users.find((x: any) => x.email === email)
+      await req.post('api/admin/admins', { data: { userId: u.id, role } })
+    }
+    const plans = (await (await req.get('api/admin/plans')).json()).plans
+    const makerRow = plans.find((p: any) => p.code === 'maker')
+    const patch = await req.patch(`api/admin/plans/${makerRow.id}`, { data: { priceMonthlyCents: 1200, priceYearlyCents: 11520 } })
+    expect(patch.ok()).toBeTruthy()
+    const put = await req.put('api/admin/settings', { data: { trialDays: 21 } })
+    expect(put.ok()).toBeTruthy()
+    expect((await put.json()).pricing).toMatchObject({ trialDays: 21, trialSource: 'base' })
+
+    // Reflets publics : API, home, page abonnements.
+    const pricing = await (await req.get('api/pricing')).json()
+    expect(pricing.trialDays).toBe(21)
+    expect(pricing.plans.find((p: any) => p.code === 'maker').priceMonthlyCents).toBe(1200)
+    await page.goto('./#tarifs')
+    await expect(page.getByText('12 €').first()).toBeVisible()
+    await expect(page.getByText(/21 jours/).first()).toBeVisible()
+    await page.goto('abonnements')
+    await expect(page.getByText('12 €').first()).toBeVisible()
+
+    // Audit : les deux changements sont journalisés.
+    const audit = (await (await req.get('api/admin/audit')).json()).entries
+    expect(audit.some((e: any) => e.action === 'plan.price.update')).toBe(true)
+    expect(audit.some((e: any) => e.action === 'settings.update')).toBe(true)
+
+    // Refus serveur : finance, support, cliente.
+    for (const [email, password, totp] of [
+      ['finance@exemple.fr', devPassword('Finance'), true],
+      ['support@exemple.fr', devPassword('Support'), true],
+      ['marie@exemple.fr', devPassword('Maker'), false],
+    ] as const) {
+      const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+      const p2 = await ctx.newPage()
+      await login(p2, email, password, totp)
+      const r1 = await p2.request.patch(`api/admin/plans/${makerRow.id}`, { data: { priceMonthlyCents: 100 } })
+      expect(r1.status(), email).toBe(403)
+      const r2 = await p2.request.put('api/admin/settings', { data: { trialDays: 3 } })
+      expect(r2.status(), email).toBe(403)
+      if (email === 'marie@exemple.fr') {
+        // Dashboard + Checkout dev reflètent prix et essai paramétrés.
+        const sub = await (await p2.request.get('api/me/subscription')).json()
+        expect(sub.trialDays).toBe(21)
+        expect(sub.plans.find((p: any) => p.code === 'maker').priceMonthlyCents).toBe(1200)
+        const checkout = await p2.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+        expect(checkout.ok()).toBeTruthy()
+        const after = await (await p2.request.get('api/me/subscription')).json()
+        expect(after.subscription.status).toBe('essai')
+        const invoices = (await (await p2.request.get('api/me/invoices')).json()).invoices
+        expect(invoices.some((i: any) => i.amountCents === 1200)).toBe(true)
+      }
+      await ctx.close()
+    }
+  } finally {
+    // Restaurer prix et essai initiaux pour les autres parcours.
+    const plans = (await (await req.get('api/admin/plans')).json()).plans
+    const makerRow = plans.find((p: any) => p.code === 'maker')
+    await req.patch(`api/admin/plans/${makerRow.id}`, { data: { priceMonthlyCents: maker.priceMonthlyCents, priceYearlyCents: maker.priceYearlyCents } })
+    await req.put('api/admin/settings', { data: { trialDays: initial.trialDays } })
+  }
+})

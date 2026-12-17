@@ -99,6 +99,18 @@ Stripe/Abby de Nicolas par variables d'environnement pour le test réel.
 - Remboursement partiel : avoir Abby du montant remboursé, pas nécessairement de
   la facture entière.
 
+### Checkout au prix paramétré (2026-12-17, ADR-0031)
+
+Le Checkout Stripe utilise un prix dynamique `price_data` TTC
+(`tax_behavior: inclusive`) au montant paramétré en base et
+`trial_period_days` issu des réglages propriétaire : aucun Price ID à
+resynchroniser dans les secrets, seule `NUXT_STRIPE_SECRET_KEY` est requise
+pour facturer. Les Price IDs d'environnement ne servent plus qu'au mapping
+webhook des abonnements antérieurs. Un abonnement existant conserve son
+prix jusqu'à un changement d'offre ou une nouvelle souscription ; le
+portail Stripe ne connaît que le catalogue Stripe, les changements d'offre
+au prix courant passent par le Checkout de l'application.
+
 ## Contraintes et limites
 
 - Stripe encaisse, Abby facture : ne jamais présenter une facture Stripe comme le

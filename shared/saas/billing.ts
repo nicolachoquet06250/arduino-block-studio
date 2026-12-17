@@ -45,3 +45,37 @@ export function abbyActionFor(invoice: { abbyInvoiceId?: string | null, status?:
 export function retryDelayMinutes(attempts: number): number {
   return Math.min(24 * 60, 5 * 2 ** Math.max(0, attempts))
 }
+
+// Checkout Stripe au prix paramétré en base (ADR-0031) : prix dynamique
+// price_data TTC (tax_behavior inclusive) plutôt qu'un Price ID figé en
+// variable d'environnement — un changement de prix dans l'administration
+// est reflété au prochain Checkout sans toucher aux secrets. Les
+// abonnements déjà créés conservent leur prix Stripe jusqu'à un
+// changement d'offre ou une nouvelle souscription.
+export interface CheckoutPricing { amountCents: number, planName: string, trialDays: number }
+export function buildCheckoutPayload(args: {
+  customerId: string, userId: number, plan: PlanCode, period: BillingPeriod,
+  pricing: CheckoutPricing, origin: string,
+}): Record<string, any> {
+  const { pricing } = args
+  return {
+    mode: 'subscription', customer: args.customerId,
+    line_items: [{
+      price_data: {
+        currency: 'eur', tax_behavior: 'inclusive',
+        product_data: { name: `ArduinoBlock Studio ${pricing.planName}` },
+        unit_amount: pricing.amountCents,
+        recurring: { interval: args.period === 'annuel' ? 'year' : 'month' },
+      },
+      quantity: 1,
+    }],
+    allow_promotion_codes: true,
+    subscription_data: {
+      ...(pricing.trialDays > 0 ? { trial_period_days: pricing.trialDays } : {}),
+      metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period, price_cents_ttc: String(pricing.amountCents), trial_days: String(pricing.trialDays) },
+    },
+    metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period },
+    success_url: `${args.origin}/paiement/succes?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${args.origin}/paiement/annule`,
+  }
+}

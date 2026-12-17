@@ -2,11 +2,13 @@
 // rôle, TOTP obligatoire, toute action journalisée dans audit_log.
 import type { Capability } from '#shared/saas/permissions'
 import { sameId } from '#shared/saas/plans'
+import { validatePriceCents, validateTrialDays } from '#shared/saas/pricing'
 import { processPendingAbby } from '../../utils/abby'
+import { getPricing } from '../../utils/pricing'
 import { saasConfig, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createStripePromotion } from '../../utils/stripe'
 import { requireAdmin } from '../../utils/session'
-import { audit, createPromo, designateAdmin, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
+import { audit, createPromo, designateAdmin, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -35,16 +37,40 @@ export default defineEventHandler(async (event) => {
     const [subs, users, plans, invoices] = await Promise.all([listSubscriptions(c), listUsers(c), listPlans(c), listInvoices(c)])
     return { subscriptions: subs.map(s => ({ ...s, email: users.find(u => sameId(u.id, s.userId))?.email, planCode: plans.find(p => sameId(p.id, s.planId))?.code })), invoices }
   }
-  if (path === 'plans' && method === 'GET') { await guard('plans'); return { plans: await listPlans(c) } }
+  if (path === 'plans' && method === 'GET') { await guard('plans'); return { plans: await listPlans(c), pricing: await getPricing(c) } }
+  // Réglages plateforme (ADR-0031) : lecture finance/super admin/propriétaire,
+  // écriture des jours d'essai réservée au propriétaire (capacité pricing).
+  if (path === 'settings' && method === 'GET') { await guard('plans'); return { pricing: await getPricing(c) } }
+  if (path === 'settings' && method === 'PUT') {
+    const ctx = await guard('pricing')
+    const invalid = validateTrialDays(body.trialDays)
+    if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+    const before = (await getPricing(c)).trialDays
+    await setStoredTrialDays(c, ctx.user.id, body.trialDays)
+    await log(ctx, 'settings.update', 'platform_settings', '1', { trialDaysBefore: before, trialDaysAfter: body.trialDays })
+    return { pricing: await getPricing(c) }
+  }
   const planPatch = path.match(/^plans\/(\d+)$/)
   if (planPatch && method === 'PATCH') {
-    const ctx = await guard('plans')
+    // Prix TTC : propriétaire uniquement. Limites/activation : capacité plans.
+    const touchesPrice = body.priceMonthlyCents !== undefined || body.priceYearlyCents !== undefined
+    const ctx = await guard(touchesPrice ? 'pricing' : 'plans')
+    const existing = (await listPlans(c)).find(pl => sameId(pl.id, Number(planPatch[1])))
+    if (!existing) throw createError({ statusCode: 404, statusMessage: 'Plan introuvable.' })
     const patch: Record<string, any> = {}
     for (const k of ['priceMonthlyCents', 'priceYearlyCents', 'maxCloudProjects', 'maxHistoryVersions', 'isActive'])
       if (body[k] !== undefined) patch[k] = body[k]
+    for (const k of ['priceMonthlyCents', 'priceYearlyCents'] as const) {
+      if (patch[k] === undefined) continue
+      const invalid = validatePriceCents(existing.code, patch[k])
+      if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+    }
     const plan = await updatePlan(c, Number(planPatch[1]), patch)
-    await log(ctx, 'plan.update', 'plan', planPatch[1], patch)
-    return { plan }
+    await log(ctx, touchesPrice ? 'plan.price.update' : 'plan.update', 'plan', planPatch[1], {
+      code: existing.code, patch,
+      priceMonthlyCentsBefore: existing.priceMonthlyCents, priceYearlyCentsBefore: existing.priceYearlyCents,
+    })
+    return { plan, pricing: await getPricing(c) }
   }
   if (path === 'promo-codes' && method === 'GET') { await guard('promo'); return { promoCodes: await listPromos(c) } }
   if (path === 'promo-codes' && method === 'POST') {

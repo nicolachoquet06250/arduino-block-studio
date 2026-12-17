@@ -16,7 +16,11 @@ useSeoMeta({ title: 'Conditions générales — ArduinoBlock Studio', descriptio
       Les offres Maker et Classe &amp; Pro sont proposées en abonnement mensuel ou annuel,
       aux prix affichés sur la page <a href="/abonnements">Abonnements</a> au moment de la commande.
       [À VALIDER avant vente : prix définitifs, limite de projets Découverte, durée et conditions de l'essai gratuit, modèle Classe.]
-      Les prix sont indiqués en euros, [À COMPLÉTER : TTC ou HT selon le régime de TVA applicable].
+      Les prix sont indiqués en euros <strong>TTC</strong> (toutes taxes comprises), tels qu'affichés sur la page
+      Abonnements et dans l'espace client au moment de la commande ; la facture détaillée est émise via Abby.
+      Un changement de prix ne s'applique qu'aux nouvelles souscriptions et aux changements d'offre :
+      un abonnement en cours conserve son prix jusqu'à son renouvellement avec changement d'offre ou
+      une nouvelle souscription. [À VALIDER : régime de TVA exact et taux applicable.]
     </p>
     <h2>3. Commande, paiement et facturation</h2>
     <p>

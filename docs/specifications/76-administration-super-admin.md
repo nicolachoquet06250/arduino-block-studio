@@ -3,7 +3,7 @@ id: "SPEC-76"
 titre: "Administration super admin — pilotage de la plateforme"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-16"
+mise_a_jour: "2026-12-17"
 ---
 
 # Administration super admin — pilotage de la plateforme
@@ -84,6 +84,16 @@ matrice de permissions par rôle. Implémenté au lot 2 (routes /dashboard et /a
   serveur, pas seulement masquage du menu.
 - Action sensible (remboursement, suspension, révocation d'admin) : confirmation
   explicite nommant la cible, puis journalisation.
+
+### Plans & prix et Paramètres plateforme éditables (2026-12-17, ADR-0031)
+
+« Plans & prix » : prix mensuel/annuel TTC en euros (remise annuelle
+applicable en un clic) et limites ; « Paramètres plateforme » : jours
+d'essai des plans payants. Écriture des prix et de l'essai réservée au
+propriétaire (capacité `pricing`, refus serveur 403 pour support, finance,
+super admin non-propriétaire et client ; lecture conservée pour finance et
+super admin). Source effective affichée (base ou secours environnement),
+chaque changement journalisé (`plan.price.update`, `settings.update`).
 
 ## Contraintes et limites
 
