@@ -102,6 +102,16 @@ function confirmImport() {
 function cancelImport() {
   importPreview.value = null
 }
+async function openCloud(id: number) {
+  if (await projects.openCloudProject(id)) message.value = 'Projet cloud ouvert.'
+}
+async function importLocals() {
+  const result = await projects.importLocalProjects()
+  if (result) message.value = `${result.imported} projet(s) importé(s) dans le cloud.`
+}
+async function pushLocal(id: string) {
+  if (await projects.pushLocalToCloud(id)) message.value = 'Projet envoyé dans le cloud.'
+}
 function exportProject() {
   const data = projects.exportCurrent()
   if (!data) return
@@ -132,6 +142,40 @@ function exportProject() {
       </div>
 
       <p :class="$style.hint">Projets sauvegardés dans ce navigateur. Les modifications sont enregistrées automatiquement.</p>
+
+      <!-- Éditeur cloud (SPEC-79) -->
+      <div :class="$style.cloudBox" aria-label="Projets cloud">
+        <div :class="$style.cloudHead">
+          <strong><i class="fa-solid fa-cloud" aria-hidden="true" /> Cloud</strong>
+          <span :class="$style.hint" role="status">{{ projects.cloudLabel }}<template v-if="projects.cloudUser"> · {{ projects.cloudUser.displayName }} · plan {{ projects.cloudPlanName }}<template v-if="projects.cloudMax !== null"> · {{ projects.cloudProjects.length }}/{{ projects.cloudMax }} projets</template></template></span>
+          <button v-if="projects.cloudState === 'erreur' || projects.cloudState === 'hors-ligne'" type="button" :class="$style.secondary" @click="projects.retryCloudSync()">Réessayer</button>
+        </div>
+        <p v-if="projects.cloudError" role="alert" :class="$style.warning">{{ projects.cloudError }} <a href="/abonnements">Voir les plans</a></p>
+        <template v-if="projects.cloudUser">
+          <div v-if="projects.importProposal" :class="$style.importProposal" role="region" aria-label="Importer vos projets locaux">
+            <p>{{ projects.unmappedLocalProjects.length }} projet(s) de ce navigateur ne sont pas encore dans votre cloud. Les importer sans rien supprimer localement ?</p>
+            <div :class="$style.previewActions">
+              <button type="button" id="cloud-import-confirm" :class="$style.primary" @click="importLocals">Importer dans le cloud</button>
+              <button type="button" id="cloud-import-dismiss" :class="$style.secondary" @click="projects.dismissImportProposal()">Plus tard</button>
+            </div>
+          </div>
+          <div v-if="projects.cloudProjects.length" :class="$style.list" aria-label="Projets cloud du compte">
+            <div v-for="cloud in projects.cloudProjects" :key="cloud.id"
+              :class="[$style.projectRow, cloud.id === projects.activeCloudId && $style.active]">
+              <div :class="$style.projectMeta">
+                <strong>{{ cloud.name }}</strong>
+                <span :class="$style.hint">Cloud<template v-if="cloud.updatedAt"> · modifié le {{ new Date(cloud.updatedAt).toLocaleString('fr-FR') }}</template></span>
+              </div>
+              <div :class="$style.rowActions">
+                <span v-if="cloud.id === projects.activeCloudId" :class="$style.current">Actif</span>
+                <button v-else type="button" :class="$style.secondary" @click="openCloud(cloud.id)">Ouvrir</button>
+              </div>
+            </div>
+          </div>
+          <p v-else :class="$style.hint">Aucun projet cloud pour le moment : créez-en un ou envoyez un projet local ci-dessous.</p>
+        </template>
+        <p v-else :class="$style.hint">Connectez-vous pour retrouver vos projets sur tous vos appareils. <a href="/connexion">Se connecter</a> · <a href="/inscription">Créer un compte</a></p>
+      </div>
       <p v-if="projects.error" role="alert" :class="$style.warning">{{ projects.error }}</p>
       <p v-if="message" role="status" :class="$style.notice">{{ message }}</p>
 
@@ -204,6 +248,8 @@ function exportProject() {
           <div :class="$style.rowActions">
             <button v-if="renameId === project.id" type="button" :class="$style.secondary" @click="commitRename">Valider</button>
             <template v-else>
+              <span v-if="projects.cloudMap[project.id]" :class="$style.current" title="Synchronisé dans le cloud"><i class="fa-solid fa-cloud" aria-hidden="true" /> Cloud</span>
+              <button v-else-if="projects.cloudUser" type="button" :class="$style.secondary" @click="pushLocal(project.id)">Envoyer au cloud</button>
               <span v-if="project.id === projects.activeProjectId" :class="$style.current">Actif</span>
               <button v-else type="button" :class="$style.secondary" @click="select(project.id)">Ouvrir</button>
               <button type="button" aria-label="Renommer le projet" :class="$style.iconButton" @click="startRename(project.id, project.name)">
@@ -279,6 +325,11 @@ function exportProject() {
 .preview { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--color-slate-700); border-radius: var(--radius-lg); background: var(--color-slate-950); }
 .previewTitle { font-size: var(--text-xs); font-weight: var(--font-weight-semibold); color: var(--color-slate-100); }
 .reportList { display: flex; flex-direction: column; gap: 4px; font-size: var(--text-xs); list-style: none; }
+.cloudBox { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--color-slate-700); border-radius: var(--radius-lg); background: var(--color-slate-950); }
+.cloudHead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: var(--text-xs); color: var(--color-slate-100); }
+.cloudHead .hint { flex: 1; }
+.cloudBox a { color: var(--color-brand-400); text-decoration: underline; }
+.importProposal { display: flex; flex-direction: column; gap: 8px; font-size: var(--text-xs); color: var(--color-slate-200); }
 .previewActions { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 480px) {
   .dialog { padding: 14px; }

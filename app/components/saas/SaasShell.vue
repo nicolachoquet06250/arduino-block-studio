@@ -134,6 +134,8 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
 .subtitle { color: var(--saas-muted); font-size: 14.5px; margin: 4px 0 20px; }
 /* Pages publiques (auth) : la carte centrée historique est conservée, seule
    la racine dashboard/admin est sans carte. */
+.pagePublic .main h1 { color: #f1f5f9; }
+.pagePublic .subtitle { color: #94a3b8; }
 .pagePublic .main { flex: none; width: min(100% - 32px, 1360px); margin: 0 auto 32px; background-color: #0f172a; border: 1px solid var(--saas-line); border-top: none; border-radius: 0 0 16px 16px; }
 @media (max-width: 800px) {
   .header { padding: 14px 16px; }

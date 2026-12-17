@@ -1,6 +1,12 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { validateProjectWiring } from '~/services/wiringValidation'
+import { CLOUD_SYNC_LABELS, decodeCloudProject, type CloudSyncState } from '#shared/saas/cloudProject'
+import { CloudApiError, cloudSession, createCloudProject, deleteCloudProject, dismissImport, getCloudProject,
+  importCloudProjects, importDismissed, listCloudProjects, readCloudMap, saveCloudProject, toCloudContent,
+  writeCloudMap, type CloudProjectRow } from '~/services/cloudProjects'
+import { normalizeArduinoLibraries } from '~/services/arduinoLibraries'
+import { normalizeWiring } from '~/services/wiringEditor'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useHistoryStore } from '~/stores/history'
 import { useCodeNavigationStore } from '~/stores/codeNavigation'
@@ -207,7 +213,9 @@ export const useProjectsStore = defineStore('projects', () => {
     if (!project || !name.trim() || name.trim().length > 80) return false
     project.name = name.trim()
     project.updatedAt = Date.now()
-    return persist()
+    const ok = persist()
+    if (ok) scheduleCloudSave(id)
+    return ok
   }
   function deleteProject(id: string): boolean {
     if (!collection.value || collection.value.projects.length <= 1 ||
@@ -218,7 +226,9 @@ export const useProjectsStore = defineStore('projects', () => {
       restore(alternate)
     }
     collection.value.projects = collection.value.projects.filter(item => item.id !== id)
-    return persist()
+    const ok = persist()
+    if (ok && cloudMap.value[id]) void removeCloudCopy(id)
+    return ok
   }
   function importProject(raw: string): boolean {
     if (!collection.value || !canCreateProject(collection.value)) {
@@ -295,8 +305,195 @@ export const useProjectsStore = defineStore('projects', () => {
   function close(): void { open.value = false }
 
   watch(() => [workspace.blocks, workspace.activeFunctionId], () => {
-    if (initialized.value && !restoring) saveCurrent()
+    if (initialized.value && !restoring) { saveCurrent(); scheduleCloudSave() }
   }, { deep: true, flush: 'sync' })
+
+  // ---- Éditeur cloud (SPEC-79) : local-first, synchro compte connecté ----
+  // Invité : rien ne change (projets navigateur). Connecté : projets cloud
+  // listés/ouverts ici, autosauvegarde débouncée du projet actif mappé,
+  // copie locale toujours écrite d'abord (hors-ligne sans perte).
+  const cloudState = ref<CloudSyncState>('invite')
+  const cloudUser = ref<{ id: number, displayName: string } | null>(null)
+  const cloudPlanName = ref('')
+  const cloudMax = ref<number | null>(null)
+  const cloudProjects = ref<CloudProjectRow[]>([])
+  const cloudMap = ref<Record<string, number>>({})
+  const cloudError = ref('')
+  const importProposal = ref(false)
+  const cloudLabel = computed(() => CLOUD_SYNC_LABELS[cloudState.value])
+  const activeCloudId = computed(() => activeProjectId.value ? cloudMap.value[activeProjectId.value] ?? null : null)
+  const unmappedLocalProjects = computed(() => projects.value.filter(p => !cloudMap.value[p.id]))
+  let saveTimer: ReturnType<typeof setTimeout> | null = null
+  let knownLocalIds = new Set<string>()
+  let cloudReady = false
+
+  function persistCloudMap() { if (cloudUser.value) writeCloudMap(cloudUser.value.id, cloudMap.value) }
+  function setCloudFailure(cause: unknown) {
+    if (cause instanceof CloudApiError && (cause.code === 'OFFLINE' || (typeof navigator !== 'undefined' && !navigator.onLine))) {
+      cloudState.value = 'hors-ligne'
+      cloudError.value = 'Hors ligne : vos modifications restent dans ce navigateur et partiront à la reconnexion.'
+    } else {
+      cloudState.value = 'erreur'
+      cloudError.value = cause instanceof Error ? cause.message : 'Synchronisation cloud impossible.'
+    }
+  }
+  async function refreshCloud(): Promise<void> {
+    const data = await listCloudProjects()
+    cloudProjects.value = data.projects
+    cloudMax.value = data.maxCloudProjects
+    cloudPlanName.value = data.plan?.name ?? cloudPlanName.value
+    // Reconstruit la correspondance depuis le localId embarqué (autre navigateur).
+    for (const row of data.projects) {
+      const localId = decodeCloudProject(row.blocks, row.name).localId
+      if (localId && projects.value.some(p => p.id === localId)) cloudMap.value[localId] = row.id
+    }
+    persistCloudMap()
+  }
+  async function initCloud(): Promise<void> {
+    if (cloudReady || cloudState.value === 'chargement') return
+    cloudState.value = 'chargement'
+    try {
+      const session = await cloudSession()
+      cloudUser.value = { id: session.user.id, displayName: session.user.displayName }
+      cloudPlanName.value = session.plan?.name ?? ''
+      cloudMap.value = readCloudMap(session.user.id)
+      await refreshCloud()
+      cloudReady = true
+      knownLocalIds = new Set(projects.value.map(p => p.id))
+      cloudState.value = 'enregistre'
+      cloudError.value = ''
+      // Première connexion : proposer l'import des projets locaux non
+      // mappés, sans rien déplacer ni supprimer (refus mémorisé par compte).
+      importProposal.value = unmappedLocalProjects.value.length > 0 && !importDismissed(session.user.id)
+      if (typeof window !== 'undefined')
+        window.addEventListener('online', () => { if (cloudState.value === 'hors-ligne') void retryCloudSync() })
+      // Nouveau projet local créé connecté -> copie cloud immédiate.
+      watch(() => projects.value.map(p => p.id), (ids) => {
+        for (const id of ids) if (!knownLocalIds.has(id)) { knownLocalIds.add(id); void pushLocalToCloud(id, true) }
+      })
+    } catch (cause) {
+      cloudReady = false
+      if (cause instanceof CloudApiError && cause.status === 401) {
+        cloudState.value = 'invite'; cloudUser.value = null; cloudError.value = ''
+      } else setCloudFailure(cause)
+    }
+  }
+  async function pushLocalToCloud(localId: string, automatic = false): Promise<boolean> {
+    const project = projects.value.find(p => p.id === localId)
+    if (!cloudUser.value || !project || cloudMap.value[localId]) return false
+    // Les projets préexistants attendent le choix d'import de l'utilisateur.
+    if (automatic && importProposal.value) return false
+    saveCurrent()
+    cloudState.value = 'en-cours'
+    try {
+      const { project: created } = await createCloudProject(project.name, toCloudContent(project))
+      cloudMap.value[localId] = created.id
+      persistCloudMap()
+      await refreshCloud()
+      cloudState.value = 'enregistre'; cloudError.value = ''
+      return true
+    } catch (cause) { setCloudFailure(cause); return false }
+  }
+  function scheduleCloudSave(localId = activeProjectId.value ?? undefined): void {
+    if (!cloudUser.value || !localId || !cloudMap.value[localId]) return
+    if (saveTimer) clearTimeout(saveTimer)
+    cloudState.value = 'en-cours'
+    saveTimer = setTimeout(() => { void flushCloudSave(localId) }, 1200)
+  }
+  async function flushCloudSave(localId: string): Promise<boolean> {
+    const project = projects.value.find(p => p.id === localId)
+    const cloudId = cloudMap.value[localId]
+    if (!project || !cloudId) return false
+    if (localId === activeProjectId.value) saveCurrent()
+    try {
+      await saveCloudProject(cloudId, project.name, toCloudContent(project))
+      cloudState.value = 'enregistre'; cloudError.value = ''
+      const row = cloudProjects.value.find(p => p.id === cloudId)
+      if (row) { row.name = project.name; row.updatedAt = new Date().toISOString() }
+      return true
+    } catch (cause) { setCloudFailure(cause); return false }
+  }
+  async function retryCloudSync(): Promise<void> {
+    if (!cloudUser.value) return initCloud()
+    cloudState.value = 'en-cours'
+    try {
+      await refreshCloud()
+      if (activeProjectId.value && cloudMap.value[activeProjectId.value])
+        await flushCloudSave(activeProjectId.value)
+      if (cloudState.value === 'en-cours') { cloudState.value = 'enregistre'; cloudError.value = '' }
+    } catch (cause) { setCloudFailure(cause) }
+  }
+  async function openCloudProject(cloudId: number): Promise<boolean> {
+    if (!collection.value) return false
+    cloudState.value = 'en-cours'
+    try {
+      const { project: row, content } = await getCloudProject(cloudId)
+      const now = Date.now()
+      const existingLocalId = Object.entries(cloudMap.value).find(([, id]) => id === cloudId)?.[0]
+      const candidate: StudioProject = {
+        id: existingLocalId ?? createProjectId(),
+        name: (row.name || content.name).slice(0, 80),
+        createdAt: row.createdAt ? Date.parse(row.createdAt) || now : now,
+        updatedAt: now,
+        blocks: content.blocks as Block[],
+        activeFunctionId: content.activeFunctionId,
+        ...(content.libraries ? { libraries: normalizeArduinoLibraries(content.libraries) } : {}),
+        ...(content.wiring ? { wiring: normalizeWiring(content.wiring) } : {}),
+      }
+      // Validation complète du format projet avant de toucher à l'éditeur.
+      const validated = (JSON.parse(serializeProject(candidate)) as { project: StudioProject }).project
+      saveCurrent()
+      const index = collection.value.projects.findIndex(p => p.id === validated.id)
+      if (index >= 0) collection.value.projects[index] = validated
+      else {
+        if (!canCreateProject(collection.value)) { cloudError.value = 'Nombre maximal de projets locaux atteint (50).'; cloudState.value = 'erreur'; return false }
+        collection.value.projects.push(validated)
+        knownLocalIds.add(validated.id)
+      }
+      cloudMap.value[validated.id] = cloudId
+      persistCloudMap()
+      collection.value.activeProjectId = validated.id
+      restore(validated)
+      persist()
+      cloudState.value = 'enregistre'; cloudError.value = ''
+      return true
+    } catch (cause) { setCloudFailure(cause); return false }
+  }
+  async function importLocalProjects(): Promise<{ imported: number, skipped: number } | null> {
+    if (!cloudUser.value) return null
+    saveCurrent()
+    cloudState.value = 'en-cours'
+    try {
+      const items = unmappedLocalProjects.value.map(p => ({ name: p.name, content: toCloudContent(p) }))
+      const result = await importCloudProjects(items)
+      for (const row of result.imported) {
+        const localId = decodeCloudProject(row.blocks, row.name).localId
+        if (localId) cloudMap.value[localId] = row.id
+      }
+      persistCloudMap()
+      await refreshCloud()
+      importProposal.value = false
+      cloudState.value = 'enregistre'
+      cloudError.value = result.skippedCount
+        ? `${result.skippedCount} projet(s) non importé(s) : limite du plan ${cloudPlanName.value} atteinte. Ils restent dans ce navigateur.`
+        : ''
+      return { imported: result.imported.length, skipped: result.skippedCount }
+    } catch (cause) { setCloudFailure(cause); return null }
+  }
+  function dismissImportProposal(): void {
+    importProposal.value = false
+    if (cloudUser.value) dismissImport(cloudUser.value.id)
+  }
+  async function removeCloudCopy(localId: string): Promise<void> {
+    const cloudId = cloudMap.value[localId]
+    if (!cloudId) return
+    try {
+      await deleteCloudProject(cloudId)
+      delete cloudMap.value[localId]
+      persistCloudMap()
+      cloudProjects.value = cloudProjects.value.filter(p => p.id !== cloudId)
+    } catch (cause) { setCloudFailure(cause) }
+  }
 
   return {
     open, initialized, error, projects, activeProjectId, activeProject,
@@ -304,6 +501,10 @@ export const useProjectsStore = defineStore('projects', () => {
     wiringDevices, wiringDiagnostics, wiringErrors, loadExampleWiring, addWiringDevice, removeWiringDevice, renameWiringDevice, moveWiringDevice, setWiringPin, syncWiringFromBlocks,
     initialize, createProject, selectProject, renameProject, deleteProject,
     importProject, createProjectFromIno, createProjectFromHex, exportCurrent, saveCurrent, close,
+    cloudState, cloudUser, cloudPlanName, cloudMax, cloudProjects, cloudMap, cloudError, cloudLabel,
+    activeCloudId, importProposal, unmappedLocalProjects,
+    initCloud, refreshCloud, openCloudProject, importLocalProjects, dismissImportProposal,
+    pushLocalToCloud, retryCloudSync,
   }
 })
 

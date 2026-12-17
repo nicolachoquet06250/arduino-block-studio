@@ -181,16 +181,21 @@ export async function listProjects(c: SaasConfig, ownerId: number): Promise<Row[
   if (m) return cleanAll(m.projects.filter(p => p.ownerUserId === ownerId && !p.deletedAt))
   return cleanAll(await getDb(c).select().from(t.projects).where(and(eq(t.projects.ownerUserId, ownerId), isNull(t.projects.deletedAt))) as Row[])
 }
+export async function getProject(c: SaasConfig, ownerId: number, id: number): Promise<Row | null> {
+  const m = mem(c)
+  if (m) return clean(m.projects.find(p => p.id === id && p.ownerUserId === ownerId && !p.deletedAt))
+  return clean((await getDb(c).select().from(t.projects).where(and(eq(t.projects.id, id), eq(t.projects.ownerUserId, ownerId), isNull(t.projects.deletedAt))).limit(1))[0] as Row)
+}
 export async function listAllProjects(c: SaasConfig): Promise<Row[]> {
   const m = mem(c)
   if (m) return cleanAll(m.projects.filter(p => !p.deletedAt))
   return cleanAll(await getDb(c).select().from(t.projects).where(isNull(t.projects.deletedAt)) as Row[])
 }
-export async function createProject(c: SaasConfig, ownerId: number, name: string, description?: string): Promise<Row> {
+export async function createProject(c: SaasConfig, ownerId: number, name: string, description?: string, blocks: unknown = []): Promise<Row> {
   const m = mem(c)
-  if (m) { const p = { id: ++m.seq, ownerUserId: ownerId, name, description: description ?? null, visibility: 'prive', classId: null, blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null }; m.projects.push(p); return clean(p)! }
+  if (m) { const p = { id: ++m.seq, ownerUserId: ownerId, name, description: description ?? null, visibility: 'prive', classId: null, blocks, createdAt: now(), updatedAt: now(), deletedAt: null }; m.projects.push(p); return clean(p)! }
   const d = getDb(c)
-  const [res] = await d.insert(t.projects).values({ ownerUserId: ownerId, name, description: description ?? null, blocks: [] }) as any
+  const [res] = await d.insert(t.projects).values({ ownerUserId: ownerId, name, description: description ?? null, blocks: blocks as any }) as any
   return clean((await d.select().from(t.projects).where(eq(t.projects.id, res.insertId)).limit(1))[0] as Row)!
 }
 export async function updateProject(c: SaasConfig, ownerId: number, id: number, patch: Row): Promise<Row | null> {

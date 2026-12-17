@@ -28,6 +28,10 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
       'https://www.linkedin.com/in/nicolas-choquet-23323993',
       'https://github.com/nicolachoquet06250/arduino-block-studio',
       'https://github.com/nicolachoquet06250',
+      // Pages légales brouillon (SPEC-80) dans le footer unique.
+      '/mentions-legales',
+      '/cgv',
+      '/confidentialite',
     ])
     expect(footer.get('a[href="https://github.com/nicolachoquet06250"]').text()).toBe('nicolachoquet06250')
     expect(wrapper.text()).toContain('Simulateur Arduino')

@@ -11,6 +11,7 @@ const error = ref(''); const info = ref('')
 const newProject = ref(''); const newClass = ref(''); const period = ref<'mensuel' | 'annuel'>(route.query.periode === 'annuel' ? 'annuel' : 'mensuel')
 const profile = ref<any>({})
 const totp = ref<any>(null); const totpCode = ref('')
+const acceptTerms = ref(false)
 // « Ma classe » masqué hors Classe & Pro / propriétaire (plan réel chargé).
 const visibleGroups = computed(() => groups
   .map(([group, items]) => [group, items.filter(([key]) => key !== 'classes' || planAllowsClasses(subInfo.value?.plan))] as const)
@@ -60,6 +61,7 @@ async function verifyTotp() {
 }
 async function disableTotp() { await $fetch('/api/auth/totp/disable', { method: 'POST' }); await load() }
 async function subscribe(planCode: string) {
+  if (!acceptTerms.value) { error.value = 'Veuillez accepter les conditions générales et la renonciation au droit de rétractation pour le contenu numérique avant de payer.'; return }
   try {
     const { url } = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode, period: period.value } })
     await navigateTo(url, { external: !url.startsWith('/') })
@@ -174,10 +176,14 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
               <p>{{ euros(p.priceMonthlyCents) }}/mois · {{ euros(p.priceYearlyCents) }}/an</p>
               <button v-if="subInfo.isOwner && p.code === 'classe_pro'" type="button" :class="$style.primary" disabled>Plan actuel — propriétaire</button>
               <button v-else-if="subInfo.isOwner" type="button" disabled>{{ p.code === 'decouverte' ? 'Gratuit' : 'Inclus' }}</button>
-              <button v-else-if="p.code !== 'decouverte' && p.code !== subInfo.plan.code" type="button" :class="$style.primary" :disabled="!subInfo.billingConfigured" @click="subscribe(p.code)">Passer à {{ p.name }}</button>
+              <button v-else-if="p.code !== 'decouverte' && p.code !== subInfo.plan.code" type="button" :class="$style.primary" :disabled="!subInfo.billingConfigured || !acceptTerms" @click="subscribe(p.code)">Passer à {{ p.name }}</button>
               <button v-else type="button" disabled>{{ p.code === subInfo.plan.code ? 'Plan actuel' : 'Gratuit' }}</button>
             </div>
           </div>
+          <label v-if="!subInfo.isOwner" :class="$style.terms">
+            <input v-model="acceptTerms" type="checkbox" />
+            <span>J'accepte les <a href="/cgv" target="_blank" rel="noopener">conditions générales de vente et d'utilisation</a> et je demande l'exécution immédiate de l'abonnement en renonçant expressément à mon droit de rétractation pour ce contenu numérique (art. L221-28 du Code de la consommation).</span>
+          </label>
           <p v-if="subInfo.isOwner" :class="$style.muted">Compte propriétaire : abonnement interne gratuit et sans limites — aucun paiement, aucune facture et aucun portail Stripe à gérer. Les tarifs ci-dessus sont ceux proposés à vos clients.</p>
           <p v-else-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>
           <p v-else :class="$style.muted">Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
@@ -248,4 +254,5 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .muted { color: #94a3b8; margin-top: 14px; } .muted a, .content a { color: #5eead4; }
 .error { color: #fca5a5; margin-top: 16px; } .info { color: #5eead4; margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } }
+.terms{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0}.terms input{margin-top:3px;width:18px;height:18px;flex:none}.terms a{text-decoration:underline}
 </style>

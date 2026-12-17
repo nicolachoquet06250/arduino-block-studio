@@ -37,6 +37,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 onMounted(() => {
   projects.initialize()
+  void projects.initCloud()
   history.reset()
   window.addEventListener('keydown', onKeydown)
   void usb.startWatching()
@@ -98,6 +99,11 @@ onUnmounted(() => {
               <span :class="editorMode === 'wiring' ? $style.modeActive : ''">Câblage</span>
             </label>
           </div>
+          <button type="button" :class="$style.cloudIndicator" :data-cloud-state="projects.cloudState"
+            :title="projects.cloudError || projects.cloudLabel" @click="projects.open = true">
+            <i class="fa-solid" :class="projects.cloudState === 'enregistre' ? 'fa-cloud' : projects.cloudState === 'en-cours' || projects.cloudState === 'chargement' ? 'fa-cloud-arrow-up' : projects.cloudState === 'invite' ? 'fa-hard-drive' : 'fa-triangle-exclamation'" aria-hidden="true" />
+            <span role="status">{{ projects.cloudLabel }}</span>
+          </button>
         </div>
         <WorkspaceCanvas v-show="editorMode === 'blocks'" />
         <WiringEditor v-show="editorMode === 'wiring'" />
@@ -114,7 +120,11 @@ onUnmounted(() => {
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
 .workspaceRegion { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
-.editorModeBar { display:flex; justify-content:center; align-items:center; flex:none; min-height:46px; padding:5px 52px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
+.cloudIndicator { position:absolute; right:12px; display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid var(--color-slate-700); border-radius:99px; background:var(--color-slate-900); color:var(--color-slate-300); font-size:11px; white-space:nowrap; }
+.cloudIndicator[data-cloud-state="enregistre"] { color:var(--color-emerald-400); border-color:var(--color-emerald-700, var(--color-slate-700)); }
+.cloudIndicator[data-cloud-state="erreur"], .cloudIndicator[data-cloud-state="hors-ligne"] { color:var(--color-amber-400); }
+@media (max-width: 720px) { .cloudIndicator span { display:none; } }
+.editorModeBar { position:relative; display:flex; justify-content:center; align-items:center; flex:none; min-height:46px; padding:5px 52px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
 .editorSwitch { display:flex; align-items:center; padding:5px 9px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background:var(--color-slate-900); }
 .modeControl { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--color-slate-400); cursor:pointer; white-space:nowrap; }
 .modeActive { color:var(--color-brand-400); font-weight:600; }

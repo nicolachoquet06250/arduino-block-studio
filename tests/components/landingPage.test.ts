@@ -127,6 +127,10 @@ describe('landing page', () => {
         'https://www.linkedin.com/in/nicolas-choquet-23323993',
         'https://github.com/nicolachoquet06250/arduino-block-studio',
         'https://github.com/nicolachoquet06250',
+        // Pages légales brouillon (SPEC-80), Documentation toujours en dernier.
+        '/mentions-legales',
+        '/cgv',
+        '/confidentialite',
         '/docs/',
       ])
       const navLinks = footer.get('nav').findAll('a')

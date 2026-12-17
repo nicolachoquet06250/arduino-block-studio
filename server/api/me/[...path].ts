@@ -1,11 +1,12 @@
 // Dashboard client (SPEC-75) : uniquement les données de l'utilisateur du
 // jeton, filtrées côté serveur. Aucun identifiant d'autrui ne renvoie de donnée.
 import { planByCode, sameId } from '#shared/saas/plans'
+import { cloudContentError, cloudLimitReached, decodeCloudProject, encodeCloudProject, planLocalImport } from '#shared/saas/cloudProject'
 import { recordStripePayment } from '../../utils/abby'
 import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createCheckoutSession, createPortalSession, ensureStripeCustomer } from '../../utils/stripe'
 import { requireSession } from '../../utils/session'
-import { createClass, createProject, deleteProject, getInvoiceById, getSubscription, isOwnerEmail, listClasses, listInvoices, listPlans, listProjects, updateProject, updateUser, upsertSubscription } from '../../utils/store'
+import { createClass, createProject, deleteProject, getInvoiceById, getProject, getSubscription, isOwnerEmail, listClasses, listInvoices, listPlans, listProjects, updateProject, updateUser, upsertSubscription } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -28,15 +29,45 @@ export default defineEventHandler(async (event) => {
     const projects = await listProjects(c, ctx.user.id)
     return { user: ctx.user, plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, projects: projects.slice(0, 5), projectCount: projects.length, totpEnabled: ctx.identity.totpEnabled }
   }
-  if (path === 'projects' && method === 'GET') return { projects: await listProjects(c, ctx.user.id), plan }
+  // Éditeur cloud (SPEC-79) : limite de plan appliquée côté serveur,
+  // propriétaire illimité. Le contenu est l'enveloppe versionnée des blocs.
+  const cloudMax = isOwner ? null : (planRow?.maxCloudProjects ?? plan.maxCloudProjects)
+  const limitError = () => createError({ statusCode: 403, statusMessage: `Limite du plan ${plan.name} atteinte (${cloudMax} projets cloud) : passez à Maker pour continuer. Vos projets locaux sont conservés.`, data: { code: 'CLOUD_LIMIT', max: cloudMax } })
+  if (path === 'projects' && method === 'GET') return { projects: await listProjects(c, ctx.user.id), plan, isOwner, maxCloudProjects: cloudMax }
   if (path === 'projects' && method === 'POST') {
     const projects = await listProjects(c, ctx.user.id)
-    const max = isOwner ? null : (planRow?.maxCloudProjects ?? plan.maxCloudProjects)
-    if (max !== null && max !== undefined && projects.length >= max)
-      throw createError({ statusCode: 403, statusMessage: `Limite du plan ${plan.name} atteinte (${max} projets cloud) : passez à Maker pour continuer.` })
-    const name = String(body.name ?? '').trim()
+    if (cloudLimitReached(projects.length, cloudMax)) throw limitError()
+    const name = String(body.name ?? '').trim().slice(0, 160)
     if (!name) throw createError({ statusCode: 400, statusMessage: 'Nom de projet requis.' })
-    return { project: await createProject(c, ctx.user.id, name, String(body.description ?? '')) }
+    let blocks: unknown = []
+    if (body.content !== undefined) {
+      const invalid = cloudContentError(body.content)
+      if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+      blocks = encodeCloudProject({ ...body.content, name })
+    }
+    return { project: await createProject(c, ctx.user.id, name, String(body.description ?? ''), blocks) }
+  }
+  // Import en masse des projets locaux (première connexion) : jusqu'à la
+  // limite du plan, le reste est signalé et reste local — jamais de perte.
+  if (path === 'projects/import' && method === 'POST') {
+    const items: any[] = Array.isArray(body.projects) ? body.projects.slice(0, 50) : []
+    const existing = await listProjects(c, ctx.user.id)
+    const knownLocalIds = new Set(existing.map(p => decodeCloudProject(p.blocks, p.name).localId).filter(Boolean))
+    const fresh = items.filter((item: any) => !item?.content?.localId || !knownLocalIds.has(item.content.localId))
+    const { toImport, skipped } = planLocalImport(fresh, existing.length, cloudMax)
+    const imported: any[] = []
+    for (const item of toImport) {
+      const name = String(item?.name ?? item?.content?.name ?? '').trim().slice(0, 160)
+      if (!name || cloudContentError(item?.content)) { skipped.push(item); continue }
+      imported.push(await createProject(c, ctx.user.id, name, '', encodeCloudProject({ ...item.content, name })))
+    }
+    return { imported, skippedCount: skipped.length, alreadyImportedCount: items.length - fresh.length, maxCloudProjects: cloudMax }
+  }
+  const projectGetMatch = path.match(/^projects\/(\d+)$/)
+  if (projectGetMatch && method === 'GET') {
+    const project = await getProject(c, ctx.user.id, Number(projectGetMatch[1]))
+    if (!project) throw createError({ statusCode: 404, statusMessage: 'Projet introuvable.' })
+    return { project, content: decodeCloudProject(project.blocks, project.name) }
   }
   const projectMatch = path.match(/^projects\/(\d+)$/)
   if (projectMatch && method === 'PATCH') {
@@ -44,7 +75,11 @@ export default defineEventHandler(async (event) => {
     if (body.name) patch.name = String(body.name)
     if (body.description !== undefined) patch.description = String(body.description)
     if (body.visibility) patch.visibility = String(body.visibility)
-    if (body.blocks !== undefined) patch.blocks = body.blocks
+    if (body.content !== undefined) {
+      const invalid = cloudContentError(body.content)
+      if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+      patch.blocks = encodeCloudProject({ ...body.content, name: patch.name ?? body.content.name })
+    } else if (body.blocks !== undefined) patch.blocks = body.blocks
     const project = await updateProject(c, ctx.user.id, Number(projectMatch[1]), patch)
     if (!project) throw createError({ statusCode: 404, statusMessage: 'Projet introuvable.' })
     return { project }

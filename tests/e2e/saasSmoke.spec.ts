@@ -104,6 +104,9 @@ test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ pa
   await login(page, email, devPassword('Eleve'))
   await page.getByRole('button', { name: 'Mon abonnement' }).click()
   await expect(page.getByText(/paiement simulé/)).toBeVisible()
+  // Case CGV + renonciation rétractation obligatoire avant le paiement.
+  await expect(page.getByRole('button', { name: 'Passer à Maker' })).toBeDisabled()
+  await page.getByLabel(/J'accepte les conditions générales/).check()
   await page.getByRole('button', { name: 'Passer à Maker' }).click()
   await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await page.goto('dashboard')
@@ -278,4 +281,93 @@ test('E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône'
   // Clic sur l'icône : déconnexion, sans passer par le profil.
   await page.getByRole('button', { name: 'Se déconnecter' }).click()
   await expect(page.getByRole('heading', { name: /Connexion|Se connecter/ })).toBeVisible()
+})
+
+// Phase vendable (SPEC-79/80) : éditeur cloud, import local, légal, parcours complet.
+test('E2E-SAAS-17: éditeur connecté, projets cloud retrouvés et ouverts, indicateur synchro', async ({ page }) => {
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.goto('editor/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  // Indicateur cloud dans la barre de mode, état enregistré (compte Maker).
+  await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
+  await page.locator('[data-cloud-state]').click()
+  await expect(page.getByRole('dialog', { name: /Mes projets/ })).toBeVisible()
+  // Les projets cloud du compte sont listés dans l'éditeur.
+  await expect(page.getByLabel('Projets cloud du compte').getByText('Feu tricolore')).toBeVisible()
+  await expect(page.getByLabel('Projets cloud du compte').getByText('Distributeur croquettes')).toBeVisible()
+  // Ouverture d'un projet cloud : il devient actif et synchronisé.
+  await page.getByLabel('Projets cloud du compte').getByRole('button', { name: 'Ouvrir' }).first().click()
+  await expect(page.getByText('Projet cloud ouvert.')).toBeVisible()
+  await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
+})
+
+test('E2E-SAAS-18: première connexion, import des projets locaux proposé sans perte', async ({ page }) => {
+  // Invité : un projet local existe dans ce navigateur.
+  await page.goto('editor/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await expect(page.locator('[data-cloud-state="invite"]')).toBeVisible()
+  // Inscription + connexion (plan Découverte, limite 3).
+  const email = `import-${Date.now()}@exemple.fr`
+  await page.goto('inscription')
+  await page.getByLabel('Nom affiché').fill('Import Test')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await page.getByLabel('Code', { exact: true }).fill('123456')
+  await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  await login(page, email, devPassword('Eleve'))
+  await page.goto('editor/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await page.locator('[data-cloud-state]').click()
+  await expect(page.getByLabel('Importer vos projets locaux')).toBeVisible()
+  await page.locator('#cloud-import-confirm').click()
+  await expect(page.getByText(/projet\(s\) importé\(s\) dans le cloud/)).toBeVisible()
+  // Le projet local est toujours là, désormais marqué Cloud.
+  await expect(page.getByLabel('Projets enregistrés').getByText('Mon projet')).toBeVisible()
+  await expect(page.getByLabel('Projets cloud du compte').getByText('Mon projet')).toBeVisible()
+})
+
+test('E2E-SAAS-19: pages légales brouillon et liens footer', async ({ page }) => {
+  await page.goto('./')
+  for (const [link, heading] of [['Mentions légales', 'Mentions légales'], ['CGV / CGU', /Conditions générales/], ['Confidentialité', 'Politique de confidentialité']] as const) {
+    await page.getByRole('link', { name: link }).first().click()
+    await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible()
+    await expect(page.getByText(/Brouillon à relire/)).toBeVisible()
+    await expect(page.getByText(/À COMPLÉTER/).first()).toBeVisible()
+    await page.goto('./')
+  }
+  await page.goto('cgv')
+  await expect(page.getByText(/L221-28/)).toBeVisible()
+  await expect(page.getByText(/renoncez expressément/)).toBeVisible()
+})
+
+test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan présélectionné vers facture', async ({ page }) => {
+  const email = `vente-${Date.now()}@exemple.fr`
+  await page.goto('abonnements')
+  await page.getByRole('link', { name: 'Essayer 14 jours gratuitement' }).first().click()
+  await expect(page).toHaveURL(/inscription\?plan=maker/)
+  await page.getByLabel('Nom affiché').fill('Vente Test')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await page.getByLabel('Code', { exact: true }).fill('123456')
+  await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  // Connexion avec plan présélectionné : atterrissage direct sur Mon abonnement.
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await expect(page.getByRole('heading', { name: 'Mon abonnement' })).toBeVisible()
+  await expect(page.getByText(/paiement simulé/)).toBeVisible()
+  await page.getByLabel(/J'accepte les conditions générales/).check()
+  await page.getByRole('button', { name: 'Passer à Maker' }).click()
+  await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
+  await page.goto('dashboard')
+  await expect(page.getByText('Plan Maker')).toBeVisible()
+  await page.getByRole('button', { name: 'Factures' }).click()
+  await expect(page.getByText(/9,00 €/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'PDF' })).toBeVisible()
+  // Le plan synchronisé débloque le cloud illimité dans l'éditeur.
+  await page.goto('editor/')
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
 })

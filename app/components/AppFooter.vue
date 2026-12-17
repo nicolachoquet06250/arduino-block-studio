@@ -22,6 +22,9 @@ const copyrightYear = new Date().getFullYear()
         <i class="fa-brands fa-github" aria-hidden="true" />
         <span>nicolachoquet06250</span>
       </a>
+      <a href="/mentions-legales">Mentions légales</a>
+      <a href="/cgv">CGV / CGU</a>
+      <a href="/confidentialite">Confidentialité</a>
       <a v-if="documentation" :class="$style.footerDocumentation" href="/docs/">
         <i class="fa-solid fa-book" aria-hidden="true" />
         <span>Documentation</span>
