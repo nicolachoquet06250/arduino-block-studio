@@ -8,7 +8,7 @@ export default defineConfig({
   // The VR browser test loads a large FBX WebGL scene; concurrent GPU-backed
   // browser instances can stall the render thread and pointer interactions.
   workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/e2e-junit.xml' }]] : 'list',
+  reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/e2e-junit.xml' }]] : 'list',
   use: {
     baseURL: 'http://127.0.0.1:4173/',
     trace: 'retain-on-failure',
