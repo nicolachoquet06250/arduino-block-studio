@@ -83,20 +83,58 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/feat/saas-nuxt4' && vars.SAAS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: saas-output
           path: .output/
-      - name: Copier .output/ à la racine du déploiement Alwaysdata
+      # Variables runtime générées depuis les secrets GitHub Actions
+      # (consigne Nicolas 2026-12-17) : un secret par variable, jamais de
+      # valeur dans le dépôt ni dans les logs. Le fichier .env est
+      # transféré à côté de .output/ et chargé au démarrage par le plugin
+      # Nitro server/plugins/runtime-env.ts. Secret absent = variable omise
+      # et dégradation propre des routes concernées, déploiement non bloqué.
+      # Rotation : changer le secret puis relancer le pipeline.
+      - name: Générer .env depuis les secrets GitHub Actions
+        env:
+          NUXT_COGNITO_REGION: ${{ secrets.NUXT_COGNITO_REGION || "eu-west-3" }}
+          NUXT_COGNITO_USER_POOL_ID: ${{ secrets.NUXT_COGNITO_USER_POOL_ID }}
+          NUXT_COGNITO_CLIENT_ID: ${{ secrets.NUXT_COGNITO_CLIENT_ID }}
+          NUXT_COGNITO_CLIENT_SECRET: ${{ secrets.NUXT_COGNITO_CLIENT_SECRET }}
+          NUXT_AWS_ACCESS_KEY_ID: ${{ secrets.NUXT_AWS_ACCESS_KEY_ID }}
+          NUXT_AWS_SECRET_ACCESS_KEY: ${{ secrets.NUXT_AWS_SECRET_ACCESS_KEY }}
+          NUXT_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NUXT_SAAS_OWNER_EMAIL: ${{ secrets.NUXT_SAAS_OWNER_EMAIL }}
+          NUXT_PUBLIC_APP_ORIGIN: ${{ secrets.NUXT_PUBLIC_APP_ORIGIN }}
+          NUXT_STRIPE_SECRET_KEY: ${{ secrets.NUXT_STRIPE_SECRET_KEY }}
+          NUXT_STRIPE_WEBHOOK_SECRET: ${{ secrets.NUXT_STRIPE_WEBHOOK_SECRET }}
+          NUXT_STRIPE_PRICE_MAKER_MONTHLY: ${{ secrets.NUXT_STRIPE_PRICE_MAKER_MONTHLY }}
+          NUXT_STRIPE_PRICE_MAKER_YEARLY: ${{ secrets.NUXT_STRIPE_PRICE_MAKER_YEARLY }}
+          NUXT_STRIPE_PRICE_CLASSE_MONTHLY: ${{ secrets.NUXT_STRIPE_PRICE_CLASSE_MONTHLY }}
+          NUXT_STRIPE_PRICE_CLASSE_YEARLY: ${{ secrets.NUXT_STRIPE_PRICE_CLASSE_YEARLY }}
+          NUXT_STRIPE_TRIAL_DAYS: ${{ secrets.NUXT_STRIPE_TRIAL_DAYS }}
+          NUXT_ABBY_API_KEY: ${{ secrets.NUXT_ABBY_API_KEY }}
+          NUXT_ABBY_VAT_CODE: ${{ secrets.NUXT_ABBY_VAT_CODE }}
+          NUXT_ABBY_BASE_URL: ${{ secrets.NUXT_ABBY_BASE_URL }}
+        run: node scripts/generate-runtime-env.mjs .env
+      - name: Copier .output/ et .env à la racine du déploiement Alwaysdata
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
-          source: '.output'
+          source: '.output,.env'
           target: ${{ secrets.SSH_TARGET_DIR }}
           strip_components: 0
+      - name: Restreindre les permissions de .env sur le serveur
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          script: chmod 600 "${{ secrets.SSH_TARGET_DIR }}/.env"
       - name: Redémarrer le site via l'API REST Alwaysdata
         env:
           ALWAYSDATA_API_TOKEN: ${{ secrets.ALWAYSDATA_API_TOKEN }}
