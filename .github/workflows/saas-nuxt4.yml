@@ -97,7 +97,7 @@ jobs:
       # Rotation : changer le secret puis relancer le pipeline.
       - name: Générer .env depuis les secrets GitHub Actions
         env:
-          NUXT_COGNITO_REGION: ${{ secrets.NUXT_COGNITO_REGION || "eu-west-3" }}
+          NUXT_COGNITO_REGION: ${{ secrets.NUXT_COGNITO_REGION }}
           NUXT_COGNITO_USER_POOL_ID: ${{ secrets.NUXT_COGNITO_USER_POOL_ID }}
           NUXT_COGNITO_CLIENT_ID: ${{ secrets.NUXT_COGNITO_CLIENT_ID }}
           NUXT_COGNITO_CLIENT_SECRET: ${{ secrets.NUXT_COGNITO_CLIENT_SECRET }}
