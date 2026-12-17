@@ -56,6 +56,8 @@ test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page 
 test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async ({ page }) => {
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByText('Plan Maker')).toBeVisible()
+  // Maker : pas d'onglet « Ma classe » (réservé Classe & Pro).
+  await expect(page.getByRole('button', { name: 'Ma classe' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Mes projets' }).click()
   await expect(page.getByText('Feu tricolore')).toBeVisible()
   await page.getByRole('button', { name: 'Factures' }).click()
@@ -120,6 +122,9 @@ test('E2E-SAAS-10: webhook Stripe non signé rejeté', async ({ request }) => {
 
 test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  // Propriétaire interne : Classe & Pro, onglet « Ma classe » présent.
+  await expect(page.getByText(/Plan Classe & Pro/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ma classe' })).toBeVisible()
   await page.goto('admin')
   await expect(page.getByText('Revenus encaissés')).toBeVisible()
   await page.getByRole('button', { name: 'Abonnements & paiements' }).click()

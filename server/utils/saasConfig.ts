@@ -37,7 +37,7 @@ export function saasConfig(event?: any): SaasConfig {
     awsAccessKeyId: pick('awsAccessKeyId', 'NUXT_AWS_ACCESS_KEY_ID', 'AWS_ACCESS_KEY_ID'),
     awsSecretAccessKey: pick('awsSecretAccessKey', 'NUXT_AWS_SECRET_ACCESS_KEY', 'AWS_SECRET_ACCESS_KEY'),
     databaseUrl: pick('databaseUrl', 'NUXT_DATABASE_URL', 'DATABASE_URL'),
-    ownerEmail: pick('saasOwnerEmail', 'NUXT_SAAS_OWNER_EMAIL', 'SAAS_OWNER_EMAIL').toLowerCase(),
+    ownerEmail: pick('saasOwnerEmail', 'NUXT_SAAS_OWNER_EMAIL', 'SAAS_OWNER_EMAIL').trim().toLowerCase(),
     appOrigin: pick('appOrigin', 'NUXT_PUBLIC_APP_ORIGIN', 'APP_ORIGIN'),
     // Mode dev explicite uniquement : jamais activé par défaut, jamais en prod
     // sans que Nicolas pose lui-même la variable.

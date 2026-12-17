@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
 import { ensureUser, getSubscription, listPlans, listSubscriptions, upsertSubscription } from '../../server/utils/store'
+import { planAllowsClasses, planByCode } from '../../shared/saas/plans'
 
-// UNIT-SAAS-20..22 : propriétaire = plan max interne gratuit, sans limites.
+// UNIT-SAAS-20..26 : propriétaire = plan max interne gratuit, sans limites.
 const config = (ownerEmail: string) => ({ authDevMode: true, databaseUrl: '', ownerEmail } as SaasConfig)
 
 describe('plan propriétaire interne gratuit', () => {
@@ -35,5 +36,52 @@ describe('plan propriétaire interne gratuit', () => {
     const sub = await getSubscription(c, user.id)
     expect(sub?.stripeSubscriptionId).toBe('sub_test_owner')
     expect(sub?.planId).toBe(maker.id)
+  })
+
+  it('propriétaire déjà en Découverte en base : bascule en Classe & Pro interne à la connexion suivante', async () => {
+    // Compte créé avant reconnaissance propriétaire (secret absent/différent) :
+    // abonnement Découverte actif, comme en production MySQL.
+    const before = config('')
+    const user = await ensureUser(before, 'sub-boss3', 'boss3@exemple.fr', 'Boss3')
+    const plans = await listPlans(before)
+    const decouverte = plans.find(p => p.code === 'decouverte')!
+    await upsertSubscription(before, user.id, decouverte.id, { status: 'actif', billingPeriod: null, stripeSubscriptionId: null })
+    expect((await getSubscription(before, user.id))?.planId).toBe(decouverte.id)
+    // Connexion suivante, secret avec espaces et casse différente : bascule.
+    const after = config('  Boss3@Exemple.fr\n')
+    await ensureUser(after, 'sub-boss3', 'boss3@exemple.fr', 'Boss3')
+    const sub = await getSubscription(after, user.id)
+    expect(plans.find(p => p.id === sub?.planId)?.code).toBe('classe_pro')
+    expect(sub?.billingPeriod).toBe('interne')
+    expect((await listSubscriptions(after)).filter(x => x.userId === user.id)).toHaveLength(1)
+  })
+  it('propriétaire déjà désigné en base (isOwner) : plan interne même si le secret email diffère', async () => {
+    const c = config('autre@exemple.fr')
+    const user = await ensureUser(c, 'dev-nicolas', 'nicolas@exemple.fr', 'Nicolas Choquet')
+    const plans = await listPlans(c)
+    const sub = await getSubscription(c, user.id)
+    expect(plans.find(p => p.id === sub?.planId)?.code).toBe('classe_pro')
+    expect(sub?.billingPeriod).toBe('interne')
+  })
+  it('non-propriétaire déjà en Découverte : inchangé', async () => {
+    const c = config('boss@exemple.fr')
+    const user = await ensureUser(c, 'sub-client2', 'client2@exemple.fr', 'Client2')
+    const plans = await listPlans(c)
+    const decouverte = plans.find(p => p.code === 'decouverte')!
+    await upsertSubscription(c, user.id, decouverte.id, { status: 'actif', billingPeriod: null, stripeSubscriptionId: null })
+    await ensureUser(c, 'sub-client2', 'client2@exemple.fr', 'Client2')
+    const sub = await getSubscription(c, user.id)
+    expect(sub?.planId).toBe(decouverte.id)
+    expect(sub?.billingPeriod).not.toBe('interne')
+  })
+
+  it('onglet Ma classe : Découverte et Maker sans, Classe & Pro et propriétaire avec', () => {
+    expect(planAllowsClasses(planByCode('decouverte'))).toBe(false)
+    expect(planAllowsClasses(planByCode('maker'))).toBe(false)
+    expect(planAllowsClasses(planByCode('classe_pro'))).toBe(true)
+    // Plan propriétaire interne servi par /api/me (classesEnabled forcé).
+    expect(planAllowsClasses({ ...planByCode('classe_pro'), classesEnabled: true })).toBe(true)
+    expect(planAllowsClasses(null)).toBe(false)
+    expect(planAllowsClasses(undefined)).toBe(false)
   })
 })

@@ -25,3 +25,9 @@ export const planByCode = (code: string | null | undefined): SaasPlan =>
   SAAS_PLANS.find(p => p.code === code) ?? SAAS_PLANS[0]!
 export const formatPrice = (cents: number): string =>
   cents === 0 ? '0 €' : `${(cents / 100).toFixed(2).replace('.', ',').replace(',00', '')} €`
+
+// Onglet « Ma classe » du dashboard : uniquement Classe & Pro (le plan
+// propriétaire interne a classesEnabled=true). Demande Nicolas 2026-12-17 :
+// même en Découverte, l'onglet ne doit pas être visible.
+export const planAllowsClasses = (plan: { classesEnabled?: unknown } | null | undefined): boolean =>
+  plan?.classesEnabled === true

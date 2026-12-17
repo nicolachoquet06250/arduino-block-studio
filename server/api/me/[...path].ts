@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   const planRow = plans.find(p => p.id === sub?.planId)
   // Propriétaire : plan max interne gratuit, aucune limite appliquée même si
   // les plafonds du plan sont modifiés en base (SPEC-73).
-  const isOwner = isOwnerEmail(c, ctx.user.email)
+  const isOwner = isOwnerEmail(c, ctx.user.email) || ctx.adminRole === 'proprietaire'
   const plan = isOwner
     ? { ...planByCode('classe_pro'), maxCloudProjects: null, maxHistoryVersions: null, sharingEnabled: true, classesEnabled: true, prioritySupport: true }
     : planByCode(planRow?.code)

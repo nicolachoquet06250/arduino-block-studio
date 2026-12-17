@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { planAllowsClasses } from '#shared/saas/plans'
 useSeoMeta({ title: 'Mon espace — ArduinoBlock Studio' })
 const route = useRoute()
-const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : 'overview')
+const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : 'overview')
 const preselectedPlan = ref(String(route.query.plan ?? ''))
 const session = ref<any>(null); const overview = ref<any>(null); const projects = ref<any[]>([])
 const invoices = ref<any[]>([]); const subInfo = ref<any>(null); const classes = ref<any[]>([])
@@ -10,6 +11,10 @@ const error = ref(''); const info = ref('')
 const newProject = ref(''); const newClass = ref(''); const period = ref<'mensuel' | 'annuel'>(route.query.periode === 'annuel' ? 'annuel' : 'mensuel')
 const profile = ref<any>({})
 const totp = ref<any>(null); const totpCode = ref('')
+// « Ma classe » masqué hors Classe & Pro / propriétaire (plan réel chargé).
+const visibleGroups = computed(() => groups
+  .map(([group, items]) => [group, items.filter(([key]) => key !== 'classes' || planAllowsClasses(subInfo.value?.plan))] as const)
+  .filter(([, items]) => items.length))
 const groups = [
   ['Mon espace', [['overview', 'Vue d’ensemble'], ['projects', 'Mes projets'], ['classes', 'Ma classe']]],
   ['Mon compte', [['profile', 'Mon profil'], ['subscription', 'Mon abonnement'], ['invoices', 'Factures'], ['security', 'Sécurité'], ['preferences', 'Préférences']]],
@@ -23,7 +28,8 @@ async function load() {
     projects.value = (await $fetch<any>('/api/me/projects')).projects
     invoices.value = (await $fetch<any>('/api/me/invoices')).invoices
     subInfo.value = await $fetch('/api/me/subscription')
-    if (subInfo.value.plan.classesEnabled) classes.value = (await $fetch<any>('/api/me/classes')).classes
+    if (planAllowsClasses(subInfo.value.plan)) classes.value = (await $fetch<any>('/api/me/classes')).classes
+    else if (tab.value === 'classes') { tab.value = 'subscription'; info.value = 'Ma classe est incluse dans le plan Classe & Pro.' }
   } catch (e: any) {
     if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo('/connexion')
     else error.value = e?.data?.statusMessage ?? 'Espace momentanément indisponible.'
@@ -73,7 +79,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <div :class="$style.layout">
       <nav :class="$style.side" aria-label="Sections de mon espace">
-        <template v-for="[group, items] in groups" :key="group">
+        <template v-for="[group, items] in visibleGroups" :key="group">
           <h4 :class="$style.sideGroup">{{ group }}</h4>
           <button v-for="[key, label] in items" :key="key" type="button" :data-active="tab === key" :aria-selected="tab === key" @click="tab = key">{{ label }}</button>
         </template>

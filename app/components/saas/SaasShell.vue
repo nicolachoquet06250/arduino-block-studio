@@ -64,6 +64,10 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
   --saas-card: #111a2e; --saas-line: #1e293b; --saas-input: #0f172a;
   --saas-input-line: #334155; --saas-label: #cbd5e1; --saas-link: #5eead4;
   --saas-primary: #00979d; --saas-on-primary: #ffffff; --saas-error: #fca5a5;
+  /* Flex colonne : empêche l'effondrement des marges du header (18px) et du
+     main (32px) hors du shell — sinon bandes blanches du body en haut/bas
+     du dashboard (constat Nicolas 2026-12-17). */
+  display: flex; flex-direction: column;
   min-height: 100svh; background: var(--saas-bg); color: var(--saas-fg);
   font-family: Inter, system-ui, sans-serif;
 }

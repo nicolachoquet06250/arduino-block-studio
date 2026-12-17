@@ -63,16 +63,20 @@ function mem(c: SaasConfig): MemoryStore | null {
 }
 
 // ---------------- Opérations ----------------
+// Normalisation des deux côtés : un secret collé avec espace/retour ligne
+// ou une casse différente ne doit pas faire perdre le statut propriétaire
+// (constat Nicolas 2026-12-17 : détecté en Découverte alors que super admin).
+export const normalizeEmail = (email: string) => email.trim().toLowerCase()
 export const isOwnerEmail = (c: SaasConfig, email: string) =>
-  !!c.ownerEmail && email.toLowerCase() === c.ownerEmail
+  !!normalizeEmail(c.ownerEmail) && normalizeEmail(email) === normalizeEmail(c.ownerEmail)
 
 // Propriétaire (NUXT_SAAS_OWNER_EMAIL) : plan le plus élevé en abonnement
 // interne gratuit — aucun Stripe, aucune facture, aucune limite. Idempotent
 // à chaque connexion. Un abonnement Stripe réel existant n'est jamais écrasé :
 // il reste la source de vérité tant qu'il existe (cas improbable, documenté
 // SPEC-73) ; les limites sont de toute façon contournées côté API pour lui.
-export async function ensureOwnerPlan(c: SaasConfig, userId: number, email: string): Promise<void> {
-  if (!isOwnerEmail(c, email)) return
+export async function ensureOwnerPlan(c: SaasConfig, userId: number, email: string, forceOwner = false): Promise<void> {
+  if (!forceOwner && !isOwnerEmail(c, email)) return
   const m = mem(c)
   if (m) {
     const top = m.plans.find(x => x.code === 'classe_pro')!
@@ -100,7 +104,10 @@ export async function ensureUser(c: SaasConfig, sub: string, email: string, name
     if (!u) u = m.addUser(sub, email, name || email.split('@')[0]!)
     if (isOwnerEmail(c, email) && !m.admins.some(a => a.userId === u!.id && !a.revokedAt))
       m.admins.push({ id: ++m.seq, userId: u.id, role: 'proprietaire', isOwner: true, designatedByUserId: null, designatedAt: now(), revokedAt: null, createdAt: now(), updatedAt: now() })
-    await ensureOwnerPlan(c, u!.id, email)
+    // Propriétaire déjà désigné en base (isOwner) : plan interne même si le
+    // secret email ne correspond plus exactement au compte.
+    const ownerRow = m.admins.some(a => a.userId === u!.id && a.isOwner && !a.revokedAt)
+    await ensureOwnerPlan(c, u!.id, email, ownerRow)
     return clean(u)!
   }
   const d = getDb(c)
@@ -113,10 +120,16 @@ export async function ensureUser(c: SaasConfig, sub: string, email: string, name
     const decouverte = (await d.select().from(t.plans).where(eq(t.plans.code, 'decouverte')).limit(1))[0]
     if (decouverte && user) await d.insert(t.subscriptions).values({ userId: user.id, planId: decouverte.id, status: 'actif' })
   }
-  if (user && isOwnerEmail(c, email)) {
+  if (user) {
     const existing = await d.select().from(t.superAdmins).where(eq(t.superAdmins.userId, user.id)).limit(1)
-    if (!existing[0]) await d.insert(t.superAdmins).values({ userId: user.id, role: 'proprietaire', isOwner: true })
-    await ensureOwnerPlan(c, user.id, email)
+    const ownerRow = !!existing[0]?.isOwner && !existing[0]?.revokedAt
+    if (isOwnerEmail(c, email) && !existing[0])
+      await d.insert(t.superAdmins).values({ userId: user.id, role: 'proprietaire', isOwner: true })
+    // Bascule un abonnement Découverte existant en Classe & Pro interne dès
+    // la connexion suivante (email propriétaire normalisé OU propriétaire
+    // déjà désigné en base) ; un abonnement Stripe réel n'est jamais écrasé
+    // (garde dans ensureOwnerPlan).
+    if (ownerRow || isOwnerEmail(c, email)) await ensureOwnerPlan(c, user.id, email, ownerRow)
   }
   return clean(user as Row)!
 }

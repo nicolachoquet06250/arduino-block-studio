@@ -12,10 +12,6 @@ const copyrightYear = new Date().getFullYear()
       <span :class="$style.footerCopyright">© {{ copyrightYear }}<span :class="$style.footerSeparator"> - </span><span :class="$style.footerSecondLine">Arduino Block ICARE Studio</span></span>
     </div>
     <nav :class="$style.footerLinks" aria-label="Liens de Nicolas Choquet et du projet">
-      <a v-if="documentation" href="/docs/">
-        <i class="fa-solid fa-book" aria-hidden="true" />
-        <span>Documentation</span>
-      </a>
       <a href="https://www.linkedin.com/in/nicolas-choquet-23323993" aria-label="Nicolas Choquet sur LinkedIn">
         <i class="fa-brands fa-linkedin" aria-hidden="true" />
       </a>
@@ -25,6 +21,10 @@ const copyrightYear = new Date().getFullYear()
       <a href="https://github.com/nicolachoquet06250" aria-label="Profil GitHub de nicolachoquet06250">
         <i class="fa-brands fa-github" aria-hidden="true" />
         <span>nicolachoquet06250</span>
+      </a>
+      <a v-if="documentation" :class="$style.footerDocumentation" href="/docs/">
+        <i class="fa-solid fa-book" aria-hidden="true" />
+        <span>Documentation</span>
       </a>
     </nav>
   </footer>
@@ -49,6 +49,8 @@ const copyrightYear = new Date().getFullYear()
 .footerLinks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2px; }
 .footerLinks a { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; min-width: 24px; }
 .footerLinks i { font-size: 16px; }
+/* Demande Nicolas 2026-12-17 : Documentation à droite sur la 2e ligne (home/abonnements). */
+.footerDocumentation { margin-left: auto; }
 .footer a { color: var(--color-brand-400); }
 .footer a:hover { text-decoration: underline; }
 .footer a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

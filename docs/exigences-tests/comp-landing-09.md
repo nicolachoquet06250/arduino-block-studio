@@ -14,7 +14,7 @@ Demande de Nicolas le 2026-12-17 : « Je veux le meme footer sur la home que dan
 
 ## Objectifs
 
-Valider automatiquement : crédits, copyright et liens du footer éditeur présents sur la home, lien Documentation `/docs/` ajouté, ordre des liens stable.
+Valider automatiquement : crédits, copyright et liens du footer éditeur présents sur la home, lien Documentation `/docs/` ajouté à droite sur la deuxième ligne du footer (fin de la nav, `margin-left: auto`, demande Nicolas 2026-12-17 : « mettre a droite sur la 2em ligne de footer »), ordre des liens stable.
 
 ## Description
 

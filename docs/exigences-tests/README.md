@@ -36,6 +36,10 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [UNIT-SAAS-20 — le propriétaire reçoit Classe & Pro interne gratuit, idempotent](unit-saas-20.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
 - [UNIT-SAAS-21 — un non-propriétaire ne reçoit pas le plan interne](unit-saas-21.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
 - [UNIT-SAAS-22 — un abonnement Stripe existant du propriétaire n'est pas écrasé](unit-saas-22.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
+- [UNIT-SAAS-23 — propriétaire déjà en Découverte bascule en Classe & Pro interne](unit-saas-23.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
+- [UNIT-SAAS-24 — propriétaire en base (isOwner), plan interne même si secret email différent](unit-saas-24.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
+- [UNIT-SAAS-25 — non-propriétaire déjà en Découverte inchangé](unit-saas-25.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
+- [UNIT-SAAS-26 — onglet Ma classe uniquement Classe & Pro et propriétaire](unit-saas-26.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
 
 - [E2E-R15 — menu mobile à droite de la corbeille, chevrons pour les sous-menus](e2e-r15-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 - [E2E-R16 — commandes d'historique entre Blocs et Simulateur](e2e-r16-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)

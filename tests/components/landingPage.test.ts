@@ -120,13 +120,17 @@ describe('landing page', () => {
       const footer = wrapper.get('footer')
       expect(footer.text()).toContain('By Nicolas Choquet | nicovers06.fr')
       expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block ICARE Studio`)
+      // Documentation en dernier de la 2e ligne (nav), poussé à droite par
+      // margin-left:auto (demande Nicolas 2026-12-17).
       expect(footer.findAll('a').map(link => link.attributes('href'))).toEqual([
         'https://nicovers06.fr',
-        '/docs/',
         'https://www.linkedin.com/in/nicolas-choquet-23323993',
         'https://github.com/nicolachoquet06250/arduino-block-studio',
         'https://github.com/nicolachoquet06250',
+        '/docs/',
       ])
+      const navLinks = footer.get('nav').findAll('a')
+      expect(navLinks[navLinks.length - 1]?.attributes('href')).toBe('/docs/')
       expect(footer.get('a[href="/docs/"]').text()).toContain('Documentation')
     } finally { wrapper.unmount() }
   })
