@@ -36,6 +36,17 @@ async function fillStable(page: any, label: string, value: string) {
   }).toPass({ timeout: 15_000 })
 }
 
+// Soumission robuste à l'hydratation : cliquer avant l'attache du handler
+// Vue déclenche le submit natif (rechargement, champs perdus) — constat CI
+// 2026-12-17, run 50073493128 : E2E-SAAS-20 bloqué sur la connexion.
+// On resoumet jusqu'à l'écran attendu.
+async function submitUntil(page: any, buttonName: string, headingName: string, refill?: () => Promise<void>) {
+  await expect(async () => {
+    if (refill) await refill()
+    await page.getByRole('button', { name: buttonName }).click()
+    await expect(page.getByRole('heading', { name: headingName })).toBeVisible({ timeout: 4000 })
+  }).toPass({ timeout: 30_000 })
+}
 async function login(page: any, email: string, password: string, totp = false) {
   await page.goto('connexion')
   await page.getByLabel('Email').fill(email)
@@ -362,16 +373,19 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   await fillStable(page, 'Nom affiché', 'Vente Test')
   await fillStable(page, 'Email', email)
   await fillStable(page, 'Mot de passe', devPassword('Eleve'))
-  await page.getByRole('button', { name: 'Créer mon compte' }).click()
-  await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
+  await submitUntil(page, 'Créer mon compte', 'Confirmez votre email', async () => {
+    await fillStable(page, 'Nom affiché', 'Vente Test')
+    await fillStable(page, 'Email', email)
+    await fillStable(page, 'Mot de passe', devPassword('Eleve'))
+  })
   await page.getByLabel('Code', { exact: true }).fill('123456')
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
   // Connexion avec plan présélectionné : atterrissage direct sur Mon abonnement.
   await page.waitForLoadState('networkidle')
-  await fillStable(page, 'Email', email)
-  await fillStable(page, 'Mot de passe', devPassword('Eleve'))
-  await page.getByRole('button', { name: 'Se connecter' }).click()
-  await expect(page.getByRole('heading', { name: 'Mon abonnement' })).toBeVisible()
+  await submitUntil(page, 'Se connecter', 'Mon abonnement', async () => {
+    await fillStable(page, 'Email', email)
+    await fillStable(page, 'Mot de passe', devPassword('Eleve'))
+  })
   await expect(page.getByText(/paiement simulé/)).toBeVisible()
   await page.getByLabel(/J'accepte les conditions générales/).check()
   await page.getByRole('button', { name: 'Passer à Maker' }).click()
