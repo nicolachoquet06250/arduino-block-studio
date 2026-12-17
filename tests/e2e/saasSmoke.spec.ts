@@ -27,6 +27,15 @@ test('E2E-SAAS-03: la route éditeur charge l’éditeur existant', async ({ pag
 // Lot 2 SaaS : parcours auth/dashboard/admin en mode dev documenté
 // (NUXT_AUTH_DEV_MODE=true posé par playwright.config.ts, comptes démo).
 const devPassword = (label: string) => `${label}!${2026}`
+// Remplissage robuste à l'hydratation Nuxt : un champ rempli avant la fin
+// de l'hydratation est réinitialisé par Vue ; on réessaie jusqu'à stabilité.
+async function fillStable(page: any, label: string, value: string) {
+  await expect(async () => {
+    await page.getByLabel(label).fill(value)
+    await expect(page.getByLabel(label)).toHaveValue(value, { timeout: 1000 })
+  }).toPass({ timeout: 15_000 })
+}
+
 async function login(page: any, email: string, password: string, totp = false) {
   await page.goto('connexion')
   await page.getByLabel('Email').fill(email)
@@ -310,9 +319,9 @@ test('E2E-SAAS-18: première connexion, import des projets locaux proposé sans 
   // Inscription + connexion (plan Découverte, limite 3).
   const email = `import-${Date.now()}@exemple.fr`
   await page.goto('inscription')
-  await page.getByLabel('Nom affiché').fill('Import Test')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await fillStable(page, 'Nom affiché', 'Import Test')
+  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
   await page.getByLabel('Code', { exact: true }).fill('123456')
@@ -342,15 +351,6 @@ test('E2E-SAAS-19: pages légales brouillon et liens footer', async ({ page }) =
   await expect(page.getByText(/L221-28/)).toBeVisible()
   await expect(page.getByText(/renoncez expressément/)).toBeVisible()
 })
-
-// Remplissage robuste à l'hydratation Nuxt : un champ rempli avant la fin
-// de l'hydratation est réinitialisé par Vue ; on réessaie jusqu'à stabilité.
-async function fillStable(page: any, label: string, value: string) {
-  await expect(async () => {
-    await page.getByLabel(label).fill(value)
-    await expect(page.getByLabel(label)).toHaveValue(value, { timeout: 1000 })
-  }).toPass({ timeout: 15_000 })
-}
 
 test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan présélectionné vers facture', async ({ page }) => {
   const email = `vente-${Date.now()}@exemple.fr`
