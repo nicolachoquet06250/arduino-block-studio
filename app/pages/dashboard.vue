@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { planAllowsClasses } from '#shared/saas/plans'
 useSeoMeta({ title: 'Mon espace — ArduinoBlock Studio' })
 const route = useRoute()
-const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : 'overview')
+const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : route.query.onglet === 'profil' ? 'profile' : 'overview')
 const preselectedPlan = ref(String(route.query.plan ?? ''))
 const session = ref<any>(null); const overview = ref<any>(null); const projects = ref<any[]>([])
 const invoices = ref<any[]>([]); const subInfo = ref<any>(null); const classes = ref<any[]>([])
@@ -74,7 +74,7 @@ async function openPortal() {
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
 <template>
-  <SaasShell title="Mon espace client" :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :user-label="session?.user.email">
+  <SaasShell title="Mon espace client" :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <div :class="$style.layout">

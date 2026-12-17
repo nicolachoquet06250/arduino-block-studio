@@ -7,7 +7,7 @@ import { onMounted, onUnmounted, ref } from 'vue'
 // en-tête landing (logo deux lignes, Fonctionnalités, Documentation,
 // Se connecter, sélecteur de thème, CTA) et même thème persisté. Jamais de
 // « Se déconnecter » ni de « Mon espace » pour un visiteur non connecté.
-const props = defineProps<{ title: string, subtitle?: string, admin?: boolean, userLabel?: string, public?: boolean }>()
+const props = defineProps<{ title: string, subtitle?: string, admin?: boolean, displayName?: string, public?: boolean }>()
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
   await navigateTo('/connexion')
@@ -46,8 +46,15 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
         <a href="/editor/">Éditeur</a>
         <a href="/docs/">Documentation</a>
         <a href="/dashboard">Mon espace</a>
-        <span v-if="userLabel" :class="$style.user">{{ userLabel }}</span>
-        <button type="button" :class="$style.logout" @click="logout">Se déconnecter</button>
+        <!-- Vignette compacte (demande Nicolas 2026-12-17) : display name
+             cliquable vers Mon profil, déconnexion en icône SVG seule
+             collée à droite, action distincte. Jamais l'email affiché. -->
+        <span :class="$style.userChip">
+          <a href="/dashboard?onglet=profil" :class="$style.userName" title="Mon profil">{{ displayName?.trim() || 'Mon profil' }}</a>
+          <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+          </button>
+        </span>
       </nav>
     </header>
     <main :class="$style.main">
@@ -116,9 +123,12 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
 .topNav { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
 .topNav a { color: var(--saas-label); text-decoration: none; font-weight: 550; }
 .topNav a:hover { text-decoration: underline; }
-.user { color: #5eead4; font-weight: 650; }
-.logout { border: 1px solid #1d5a55; color: var(--saas-fg); border-radius: 8px; padding: 8px 14px; min-height: 40px; }
-.logout:hover { background: #0a2e33; }
+.userChip { display: inline-flex; align-items: stretch; border: 1px solid #1d5a55; border-radius: 999px; overflow: hidden; background: #0a2e33; }
+.userName { display: inline-flex; align-items: center; padding: 8px 6px 8px 16px; min-height: 40px; color: #5eead4; font-weight: 650; text-decoration: none; }
+.userName:hover { text-decoration: underline; }
+.userName:focus-visible, .logout:focus-visible { outline: 2px solid #2dd4bf; outline-offset: -2px; }
+.logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid #1d5a55; background: transparent; color: var(--saas-fg); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; }
+.logout:hover { background: #123f45; }
 .main { flex: 1; width: 100%; padding: 24px; background-image: radial-gradient(#16203a 1px, transparent 1px); background-size: 24px 24px; }
 .main h1 { font-size: 24px; font-weight: 800; }
 .subtitle { color: var(--saas-muted); font-size: 14.5px; margin: 4px 0 20px; }

@@ -33,6 +33,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [E2E-SAAS-13 — FAQ prix, exclusivité, marker, hauteurs](e2e-saas-13.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-14 — dashboard et admin sans carte racine](e2e-saas-14.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-15 — lien Administration réservé au propriétaire](e2e-saas-15.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-16 — vignette display name et déconnexion en icône](e2e-saas-16.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [COMP-LANDING-08 — FAQ prix accordéon natif avec marker](comp-landing-08.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [COMP-LANDING-09 — footer home = footer éditeur + documentation](comp-landing-09.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [UNIT-SAAS-20 — le propriétaire reçoit Classe & Pro interne gratuit, idempotent](unit-saas-20.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)

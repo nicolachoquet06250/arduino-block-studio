@@ -260,3 +260,22 @@ test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', a
     await page.getByRole('button', { name: 'Se déconnecter' }).click()
   }
 })
+
+test('E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône', async ({ page }) => {
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  // Vignette : display name visible, email absent de l'en-tête, pas de
+  // bouton déconnexion en texte.
+  const chip = page.getByRole('link', { name: 'Marie Dupont' })
+  await expect(chip).toBeVisible()
+  await expect(page.locator('header')).not.toContainText('marie@exemple.fr')
+  const logoutIcon = page.getByRole('button', { name: 'Se déconnecter' })
+  await expect(logoutIcon).toBeVisible()
+  await expect(logoutIcon).toHaveText('')
+  await expect(logoutIcon.locator('svg')).toBeVisible()
+  // Clic sur la vignette : redirection vers Mon profil.
+  await chip.click()
+  await expect(page.getByRole('heading', { name: 'Mon profil' })).toBeVisible()
+  // Clic sur l'icône : déconnexion, sans passer par le profil.
+  await page.getByRole('button', { name: 'Se déconnecter' }).click()
+  await expect(page.getByRole('heading', { name: /Connexion|Se connecter/ })).toBeVisible()
+})
