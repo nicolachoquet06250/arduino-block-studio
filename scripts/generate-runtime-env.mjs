@@ -10,7 +10,7 @@
 // n'échoue pas tant que Nicolas n'a pas posé tous les secrets.
 // NUXT_AUTH_DEV_MODE n'est jamais généré : mode dev local uniquement.
 
-import { writeFileSync } from 'node:fs'
+import { chmodSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 // Doit rester aligné avec RUNTIME_ENV_KEYS de server/utils/runtimeEnv.ts
@@ -76,7 +76,13 @@ export function buildRuntimeEnv(env = process.env) {
 function main() {
   const output = process.argv[2] || '.env'
   const { content, present, missing } = buildRuntimeEnv()
-  writeFileSync(output, content, { mode: 0o600 })
+  // 644 dans le runner : scp-action archive via tar sous un autre
+  // utilisateur, un .env en 600 y est illisible (« tar: can't open '.env':
+  // Permission denied », constaté 2026-12-17). Le runner est éphémère et
+  // mono-job ; la restriction réelle est le chmod 600 appliqué sur le
+  // serveur juste après le transfert (étape ssh-action du workflow).
+  writeFileSync(output, content, { mode: 0o644 })
+  chmodSync(output, 0o644)
   console.log(`[generate-runtime-env] ${output} généré : ${present.length} variable(s) présente(s) (${present.join(', ') || 'aucune'}).`)
   if (missing.length) {
     console.log(`::warning::[generate-runtime-env] secrets absents, routes concernées en dégradation propre : ${missing.join(', ')}`)

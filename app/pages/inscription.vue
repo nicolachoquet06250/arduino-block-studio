@@ -13,7 +13,7 @@ async function submit() {
 }
 </script>
 <template>
-  <SaasShell title="Créer un compte" subtitle="Gratuit pour commencer, sans carte bancaire.">
+  <SaasShell public title="Créer un compte" subtitle="Gratuit pour commencer, sans carte bancaire.">
     <div :class="$style.wrap"><SaasCard title="Vos informations">
       <form :class="$style.form" @submit.prevent="submit">
         <label>Nom affiché<input v-model="name" autocomplete="name" /></label>
@@ -30,10 +30,10 @@ async function submit() {
 <style module>
 .wrap { max-width: 460px; margin: 40px auto 0; }
 .form { display: grid; gap: 16px; }
-.form label { display: grid; gap: 6px; font-weight: 600; color: #c9e8e2; }
-.form small { color: #9fc6bf; font-weight: 400; }
-.form input { background: #04121a; border: 1px solid #1d5a55; border-radius: 10px; padding: 12px 14px; color: #e6f4f1; min-height: 48px; }
-.primary { background: #2dd4bf; color: #04211d; font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
-.error { color: #fca5a5; }
-.links { margin-top: 18px; color: #9fc6bf; } .links a { color: #5eead4; }
+.form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
+.form small { color: var(--saas-muted); font-weight: 400; }
+.form input { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 12px 14px; color: var(--saas-fg); min-height: 48px; }
+.primary { background: var(--saas-primary); color: var(--saas-on-primary); font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
+.error { color: var(--saas-error); }
+.links { margin-top: 18px; color: var(--saas-muted); } .links a { color: var(--saas-link); }
 </style>

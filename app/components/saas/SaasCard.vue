@@ -8,6 +8,6 @@ defineProps<{ title?: string }>()
   </section>
 </template>
 <style module>
-.card { background: #07272e; border: 1px solid #123c3a; border-radius: 16px; padding: 22px; }
-.card h2 { font-size: 1.1rem; margin-bottom: 14px; color: #e6f4f1; }
+.card { background: var(--saas-card, #07272e); border: 1px solid var(--saas-line, #123c3a); border-radius: 16px; padding: 22px; }
+.card h2 { font-size: 1.1rem; margin-bottom: 14px; color: var(--saas-fg, #e6f4f1); }
 </style>

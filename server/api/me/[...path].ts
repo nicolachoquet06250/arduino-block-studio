@@ -5,7 +5,7 @@ import { recordStripePayment } from '../../utils/abby'
 import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createCheckoutSession, createPortalSession, ensureStripeCustomer } from '../../utils/stripe'
 import { requireSession } from '../../utils/session'
-import { createClass, createProject, deleteProject, getInvoiceById, getSubscription, listClasses, listInvoices, listPlans, listProjects, updateProject, updateUser, upsertSubscription } from '../../utils/store'
+import { createClass, createProject, deleteProject, getInvoiceById, getSubscription, isOwnerEmail, listClasses, listInvoices, listPlans, listProjects, updateProject, updateUser, upsertSubscription } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -16,16 +16,22 @@ export default defineEventHandler(async (event) => {
   const plans = await listPlans(c)
   const sub = await getSubscription(c, ctx.user.id)
   const planRow = plans.find(p => p.id === sub?.planId)
-  const plan = planByCode(planRow?.code)
+  // Propriétaire : plan max interne gratuit, aucune limite appliquée même si
+  // les plafonds du plan sont modifiés en base (SPEC-73).
+  const isOwner = isOwnerEmail(c, ctx.user.email)
+  const plan = isOwner
+    ? { ...planByCode('classe_pro'), maxCloudProjects: null, maxHistoryVersions: null, sharingEnabled: true, classesEnabled: true, prioritySupport: true }
+    : planByCode(planRow?.code)
+  const effectivePlanRow = isOwner ? { ...plans.find(p => p.code === 'classe_pro'), ...plan } : planRow
 
   if (path === 'overview' && method === 'GET') {
     const projects = await listProjects(c, ctx.user.id)
-    return { user: ctx.user, plan: { ...plan, ...planRow }, subscription: sub, projects: projects.slice(0, 5), projectCount: projects.length, totpEnabled: ctx.identity.totpEnabled }
+    return { user: ctx.user, plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, projects: projects.slice(0, 5), projectCount: projects.length, totpEnabled: ctx.identity.totpEnabled }
   }
   if (path === 'projects' && method === 'GET') return { projects: await listProjects(c, ctx.user.id), plan }
   if (path === 'projects' && method === 'POST') {
     const projects = await listProjects(c, ctx.user.id)
-    const max = planRow?.maxCloudProjects ?? plan.maxCloudProjects
+    const max = isOwner ? null : (planRow?.maxCloudProjects ?? plan.maxCloudProjects)
     if (max !== null && max !== undefined && projects.length >= max)
       throw createError({ statusCode: 403, statusMessage: `Limite du plan ${plan.name} atteinte (${max} projets cloud) : passez à Maker pour continuer.` })
     const name = String(body.name ?? '').trim()
@@ -56,8 +62,9 @@ export default defineEventHandler(async (event) => {
     return { user: await updateUser(c, ctx.user.id, patch) }
   }
   if (path === 'subscription' && method === 'GET')
-    return { plan: { ...plan, ...planRow }, subscription: sub, plans, billingConfigured: stripeConfigured(c) || billingDevMode(c), billingDevMode: billingDevMode(c), abbyConfigured: abbyConfigured(c) }
+    return { plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, plans, billingConfigured: stripeConfigured(c) || billingDevMode(c), billingDevMode: billingDevMode(c), abbyConfigured: abbyConfigured(c) }
   if (path === 'billing/checkout' && method === 'POST') {
+    if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : plan max interne gratuit, aucun paiement.' })
     if (!stripeConfigured(c) && !billingDevMode(c)) throw saasUnavailable('Paiement Stripe')
     const planCode = String(body.planCode ?? '')
     const period = body.period === 'annuel' ? 'annuel' : 'mensuel'
@@ -79,6 +86,7 @@ export default defineEventHandler(async (event) => {
     return { url }
   }
   if (path === 'billing/portal' && method === 'POST') {
+    if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : aucun abonnement Stripe à gérer.' })
     if (!stripeConfigured(c) && !billingDevMode(c)) throw saasUnavailable('Portail Stripe')
     const customerId = await ensureStripeCustomer(c, ctx.user)
     if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })

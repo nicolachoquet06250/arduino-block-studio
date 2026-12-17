@@ -3,7 +3,7 @@ id: "SPEC-73"
 titre: "SaaS ArduinoBlock Studio — vue d'ensemble, plans et cœur gratuit"
 type: "specification"
 statut: "proposé"
-mise_a_jour: "2026-12-16"
+mise_a_jour: "2026-12-17"
 ---
 
 # SaaS ArduinoBlock Studio — vue d'ensemble, plans et cœur gratuit
@@ -67,6 +67,23 @@ réelles) ; aucun visuel générique de type SaaS n'est admis.
   Nuxt 4 full-stack est déployée sur un site Node Alwaysdata dédié
   ([SPEC-78](78-deploiement-alwaysdata.md),
   [ADR-0028](../adr/0028-deploiement-alwaysdata-output-racine.md)).
+
+### Compte propriétaire (décision Nicolas, 2026-12-17)
+
+Le propriétaire, reconnu par `NUXT_SAAS_OWNER_EMAIL`, ne paie pas son propre
+service : à chaque connexion, il reçoit automatiquement le plan le plus élevé
+(Classe & Pro) en **abonnement interne gratuit** (`billingPeriod: interne`,
+aucun identifiant Stripe, aucune facture Abby), de façon idempotente. Aucune
+limite de plan ne lui est appliquée côté serveur (projets cloud, classes,
+partage, historique), même si les plafonds du plan sont modifiés en base ; le
+dashboard affiche « propriétaire, abonnement interne gratuit, sans limites »
+sans bouton de paiement ni portail Stripe, et les routes checkout/portail lui
+sont refusées. L'abonnement interne est exclu du MRR et des compteurs
+d'abonnements payants de l'administration. Si le propriétaire avait déjà un
+abonnement Stripe réel, celui-ci n'est **pas écrasé** : il reste la source de
+vérité tant qu'il existe, les limites restant contournées pour le
+propriétaire. Les super admins désignés non propriétaires ne bénéficient pas
+de ce plan interne.
 
 ### Architecture cible (proposée, lots ultérieurs)
 

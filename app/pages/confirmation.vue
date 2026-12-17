@@ -18,7 +18,7 @@ async function resend() {
 }
 </script>
 <template>
-  <SaasShell title="Confirmez votre email" subtitle="Saisissez le code reçu par email pour activer votre compte.">
+  <SaasShell public title="Confirmez votre email" subtitle="Saisissez le code reçu par email pour activer votre compte.">
     <div :class="$style.wrap"><SaasCard title="Code de confirmation">
       <form :class="$style.form" @submit.prevent="submit">
         <label>Email<input v-model="email" type="email" required /></label>
@@ -34,9 +34,9 @@ async function resend() {
 <style module>
 .wrap { max-width: 460px; margin: 40px auto 0; }
 .form { display: grid; gap: 16px; }
-.form label { display: grid; gap: 6px; font-weight: 600; color: #c9e8e2; }
-.form input { background: #04121a; border: 1px solid #1d5a55; border-radius: 10px; padding: 12px 14px; color: #e6f4f1; min-height: 48px; }
-.primary { background: #2dd4bf; color: #04211d; font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
-.error { color: #fca5a5; } .info { color: #5eead4; }
-.links { margin-top: 18px; } .links button { color: #5eead4; text-decoration: underline; }
+.form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
+.form input { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 12px 14px; color: var(--saas-fg); min-height: 48px; }
+.primary { background: var(--saas-primary); color: var(--saas-on-primary); font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
+.error { color: var(--saas-error); } .info { color: var(--saas-link); }
+.links { margin-top: 18px; } .links button { color: var(--saas-link); text-decoration: underline; }
 </style>

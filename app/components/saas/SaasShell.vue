@@ -1,20 +1,46 @@
 <script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue'
 // Coquille des espaces connectés (dashboard client / super admin), thème
 // produit : fond nuit bleuté, cartes teal très foncé, accent menthe.
-defineProps<{ title: string, subtitle?: string, admin?: boolean, userLabel?: string }>()
+// Mode `public` (connexion, inscription, confirmation, mot de passe oublié,
+// retour paiement) : même barre de navigation que la home réelle — vrai
+// en-tête landing (logo deux lignes, Fonctionnalités, Documentation,
+// Se connecter, sélecteur de thème, CTA) et même thème persisté. Jamais de
+// « Se déconnecter » ni de « Mon espace » pour un visiteur non connecté.
+const props = defineProps<{ title: string, subtitle?: string, admin?: boolean, userLabel?: string, public?: boolean }>()
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
   await navigateTo('/connexion')
 }
+type Theme = 'system' | 'light' | 'dark'
+const themeKey = 'arduino-block-studio.landing-theme'
+const parseTheme = (value: string | null): Theme => value === 'light' || value === 'dark' ? value : 'system'
+function readTheme(): Theme {
+  try { return parseTheme(window.localStorage.getItem(themeKey)) } catch { return 'system' }
+}
+const theme = ref<Theme>('system')
+function setTheme(value: Theme) {
+  theme.value = value
+  try {
+    if (theme.value === 'system') window.localStorage.removeItem(themeKey)
+    else window.localStorage.setItem(themeKey, theme.value)
+  } catch { /* préférence valable pour la page courante */ }
+}
+function syncTheme(event: StorageEvent) {
+  if (event.key === themeKey || event.key === null) theme.value = readTheme()
+}
+onMounted(() => { if (props.public) { theme.value = readTheme(); window.addEventListener('storage', syncTheme) } })
+onUnmounted(() => window.removeEventListener('storage', syncTheme))
 </script>
 
 <template>
-  <div :class="$style.page">
+  <div :class="[$style.page, public && $style.pagePublic]" :data-theme="public ? theme : undefined">
     <div v-if="admin" :class="$style.adminBanner">SUPER ADMIN — accès restreint · Toute action est journalisée</div>
-    <header :class="$style.header">
-      <a :class="$style.brand" href="/">
-        <img src="/brand/pictogramme.webp" alt="" width="42" height="42" />
-        <span>Arduino<span :class="$style.accent">Block</span> Studio</span>
+    <LandingHeader v-if="public" :theme="theme" features-href="/#fonctionnalites" @update:theme="setTheme" />
+    <header v-else :class="$style.header">
+      <a :class="$style.brand" href="/" aria-label="ArduinoBlock Studio — Accueil">
+        <img src="/brand/pictogramme.webp" alt="" width="50" height="50" />
+        <span>Arduino<span :class="$style.accent">Block</span><br />Studio</span>
       </a>
       <nav :class="$style.topNav">
         <a href="/editor/">Éditeur</a>
@@ -33,18 +59,59 @@ async function logout() {
 </template>
 
 <style module>
-.page { min-height: 100svh; background: #04121a; color: #e6f4f1; font-family: Inter, system-ui, sans-serif; }
+.page {
+  --saas-bg: #04121a; --saas-fg: #e6f4f1; --saas-muted: #9fc6bf;
+  --saas-card: #07272e; --saas-line: #123c3a; --saas-input: #04121a;
+  --saas-input-line: #1d5a55; --saas-label: #c9e8e2; --saas-link: #5eead4;
+  --saas-primary: #2dd4bf; --saas-on-primary: #04211d; --saas-error: #fca5a5;
+  min-height: 100svh; background: var(--saas-bg); color: var(--saas-fg);
+  font-family: Inter, system-ui, sans-serif;
+}
+/* Pages publiques : mêmes variables et palette que la home (index.vue). */
+.pagePublic {
+  --bg: #fbfaf6; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
+  --accent: #006963; --cta: #006b64; --on-cta: #fff; --mint: #cfeee6;
+  --surface: #f3f8f6; --badge: #fff0c9; --badge-text: #744108; --shadow: #163f3b4d;
+  --night-bg: #10191e; --night-fg: #f8f6ee; --night-muted: #d0dbdf;
+  --night-line: #3a4c55; --night-accent: #65e1ce; --night-cta: #54dfc9;
+  --night-on-cta: #092721; --night-mint: #15383b; --night-surface: #16252b;
+  --night-badge: #48361a; --night-badge-text: #ffe095; --night-shadow: #000a;
+  --saas-bg: var(--bg); --saas-fg: var(--fg); --saas-muted: var(--muted);
+  --saas-card: var(--surface); --saas-line: var(--line); --saas-input: #fff;
+  --saas-input-line: #9db8b2; --saas-label: var(--fg); --saas-link: var(--accent);
+  --saas-primary: var(--cta); --saas-on-primary: var(--on-cta); --saas-error: #b3261e;
+  color-scheme: light;
+}
+.pagePublic[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: var(--night-bg); --fg: var(--night-fg); --muted: var(--night-muted);
+  --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
+  --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
+  --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
+  --saas-input: #0b1418; --saas-input-line: #2c4a4a; --saas-error: #fca5a5;
+}
+@media (prefers-color-scheme: dark) {
+  .pagePublic[data-theme="system"] {
+    color-scheme: dark;
+    --bg: var(--night-bg); --fg: var(--night-fg); --muted: var(--night-muted);
+    --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
+    --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
+    --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
+    --saas-input: #0b1418; --saas-input-line: #2c4a4a; --saas-error: #fca5a5;
+  }
+}
 .adminBanner { background: #92400e; color: #fff7ed; text-align: center; padding: 8px 16px; font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
-.header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 16px clamp(16px, 4vw, 56px); border-bottom: 1px solid #123c3a; }
-.brand { display: inline-flex; gap: 10px; align-items: center; color: #e6f4f1; text-decoration: none; font-weight: 800; font-size: 1.1rem; }
+.header { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; min-height: 86px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--saas-line); }
+.brand { display: inline-flex; gap: 10px; align-items: center; color: var(--saas-fg); text-decoration: none; font-weight: 800; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
+.brand img { width: clamp(34px, 4vw, 50px); height: auto; }
 .accent { color: #2dd4bf; }
 .topNav { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
-.topNav a { color: #c9e8e2; text-decoration: none; font-weight: 550; }
+.topNav a { color: var(--saas-label); text-decoration: none; font-weight: 550; }
 .topNav a:hover { text-decoration: underline; }
 .user { color: #5eead4; font-weight: 650; }
-.logout { border: 1px solid #1d5a55; color: #e6f4f1; border-radius: 8px; padding: 8px 14px; min-height: 40px; }
+.logout { border: 1px solid #1d5a55; color: var(--saas-fg); border-radius: 8px; padding: 8px 14px; min-height: 40px; }
 .logout:hover { background: #0a2e33; }
 .main { width: min(100% - 32px, 1180px); margin: 0 auto; padding: 32px 0 64px; }
 .main h1 { font-size: clamp(1.7rem, 3.5vw, 2.5rem); letter-spacing: -.03em; }
-.subtitle { color: #9fc6bf; margin-top: 6px; }
+.subtitle { color: var(--saas-muted); margin-top: 6px; }
 </style>

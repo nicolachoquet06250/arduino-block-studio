@@ -63,13 +63,44 @@ function mem(c: SaasConfig): MemoryStore | null {
 }
 
 // ---------------- Opérations ----------------
+export const isOwnerEmail = (c: SaasConfig, email: string) =>
+  !!c.ownerEmail && email.toLowerCase() === c.ownerEmail
+
+// Propriétaire (NUXT_SAAS_OWNER_EMAIL) : plan le plus élevé en abonnement
+// interne gratuit — aucun Stripe, aucune facture, aucune limite. Idempotent
+// à chaque connexion. Un abonnement Stripe réel existant n'est jamais écrasé :
+// il reste la source de vérité tant qu'il existe (cas improbable, documenté
+// SPEC-73) ; les limites sont de toute façon contournées côté API pour lui.
+export async function ensureOwnerPlan(c: SaasConfig, userId: number, email: string): Promise<void> {
+  if (!isOwnerEmail(c, email)) return
+  const m = mem(c)
+  if (m) {
+    const top = m.plans.find(x => x.code === 'classe_pro')!
+    let sub = m.subscriptions.filter(x => x.userId === userId).sort((a, b) => b.id - a.id)[0]
+    if (sub?.stripeSubscriptionId) return
+    if (!sub) { sub = { id: ++m.seq, userId, createdAt: now() }; m.subscriptions.push(sub) }
+    Object.assign(sub, { planId: top.id, status: 'actif', billingPeriod: 'interne', trialEndsAt: null, currentPeriodStart: null, currentPeriodEnd: null, cancelAt: null, canceledAt: null, updatedAt: now() })
+    return
+  }
+  const d = getDb(c)
+  await seedPlans(c)
+  const top = (await d.select().from(t.plans).where(eq(t.plans.code, 'classe_pro')).limit(1))[0]
+  if (!top) return
+  const existing = (await d.select().from(t.subscriptions).where(eq(t.subscriptions.userId, userId)).orderBy(desc(t.subscriptions.id)).limit(1))[0]
+  if (existing?.stripeSubscriptionId) return
+  const values = { planId: top.id, status: 'actif', billingPeriod: 'interne', trialEndsAt: null, currentPeriodStart: null, currentPeriodEnd: null, cancelAt: null, canceledAt: null }
+  if (existing) await d.update(t.subscriptions).set(values).where(eq(t.subscriptions.id, existing.id))
+  else await d.insert(t.subscriptions).values({ userId, ...values })
+}
+
 export async function ensureUser(c: SaasConfig, sub: string, email: string, name: string): Promise<Row> {
   const m = mem(c)
   if (m) {
     let u = m.users.find(x => x.cognitoSub === sub)
     if (!u) u = m.addUser(sub, email, name || email.split('@')[0]!)
-    if (c.ownerEmail && email.toLowerCase() === c.ownerEmail && !m.admins.some(a => a.userId === u!.id && !a.revokedAt))
+    if (isOwnerEmail(c, email) && !m.admins.some(a => a.userId === u!.id && !a.revokedAt))
       m.admins.push({ id: ++m.seq, userId: u.id, role: 'proprietaire', isOwner: true, designatedByUserId: null, designatedAt: now(), revokedAt: null, createdAt: now(), updatedAt: now() })
+    await ensureOwnerPlan(c, u!.id, email)
     return clean(u)!
   }
   const d = getDb(c)
@@ -82,9 +113,10 @@ export async function ensureUser(c: SaasConfig, sub: string, email: string, name
     const decouverte = (await d.select().from(t.plans).where(eq(t.plans.code, 'decouverte')).limit(1))[0]
     if (decouverte && user) await d.insert(t.subscriptions).values({ userId: user.id, planId: decouverte.id, status: 'actif' })
   }
-  if (user && c.ownerEmail && email.toLowerCase() === c.ownerEmail) {
+  if (user && isOwnerEmail(c, email)) {
     const existing = await d.select().from(t.superAdmins).where(eq(t.superAdmins.userId, user.id)).limit(1)
     if (!existing[0]) await d.insert(t.superAdmins).values({ userId: user.id, role: 'proprietaire', isOwner: true })
+    await ensureOwnerPlan(c, user.id, email)
   }
   return clean(user as Row)!
 }
@@ -244,7 +276,7 @@ export async function overview(c: SaasConfig) {
     })(),
   ])
   const planCode = (id: number) => plans.find(p => p.id === id)?.code ?? 'decouverte'
-  const active = subs.filter(s => ['actif', 'essai'].includes(s.status))
+  const active = subs.filter(s => ['actif', 'essai'].includes(s.status) && s.billingPeriod !== 'interne')
   const mrrCents = active.reduce((sum, s) => {
     const p = plans.find(x => x.id === s.planId)
     return sum + (p ? (s.billingPeriod === 'annuel' ? Math.round(p.priceYearlyCents / 12) : p.priceMonthlyCents) : 0)

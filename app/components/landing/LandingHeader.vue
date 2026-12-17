@@ -3,7 +3,7 @@ import { ref } from 'vue'
 
 // En-tête de la landing (page app/pages/index.vue) : navigation, CTA et
 // sélecteur de thème. Le thème reste piloté par la page (persistance).
-defineProps<{ theme: 'system' | 'light' | 'dark' }>()
+withDefaults(defineProps<{ theme: 'system' | 'light' | 'dark', featuresHref?: string }>(), { featuresHref: '#fonctionnalites' })
 const emit = defineEmits<{ 'update:theme': [value: 'system' | 'light' | 'dark'] }>()
 const menuOpen = ref(false)
 const menuButton = ref<HTMLButtonElement>()
@@ -22,7 +22,7 @@ function closeMenu(event: KeyboardEvent) {
     <span>Arduino<span :class="$style.accent">Block</span><br />Studio</span>
   </a>
   <nav id="landing-navigation" :class="$style.nav" :data-open="menuOpen" aria-label="Navigation principale">
-    <a href="#fonctionnalites" @click="menuOpen = false">Fonctionnalités</a>
+    <a :href="featuresHref" @click="menuOpen = false">Fonctionnalités</a>
     <a href="/docs/">Documentation</a>
     <a href="/connexion">Se connecter</a>
   </nav>

@@ -19,7 +19,7 @@ async function submit() {
 }
 </script>
 <template>
-  <SaasShell title="Se connecter" subtitle="Retrouvez vos projets cloud et votre abonnement.">
+  <SaasShell public title="Se connecter" subtitle="Retrouvez vos projets cloud et votre abonnement.">
     <div :class="$style.wrap">
       <SaasCard :title="mfaSession ? 'Code d’authentification' : 'Bon retour'">
         <form :class="$style.form" @submit.prevent="submit">
@@ -39,11 +39,11 @@ async function submit() {
 <style module>
 .wrap { max-width: 460px; margin: 40px auto 0; }
 .form { display: grid; gap: 16px; }
-.form label { display: grid; gap: 6px; font-weight: 600; color: #c9e8e2; }
-.form input { background: #04121a; border: 1px solid #1d5a55; border-radius: 10px; padding: 12px 14px; color: #e6f4f1; min-height: 48px; }
-.primary { background: #2dd4bf; color: #04211d; font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
+.form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
+.form input { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 12px 14px; color: var(--saas-fg); min-height: 48px; }
+.primary { background: var(--saas-primary); color: var(--saas-on-primary); font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
 .primary:disabled { opacity: .6; }
-.error { color: #fca5a5; }
-.links { margin-top: 18px; color: #9fc6bf; }
-.links a { color: #5eead4; }
+.error { color: var(--saas-error); }
+.links { margin-top: 18px; color: var(--saas-muted); }
+.links a { color: var(--saas-link); }
 </style>

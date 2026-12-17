@@ -29,6 +29,9 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [E2E-SAAS-09 — lot 3 upgrade/facture Abby](e2e-saas-09.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-10 — lot 3 webhook non signé](e2e-saas-10.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-11 — lot 3 admin paiements](e2e-saas-11.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [UNIT-SAAS-20 — le propriétaire reçoit Classe & Pro interne gratuit, idempotent](unit-saas-20.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
+- [UNIT-SAAS-21 — un non-propriétaire ne reçoit pas le plan interne](unit-saas-21.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
+- [UNIT-SAAS-22 — un abonnement Stripe existant du propriétaire n'est pas écrasé](unit-saas-22.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
 
 - [E2E-R15 — menu mobile à droite de la corbeille, chevrons pour les sous-menus](e2e-r15-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 - [E2E-R16 — commandes d'historique entre Blocs et Simulateur](e2e-r16-header-responsive.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)

@@ -42,7 +42,11 @@ serveur construit, avant toute requête.
 onglet Secrets, **un secret par variable, même nom que la variable**
 (sauf `NUXT_DATABASE_URL`, alimentée par le secret existant `DATABASE_URL`).
 Le pipeline génère `.env`, le transfère avec `.output/` et redémarre
-le site : aucune action dans l'admin Alwaysdata.
+le site : aucune action dans l'admin Alwaysdata. Permissions : le fichier
+est en **644 dans le runner** éphémère — en 600, le tar de scp-action,
+exécuté sous un autre utilisateur, échoue (`tar: can't open '.env':
+Permission denied`, constaté le 2026-12-17) — puis l'étape ssh-action
+applique **chmod 600 sur le serveur** juste après le transfert.
 
 | Variable | Rôle | Où l'obtenir |
 |---|---|---|

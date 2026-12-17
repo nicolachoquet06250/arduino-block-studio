@@ -13,7 +13,7 @@ async function submit() {
 }
 </script>
 <template>
-  <SaasShell title="Mot de passe oublié" :subtitle="step === 1 ? 'Nous vous enverrons un code par email.' : 'Saisissez le code et votre nouveau mot de passe.'">
+  <SaasShell public title="Mot de passe oublié" :subtitle="step === 1 ? 'Nous vous enverrons un code par email.' : 'Saisissez le code et votre nouveau mot de passe.'">
     <div :class="$style.wrap"><SaasCard :title="step === 1 ? 'Votre email' : 'Nouveau mot de passe'">
       <form :class="$style.form" @submit.prevent="submit">
         <label>Email<input v-model="email" type="email" required /></label>
@@ -30,8 +30,8 @@ async function submit() {
 <style module>
 .wrap { max-width: 460px; margin: 40px auto 0; }
 .form { display: grid; gap: 16px; }
-.form label { display: grid; gap: 6px; font-weight: 600; color: #c9e8e2; }
-.form input { background: #04121a; border: 1px solid #1d5a55; border-radius: 10px; padding: 12px 14px; color: #e6f4f1; min-height: 48px; }
-.primary { background: #2dd4bf; color: #04211d; font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
-.error { color: #fca5a5; }
+.form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
+.form input { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 12px 14px; color: var(--saas-fg); min-height: 48px; }
+.primary { background: var(--saas-primary); color: var(--saas-on-primary); font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
+.error { color: var(--saas-error); }
 </style>
