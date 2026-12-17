@@ -24,19 +24,24 @@ describe('landing page', () => {
   it('COMP-LANDING-02: every call to action opens the editor on /editor', () => {
     const wrapper = mount(LandingPage)
     try {
-      const ctas = wrapper.findAll('a').filter(link => /Essayer gratuitement|Éditeur gratuit/.test(link.text()))
-      expect(ctas).toHaveLength(3)
+      const ctas = wrapper.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))
+      expect(ctas).toHaveLength(2)
       for (const cta of ctas) expect(cta.attributes('href')).toBe(editor)
+      expect(wrapper.get('a[href="#tarifs"]').text()).toBe('Éditeur gratuit')
       expect(wrapper.get('nav a[href="#fonctionnalites"]').text()).toBe('Fonctionnalités')
       expect(wrapper.get('#fonctionnalites h2').text()).toBe('Des blocs au circuit')
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-03: distinguishes the free editor from planned offers', () => {
+  it('COMP-LANDING-03: shows the SaaS pricing section from the mockup', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).toContain('Offres à venir')
-      expect(wrapper.text()).not.toMatch(/9 €|19 €|le plus choisi/)
+      expect(wrapper.text()).toContain('Abonnements')
+      expect(wrapper.text()).toContain('Commencez gratuitement, évoluez quand vous voulez')
+      expect(wrapper.text()).toContain('Le plus choisi')
+      expect(wrapper.text()).toContain('9 €')
+      expect(wrapper.text()).toContain('19 €')
+      expect(wrapper.get('nav a[href="/abonnements"]').text()).toBe('Tarifs')
     } finally { wrapper.unmount() }
   })
 

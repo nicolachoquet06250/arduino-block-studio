@@ -4,10 +4,17 @@ useSeoMeta({ title: 'Administration — ArduinoBlock Studio', robots: 'noindex' 
 const tab = ref('kpi'); const session = ref<any>(null); const error = ref(''); const info = ref('')
 const kpi = ref<any>(null); const users = ref<any[]>([]); const subs = ref<any>(null)
 const plans = ref<any[]>([]); const promos = ref<any[]>([]); const flags = ref<any[]>([])
-const admins = ref<any[]>([]); const auditEntries = ref<any[]>([]); const support = ref<any>(null)
+const admins = ref<any[]>([]); const auditEntries = ref<any[]>([]); const support = ref<any>(null); const projects = ref<any[]>([]); const search = ref(''); const auditFilter = ref('')
 const promoForm = ref({ code: '', percentOff: 20 }); const flagForm = ref({ key: '', description: '', enabledGlobally: false })
 const designate = ref({ userId: 0, role: 'support' })
-const tabs = [['kpi', 'KPI plateforme'], ['users', 'Utilisateurs'], ['subscriptions', 'Abonnements / paiements'], ['plans', 'Plans & prix'], ['promos', 'Codes promo'], ['flags', 'Feature flags'], ['support', 'Support / modération'], ['admins', 'Super admins & rôles'], ['audit', 'Journal d’audit']] as const
+const groups = [
+  ['Plateforme', [['kpi', 'Vue d’ensemble plateforme'], ['users', 'Utilisateurs & clients'], ['subscriptions', 'Abonnements & paiements']]],
+  ['Offre & revenus', [['plans', 'Plans & prix'], ['promos', 'Codes promo'], ['flags', 'Feature flags']]],
+  ['Contenu & gouvernance', [['projects', 'Projets & contenu'], ['support', 'Support & modération'], ['admins', 'Super admins & rôles'], ['audit', 'Journal d’audit'], ['settings', 'Paramètres plateforme']]],
+] as const
+const filteredUsers = () => users.value.filter(u => !search.value || `${u.displayName} ${u.email} ${u.planCode} ${u.status}`.toLowerCase().includes(search.value.toLowerCase()))
+const filteredAudit = () => auditEntries.value.filter(e => !auditFilter.value || e.action.includes(auditFilter.value))
+const confirmAct = (message: string, fn: () => Promise<any>, done: string) => { if (window.confirm(message)) act(fn, done) }
 async function tryFetch(url: string) { try { return await $fetch<any>(url) } catch { return null } }
 async function load() {
   try {
@@ -23,6 +30,7 @@ async function load() {
     admins.value = (await tryFetch('/api/admin/admins'))?.admins ?? []
     auditEntries.value = (await tryFetch('/api/admin/audit'))?.entries ?? []
     support.value = await tryFetch('/api/admin/support')
+    projects.value = (await tryFetch('/api/admin/projects'))?.projects ?? []
   } catch (e: any) {
     if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo('/connexion')
     else error.value = e?.data?.statusMessage ?? 'Administration momentanément indisponible.'
@@ -35,36 +43,48 @@ async function act(fn: () => Promise<any>, message: string) {
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
 <template>
-  <SaasShell admin title="Administration" :subtitle="session ? `${session.user.displayName} · ${session.adminRole}` : 'Chargement…'" :user-label="session?.user.email">
+  <SaasShell admin title="Administration de la plateforme" :subtitle="session ? `${session.user.displayName} · ${session.adminRole}` : 'Chargement…'" :user-label="session?.user.email">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <div v-if="session?.adminRole && session?.totpEnabled" :class="$style.layout">
       <nav :class="$style.side" aria-label="Sections administration">
-        <button v-for="[key, label] in tabs" :key="key" type="button" :data-active="tab === key" @click="tab = key">{{ label }}</button>
+        <template v-for="[group, items] in groups" :key="group">
+          <h4 :class="$style.sideGroup">{{ group }}</h4>
+          <button v-for="[key, label] in items" :key="key" type="button" :data-active="tab === key" :aria-selected="tab === key" @click="tab = key">{{ label }}<span v-if="key === 'subscriptions' && kpi?.unpaid" :class="$style.badge">{{ kpi.unpaid }}</span><span v-if="key === 'support' && support?.suspended?.length" :class="$style.badge">{{ support.suspended.length }}</span></button>
+        </template>
       </nav>
       <div :class="$style.content">
         <div v-if="tab === 'kpi'" :class="$style.grid">
           <SaasCard title="Inscrits"><p :class="$style.big">{{ kpi?.users ?? '—' }}</p></SaasCard>
-          <SaasCard title="Abonnements actifs"><p :class="$style.big">{{ kpi?.subscriptions ?? '—' }}</p></SaasCard>
-          <SaasCard title="Revenu récurrent mensuel"><p :class="$style.big">{{ kpi ? euros(kpi.mrrCents) : '—' }}</p></SaasCard>
+          <SaasCard title="Abonnés actifs"><p :class="$style.big">{{ kpi?.subscriptions ?? '—' }}</p></SaasCard>
+          <SaasCard title="MRR"><p :class="$style.big">{{ kpi ? euros(kpi.mrrCents) : '—' }}</p></SaasCard>
           <SaasCard title="Essais / impayés"><p :class="$style.big">{{ kpi?.trials ?? 0 }} / {{ kpi?.unpaid ?? 0 }}</p></SaasCard>
           <SaasCard title="Revenus encaissés"><p :class="$style.big">{{ kpi ? euros(kpi.revenueCents ?? 0) : '—' }}</p></SaasCard>
           <SaasCard title="Factures Abby en attente"><p :class="$style.big">{{ kpi?.pendingAbby ?? 0 }}</p><button type="button" @click="act(() => $fetch('/api/admin/billing/retry-abby', { method: 'POST' }), 'Reprise Abby lancée.')">Relancer l’émission Abby</button></SaasCard>
           <SaasCard title="Projets cloud"><p :class="$style.big">{{ kpi?.projects ?? '—' }}</p></SaasCard>
           <SaasCard title="Par plan"><p v-for="(n, code) in kpi?.byPlan" :key="code">{{ code }} : {{ n }}</p></SaasCard>
         </div>
-        <SaasCard v-else-if="tab === 'users'" title="Utilisateurs / clients">
-          <ul :class="$style.list"><li v-for="u in users" :key="u.id"><strong>{{ u.displayName }}</strong><span>{{ u.email }} · {{ u.planCode }} · {{ u.status }}{{ u.adminRole ? ` · ${u.adminRole}` : '' }}</span>
-            <button v-if="u.status !== 'suspendu'" type="button" @click="act(() => $fetch(`/api/admin/users/${u.id}/suspend`, { method: 'POST' }), 'Compte suspendu.')">Suspendre</button>
+        <SaasCard v-else-if="tab === 'users'" title="Utilisateurs & clients">
+          <input v-model="search" :class="$style.search" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur" /><ul :class="$style.list"><li v-for="u in filteredUsers()" :key="u.id"><strong>{{ u.displayName }}</strong><span>{{ u.email }} · {{ u.planCode }} · {{ u.status }}{{ u.adminRole ? ` · ${u.adminRole}` : '' }}</span>
+            <button v-if="u.status !== 'suspendu'" type="button" @click="confirmAct(`Suspendre ${u.email} ? Cette action est journalisée.`, () => $fetch(`/api/admin/users/${u.id}/suspend`, { method: 'POST' }), 'Compte suspendu.')">Suspendre</button>
             <button v-else type="button" @click="act(() => $fetch(`/api/admin/users/${u.id}/reactivate`, { method: 'POST' }), 'Compte réactivé.')">Réactiver</button></li></ul>
         </SaasCard>
-        <SaasCard v-else-if="tab === 'subscriptions'" title="Abonnements / paiements">
+        <SaasCard v-else-if="tab === 'subscriptions'" title="Abonnements & paiements">
           <ul :class="$style.list"><li v-for="s in subs?.subscriptions" :key="s.id"><strong>{{ s.email }}</strong><span>{{ s.planCode }} · {{ s.status }} · {{ s.billingPeriod }}</span></li></ul>
           <h3>Factures et avoirs</h3>
           <ul :class="$style.list"><li v-for="i in subs?.invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}<template v-if="i.abbyLastError"> · {{ i.abbyLastError }}</template></span></li></ul>
         </SaasCard>
         <SaasCard v-else-if="tab === 'plans'" title="Plans & prix">
-          <ul :class="$style.list"><li v-for="p in plans" :key="p.id"><strong>{{ p.name }}</strong><span>{{ euros(p.priceMonthlyCents) }}/mois · {{ euros(p.priceYearlyCents) }}/an</span></li></ul>
+          <p :class="$style.muted">Modifiez les tarifs et les limites : la home et les limites appliquées suivent. Les abonnés en cours gardent leur prix jusqu’au renouvellement. Attention : le prix en base ne remplace pas les Price IDs Stripe configurés par variables d’environnement.</p>
+          <form v-for="p in plans" :key="p.id" :class="$style.planForm" @submit.prevent="act(() => $fetch(`/api/admin/plans/${p.id}`, { method: 'PATCH', body: { priceMonthlyCents: Math.round(p.priceMonthlyCents), priceYearlyCents: Math.round(p.priceYearlyCents), maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } }), 'Plan enregistré.')">
+            <strong>{{ p.name }}</strong>
+            <label>Prix mensuel TTC (centimes)<input v-model.number="p.priceMonthlyCents" type="number" min="0" /></label>
+            <label>Prix annuel TTC (centimes)<input v-model.number="p.priceYearlyCents" type="number" min="0" /></label>
+            <label>Projets max (vide = illimité)<input v-model.number="p.maxCloudProjects" type="number" min="0" /></label>
+            <label>Historique max (vide = illimité)<input v-model.number="p.maxHistoryVersions" type="number" min="0" /></label>
+            <span>{{ euros(p.priceMonthlyCents) }}/mois · {{ euros(p.priceYearlyCents) }}/an</span>
+            <button :class="$style.primary">Enregistrer les modifications</button>
+          </form>
         </SaasCard>
         <SaasCard v-else-if="tab === 'promos'" title="Codes promo">
           <form :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/promo-codes', { method: 'POST', body: promoForm }), 'Code promo créé.')">
@@ -80,7 +100,12 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           </form>
           <ul :class="$style.list"><li v-for="f in flags" :key="f.id"><strong>{{ f.key }}</strong><span>{{ f.description }} · {{ f.enabledGlobally ? 'global' : f.enabledForPlans || 'désactivé' }}</span></li></ul>
         </SaasCard>
-        <SaasCard v-else-if="tab === 'support'" title="Support / modération">
+        <SaasCard v-else-if="tab === 'projects'" title="Projets & contenu">
+          <p :class="$style.muted">{{ projects.length }} projets cloud · modération des projets partagés publiquement. Vues, copies et signalements ne sont pas encore mesurés.</p>
+          <ul :class="$style.list"><li v-for="p in projects" :key="p.id"><strong>{{ p.name }}</strong><span>{{ p.ownerEmail }} · {{ p.visibility }}{{ p.classId ? ' · classe' : '' }} · modifié le {{ p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('fr-FR') : '—' }}</span></li></ul>
+          <p v-if="!projects.length">Aucun projet cloud pour le moment.</p>
+        </SaasCard>
+        <SaasCard v-else-if="tab === 'support'" title="Support & modération">
           <p>{{ support?.totalUsers ?? 0 }} comptes, {{ support?.suspended?.length ?? 0 }} suspendus.</p>
           <ul :class="$style.list"><li v-for="u in support?.suspended" :key="u.id"><strong>{{ u.email }}</strong><span>suspendu</span></li></ul>
         </SaasCard>
@@ -93,29 +118,36 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <button :class="$style.primary">Désigner</button>
           </form>
           <p v-else :class="$style.muted">Seul le propriétaire désigne et révoque les administrateurs.</p>
+          <h3>Matrice de permissions par rôle</h3>
+          <p :class="$style.muted">Règle : seul le propriétaire peut désigner ou révoquer un super admin ; son accès est non révocable. Super admin : accès complet sauf désignation. Support : clients, suspension, support et modération. Finance : KPI, abonnements, plans, codes promo et audit.</p>
         </SaasCard>
         <SaasCard v-else-if="tab === 'audit'" title="Journal d’audit">
-          <ul :class="$style.list"><li v-for="e in auditEntries" :key="e.id"><strong>{{ e.action }}</strong><span>{{ e.actorEmail }} ({{ e.actorRole }}) · {{ e.targetType }} {{ e.targetId }} · {{ e.createdAt }}</span></li></ul>
+          <input v-model="auditFilter" :class="$style.search" placeholder="Filtrer par type d’action…" aria-label="Filtrer le journal d’audit" /><ul :class="$style.list"><li v-for="e in filteredAudit()" :key="e.id"><strong>{{ e.action }}</strong><span>{{ e.actorEmail }} ({{ e.actorRole }}) · {{ e.targetType }} {{ e.targetId }} · {{ e.createdAt }}</span></li></ul>
+        </SaasCard>
+        <SaasCard v-else-if="tab === 'settings'" title="Paramètres plateforme">
+          <p :class="$style.muted">Réglages généraux de la plateforme — super admins uniquement, chaque changement part au journal d’audit. Inscriptions, essai sans carte, relances de paiement, mode maintenance, émetteur et TVA sont aujourd’hui pilotés par les variables d’environnement du pipeline (essai Stripe, code TVA Abby) : ils ne sont pas encore éditables ici, pour ne pas afficher de réglage sans effet réel.</p>
+          <button type="button" :class="$style.primary" @click="tab = 'flags'">Ouvrir les feature flags</button>
         </SaasCard>
       </div>
     </div>
   </SaasShell>
 </template>
 <style module>
-.layout { display: grid; grid-template-columns: 240px 1fr; gap: 24px; margin-top: 28px; align-items: start; }
-.side { display: grid; gap: 6px; background: #07272e; border: 1px solid #123c3a; border-radius: 16px; padding: 12px; }
-.side button { text-align: left; padding: 11px 14px; border-radius: 10px; color: #c9e8e2; font-weight: 600; min-height: 44px; }
-.side button[data-active="true"] { background: #3f2a08; color: #fbbf24; }
+.layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
+.side { display: grid; gap: 6px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 16px 12px; }
+.side button { text-align: left; padding: 10px 11px; border-radius: 8px; color: #cbd5e1; font-weight: 600; font-size: 14.5px; min-height: 40px; }
+.side button[data-active="true"] { background: rgba(0,151,157,.18); color: #5eead4; }
 .content { display: grid; gap: 20px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
-.big { font-size: 1.8rem; font-weight: 800; color: #fbbf24; }
+.big { font-size: 28px; font-weight: 800; color: #f1f5f9; }
 .list { display: grid; gap: 10px; list-style: none; margin-top: 14px; }
-.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border: 1px solid #123c3a; border-radius: 12px; padding: 13px 16px; }
-.list span { color: #9fc6bf; } .list button { margin-inline-start: auto; color: #fbbf24; text-decoration: underline; }
+.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border: 1px solid #1e293b; border-radius: 12px; background: #111a2e; padding: 13px 16px; }
+.list span { color: #94a3b8; } .list button { margin-inline-start: auto; color: #fbbf24; text-decoration: underline; }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-.inline input, .inline select { background: #04121a; border: 1px solid #1d5a55; border-radius: 10px; padding: 11px 14px; color: #e6f4f1; min-height: 46px; }
-.primary { background: #f59e0b; color: #2a1802; font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
-.muted { color: #9fc6bf; margin-top: 14px; }
+.inline input, .inline select { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: #e6f4f1; min-height: 46px; }
+.primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .badge { margin-inline-start: auto; background: #f59e0b; color: #1c1005; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 1px 8px; } .side button { display: flex; align-items: center; gap: 10px; width: 100%; } .search { width: 100%; background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 11px 14px; color: #f1f5f9; min-height: 46px; margin-bottom: 12px; } .planForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-top: 14px; background: #111a2e; } .planForm label { display: grid; gap: 6px; color: #cbd5e1; font-weight: 600; } .planForm input { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; color: #f1f5f9; min-height: 44px; }
+.muted { color: #94a3b8; margin-top: 14px; }
 .error { color: #fca5a5; margin-top: 16px; } .info { color: #5eead4; margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
 </style>

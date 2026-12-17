@@ -5,7 +5,7 @@ import { processPendingAbby } from '../../utils/abby'
 import { saasConfig, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createStripePromotion } from '../../utils/stripe'
 import { requireAdmin } from '../../utils/session'
-import { audit, createPromo, designateAdmin, listAdmins, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
+import { audit, createPromo, designateAdmin, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -84,6 +84,11 @@ export default defineEventHandler(async (event) => {
     const result = await processPendingAbby(c)
     await log(ctx, 'abby.retry', 'invoice', undefined, result)
     return result
+  }
+  if (path === 'projects' && method === 'GET') {
+    await guard('support')
+    const [projects, users] = await Promise.all([listAllProjects(c), listUsers(c)])
+    return { projects: projects.map(p => ({ id: p.id, name: p.name, visibility: p.visibility, classId: p.classId, updatedAt: p.updatedAt, ownerEmail: users.find(u => u.id === p.ownerUserId)?.email })) }
   }
   if (path === 'support' && method === 'GET') {
     await guard('support')

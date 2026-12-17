@@ -21,7 +21,7 @@ Vérifier le comportement défini par SPEC-68.
 Les offres futures sont identifiées sans tarif ni assertion de popularité.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
-- Nom / identification : `COMP-LANDING-03: distinguishes the free editor from planned offers`
+- Nom / identification : `COMP-LANDING-03: shows the SaaS pricing section from the mockup`
 - Identifiant : `SPEC68-LANDING-U03`
 
 ## Contraintes et limites

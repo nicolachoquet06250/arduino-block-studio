@@ -60,10 +60,10 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
 
 <style module>
 .page {
-  --saas-bg: #04121a; --saas-fg: #e6f4f1; --saas-muted: #9fc6bf;
-  --saas-card: #07272e; --saas-line: #123c3a; --saas-input: #04121a;
-  --saas-input-line: #1d5a55; --saas-label: #c9e8e2; --saas-link: #5eead4;
-  --saas-primary: #2dd4bf; --saas-on-primary: #04211d; --saas-error: #fca5a5;
+  --saas-bg: #0a0f1e; --saas-fg: #f1f5f9; --saas-muted: #94a3b8;
+  --saas-card: #111a2e; --saas-line: #1e293b; --saas-input: #0f172a;
+  --saas-input-line: #334155; --saas-label: #cbd5e1; --saas-link: #5eead4;
+  --saas-primary: #00979d; --saas-on-primary: #ffffff; --saas-error: #fca5a5;
   min-height: 100svh; background: var(--saas-bg); color: var(--saas-fg);
   font-family: Inter, system-ui, sans-serif;
 }
@@ -101,7 +101,7 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
   }
 }
 .adminBanner { background: #92400e; color: #fff7ed; text-align: center; padding: 8px 16px; font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
-.header { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; min-height: 86px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--saas-line); }
+.header { width: min(100% - 32px, 1360px); margin-inline: auto; min-height: 64px; background: #0f172a; padding: 10px 18px; border: 1px solid var(--saas-line); border-radius: 16px 16px 0 0; margin-top: 18px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--saas-line); }
 .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--saas-fg); text-decoration: none; font-weight: 800; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
 .brand img { width: clamp(34px, 4vw, 50px); height: auto; }
 .accent { color: #2dd4bf; }
@@ -111,7 +111,7 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
 .user { color: #5eead4; font-weight: 650; }
 .logout { border: 1px solid #1d5a55; color: var(--saas-fg); border-radius: 8px; padding: 8px 14px; min-height: 40px; }
 .logout:hover { background: #0a2e33; }
-.main { width: min(100% - 32px, 1180px); margin: 0 auto; padding: 32px 0 64px; }
-.main h1 { font-size: clamp(1.7rem, 3.5vw, 2.5rem); letter-spacing: -.03em; }
-.subtitle { color: var(--saas-muted); margin-top: 6px; }
+.main { width: min(100% - 32px, 1360px); margin: 0 auto; padding: 24px; background: #0f172a; background-image: radial-gradient(#16203a 1px, transparent 1px); background-size: 24px 24px; border: 1px solid var(--saas-line); border-top: none; border-radius: 0 0 16px 16px; margin-bottom: 32px; }
+.main h1 { font-size: 24px; font-weight: 800; }
+.subtitle { color: var(--saas-muted); font-size: 14.5px; margin: 4px 0 20px; }
 </style>

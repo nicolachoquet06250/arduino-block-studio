@@ -36,7 +36,7 @@ async function login(page: any, email: string, password: string, totp = false) {
     await page.getByLabel(/Code à 6 chiffres/).fill('123456')
     await page.getByRole('button', { name: 'Se connecter' }).click()
   }
-  await expect(page.getByRole('heading', { name: 'Mon espace' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
 }
 
 test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page }) => {
@@ -78,7 +78,7 @@ test('E2E-SAAS-07: super admin propriétaire avec TOTP voit KPI et audit', async
   await page.getByRole('button', { name: 'Journal d’audit' }).click()
   await expect(page.getByText('admin.designate')).toBeVisible()
   await page.getByRole('button', { name: 'Super admins & rôles' }).click()
-  await expect(page.getByText(/non révocable/)).toBeVisible()
+  await expect(page.getByText(/non révocable/).first()).toBeVisible()
 })
 
 test('E2E-SAAS-08: statut auth sans secret exposé', async ({ request }) => {
@@ -122,6 +122,18 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
   await expect(page.getByText('Revenus encaissés')).toBeVisible()
-  await page.getByRole('button', { name: 'Abonnements / paiements' }).click()
+  await page.getByRole('button', { name: 'Abonnements & paiements' }).click()
   await expect(page.getByText('Factures et avoirs')).toBeVisible()
+})
+
+test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', async ({ page }) => {
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
+  await expect(page.getByText('Le plus choisi', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: /Annuel/ }).click()
+  await expect(page.getByText('7,20 €').first()).toBeVisible()
+  await page.getByRole('link', { name: 'Tarifs' }).click()
+  await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Essayer 14 jours gratuitement' }).first().click()
+  await expect(page).toHaveURL(/inscription\?plan=maker/)
 })

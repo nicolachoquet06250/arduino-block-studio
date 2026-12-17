@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 useSeoMeta({ title: 'Se connecter — ArduinoBlock Studio' })
+const route = useRoute()
+const dashboardTarget = ['maker', 'classe_pro'].includes(String(route.query.plan)) ? `/dashboard?onglet=abonnement&plan=${route.query.plan}&periode=${route.query.periode === 'annuel' ? 'annuel' : 'mensuel'}` : '/dashboard'
 const email = ref(''); const password = ref(''); const code = ref('')
 const error = ref(''); const busy = ref(false); const mfaSession = ref('')
 async function submit() {
@@ -8,10 +10,10 @@ async function submit() {
   try {
     if (mfaSession.value) {
       await $fetch('/api/auth/mfa', { method: 'POST', body: { email: email.value, session: mfaSession.value, code: code.value } })
-      await navigateTo('/dashboard'); return
+      await navigateTo(dashboardTarget); return
     }
     const r: any = await $fetch('/api/auth/login', { method: 'POST', body: { email: email.value, password: password.value } })
-    if (r.authenticated) await navigateTo('/dashboard')
+    if (r.authenticated) await navigateTo(dashboardTarget)
     else if (r.challenge === 'mfa') mfaSession.value = r.session
     else error.value = 'Enrôlement MFA requis : contactez le propriétaire.'
   } catch (e: any) { error.value = e?.data?.statusMessage ?? e?.statusMessage ?? 'Connexion impossible, réessayez.' }

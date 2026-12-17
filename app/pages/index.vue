@@ -83,10 +83,12 @@ const benefits = [
       </section>
 
       <section :class="$style.offer" aria-labelledby="landing-offer-title">
-        <h2 id="landing-offer-title"><a :href="editor">Éditeur gratuit</a></h2>
+        <h2 id="landing-offer-title"><a href="#tarifs">Éditeur gratuit</a></h2>
         <p>Créez, simulez et générez votre code librement.</p>
-        <span>Offres à venir</span>
+        <span>Abonnements</span>
       </section>
+
+      <PricingSection />
     </main>
     <LandingFooter />
   </div>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import blockColors from '~/assets/css/blockColors.module.css'
 import { computed } from 'vue'
-import { blockDefinitions } from '#shared/data/blocks'
+import { blockDefinitions, categories } from '#shared/data/blocks'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useUiStore } from '~/stores/ui'
 import { useDebuggerStore } from '~/stores/debugger'
@@ -45,6 +45,14 @@ function toggleBreakpointOnClick() {
 const { hover, startBlockDrag, startTouchBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
 const definition = computed(() => blockDefinitions[props.block.key])
 const canBreakpoint = computed(() => definition.value.type !== 'container')
+// Redesign A · Studio Pro (maquette SaaS, réversible) : icône de catégorie et
+// badge de type strict visibles sur la carte slate, rail de couleur métier.
+const category = computed(() => categories.find(c => c.key === definition.value.category))
+const categoryIcon = computed(() => `fa-${category.value?.icon ?? 'cube'}`)
+const typeBadge = computed(() => {
+  const value = props.block.fields.dataType
+  return typeof value === 'string' && value ? value : null
+})
 function overCard(event: DragEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
   acceptDrag(event, event.clientY - rect.top < rect.height / 2 ? 'above' : 'below')
@@ -60,7 +68,9 @@ function overCard(event: DragEvent) {
     <div  :class="$style.blockHeader" @pointerdown="startTouchBlockDrag($event, block.id)">
       <div  :class="$style.blockHeadline">
         <i class="fa-solid fa-grip-vertical"  :class="$style.i1" />
-        <span  :class="$style.span1">{{ definition.title }}</span>
+        <span :class="$style.iconTile" aria-hidden="true"><i class="fa-solid" :class="categoryIcon" /></span>
+        <span :class="$style.titleWrap"><span  :class="$style.span1">{{ definition.title }}</span><small :class="$style.categoryLabel">{{ category?.label }}</small></span>
+        <span v-if="typeBadge" :class="$style.typeBadge">{{ typeBadge }}</span>
         <BlockFields :block="block" />
       </div>
       <div :class="$style.headerActions">
@@ -107,7 +117,13 @@ function overCard(event: DragEvent) {
 </template>
 
 <style module>
+/* A · Studio Pro : carte slate sombre, rail de couleur métier à gauche,
+   ports d'accrochage, sélection contour teal. Rendu seul, modèle inchangé. */
 .blockCard {
+background-color: #16203a !important;
+border-color: #2b3b57;
+border-left-width: 6px;
+border-radius: 12px;
 display: flex;
 flex-direction: column;
 gap: 10px;
@@ -134,7 +150,25 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 .headerActions { display:flex; flex-shrink:0; align-items:center; gap:5px; margin-left:auto; }
 .showCode { padding:4px; color:var(--color-slate-500); font-size:10px; }
 .showCode:hover { color:var(--color-brand-400); }
-.codeSelected { outline:2px solid var(--color-brand-400); outline-offset:2px; }
+.codeSelected { outline:2px solid #2dd4bf; outline-offset:2px; }
+[data-color="setup"] { border-left-color: #f59e0b !important; }
+[data-color="loop"] { border-left-color: #f97316 !important; }
+[data-color="io"] { border-left-color: #14b8a6 !important; }
+[data-color="delay"] { border-left-color: #ef4444 !important; }
+[data-color="serial"] { border-left-color: #475569 !important; }
+[data-color="servo"] { border-left-color: #a855f7 !important; }
+[data-color="matrix"] { border-left-color: #ec4899 !important; }
+[data-color="logic"] { border-left-color: #60a5fa !important; }
+[data-color="variable"] { border-left-color: #4ade80 !important; }
+[data-color="constant"] { border-left-color: #2dd4bf !important; }
+[data-color="operation"] { border-left-color: #22d3ee !important; }
+.iconTile { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #0c2b28; color: #5eead4; font-size: 14px; flex: none; }
+.titleWrap { display: grid; line-height: 1.15; }
+.categoryLabel { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; font-weight: 700; }
+.typeBadge { font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 700; color: #5eead4; border: 1px solid #155e57; background: #0c2b28; border-radius: 999px; padding: 1px 8px; }
+.blockCard::before, .blockCard::after { content: ''; position: absolute; left: 14px; width: 10px; height: 5px; border-radius: 0 0 5px 5px; background: #0f172a; border: 1px solid #475569; border-top: none; }
+.blockCard::before { top: -1px; }
+.blockCard::after { bottom: -1px; transform: rotate(180deg); }
 .debugCurrent { outline:2px solid var(--color-brand-500); outline-offset:2px; }
 .breakpointButton {
   display:grid;

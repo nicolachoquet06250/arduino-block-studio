@@ -193,3 +193,20 @@ toute annonce de disponibilité.
 [ADR-0024 — Nuxt 4 full-stack](../adr/0024-nuxt4-full-stack-saas.md) ·
 [ADR-0026 — MySQL Alwaysdata + Drizzle (modèle de données)](../adr/0026-mysql-alwaysdata-drizzle.md) ·
 [ADR-0029 — Séparation dashboard client / super admin](../adr/0029-separation-dashboard-client-super-admin.md)
+
+
+### Maquettes implémentées (2026-12-17)
+
+À la demande de Nicolas (« maintenant implémente toutes les maquettes à
+l'identique »), les quatre onglets de la maquette SaaS sont implémentés sur la
+branche : home avec section prix et bascule mensuel/annuel −20 %
+(`app/components/landing/PricingSection.vue`, partagée avec la page
+`/abonnements`), comparatif détaillé et FAQ prix, plan présélectionné à
+travers inscription/confirmation/connexion jusqu'à « Mon abonnement » du
+dashboard client, dashboard et administration super admin alignés sur la
+maquette (sidebar groupée 228 px, palette slate, cartes radius 12) branchés
+sur les vraies données, et redesign des blocs en direction **A · Studio Pro**
+(carte slate, rail de couleur métier, badges de type) de façon réversible —
+Nicolas n'ayant pas encore tranché entre A, B (Puzzle) et C (Circuit PCB).
+Les données d'exemple de la maquette ne sont jamais affichées : seuls les
+chiffres réels de l'API le sont.

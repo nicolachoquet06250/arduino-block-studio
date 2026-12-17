@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 useSeoMeta({ title: 'Créer un compte — ArduinoBlock Studio' })
+const route = useRoute()
+const planSuffix = ['maker', 'classe_pro'].includes(String(route.query.plan)) ? `&plan=${route.query.plan}&periode=${route.query.periode === 'annuel' ? 'annuel' : 'mensuel'}` : ''
 const name = ref(''); const email = ref(''); const password = ref('')
 const error = ref(''); const busy = ref(false)
 async function submit() {
   busy.value = true; error.value = ''
   try {
     await $fetch('/api/auth/register', { method: 'POST', body: { name: name.value, email: email.value, password: password.value } })
-    await navigateTo(`/confirmation?email=${encodeURIComponent(email.value)}`)
+    await navigateTo(`/confirmation?email=${encodeURIComponent(email.value)}${planSuffix}`)
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Inscription impossible, réessayez.' }
   finally { busy.value = false }
 }
