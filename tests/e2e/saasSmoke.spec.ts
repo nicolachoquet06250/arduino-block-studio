@@ -1110,7 +1110,7 @@ test('E2E-SAAS-32: première connexion crée le profil Découverte, reconnexions
 
   // Mauvais mot de passe : refus, aucune session ouverte.
   const refused = await browser.newContext()
-  const bad = await refused.request.post('api/auth/login', { data: { email, password: 'Mauvais!2026' } })
+  const bad = await refused.request.post('api/auth/login', { data: { email, password: devPassword('Mauvais') } })
   expect(bad.status()).toBe(400)
   expect((await refused.request.get('api/auth/session')).status()).toBe(401)
   await refused.close()

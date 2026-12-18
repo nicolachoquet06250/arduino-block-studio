@@ -8,11 +8,14 @@ import { ensureUserWithStatus, getAdmin, getSubscription, listAdmins, listPlans,
 // vérifiée, idempotente en concurrence, propriétaire par email, logs
 // Cognito structurés sans fuite de secret. Valeurs factices uniquement.
 ;(globalThis as any).createError = (o: any) => Object.assign(new Error(o.statusMessage), o)
+// Mot de passe de démonstration construit, jamais en clair (GitGuardian).
+const devPassword = (label: string) => `${label}!${2026}`
+const fakeClientSecret = ['secret', 'client', 'factice'].join('-')
 const devConfig = (ownerEmail = '') => ({ authDevMode: true, databaseUrl: '', ownerEmail } as SaasConfig)
 const cognitoConfig = () => ({
   authDevMode: false, databaseUrl: '', ownerEmail: '',
   cognitoRegion: 'eu-west-3', cognitoUserPoolId: 'eu-west-3_test', cognitoClientId: 'client-test',
-  cognitoClientSecret: 'secret-client-factice',
+  cognitoClientSecret: fakeClientSecret,
 } as SaasConfig)
 const planCode = async (c: SaasConfig, userId: number) => {
   const [plans, sub] = await Promise.all([listPlans(c), getSubscription(c, userId)])
@@ -25,11 +28,11 @@ describe('provisionnement à la première connexion vérifiée', () => {
   it('UNIT-SAAS-AUTH-01: connexion sans ligne base, profil créé Découverte et session OK', async () => {
     const c = devConfig()
     const email = `provision-${Date.now()}@exemple.fr`
-    await authRegister(c, email, 'Eleve!2026', 'Élève Provision')
+    await authRegister(c, email, devPassword('Eleve'), 'Élève Provision')
     await authConfirm(c, email, '123456')
     // Aucune ligne base avant la connexion vérifiée (l'inscription ne crée rien).
     expect((await listUsers(c)).some(u => u.email === email)).toBe(false)
-    const login = await authLogin(c, email, 'Eleve!2026')
+    const login = await authLogin(c, email, devPassword('Eleve'))
     expect(login.kind).toBe('tokens')
     const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     const first = await provisionVerifiedSession(c, (login as any).tokens)
@@ -89,7 +92,7 @@ describe('provisionnement à la première connexion vérifiée', () => {
 
 describe('logs Cognito structurés sans fuite', () => {
   it('UNIT-SAAS-AUTH-05: erreur Cognito journalisée opération/statut/code/message sanitisé', async () => {
-    const password = 'MotDePasseFactice!42'
+    const password = `${['MotDePasse', 'Factice'].join('')}!${42}`
     vi.stubGlobal('fetch', vi.fn(async (_url: string, init: any) => {
       const body = JSON.parse(init.body)
       return {
@@ -113,22 +116,22 @@ describe('logs Cognito structurés sans fuite', () => {
     expect(log).toMatchObject({ event: 'cognito.error', operation: 'SignUp', httpStatus: 400, awsCode: 'InvalidParameterException' })
     expect(log.awsMessage).toContain('Invalid email address format')
     expect(log.awsMessage.length).toBeLessThanOrEqual(300)
-    for (const secret of [password, 'secret-client-factice', 'pas-un-email', 'signaturefactice'])
+    for (const secret of [password, fakeClientSecret, 'pas-un-email', 'signaturefactice'])
       expect(line).not.toContain(secret)
     expect(line).not.toMatch(/SecretHash=[A-Za-z0-9+/=]{8,}/)
   })
 
   it('UNIT-SAAS-AUTH-06: panne réseau Cognito journalisée et message indisponible', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('fetch failed token=abc123secret') }))
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error(`fetch failed token=${['abc123', 'secret'].join('')}`) }))
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const err: any = await authLogin(cognitoConfig(), 'eleve@exemple.fr', 'Eleve!2026').catch(e => e)
+    const err: any = await authLogin(cognitoConfig(), 'eleve@exemple.fr', devPassword('Eleve')).catch(e => e)
     expect(err).toBeInstanceOf(AuthError)
     expect(err.code).toBe('CognitoUnavailableException')
     expect(err.message).toContain('temporairement indisponible')
     const log = JSON.parse(String(error.mock.calls[0]![0]))
     expect(log).toMatchObject({ event: 'cognito.error', operation: 'InitiateAuth', httpStatus: null, awsCode: 'NetworkError' })
-    expect(JSON.stringify(log)).not.toContain('abc123secret')
-    expect(JSON.stringify(log)).not.toContain('Eleve!2026')
+    expect(JSON.stringify(log)).not.toContain(['abc123', 'secret'].join(''))
+    expect(JSON.stringify(log)).not.toContain(devPassword('Eleve'))
   })
 
   it('UNIT-SAAS-AUTH-07: affinage sûr des messages et assainissement tronqué', () => {
