@@ -87,54 +87,49 @@ flowchart TD
 - Cibles = **environnements GitHub** `staging` et `production` créés par
   Nicolas. Les jobs migrate et deploy (un seul couple paramétré)
   déclarent l'environnement routé ; mêmes noms de secrets dans chaque
-  environnement (`SSH_*`, `ALWAYSDATA_*`, `DATABASE_URL`, `NUXT_*`), sans
-  préfixe. Site Alwaysdata et base MySQL distincts par environnement,
+  environnement, sans préfixe : exactement les 20 noms posés par
+  Nicolas (liste ci-dessous et dans `ci/README.md`), dont
+  `NUXT_DATABASE_URL` pour les migrations et le runtime, aucun Price
+  ID Stripe. Site Alwaysdata et base MySQL distincts par environnement,
   migrations sur la base de l'environnement cible uniquement, `.env`
   généré depuis ses secrets, origine publique
   (`NUXT_PUBLIC_APP_ORIGIN`) exigée depuis l'environnement. Secret
   indispensable absent = échec nommé avant transfert, aucun repli sur
-  l'autre environnement — à condition que les secrets de dépôt homonymes
-  soient supprimés, GitHub faisant sinon retomber un secret
-  d'environnement absent sur le secret de dépôt. Activation unique par
-  la variable de dépôt `SAAS_DEPLOY_ENABLED=true` (historique) pour les
-  deux environnements ; la règle par tag choisit la cible. Liste exacte
-  des secrets par environnement et procédure : `ci/README.md`.
+  l'autre environnement — à condition que les éventuels secrets de
+  dépôt homonymes soient supprimés, GitHub faisant sinon retomber un
+  secret d'environnement absent sur le secret de dépôt. Activation par
+  la variable d'environnement `SAAS_DEPLOY_ENABLED=true` de
+  l'environnement cible, lue par une étape gate dans chaque job ; la
+  règle par tag choisit la cible. Liste exacte des secrets par
+  environnement et procédure : `ci/README.md`.
 - Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` ; Nicolas le
   copie dans `.github/workflows/saas-nuxt4.yml` (permission `workflows`
-  absente côté Muse). Tant que la copie, le site staging, les secrets
-  des deux environnements et la suppression des secrets de dépôt ne sont
-  pas en place, le staging n'est pas testé de bout en bout.
+  absente côté Muse). Tant que la copie, le site staging et la
+  suppression des éventuels secrets de dépôt ne sont pas en place, le
+  staging n'est pas testé de bout en bout.
 
 ### Données et règles métier
 
-Noms des secrets GitHub Actions futurs (**noms uniquement, aucune valeur**) :
+Secrets d'environnement posés par Nicolas le 2026-12-18 (**noms
+uniquement, aucune valeur**), liste exacte identique en `staging` et en
+`production` — le workflow n'en référence aucun autre :
 
-| Nom | Usage prévu |
-|---|---|
-| `SSH_HOST` | Hôte SSH Alwaysdata pour scp-action |
-| `SSH_USER` | Utilisateur SSH Alwaysdata |
-| `SSH_PASSWORD` ou `SSH_KEY` | Authentification SSH (forme à choisir au lot déploiement) |
-| `SSH_PORT` | Port SSH si différent du port par défaut |
-| `SSH_TARGET_DIR` | Dossier racine du déploiement sur le site dédié |
-| `ALWAYSDATA_API_TOKEN` | Jeton de l'API REST Alwaysdata (redémarrage du site) |
-| `ALWAYSDATA_SITE_ID` | Identifiant du site Node dédié à redémarrer |
-| `DATABASE_URL` | Connexion MySQL Alwaysdata (Drizzle) |
-| `COGNITO_REGION` | Région du user pool (`eu-west-3`) |
-| `COGNITO_USER_POOL_ID` | Identifiant du user pool Cognito |
-| `COGNITO_CLIENT_ID` | Identifiant du client applicatif Cognito |
-| `COGNITO_CLIENT_SECRET` | Secret du client Cognito, si le client en a un |
-| `STRIPE_SECRET_KEY` | Clé secrète Stripe (mode test d'abord) |
-| `STRIPE_PUBLISHABLE_KEY` | Clé publiable Stripe (mode test d'abord) |
-| `STRIPE_WEBHOOK_SECRET` | Secret de signature des webhooks Stripe |
-| `ABBY_API_KEY` | Clé Bearer de l'API REST Abby |
-| `APP_ORIGIN` | Origine publique de l'application (retours Checkout/portail, liens email) |
+`ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
+`NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
+`NUXT_COGNITO_CLIENT_SECRET`, `NUXT_COGNITO_REGION`,
+`NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`,
+`NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
+`NUXT_STRIPE_SECRET_KEY`, `NUXT_STRIPE_TRIAL_DAYS`,
+`NUXT_STRIPE_WEBHOOK_SECRET`, `SSH_HOST`, `SSH_PASSWORD`, `SSH_PORT`,
+`SSH_TARGET_DIR`, `SSH_USER`. Variable d'environnement :
+`SAAS_DEPLOY_ENABLED=true`.
 
-- Cette liste est le contrat de nommage du lot déploiement ; elle peut être
-  complétée alors, mais aucun nom ne doit changer sans mettre cette spec à jour.
-- Les variables runtime vivent uniquement dans les secrets GitHub Actions ;
-  le fichier `.env` généré n'est ni committé, ni affiché dans les
-  journaux du pipeline (noms seulement), et ses permissions serveur sont
-  restreintes. Le fichier `.env` est réservé au développement local.
+- Aucun Price ID Stripe en secret (prix sélectionnés en administration,
+  persistés en base, ADR-0033) ; aucun `NUXT_AWS_*`.
+- Les variables runtime vivent uniquement dans les secrets
+  d'environnement ; le fichier `.env` généré n'est ni committé, ni
+  affiché dans les journaux du pipeline (noms seulement), et ses
+  permissions serveur sont restreintes.
 
 ### Erreurs et cas limites
 

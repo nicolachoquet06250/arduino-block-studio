@@ -41,8 +41,7 @@ serveur construit, avant toute requête.
 À renseigner dans l'**environnement GitHub** cible (Settings →
 Environments → `production` ou `staging` → Environment secrets),
 **un secret par variable, même nom que la variable**
-(sauf `NUXT_DATABASE_URL`, alimentée par le secret `DATABASE_URL` de
-l'environnement).
+(secret d'environnement du même nom, liste exacte ci-dessous).
 Le pipeline génère `.env`, le transfère avec `.output/` et redémarre
 le site : aucune action dans l'admin Alwaysdata. Permissions : le fichier
 est en **644 dans le runner** éphémère — en 600, le tar de scp-action,
@@ -70,34 +69,37 @@ optionnel au niveau du pool ; l'application l'impose aux administrateurs.
 Depuis le 2026-12-18, les secrets vivent dans les **environnements
 GitHub** `staging` et `production` créés par Nicolas (Settings →
 Environments → environnement → Environment secrets), **mêmes noms dans
-chaque environnement**, valeurs propres à chacun. Les anciens secrets
-de dépôt homonymes doivent être **supprimés** une fois les valeurs
-posées dans les environnements : GitHub fait retomber un secret absent
-de l'environnement sur le secret de dépôt homonyme, ce qui réintroduirait
-un repli staging → production. Seule la variable de dépôt
-`SAAS_DEPLOY_ENABLED=true` reste au niveau dépôt : elle autorise les
-deux environnements, la règle par tag choisit la cible.
+chaque environnement**, valeurs propres à chacun. Les éventuels secrets
+de dépôt homonymes doivent être **supprimés** : GitHub fait retomber un
+secret absent de l'environnement sur le secret de dépôt homonyme, ce
+qui réintroduirait un repli staging → production.
 
-Dans **chaque** environnement :
+**Liste exacte posée par Nicolas dans chaque environnement** (le
+workflow n'en référence aucun autre, vérifié par test unitaire) :
+
+`ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
+`NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
+`NUXT_COGNITO_CLIENT_SECRET`, `NUXT_COGNITO_REGION`,
+`NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`,
+`NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
+`NUXT_STRIPE_SECRET_KEY`, `NUXT_STRIPE_TRIAL_DAYS`,
+`NUXT_STRIPE_WEBHOOK_SECRET`, `SSH_HOST`, `SSH_PASSWORD`, `SSH_PORT`,
+`SSH_TARGET_DIR`, `SSH_USER`.
+
+Variable d'environnement (les deux environnements) :
+`SAAS_DEPLOY_ENABLED=true`, lue par une étape gate dans les jobs
+migrate/deploy de l'environnement cible.
 
 - **Indispensables** (absents = déploiement de l'environnement cible en
   échec nommé, avant transfert) : `SSH_HOST`, `SSH_USER`,
   `SSH_PASSWORD`, `SSH_TARGET_DIR`, `ALWAYSDATA_API_TOKEN`,
-  `ALWAYSDATA_SITE_ID`, `DATABASE_URL` (migrations bloquantes +
-  `NUXT_DATABASE_URL` générée), `NUXT_PUBLIC_APP_ORIGIN` (origine de
-  l'environnement).
-- **Optionnel** : `SSH_PORT` (défaut 22).
-- **Runtime** (dégradation propre si absents) : `NUXT_COGNITO_REGION`,
-  `NUXT_COGNITO_USER_POOL_ID`, `NUXT_COGNITO_CLIENT_ID`,
-  `NUXT_COGNITO_CLIENT_SECRET` (si le client en a un),
-  `NUXT_SAAS_OWNER_EMAIL`, `NUXT_STRIPE_SECRET_KEY`,
-  `NUXT_STRIPE_WEBHOOK_SECRET`, `NUXT_STRIPE_PRICE_MAKER_MONTHLY`,
-  `NUXT_STRIPE_PRICE_MAKER_YEARLY`, `NUXT_STRIPE_PRICE_CLASSE_MONTHLY`,
-  `NUXT_STRIPE_PRICE_CLASSE_YEARLY`, `NUXT_STRIPE_TRIAL_DAYS`,
-  `NUXT_ABBY_API_KEY`, `NUXT_ABBY_VAT_CODE`, `NUXT_ABBY_BASE_URL`.
-- `NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` : aucun code
-  ne les utilise, le workflow ne les mappe plus, ne pas les créer.
-  `NUXT_AUTH_DEV_MODE` n'est jamais généré hors local.
+  `ALWAYSDATA_SITE_ID`, `NUXT_DATABASE_URL` (migrations + runtime),
+  `NUXT_PUBLIC_APP_ORIGIN`.
+- Les autres secrets posés alimentent le `.env` runtime ; absents,
+  routes concernées en dégradation propre.
+- Aucun Price ID Stripe en secret : prix sélectionnés en administration
+  et persistés en base (ADR-0033). Aucun `NUXT_AWS_*` : aucun code ne
+  l'utilise. `NUXT_AUTH_DEV_MODE` n'est jamais généré hors local.
 
 Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` : Nicolas le copie
 dans `.github/workflows/saas-nuxt4.yml` (permission `workflows` absente
@@ -124,9 +126,8 @@ suppression des secrets de dépôt homonymes (voir ci-dessus).
 - `NUXT_STRIPE_SECRET_KEY` staging : **clé test uniquement**, webhook
   Stripe pointant sur l'origine staging. Abby de test ou absent. Pool
   Cognito distinct si possible (sinon comptes partagés).
-- Pas de variable d'activation staging séparée : `SAAS_DEPLOY_ENABLED`
-  (dépôt) + règle par tag. Un tag `staging` avant pose des secrets
-  staging échoue en les nommant, sans toucher à la production.
+- Pas de variable d'activation staging séparée :
+  `SAAS_DEPLOY_ENABLED=true` dans chaque environnement + règle par tag.
 
 ### Procédure base MySQL Alwaysdata + migrations Drizzle
 
@@ -134,8 +135,8 @@ suppression des secrets de dépôt homonymes (voir ci-dessus).
    nom de la base, utilisateur et mot de passe ; l'hôte est indiqué dans
    l'admin (souvent `mysql-<compte>.alwaysdata.net`, port 3306).
 2. Composer `mysql://<utilisateur>:<motdepasse>@<hote>:3306/<base>`
-   et la poser en secret `DATABASE_URL` dans l'environnement GitHub cible
-   (le pipeline en génère `NUXT_DATABASE_URL`).
+   et la poser en secret `NUXT_DATABASE_URL` dans l'environnement
+   GitHub cible (migrations et runtime).
 3. Appliquer les migrations générées par drizzle-kit
    (`server/db/migrations/`, versionnées) : `npm run db:migrate`
    (localement avec la variable, ou via le job CI préparé dans
@@ -155,10 +156,10 @@ paiement et la facture (aucun faux paiement silencieux en production).
 |---|---|---|
 | `NUXT_STRIPE_SECRET_KEY` | Clé secrète Stripe **mode test** (`sk_test_…`) | Dashboard Stripe → basculer en mode test → Développeurs → Clés API |
 | `NUXT_STRIPE_WEBHOOK_SECRET` | Secret de signature du webhook (`whsec_…`) | Dashboard Stripe (mode test) → Développeurs → Webhooks → ajouter l'endpoint ci-dessous |
-| `NUXT_STRIPE_PRICE_MAKER_MONTHLY` | Price ID Maker mensuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
-| `NUXT_STRIPE_PRICE_MAKER_YEARLY` | Price ID Maker annuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
-| `NUXT_STRIPE_PRICE_CLASSE_MONTHLY` | Price ID Classe & Pro mensuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
-| `NUXT_STRIPE_PRICE_CLASSE_YEARLY` | Price ID Classe & Pro annuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
+| `NUXT_STRIPE_PRICE_MAKER_MONTHLY` | **Non posé en secret d'environnement** (prix en base, ADR-0033) ; variable lue seulement si présente dans l'environnement du serveur. Price ID Maker mensuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
+| `NUXT_STRIPE_PRICE_MAKER_YEARLY` | **Non posé en secret d'environnement** (prix en base, ADR-0033) ; variable lue seulement si présente dans l'environnement du serveur. Price ID Maker annuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
+| `NUXT_STRIPE_PRICE_CLASSE_MONTHLY` | **Non posé en secret d'environnement** (prix en base, ADR-0033) ; variable lue seulement si présente dans l'environnement du serveur. Price ID Classe & Pro mensuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
+| `NUXT_STRIPE_PRICE_CLASSE_YEARLY` | **Non posé en secret d'environnement** (prix en base, ADR-0033) ; variable lue seulement si présente dans l'environnement du serveur. Price ID Classe & Pro annuel — **secours initial** tant que le propriétaire n'a rien sélectionné dans Administration → Plans & prix (dropdowns depuis l'API Stripe, ADR-0033) ; ensuite la base fait foi. Sert aussi au mapping webhook des anciens abonnements | Dashboard Stripe → Produits |
 | `NUXT_STRIPE_TRIAL_DAYS` | Jours d'essai Checkout — **secours initial** (défaut 14) tant que le propriétaire n'a rien enregistré dans Administration → Paramètres plateforme ; ensuite la base fait foi (ADR-0031) | Décision Nicolas |
 | `NUXT_ABBY_API_KEY` | Clé API Abby (Bearer) | Abby → Paramètres → Intégrations ; accès selon l'offre (402 sinon) |
 | `NUXT_ABBY_VAT_CODE` | Code TVA des lignes de facture selon le régime | Régime fiscal de Nicolas, à confirmer |

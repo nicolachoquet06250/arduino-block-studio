@@ -67,17 +67,26 @@ describe('routage déploiement par tag (staging / production)', () => {
     // migrate et deploy déclarent l'environnement routé (staging ou
     // production) : seuls ces jobs voient les secrets d'environnement.
     expect(workflow.match(/environment: \$\{\{ needs\.route\.outputs\.environment \}\}/g)).toHaveLength(2)
-    // Aucun secret préfixé, aucune variable d'activation staging séparée :
-    // mêmes noms dans chaque environnement, SAAS_DEPLOY_ENABLED unique.
+    // Aucun secret préfixé, aucune variable d'activation staging séparée.
     expect(workflow).not.toContain('secrets.STAGING_')
     expect(workflow).not.toContain('SAAS_STAGING_DEPLOY_ENABLED')
-    expect(workflow).toContain('vars.SAAS_DEPLOY_ENABLED')
-    // Secrets indispensables vérifiés et nommés avant transfert, origine
-    // publique exigée depuis l'environnement cible.
-    for (const name of ['SSH_HOST', 'SSH_USER', 'SSH_PASSWORD', 'SSH_TARGET_DIR',
-      'ALWAYSDATA_API_TOKEN', 'ALWAYSDATA_SITE_ID', 'DATABASE_URL', 'NUXT_PUBLIC_APP_ORIGIN']) {
-      expect(workflow).toContain(`secrets.${name}`)
-    }
+    // Exactement les secrets posés par Nicolas dans chaque environnement
+    // (liste du 2026-12-18, identique staging/production) : ni
+    // DATABASE_URL sans préfixe NUXT_, ni Price ID Stripe, ni NUXT_AWS_*.
+    const referenced = [...new Set([...workflow.matchAll(/secrets\.([A-Z_]+)/g)].map(m => m[1]))].sort()
+    expect(referenced).toEqual([
+      'ALWAYSDATA_API_TOKEN', 'ALWAYSDATA_SITE_ID',
+      'NUXT_ABBY_API_KEY', 'NUXT_ABBY_BASE_URL', 'NUXT_ABBY_VAT_CODE',
+      'NUXT_COGNITO_CLIENT_ID', 'NUXT_COGNITO_CLIENT_SECRET',
+      'NUXT_COGNITO_REGION', 'NUXT_COGNITO_USER_POOL_ID',
+      'NUXT_DATABASE_URL', 'NUXT_PUBLIC_APP_ORIGIN', 'NUXT_SAAS_OWNER_EMAIL',
+      'NUXT_STRIPE_SECRET_KEY', 'NUXT_STRIPE_TRIAL_DAYS', 'NUXT_STRIPE_WEBHOOK_SECRET',
+      'SSH_HOST', 'SSH_PASSWORD', 'SSH_PORT', 'SSH_TARGET_DIR', 'SSH_USER',
+    ])
+    // SAAS_DEPLOY_ENABLED est la variable de l'environnement cible, lue
+    // par une étape gate dans chaque job (pas dans le if: du job).
+    expect(workflow.match(/vars\.SAAS_DEPLOY_ENABLED/g)).toHaveLength(2)
+    expect(workflow).not.toMatch(/if:[^\n]*vars\.SAAS_DEPLOY_ENABLED/)
     expect(workflow).toContain('aucun repli')
   })
 })

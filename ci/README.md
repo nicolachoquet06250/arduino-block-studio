@@ -74,60 +74,61 @@ pas de duplication. Les secrets d'environnement n'étant accessibles
 qu'aux jobs qui déclarent l'environnement, `route`, `checks` et `e2e`
 n'en voient aucun.
 
-**Activation** : une seule variable, la variable de dépôt historique
-`SAAS_DEPLOY_ENABLED=true`, autorise les deux environnements ; la règle
-par tag choisit la cible. Pas de variable staging séparée : un tag
-`staging` posé avant que les secrets staging existent fait échouer le
-déploiement staging en nommant les secrets absents, sans toucher à la
-production.
+**Activation** : la variable d'environnement `SAAS_DEPLOY_ENABLED=true`,
+posée par Nicolas dans `staging` et dans `production`, lue par une étape
+« gate » dans chaque job (les variables d'environnement ne sont
+garanties qu'une fois le job démarré dans son environnement, pas dans
+le `if:` du job). Gate fermée dans l'environnement cible = migrations
+et déploiement sautés, jobs verts. La règle par tag choisit la cible ;
+pas de variable staging séparée.
 
 > **⚠ Repli à supprimer — condition du « aucun repli »** : GitHub fait
 > retomber un secret absent de l'environnement sur le secret de dépôt
-> (ou d'organisation) homonyme. Tant que les anciens secrets de dépôt
-> de production existent (`SSH_*`, `ALWAYSDATA_*`, `DATABASE_URL`,
-> `NUXT_*`), un secret oublié dans l'environnement `staging`
+> (ou d'organisation) homonyme. Si d'anciens secrets de dépôt homonymes
+> subsistent, un secret retiré ou oublié dans l'environnement `staging`
 > utiliserait silencieusement la valeur de production. Les secrets
-> doivent donc vivre **uniquement dans les environnements** : poser les
-> valeurs production dans l'environnement `production`, les valeurs
-> staging dans `staging`, puis **supprimer les secrets de dépôt
-> homonymes** (la variable `SAAS_DEPLOY_ENABLED`, elle, reste au niveau
-> dépôt). Le workflow ne peut pas distinguer la source d'un secret :
-> sans cette suppression, le « aucun repli » n'est pas garanti.
+> doivent donc vivre **uniquement dans les environnements** : supprimer
+> les secrets de dépôt homonymes s'il en reste (voir copie ci-dessous).
+> Le workflow ne peut pas distinguer la source d'un secret : sans cette
+> suppression, le « aucun repli » n'est pas garanti.
 
-**Secrets à poser dans CHAQUE environnement** (GitHub → dépôt →
-Settings → Environments → `staging` / `production` → Environment
-secrets), mêmes noms, valeurs propres à l'environnement :
+**Secrets posés par Nicolas dans chaque environnement** (2026-12-18,
+liste exacte, identique en `staging` et en `production` — le workflow
+n'en référence aucun autre, vérifié par test unitaire) :
+
+`ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
+`NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
+`NUXT_COGNITO_CLIENT_SECRET`, `NUXT_COGNITO_REGION`,
+`NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`,
+`NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
+`NUXT_STRIPE_SECRET_KEY`, `NUXT_STRIPE_TRIAL_DAYS`,
+`NUXT_STRIPE_WEBHOOK_SECRET`, `SSH_HOST`, `SSH_PASSWORD`, `SSH_PORT`,
+`SSH_TARGET_DIR`, `SSH_USER`.
+
+Variable d'environnement (les deux environnements) :
+`SAAS_DEPLOY_ENABLED=true`.
+
+Aucun Price ID Stripe en secret : les prix se sélectionnent en
+administration et sont persistés en base (ADR-0033). Aucun `NUXT_AWS_*` :
+aucun code ne l'utilise.
 
 Indispensables — absents, le déploiement de l'environnement cible
-échoue en les nommant, avant tout transfert :
+échoue en les nommant, avant tout transfert : `SSH_HOST`, `SSH_USER`,
+`SSH_PASSWORD`, `SSH_TARGET_DIR`, `ALWAYSDATA_API_TOKEN`,
+`ALWAYSDATA_SITE_ID`, `NUXT_DATABASE_URL` (migrations et runtime),
+`NUXT_PUBLIC_APP_ORIGIN` (origine de l'environnement cible ; en staging,
+jamais le défaut production). Les autres secrets posés alimentent le
+`.env` runtime ; absents, routes concernées en dégradation propre.
 
-| Secret | Contenu (valeur de l'environnement) |
-|---|---|
-| `SSH_HOST` | Hôte SSH Alwaysdata du site de l'environnement |
-| `SSH_USER` | Utilisateur SSH |
-| `SSH_PASSWORD` | Mot de passe SSH |
-| `SSH_TARGET_DIR` | Dossier racine du déploiement (staging distinct de production) |
-| `ALWAYSDATA_API_TOKEN` | Jeton API REST Alwaysdata |
-| `ALWAYSDATA_SITE_ID` | Identifiant du site Node de l'environnement à redémarrer |
-| `DATABASE_URL` | MySQL de l'environnement `mysql://utilisateur:motdepasse@hote:3306/base` (base staging distincte ; migrations et `NUXT_DATABASE_URL` générée) |
-| `NUXT_PUBLIC_APP_ORIGIN` | Origine publique de l'environnement (production : `https://arduino-block-studio.nicolas-choquet.fr` ; staging : le sous-domaine choisi, ex. suggestion `https://arduino-block-studio-staging.nicolas-choquet.fr`) |
-
-Optionnel : `SSH_PORT` (défaut 22 si absent).
-
-Runtime — absents, routes concernées en dégradation propre (503
-explicite), déploiement non bloqué, comme avant :
-
-`NUXT_COGNITO_REGION`, `NUXT_COGNITO_USER_POOL_ID`,
-`NUXT_COGNITO_CLIENT_ID`, `NUXT_COGNITO_CLIENT_SECRET` (seulement si le
-client en a un), `NUXT_SAAS_OWNER_EMAIL`, `NUXT_STRIPE_SECRET_KEY`
-(**staging : clé test Stripe uniquement**), `NUXT_STRIPE_WEBHOOK_SECRET`
-(webhook pointant sur `<origine de l'environnement>/api/stripe/webhook`),
-`NUXT_STRIPE_PRICE_MAKER_MONTHLY`, `NUXT_STRIPE_PRICE_MAKER_YEARLY`,
-`NUXT_STRIPE_PRICE_CLASSE_MONTHLY`, `NUXT_STRIPE_PRICE_CLASSE_YEARLY`,
-`NUXT_STRIPE_TRIAL_DAYS`, `NUXT_ABBY_API_KEY` (staging : entreprise Abby
-de test, ou absent), `NUXT_ABBY_VAT_CODE`, `NUXT_ABBY_BASE_URL`.
-`NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` ne sont plus
-mappés par le workflow (aucun code ne les utilise) : ne pas les créer.
+> **Valeurs** : les noms sont identiques entre environnements, mais les
+> valeurs staging doivent différer de la production là où la cible
+> change — au minimum `SSH_TARGET_DIR`, `ALWAYSDATA_SITE_ID`,
+> `NUXT_DATABASE_URL`, `NUXT_PUBLIC_APP_ORIGIN`,
+> `NUXT_STRIPE_WEBHOOK_SECRET` (webhook sur l'origine staging) et
+> `NUXT_STRIPE_SECRET_KEY` (clé test en staging). Muse ne peut pas
+> vérifier les valeurs : si les valeurs staging étaient copiées telles
+> quelles de la production, un tag `staging` déploierait sur le site et
+> la base de production.
 
 Recommandations d'isolation staging : base MySQL distincte (obligatoire
 pour ne pas migrer/écrire dans la production), pool Cognito distinct si
@@ -146,7 +147,7 @@ restriction « Deployment branches and tags » n'exclut la branche
    choix (suggestion : `arduino-block-studio-staging.nicolas-choquet.fr`),
    démarrage `.output/server/index.mjs`, dossier de déploiement propre
    (valeur de `SSH_TARGET_DIR` dans l'environnement `staging`).
-2. **Base MySQL staging** distincte ; composer `DATABASE_URL` de
+2. **Base MySQL staging** distincte ; composer `NUXT_DATABASE_URL` de
    l'environnement `staging`. Les migrations Drizzle du pipeline
    s'appliquent à la base de l'environnement cible uniquement
    (bloquantes, comme en production).
@@ -155,20 +156,18 @@ restriction « Deployment branches and tags » n'exclut la branche
 
 ### Copie du workflow par Nicolas (exacte, dans cet ordre)
 
-1. Poser tous les secrets ci-dessus dans l'environnement
-   `production` (valeurs actuelles de production) et dans
-   l'environnement `staging` (valeurs staging). GitHub ne réaffiche pas
-   les valeurs des secrets de dépôt existants : les ressaisir depuis
-   leurs sources (Alwaysdata, Cognito, Stripe, Abby).
-2. Vérifier les règles de protection des deux environnements
-   (ci-dessus).
-3. **Supprimer les secrets de dépôt homonymes** (Settings → Secrets
-   and variables → Actions → Secrets : `SSH_*`, `ALWAYSDATA_*`,
-   `DATABASE_URL`, `NUXT_*`), en gardant la variable de dépôt
-   `SAAS_DEPLOY_ENABLED=true`. Ne pousser aucun commit entre cette
-   suppression et l'étape 4 : l'ancien workflow lit encore les secrets
-   de dépôt.
-4. Depuis un clone à jour de la branche `feat/saas-nuxt4` :
+Les secrets et la variable sont déjà posés dans les deux
+environnements ; il reste :
+
+1. Vérifier les règles de protection des deux environnements
+   (ci-dessus) et que les valeurs staging diffèrent de la production
+   là où la cible change (encadré « Valeurs » ci-dessus).
+2. **Supprimer les secrets de dépôt homonymes s'il en reste**
+   (Settings → Secrets and variables → Actions → Secrets), pour
+   supprimer tout repli staging → production. Ne pousser aucun commit
+   entre cette suppression et l'étape 3 : l'ancien workflow lit encore
+   les secrets de dépôt.
+3. Depuis un clone à jour de la branche `feat/saas-nuxt4` :
 
 ```bash
 git checkout feat/saas-nuxt4
@@ -183,15 +182,15 @@ Ce push ne porte pas de tag : il déploie en production avec le nouveau
 workflow et les secrets de l'environnement `production` (comportement
 identique à aujourd'hui), ce qui valide le chemin production. Si un
 secret indispensable manque dans `production`, le job échoue en le
-nommant et l'ancienne version reste en ligne : poser le secret puis
+nommant et l'ancienne version reste en ligne : corriger puis
 « Re-run jobs ».
 
 ## Contraintes et limites
 
-Tant que Nicolas n'a pas posé les secrets dans les deux environnements,
-supprimé les secrets de dépôt homonymes, créé le site staging et copié
-le workflow, le staging n'est pas testé de bout en bout et la CI tourne
-avec l'ancien workflow (production uniquement, secrets de dépôt). Sans
+Tant que Nicolas n'a pas supprimé les éventuels secrets de dépôt
+homonymes, créé le site staging et copié le workflow, le staging n'est
+pas testé de bout en bout et la CI tourne avec l'ancien workflow
+(production uniquement, secrets de dépôt). Sans
 suppression des secrets de dépôt, un secret staging absent retomberait
 sur la valeur de production (repli GitHub) : le workflow seul ne peut
 pas l'empêcher. Pousser la branche seule puis le tag peut partir en

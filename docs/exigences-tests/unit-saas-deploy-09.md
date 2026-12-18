@@ -28,10 +28,11 @@ Valider automatiquement : workflow ci utilise les environnements GitHub sans sec
 - Nom / identification : `workflow ci utilise les environnements GitHub sans secret prefixe`
 - Résultat attendu : `ci/saas-nuxt4.yml` déclare l'environnement routé
   (`staging` ou `production`) sur les jobs migrate et deploy, ne contient
-  aucun secret préfixé ni variable d'activation staging séparée, garde la
-  variable unique `SAAS_DEPLOY_ENABLED` et référence les secrets
-  indispensables homonymes (dont `NUXT_PUBLIC_APP_ORIGIN`) avec échec
-  nommé sans repli.
+  aucun secret préfixé ni variable d'activation staging séparée,
+  référence exactement les 20 secrets posés par Nicolas dans chaque
+  environnement (dont `NUXT_DATABASE_URL` et `NUXT_PUBLIC_APP_ORIGIN`,
+  aucun Price ID Stripe) et lit `SAAS_DEPLOY_ENABLED` comme variable de
+  l'environnement cible via une étape gate dans chaque job.
 
 ## Contraintes et limites
 
