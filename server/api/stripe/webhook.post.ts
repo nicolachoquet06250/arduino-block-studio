@@ -2,7 +2,7 @@
 // événements non signés ou hors tolérance rejetés. Synchronise abonnement,
 // plan et facturation Abby idempotente. URL publique à déclarer dans Stripe :
 // https://arduino-block-studio.nicolas-choquet.fr/api/stripe/webhook
-import { mapStripeSubscriptionStatus, planFromPriceId, priceMapFromPlans } from '#shared/saas/billing'
+import { mapStripeSubscriptionStatus, planFromPriceId, priceMapFromPlans, shouldRecordStripePayment } from '#shared/saas/billing'
 import { stripeTrialConsumed } from '#shared/saas/trial'
 import { recordStripePayment, recordStripeRefund } from '../../utils/abby'
 import { saasConfig, saasUnavailable } from '../../utils/saasConfig'
@@ -44,8 +44,9 @@ export default defineEventHandler(async (event) => {
       status: mapStripeSubscriptionStatus(subscription.status),
       billingPeriod: mapped?.period ?? subscription?.metadata?.billing_period ?? 'mensuel',
       trialEndsAt: date(subscription.trial_end),
-      currentPeriodStart: date(subscription.current_period_start),
-      currentPeriodEnd: date(subscription.current_period_end),
+      // Période au niveau item (API Stripe récente) ou abonnement.
+      currentPeriodStart: date(subscription?.items?.data?.[0]?.current_period_start ?? subscription.current_period_start),
+      currentPeriodEnd: date(subscription?.items?.data?.[0]?.current_period_end ?? subscription.current_period_end),
       cancelAt: date(subscription.cancel_at),
       canceledAt: date(subscription.canceled_at),
     })
@@ -69,6 +70,12 @@ export default defineEventHandler(async (event) => {
       break
     }
     case 'invoice.paid': {
+      // Prorata créditeur (downgrade, total négatif/nul) ou facture
+      // d'essai à 0 € : aucun encaissement, aucune facture Abby
+      // négative/à zéro (ADR-0036). Le crédit Stripe réduira la
+      // prochaine facture encaissée, reflétée par Abby. Les factures
+      // de prorata positives passent par le flux idempotent ci-dessous.
+      if (!shouldRecordStripePayment(Number(obj.amount_paid ?? obj.total ?? 0))) break
       const user = await resolveUser()
       if (user) {
         const sub = await getSubscription(c, user.id)

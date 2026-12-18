@@ -13,6 +13,10 @@ const newProject = ref(''); const newClass = ref(''); const period = ref<'mensue
 const profile = ref<any>({})
 const totp = ref<any>(null); const totpCode = ref('')
 const acceptTerms = ref(false)
+// Changement de plan sur abonnement en cours (ADR-0036) : confirmation
+// explicite avec prorata annoncé avant l'appel serveur (estimation
+// calculée côté serveur quand elle est honnête, sinon mention Stripe).
+const pendingChange = ref<any>(null)
 // « Ma classe » masqué hors Classe & Pro / propriétaire (plan réel chargé).
 const visibleGroups = computed(() => groups
   .map(([group, items]) => [group, items.filter(([key]) => key !== 'classes' || planAllowsClasses(subInfo.value?.plan))] as const)
@@ -61,13 +65,56 @@ async function verifyTotp() {
   catch (e: any) { error.value = e?.data?.statusMessage ?? 'Code incorrect.' }
 }
 async function disableTotp() { await $fetch('/api/auth/totp/disable', { method: 'POST' }); await load() }
+const hasActivePaidSub = computed(() => !subInfo.value?.isOwner
+  && ['maker', 'classe_pro'].includes(subInfo.value?.plan?.code)
+  && ['actif', 'essai', 'impaye'].includes(subInfo.value?.subscription?.status ?? ''))
+const isCurrentExact = (p: any) => p.code === subInfo.value?.plan?.code
+  && (!hasActivePaidSub.value || period.value === (subInfo.value?.subscription?.billingPeriod ?? 'mensuel'))
 async function subscribe(planCode: string) {
   if (!acceptTerms.value) { error.value = 'Veuillez accepter les conditions générales et la renonciation au droit de rétractation pour le contenu numérique avant de payer.'; return }
+  error.value = ''
   try {
+    if (hasActivePaidSub.value) {
+      // Abonnement en cours : jamais de second Checkout, confirmation
+      // du changement immédiat avec prorata d'abord.
+      const preview = await $fetch<any>('/api/me/billing/plan-change/preview', { method: 'POST', body: { planCode, period: period.value } })
+      const target = subInfo.value.plans.find((p: any) => p.code === planCode)
+      pendingChange.value = { ...preview, planName: target?.name ?? planCode,
+        targetAmountCents: period.value === 'annuel' ? target?.priceYearlyCents : target?.priceMonthlyCents }
+      return
+    }
     const { url } = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode, period: period.value } })
     await navigateTo(url, { external: !url.startsWith('/') })
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Paiement indisponible.' }
 }
+async function confirmChange() {
+  const pending = pendingChange.value
+  if (!pending) return
+  try {
+    const result = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode: pending.planCode, period: pending.period } })
+    pendingChange.value = null
+    if (result.invoiceUrl) { await navigateTo(result.invoiceUrl, { external: true }); return }
+    info.value = result.trialing
+      ? `Plan changé immédiatement pour ${pending.planName}, sans nouvel essai : votre essai en cours se termine le ${new Date(result.trialEndsAt).toLocaleDateString('fr-FR')}, le nouveau plan sera facturé à partir de cette date.`
+      : result.prorationCents > 0
+        ? `Plan changé immédiatement pour ${pending.planName} : prorata de ${euros(result.prorationCents)} TTC facturé tout de suite par Stripe, facture Abby à suivre dans vos factures.`
+        : result.prorationCents < 0
+          ? `Plan changé immédiatement pour ${pending.planName} : prorata de ${euros(-result.prorationCents)} TTC crédité sur votre solde Stripe, déduit de vos prochaines factures.`
+          : `Plan changé immédiatement pour ${pending.planName} avec prorata calculé par Stripe, sans second abonnement ni nouvel essai.`
+    await load()
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Changement de plan impossible.' }
+}
+const pendingChangeText = computed(() => {
+  const pc = pendingChange.value
+  if (!pc) return ''
+  if (pc.trialing)
+    return `Changement immédiat pour ${pc.planName} (${pc.period}), sans nouvel essai : votre essai en cours se termine le ${new Date(pc.trialEndsAt).toLocaleDateString('fr-FR')} et rien n'est prélevé maintenant. Le nouveau plan (${euros(pc.targetAmountCents)} TTC/${pc.period === 'annuel' ? 'an' : 'mois'}) sera facturé à partir de cette date, sur le même abonnement.`
+  if (pc.estimateCents > 0)
+    return `Changement immédiat pour ${pc.planName} (${pc.period}) sur votre abonnement actuel, sans nouvel essai : environ ${euros(pc.estimateCents)} TTC de prorata seront facturés tout de suite pour le reste de la période en cours (montant exact calculé par Stripe), puis ${euros(pc.targetAmountCents)} TTC/${pc.period === 'annuel' ? 'an' : 'mois'}.`
+  if (pc.estimateCents < 0)
+    return `Changement immédiat pour ${pc.planName} (${pc.period}) sur votre abonnement actuel, sans nouvel essai : environ ${euros(-pc.estimateCents)} TTC de prorata vous seront crédités sur votre solde Stripe et déduits de vos prochaines factures, puis ${euros(pc.targetAmountCents)} TTC/${pc.period === 'annuel' ? 'an' : 'mois'}.`
+  return `Changement immédiat pour ${pc.planName} (${pc.period}) sur votre abonnement actuel, sans nouvel essai : la nouvelle période démarre maintenant, Stripe facture le nouveau plan et crédite au prorata le temps non utilisé de l'ancienne période (montant exact calculé par Stripe), puis ${euros(pc.targetAmountCents)} TTC/${pc.period === 'annuel' ? 'an' : 'mois'}.`
+})
 async function openPortal() {
   try {
     const { url } = await $fetch<any>('/api/me/billing/portal', { method: 'POST' })
@@ -174,11 +221,18 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <div :class="$style.grid">
             <div v-for="p in subInfo.plans" :key="p.code" :class="[$style.plan, (preselectedPlan === p.code || (subInfo.isOwner && p.code === 'classe_pro')) && $style.planHot]">
               <h3>{{ p.name }}</h3><p :class="$style.big">{{ period === 'annuel' ? euros(p.priceYearlyCents) + '/an' : euros(p.priceMonthlyCents) + '/mois' }} TTC</p>
-              <p>{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an<template v-if="p.code !== 'decouverte' && subInfo.trialEligible"> · essai de {{ subInfo.trialDays }} jours (une seule fois)</template><template v-else-if="p.code !== 'decouverte' && !subInfo.isOwner && subInfo.trialDays > 0"> · essai unique déjà utilisé</template></p>
+              <p>{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an<template v-if="p.code !== 'decouverte' && hasActivePaidSub && !isCurrentExact(p)"> · changement immédiat avec prorata, sans nouvel essai</template><template v-else-if="p.code !== 'decouverte' && subInfo.trialEligible"> · essai de {{ subInfo.trialDays }} jours (une seule fois)</template><template v-else-if="p.code !== 'decouverte' && !subInfo.isOwner && subInfo.trialDays > 0"> · essai unique déjà utilisé</template></p>
               <button v-if="subInfo.isOwner && p.code === 'classe_pro'" type="button" :class="$style.primary" disabled>Plan actuel — propriétaire</button>
               <button v-else-if="subInfo.isOwner" type="button" disabled>{{ p.code === 'decouverte' ? 'Gratuit' : 'Inclus' }}</button>
-              <button v-else-if="p.code !== 'decouverte' && p.code !== subInfo.plan.code" type="button" :class="$style.primary" :disabled="!subInfo.billingConfigured || !acceptTerms" @click="subscribe(p.code)">Passer à {{ p.name }}</button>
+              <button v-else-if="p.code !== 'decouverte' && !isCurrentExact(p)" type="button" :class="$style.primary" :disabled="!subInfo.billingConfigured || !acceptTerms" @click="subscribe(p.code)">{{ hasActivePaidSub ? (p.code === subInfo.plan.code ? `Passer en ${period}` : `Changer pour ${p.name}`) : `Passer à ${p.name}` }}</button>
               <button v-else type="button" disabled>{{ p.code === subInfo.plan.code ? 'Plan actuel' : 'Gratuit' }}</button>
+            </div>
+          </div>
+          <div v-if="pendingChange" :class="$style.changeConfirm" role="alertdialog" aria-label="Confirmer le changement de plan">
+            <p>{{ pendingChangeText }}</p>
+            <div :class="$style.inline">
+              <button type="button" :class="$style.primary" @click="confirmChange">Confirmer le changement</button>
+              <button type="button" @click="pendingChange = null">Annuler</button>
             </div>
           </div>
           <label v-if="!subInfo.isOwner" :class="$style.terms">
@@ -187,7 +241,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           </label>
           <p v-if="subInfo.isOwner" :class="$style.muted">Compte propriétaire : abonnement interne gratuit et sans limites — aucun paiement, aucune facture et aucun portail Stripe à gérer. Les tarifs ci-dessus sont ceux proposés à vos clients.</p>
           <p v-else-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>
-          <p v-else :class="$style.muted">Prix TTC. Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Un abonnement en cours conserve son prix jusqu’à un changement d’offre ou une nouvelle souscription. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
+          <p v-else :class="$style.muted">Prix TTC. Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Un abonnement en cours conserve son prix jusqu’à un changement d’offre : changer de plan ou de période met à jour le même abonnement avec effet immédiat et prorata (upgrade facturé, downgrade crédité), sans second abonnement ni nouvel essai. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
           <button v-if="subInfo.isOwner" type="button" :class="$style.linkBtn" @click="tab = 'classes'">Gérer ma classe</button>
           <button v-else type="button" :class="$style.linkBtn" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
         </SaasCard>
@@ -255,5 +309,6 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .muted { color: #94a3b8; margin-top: 14px; } .muted a, .content a { color: #5eead4; }
 .error { color: #fca5a5; margin-top: 16px; } .info { color: #5eead4; margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } }
+.changeConfirm{border:1px solid #2dd4bf;border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px;line-height:1.55}
 .terms{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0}.terms input{margin-top:3px;width:18px;height:18px;flex:none}.terms a{text-decoration:underline}
 </style>

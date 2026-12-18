@@ -112,7 +112,7 @@ describe('landing page', () => {
     const wrapper = mount(LandingPage)
     try {
       const items = wrapper.findAll('details[name="faq-prix"]')
-      expect(items).toHaveLength(4)
+      expect(items).toHaveLength(5) // + FAQ changement de plan (ADR-0036)
       for (const item of items) {
         const summary = item.get('summary')
         // Question à gauche, marker chevron à droite dans le summary.

@@ -198,7 +198,7 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   await page.goto('abonnements')
   await page.getByRole('heading', { name: 'Questions sur les prix' }).scrollIntoViewIfNeeded()
   const items = page.locator('details[name="faq-prix"]')
-  await expect(items).toHaveCount(4)
+  await expect(items).toHaveCount(5) // + FAQ changement de plan (ADR-0036)
   const summaries = items.locator('summary')
   // Marker à droite, centré verticalement sur la question.
   const summaryBox = await summaries.first().boundingBox()
@@ -626,16 +626,90 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   await expect(tarifs.getByText(/Essayer \d+ jours gratuitement/)).toHaveCount(0)
   await expect(tarifs.getByText('Comparatif détaillé')).toHaveCount(0)
   await expect(tarifs.getByText('3 projets cloud synchronisés')).toBeVisible()
-  await expect(tarifs.getByText(/Essai unique déjà utilisé/).first()).toBeVisible()
+  await expect(tarifs.getByText(/Changement immédiat avec prorata Stripe · sans nouvel essai/).first()).toBeVisible()
+  await expect(tarifs.getByRole('link', { name: 'Changer pour Classe & Pro' })).toBeVisible()
   // /abonnements : même section, même état.
   await page.goto('abonnements')
   await expect(page.locator('#tarifs').getByRole('button', { name: 'Plan actuel', exact: true })).toBeDisabled()
-  // Changement de plan payant : aucun nouvel essai (actif d'emblée en dev).
+  // Changement de plan payant pendant l'essai (ADR-0036) : même
+  // abonnement mis à jour, aucun second Checkout, aucun nouvel essai,
+  // fin d'essai en cours inchangée.
+  const trialEndsAt = sub.subscription.trialEndsAt
+  const stripeSubscriptionId = sub.subscription.stripeSubscriptionId
   const change = await page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'mensuel' } })
   expect(change.ok()).toBeTruthy()
+  const changeBody = await change.json()
+  expect(changeBody).toMatchObject({ changed: true, planCode: 'classe_pro', trialing: true })
+  expect(changeBody.url).toBeUndefined()
   sub = await (await page.request.get('api/me/subscription')).json()
   expect(sub.plan.code).toBe('classe_pro')
-  expect(sub.subscription.status).toBe('actif')
-  expect(sub.subscription.trialEndsAt).toBeNull()
+  expect(sub.subscription.status).toBe('essai')
+  expect(sub.subscription.trialEndsAt).toBe(trialEndsAt)
+  expect(sub.subscription.stripeSubscriptionId).toBe(stripeSubscriptionId)
   expect(sub.trialEligible).toBe(false)
+  // Même plan + même période : refusé ; autre période : autorisé.
+  const sameExact = await page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'mensuel' } })
+  expect(sameExact.status()).toBe(409)
+  const yearly = await page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'annuel' } })
+  expect(yearly.ok()).toBeTruthy()
+  sub = await (await page.request.get('api/me/subscription')).json()
+  expect(sub.subscription).toMatchObject({ status: 'essai', billingPeriod: 'annuel', stripeSubscriptionId })
+  expect(sub.subscription.trialEndsAt).toBe(trialEndsAt)
+})
+
+// ADR-0036 : Marie (Maker actif) change de plan/période sur le même
+// abonnement, prorata annoncé en confirmation, upgrade facturé,
+// downgrade crédité sans facture négative, état restauré en fin de test.
+test('E2E-SAAS-26: changement de plan immédiat avec prorata, jamais de second abonnement', async ({ page }) => {
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  const req = page.request
+  let sub = await (await req.get('api/me/subscription')).json()
+  expect(sub.plan.code).toBe('maker')
+  expect(sub.subscription.status).toBe('actif')
+  const invoicesBefore = (await (await req.get('api/me/invoices')).json()).invoices
+  // Aperçu : estimation positive honnête pour l'upgrade même intervalle.
+  const preview = await (await req.post('api/me/billing/plan-change/preview', { data: { planCode: 'classe_pro', period: 'mensuel' } })).json()
+  expect(preview).toMatchObject({ mode: 'change', trialing: false })
+  expect(preview.estimateCents).toBeGreaterThan(0)
+  expect(preview.estimateCents).toBeLessThanOrEqual(1000)
+  // UI dashboard : confirmation avec prorata avant tout changement.
+  await page.goto('dashboard?onglet=abonnement')
+  await page.getByLabel(/J'accepte les conditions générales/).check()
+  await page.getByRole('button', { name: 'Changer pour Classe & Pro' }).click()
+  await expect(page.getByText(/Changement immédiat pour Classe & Pro.*prorata seront facturés tout de suite/)).toBeVisible()
+  await page.getByRole('button', { name: 'Confirmer le changement' }).click()
+  await expect(page.getByText(/Plan changé immédiatement pour Classe & Pro : prorata de .* facturé tout de suite/)).toBeVisible()
+  sub = await (await req.get('api/me/subscription')).json()
+  expect(sub.plan.code).toBe('classe_pro')
+  expect(sub.subscription.status).toBe('actif')
+  const stripeSubscriptionId = sub.subscription.stripeSubscriptionId
+  expect(stripeSubscriptionId).toBeTruthy()
+  let invoices = (await (await req.get('api/me/invoices')).json()).invoices
+  expect(invoices.length).toBe(invoicesBefore.length + 1)
+  expect(invoices.some((i: any) => i.amountCents > 0 && i.amountCents <= 1000 && i.abbyInvoiceId)).toBe(true)
+  // Downgrade : même abonnement, prorata crédité, aucune facture négative.
+  const down = await (await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })).json()
+  expect(down).toMatchObject({ changed: true, planCode: 'maker' })
+  expect(down.prorationCents).toBeLessThan(0)
+  sub = await (await req.get('api/me/subscription')).json()
+  expect(sub.plan.code).toBe('maker')
+  expect(sub.subscription.stripeSubscriptionId).toBe(stripeSubscriptionId)
+  invoices = (await (await req.get('api/me/invoices')).json()).invoices
+  expect(invoices.every((i: any) => i.amountCents > 0)).toBe(true)
+  // Mensuel -> annuel puis retour : même abonnement, pas de chiffre
+  // inventé à l'aperçu (changement d'intervalle).
+  const previewYearly = await (await req.post('api/me/billing/plan-change/preview', { data: { planCode: 'maker', period: 'annuel' } })).json()
+  expect(previewYearly).toMatchObject({ mode: 'change', estimateCents: null })
+  const yearly = await (await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'annuel' } })).json()
+  expect(yearly).toMatchObject({ changed: true, period: 'annuel' })
+  sub = await (await req.get('api/me/subscription')).json()
+  expect(sub.subscription).toMatchObject({ billingPeriod: 'annuel', stripeSubscriptionId })
+  const back = await (await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })).json()
+  expect(back).toMatchObject({ changed: true, period: 'mensuel' })
+  sub = await (await req.get('api/me/subscription')).json()
+  expect(sub.plan.code).toBe('maker')
+  expect(sub.subscription).toMatchObject({ status: 'actif', billingPeriod: 'mensuel', stripeSubscriptionId })
+  // Même plan + même période : refus propre, aperçu inclus.
+  const same = await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+  expect(same.status()).toBe(409)
 })

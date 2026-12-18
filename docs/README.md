@@ -312,3 +312,4 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0033 — Prix Stripe sélectionnés en dropdowns admin](adr/0033-prix-stripe-selection-dropdown-admin.md)
 - [ADR-0034 — Déploiement staging/production](adr/0034-deploiement-staging-tag-production-sans-tag.md)
 - [ADR-0035 — Essai gratuit unique par compte et comparatif fusionné dans les cartes prix](adr/0035-essai-unique-comparatif-fusionne.md)
+- [ADR-0036 — Changement de plan payant immédiat avec prorata, sans double abonnement](adr/0036-changement-plan-prorata-immediat.md)

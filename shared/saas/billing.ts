@@ -85,3 +85,82 @@ export function priceMapFromPlans(
     classeYearly: by('classe_pro')?.stripePriceYearlyId?.trim() || env.classeYearly,
   }
 }
+
+// ---- Changement de plan sans double abonnement (ADR-0036) ----
+// Décision Nicolas 2026-12-18 : effet immédiat dans les deux sens avec
+// prorata. Un abonnement payant déjà en cours (actif, essai, voire impayé)
+// n'est JAMAIS doublé par un nouveau Checkout : on met à jour
+// l'abonnement Stripe existant (nouveau Price ID sélectionné en
+// administration). Le Checkout ne sert qu'à la première souscription
+// payante ou au retour après annulation. Même plan + même période :
+// refus propre (409). Même plan, autre période : changement légitime
+// par le même mécanisme.
+export type PlanChangeDecision = 'refuse_same' | 'update_existing' | 'checkout'
+export function planChangeDecision(args: {
+  currentPlanCode: string | null | undefined
+  currentPeriod: string | null | undefined
+  currentStatus: string | null | undefined
+  hasStripeSubscription: boolean
+  targetPlan: PlanCode
+  targetPeriod: BillingPeriod
+}): PlanChangeDecision {
+  const paidCurrent = args.currentPlanCode === 'maker' || args.currentPlanCode === 'classe_pro'
+  const inCourse = ['actif', 'essai', 'impaye'].includes(args.currentStatus ?? '')
+  if (!paidCurrent || !inCourse) return 'checkout'
+  if (args.currentPlanCode === args.targetPlan && (args.currentPeriod ?? 'mensuel') === args.targetPeriod)
+    return 'refuse_same'
+  return args.hasStripeSubscription ? 'update_existing' : 'checkout'
+}
+
+// Payload de mise à jour de l'abonnement Stripe existant : on remplace le
+// prix de l'item courant, aucun nouvel essai (trial_end jamais touché :
+// l'essai en cours garde sa date de fin, l'essai consommé ne revient
+// pas), annulation programmée levée (changer de plan = continuer).
+// Prorata : hors essai, `always_invoice` facture immédiatement le
+// prorata — upgrade prélevé tout de suite, downgrade crédité sur le
+// solde Stripe et déduit des prochaines factures. Pendant l'essai, rien
+// n'a été payé : `none`, aucun montant, le nouveau plan est facturé à
+// la fin de l'essai inchangée.
+export function buildSubscriptionUpdatePayload(args: {
+  itemId: string, priceId: string, userId: number,
+  plan: PlanCode, period: BillingPeriod, trialing: boolean,
+}): Record<string, any> {
+  return {
+    items: [{ id: args.itemId, price: args.priceId }],
+    proration_behavior: args.trialing ? 'none' : 'always_invoice',
+    cancel_at_period_end: false,
+    metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period },
+    expand: ['latest_invoice'],
+  }
+}
+
+// Estimation honnête du prorata avant confirmation : uniquement à
+// intervalle identique (mensuel→mensuel, annuel→annuel), au prorata du
+// temps restant dans la période en cours. Positif = facturé tout de
+// suite, négatif = crédité. Changement d'intervalle ou dates
+// inexploitables : null, l'UI annonce le prorata Stripe sans inventer
+// de chiffre (Stripe redémarre la période et crédite le temps non
+// utilisé, montant exact calculé par Stripe).
+export function estimateProrationCents(args: {
+  currentAmountCents: number, targetAmountCents: number,
+  periodStart: unknown, periodEnd: unknown, now?: number,
+  sameInterval: boolean,
+}): number | null {
+  if (!args.sameInterval) return null
+  const toTime = (v: unknown) => v === null || v === undefined || v === '' ? Number.NaN : new Date(v as any).getTime()
+  const start = toTime(args.periodStart)
+  const end = toTime(args.periodEnd)
+  const now = args.now ?? Date.now()
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || now < start || now > end)
+    return null
+  return Math.round((args.targetAmountCents - args.currentAmountCents) * (end - now) / (end - start))
+}
+
+// Facture Stripe payée à enregistrer chez Abby : uniquement un montant
+// réellement encaissé. Une facture de prorata créditrice (downgrade,
+// total négatif ou nul) ou une facture d'essai à 0 € ne crée pas de
+// facture Abby négative/à zéro : le crédit Stripe réduira la prochaine
+// facture encaissée, que Abby reflétera. Idempotence par
+// stripe_invoice_id inchangée pour les montants positifs.
+export const shouldRecordStripePayment = (amountPaidCents: number): boolean =>
+  Number.isFinite(amountPaidCents) && amountPaidCents > 0

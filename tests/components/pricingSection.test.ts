@@ -30,14 +30,15 @@ describe('pricing section fusionnée', () => {
   })
 
   it('COMP-TARIFS-02: connecté Maker essai consommé, plan actuel désactivé, essai non promis', async () => {
-    mockSession({ user: { displayName: 'Marie' }, plan: { code: 'maker', name: 'Maker' }, isOwner: false, trial: { eligible: false, consumed: true } })
+    mockSession({ user: { displayName: 'Marie' }, plan: { code: 'maker', name: 'Maker' }, isOwner: false, trial: { eligible: false, consumed: true }, subscription: { status: 'actif', billingPeriod: 'mensuel' } })
     const wrapper = mount(PricingSection)
     await flushPromises()
     const current = wrapper.findAll('button[disabled]').find(b => b.text() === 'Plan actuel')
     expect(current).toBeDefined()
     expect(wrapper.text()).not.toMatch(/Essayer 14 jours/)
-    expect(wrapper.text()).toContain('Essai unique déjà utilisé')
-    const classe = wrapper.findAll('a').find(a => a.text() === 'Passer à Classe & Pro')
+    // ADR-0036 : changement immédiat avec prorata, sans nouvel essai.
+    expect(wrapper.text()).toContain('Changement immédiat avec prorata Stripe · sans nouvel essai')
+    const classe = wrapper.findAll('a').find(a => a.text() === 'Changer pour Classe & Pro')
     expect(classe?.attributes('href')).toContain('/dashboard?onglet=abonnement&plan=classe_pro')
   })
 
@@ -57,6 +58,28 @@ describe('pricing section fusionnée', () => {
     expect(disabled).toContain('Plan actuel — propriétaire')
     expect(disabled.filter(t => t === 'Inclus')).toHaveLength(2)
     expect(wrapper.text()).not.toMatch(/Essayer 14 jours/)
+  })
+
+  it('COMP-TARIFS-06: connecté Maker mensuel, bascule annuelle proposée avec prorata', async () => {
+    mockSession({ user: { displayName: 'Marie' }, plan: { code: 'maker', name: 'Maker' }, isOwner: false, trial: { eligible: false, consumed: true }, subscription: { status: 'actif', billingPeriod: 'mensuel' } })
+    const wrapper = mount(PricingSection)
+    await flushPromises()
+    const annuel = wrapper.findAll('button').find(b => b.text().startsWith('Annuel'))!
+    await annuel.trigger('click')
+    await flushPromises()
+    const passer = wrapper.findAll('a').find(a => a.text() === 'Passer en annuel')
+    expect(passer?.attributes('href')).toContain('/dashboard?onglet=abonnement&plan=maker&periode=annuel')
+    expect(wrapper.findAll('button[disabled]').map(b => b.text())).not.toContain('Plan actuel')
+    expect(wrapper.text()).toContain('Changement immédiat avec prorata Stripe')
+  })
+
+  it('COMP-TARIFS-07: FAQ changement de plan immédiat avec prorata sans second abonnement', async () => {
+    mockSession(null)
+    const wrapper = mount(PricingSection)
+    await flushPromises()
+    expect(wrapper.text()).toContain('Puis-je changer de plan ou de période ?')
+    expect(wrapper.text()).toContain('jamais de second abonnement')
+    expect(wrapper.text()).toContain('crédité sur vos prochaines factures')
   })
 
   it('COMP-TARIFS-05: nav connectée sans « Mon espace », vignette pseudo présente', async () => {

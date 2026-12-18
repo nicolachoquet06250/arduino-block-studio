@@ -21,6 +21,14 @@ onMounted(async () => {
 const connected = computed(() => !!session.value)
 const isOwner = computed(() => !!session.value?.isOwner)
 const currentPlanCode = computed(() => session.value?.plan?.code ?? null)
+// Abonnement payant en cours (ADR-0036) : changer de plan/période met à
+// jour le même abonnement, effet immédiat avec prorata, sans nouvel
+// essai ni second abonnement. Le bouton « Plan actuel » ne vaut que
+// pour le plan ET la période exacts en cours.
+const activePaidSub = computed(() => connected.value && !isOwner.value
+  && ['maker', 'classe_pro'].includes(currentPlanCode.value ?? '')
+  && ['actif', 'essai', 'impaye'].includes(session.value?.subscription?.status ?? ''))
+const currentPeriod = computed(() => session.value?.subscription?.billingPeriod ?? 'mensuel')
 // Déconnecté : l'essai est proposé (éligibilité vérifiée au Checkout).
 // Connecté : seulement si le serveur dit l'essai encore disponible.
 const trialOffered = computed(() => trialDays.value > 0
@@ -39,6 +47,7 @@ const copy: Record<string, { tag: string, desc: string }> = {
 const cards = computed(() => pricing.value.map((plan) => {
   const lines = planFeatureLines(plan)
   const isCurrent = connected.value && currentPlanCode.value === plan.code
+  const isCurrentExact = isCurrent && (!activePaidSub.value || period.value === currentPeriod.value)
   const paid = plan.code !== 'decouverte'
   let cta: string
   let note: string
@@ -47,7 +56,7 @@ const cards = computed(() => pricing.value.map((plan) => {
     cta = isCurrent ? 'Plan actuel — propriétaire' : 'Inclus'
     note = isCurrent ? 'Plan interne gratuit et sans limites' : 'Inclus dans votre plan propriétaire'
     href = null
-  } else if (isCurrent) {
+  } else if (isCurrentExact) {
     cta = 'Plan actuel'
     note = paid ? 'Votre abonnement en cours' : 'Votre plan gratuit en cours'
     href = null
@@ -55,6 +64,10 @@ const cards = computed(() => pricing.value.map((plan) => {
     cta = connected.value ? 'Gérer mon abonnement' : 'Commencer gratuitement'
     note = 'Sans carte bancaire, sans limite de durée'
     href = connected.value ? '/dashboard?onglet=abonnement' : '/inscription'
+  } else if (activePaidSub.value) {
+    cta = isCurrent ? `Passer en ${period.value}` : `Changer pour ${plan.name}`
+    note = 'Changement immédiat avec prorata Stripe · sans nouvel essai'
+    href = `/dashboard?onglet=abonnement&plan=${plan.code}&periode=${period.value}`
   } else {
     cta = trialOffered.value ? `Essayer ${trialLabel.value} gratuitement` : `Passer à ${plan.name}`
     note = trialOffered.value
@@ -83,6 +96,7 @@ const faq = computed(() => [
         ? 'L’essai gratuit est unique par compte et vous l’avez déjà utilisé : un changement de plan payant ou un retour après annulation ne le redonne pas. Les offres payantes restent sans engagement.'
         : `Vous activez Maker ou Classe & Pro sans carte bancaire, une seule fois par compte : après un essai, changer de plan payant ou revenir après annulation ne redonne pas d’essai. À la fin des ${trialLabel.value}, rien n’est prélevé sans votre accord : vous choisissez de vous abonner ou vous continuez gratuitement en Découverte.`]
     : ['Y a-t-il un essai gratuit ?', 'Aucun essai n’est proposé actuellement : Découverte reste gratuit sans limite de durée, et les offres payantes sont sans engagement.'],
+  ['Puis-je changer de plan ou de période ?', 'Oui, à tout moment depuis « Mon abonnement » : le changement est immédiat, dans les deux sens, sur le même abonnement (jamais de second abonnement). Stripe applique un prorata : un passage à l’offre supérieure est facturé tout de suite pour le reste de la période, un passage à l’offre inférieure est crédité sur vos prochaines factures. Aucun nouvel essai n’est accordé ; pendant un essai en cours, sa date de fin ne change pas et rien n’est prélevé avant.'],
   ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. Avec Classe & Pro, vos élèves rejoignent votre espace classe avec un code de classe, sans abonnement élève ni carte.'],
   ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
 ] as const)

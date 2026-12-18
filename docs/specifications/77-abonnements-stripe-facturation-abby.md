@@ -3,7 +3,7 @@ id: "SPEC-77"
 titre: "Abonnements Stripe Billing et facturation légale Abby"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-17"
+mise_a_jour: "2026-12-18"
 ---
 
 # Abonnements Stripe Billing et facturation légale Abby
@@ -32,10 +32,20 @@ Stripe/Abby de Nicolas par variables d'environnement pour le test réel.
 
 ### Comportement
 
-- **Souscription / upgrade** : depuis le dashboard client
+- **Souscription** : depuis le dashboard client
   ([SPEC-75](75-dashboard-client.md)), redirection vers **Stripe Checkout hébergé**
   pour le plan et la périodicité choisis (mensuel ou annuel) ; retour sur le
-  dashboard avec l'état de l'abonnement relu côté serveur.
+  dashboard avec l'état de l'abonnement relu côté serveur. Le Checkout ne
+  sert qu'à la première souscription payante et au retour après annulation.
+- **Changement de plan/période** (ADR-0036) : un abonnement payant en
+  cours est **mis à jour sur place** (nouveau Price ID sélectionné en
+  administration), effet immédiat dans les deux sens avec prorata
+  Stripe — upgrade facturé tout de suite, downgrade crédité sur le solde
+  Stripe — jamais de second abonnement, jamais de nouvel essai ;
+  pendant l'essai, sa fin est inchangée et rien n'est prélevé. Même plan
+  + même période refusé (409). Confirmation dashboard avec estimation
+  du prorata quand elle est calculable honnêtement, sinon mention du
+  prorata Stripe sans chiffre inventé.
 - **Gestion** : **portail client Stripe hébergé** pour le moyen de paiement, le
   changement de plan et l'annulation ; l'état affiché dans le dashboard vient de
   notre base, synchronisée par les **webhooks Stripe signés** (signature vérifiée
@@ -112,6 +122,21 @@ clair. Montants affichés (home, `/abonnements`, dashboard) = montants
 des prix sélectionnés, persistés en base (derniers prix connus si
 Stripe injoignable). Un abonnement existant conserve son prix jusqu'à un
 changement d'offre ou une nouvelle souscription.
+
+### Changement de plan sans double abonnement (2026-12-18, ADR-0036)
+
+Décision Nicolas : effet immédiat dans les deux sens avec prorata.
+Abonnement payant en cours (actif, essai, impayé) : mise à jour de
+l'abonnement Stripe existant au prix sélectionné en administration
+(`proration_behavior=always_invoice` hors essai, `none` pendant
+l'essai, `trial_end` jamais touché), mensuel ↔ annuel par le même
+mécanisme, annulation programmée levée. Webhook
+`customer.subscription.updated` resynchronise plan/période/statut ;
+factures de prorata positives via le flux Abby idempotent, factures
+créditrices ou à 0 € sans facture Abby négative/à zéro (le crédit
+réduit la prochaine facture encaissée). Aperçu serveur
+`POST /api/me/billing/plan-change/preview` pour l'estimation avant
+confirmation. Aucune migration.
 
 ### Essai unique au Checkout (2026-12-18, ADR-0035)
 

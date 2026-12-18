@@ -4,9 +4,10 @@ import { planByCode, sameId } from '#shared/saas/plans'
 import { editorRightsFor } from '#shared/saas/editorRights'
 import { effectiveTrialDays, trialState } from '#shared/saas/trial'
 import { cloudContentError, cloudLimitReached, decodeCloudProject, encodeCloudProject, planLocalImport } from '#shared/saas/cloudProject'
+import { estimateProrationCents, mapStripeSubscriptionStatus, planChangeDecision } from '#shared/saas/billing'
 import { recordStripePayment } from '../../utils/abby'
 import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '../../utils/saasConfig'
-import { billingDevMode, createCheckoutSession, createPortalSession, ensureStripeCustomer } from '../../utils/stripe'
+import { billingDevMode, changeSubscriptionPlan, createCheckoutSession, createPortalSession, ensureStripeCustomer, previewSubscriptionChange, subscriptionPeriod } from '../../utils/stripe'
 import { getPricing } from '../../utils/pricing'
 import { requireSession } from '../../utils/session'
 import { createClass, createProject, deleteProject, getInvoiceById, getProject, getSubscription, isOwnerEmail, listClasses, listInvoices, listPlans, listProjects, markTrialConsumed, updateProject, updateUser, upsertSubscription } from '../../utils/store'
@@ -110,26 +111,122 @@ export default defineEventHandler(async (event) => {
     const trial = trialState(ctx.user, sub, planRow?.code, isOwner)
     return { plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, plans, trialDays: pricing.trialDays, trial, trialEligible: trial.eligible && pricing.trialDays > 0, billingConfigured: stripeConfigured(c) || billingDevMode(c), billingDevMode: billingDevMode(c), abbyConfigured: abbyConfigured(c) }
   }
-  if (path === 'billing/checkout' && method === 'POST') {
+  // Changement de plan sans double abonnement (ADR-0036, décision
+  // Nicolas 2026-12-18 : effet immédiat dans les deux sens avec
+  // prorata). Abonnement payant en cours : mise à jour de l'abonnement
+  // Stripe existant au nouveau prix sélectionné en administration,
+  // jamais de second Checkout ni de nouvel essai. Première souscription
+  // payante / retour après annulation : Checkout inchangé, essai unique.
+  // Même plan + même période : refus 409. Propriétaire inchangé.
+  if ((path === 'billing/checkout' || path === 'billing/plan-change/preview') && method === 'POST') {
     if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : plan max interne gratuit, aucun paiement.' })
     if (!stripeConfigured(c) && !billingDevMode(c)) throw saasUnavailable('Paiement Stripe')
     const planCode = String(body.planCode ?? '')
     const period = body.period === 'annuel' ? 'annuel' : 'mensuel'
     if (!['maker', 'classe_pro'].includes(planCode)) throw createError({ statusCode: 400, statusMessage: 'Plan payant invalide.' })
-    const customerId = await ensureStripeCustomer(c, ctx.user)
-    if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })
-    // Plan déjà en cours (actif/essai) : pas de second Checkout du même plan.
-    if (planRow?.code === planCode && ['actif', 'essai'].includes(sub?.status ?? ''))
-      throw createError({ statusCode: 409, statusMessage: 'Ce plan est déjà votre plan actuel.' })
+    const decision = planChangeDecision({
+      currentPlanCode: planRow?.code, currentPeriod: sub?.billingPeriod,
+      currentStatus: sub?.status,
+      hasStripeSubscription: !!sub?.stripeSubscriptionId || billingDevMode(c),
+      targetPlan: planCode as any, targetPeriod: period,
+    })
+    if (decision === 'refuse_same')
+      throw createError({ statusCode: 409, statusMessage: 'Ce plan est déjà votre plan actuel (même période).' })
     const pricing = await getPricing(c)
-    // Essai unique : trial_period_days seulement si le compte n'a jamais
-    // consommé d'essai de plan payant (changement de plan inclus).
-    const trial = trialState(ctx.user, sub, planRow?.code, isOwner)
-    const grantedTrialDays = effectiveTrialDays(pricing.trialDays, trial)
     const priced = pricing.plans.find(p => p.code === planCode)!
     const amountCents = period === 'annuel' ? priced.priceYearlyCents : priced.priceMonthlyCents
     // Price ID sélectionné en administration (base > environnement).
     const stripePriceId = period === 'annuel' ? priced.stripePriceYearlyId : priced.stripePriceMonthlyId
+    const trialing = sub?.status === 'essai'
+    if (path === 'billing/plan-change/preview') {
+      // Estimation avant confirmation : montant seulement s'il est
+      // calculable honnêtement (même intervalle), sinon null et l'UI
+      // annonce le prorata Stripe sans inventer de chiffre.
+      let estimateCents: number | null = null
+      if (decision === 'update_existing' && !trialing) {
+        const sameInterval = (sub?.billingPeriod ?? 'mensuel') === period
+        if (billingDevMode(c) || !sub?.stripeSubscriptionId) {
+          const currentPriced = pricing.plans.find(p => p.code === planRow?.code)
+          const currentAmount = period === 'annuel' ? currentPriced?.priceYearlyCents : currentPriced?.priceMonthlyCents
+          estimateCents = currentAmount === undefined ? null : estimateProrationCents({
+            currentAmountCents: currentAmount, targetAmountCents: amountCents,
+            periodStart: sub?.currentPeriodStart, periodEnd: sub?.currentPeriodEnd, sameInterval,
+          })
+        } else {
+          estimateCents = await previewSubscriptionChange(c, {
+            stripeSubscriptionId: sub.stripeSubscriptionId, targetAmountCents: amountCents, sameInterval,
+          }).catch(() => null)
+        }
+      }
+      return { mode: decision === 'update_existing' ? 'change' : 'checkout', planCode, period, trialing, trialEndsAt: sub?.trialEndsAt ?? null, estimateCents }
+    }
+    const customerId = await ensureStripeCustomer(c, ctx.user)
+    if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })
+    if (decision === 'update_existing') {
+      if (!stripePriceId && !billingDevMode(c))
+        throw createError({ statusCode: 503, statusMessage: 'Prix Stripe non sélectionné pour ce plan : le propriétaire doit choisir un prix actif dans Administration → Plans & prix.' })
+      const targetPlan = plans.find(p => p.code === planCode)!
+      if (billingDevMode(c)) {
+        // Double dev local : même abonnement simulé (jamais un second),
+        // statut et fin d'essai conservés, prorata estimé facturé si
+        // positif (Abby idempotente), crédité sans facture si négatif.
+        const sameInterval = (sub?.billingPeriod ?? 'mensuel') === period
+        const currentPriced = pricing.plans.find(p => p.code === planRow?.code)
+        const currentAmount = period === 'annuel' ? currentPriced?.priceYearlyCents : currentPriced?.priceMonthlyCents
+        const prorationCents = trialing || currentAmount === undefined ? null : estimateProrationCents({
+          currentAmountCents: currentAmount, targetAmountCents: amountCents,
+          periodStart: sub?.currentPeriodStart, periodEnd: sub?.currentPeriodEnd, sameInterval,
+        })
+        const now = new Date()
+        const changed = await upsertSubscription(c, ctx.user.id, targetPlan.id, {
+          stripeSubscriptionId: sub?.stripeSubscriptionId ?? `sub_dev_${ctx.user.id}`,
+          status: sub?.status ?? 'actif', billingPeriod: period,
+          trialEndsAt: sub?.trialEndsAt ?? null,
+          currentPeriodStart: sameInterval ? (sub?.currentPeriodStart ?? now) : now,
+          currentPeriodEnd: sameInterval ? (sub?.currentPeriodEnd ?? new Date(now.getTime() + (period === 'annuel' ? 365 : 30) * 864e5))
+            : new Date(now.getTime() + (period === 'annuel' ? 365 : 30) * 864e5),
+          cancelAt: null,
+        })
+        if (prorationCents !== null && prorationCents > 0)
+          await recordStripePayment(c, { userId: ctx.user.id, subscriptionId: changed.id, stripeInvoiceId: `in_dev_prorata_${Date.now()}`, amountCents: prorationCents })
+        return { changed: true, dev: true, planCode, period, trialing, trialEndsAt: changed.trialEndsAt ?? null, prorationCents, invoiceUrl: null }
+      }
+      const result = await changeSubscriptionPlan(c, {
+        stripeSubscriptionId: sub!.stripeSubscriptionId, customerId,
+        priceId: stripePriceId!, userId: ctx.user.id,
+        plan: planCode as any, period, trialing,
+      })
+      // Synchronisation immédiate depuis la réponse Stripe ; le webhook
+      // customer.subscription.updated reste la resynchronisation de
+      // référence (même ligne, même stripeSubscriptionId).
+      const { start, end } = subscriptionPeriod(result.subscription)
+      const toDate = (sec: any) => sec ? new Date(Number(sec) * 1000) : null
+      await upsertSubscription(c, ctx.user.id, targetPlan.id, {
+        stripeSubscriptionId: result.subscription.id,
+        status: mapStripeSubscriptionStatus(result.subscription.status),
+        billingPeriod: period,
+        trialEndsAt: toDate(result.subscription.trial_end),
+        currentPeriodStart: toDate(start), currentPeriodEnd: toDate(end),
+        cancelAt: toDate(result.subscription.cancel_at),
+        canceledAt: toDate(result.subscription.canceled_at),
+      }).catch(() => null) // webhook resynchronisera si la base échoue ici
+      const invoice = result.invoice
+      const prorationCents = !trialing && invoice && Number.isFinite(Number(invoice.total)) ? Number(invoice.total) : null
+      const amountDue = Number(invoice?.amount_due ?? 0)
+      return {
+        changed: true, planCode, period, trialing,
+        trialEndsAt: toDate(result.subscription.trial_end)?.toISOString() ?? null,
+        prorationCents,
+        // Facture de prorata restant à payer (3-D Secure, moyen absent) :
+        // page Stripe hébergée, jamais de carte chez nous.
+        invoiceUrl: !trialing && invoice?.hosted_invoice_url && amountDue > 0 && invoice.status !== 'paid'
+          ? String(invoice.hosted_invoice_url) : null,
+      }
+    }
+    // Essai unique : trial_period_days seulement si le compte n'a jamais
+    // consommé d'essai de plan payant (changement de plan inclus).
+    const trial = trialState(ctx.user, sub, planRow?.code, isOwner)
+    const grantedTrialDays = effectiveTrialDays(pricing.trialDays, trial)
     if (!stripePriceId && !billingDevMode(c))
       throw createError({ statusCode: 503, statusMessage: 'Prix Stripe non sélectionné pour ce plan : le propriétaire doit choisir un prix actif dans Administration → Plans & prix.' })
     const url = await createCheckoutSession(c, ctx.user, customerId, planCode as any, period,

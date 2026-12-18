@@ -2,7 +2,7 @@
 // Mode test attendu : clés sk_test_ par variables d'environnement.
 // Aucune carte ne transite par l'application (Checkout + portail hébergés).
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { billingDisplayName, buildCheckoutPayload, type BillingPeriod, type CheckoutPricing, type PriceMap } from '#shared/saas/billing'
+import { billingDisplayName, buildCheckoutPayload, buildSubscriptionUpdatePayload, estimateProrationCents, type BillingPeriod, type CheckoutPricing, type PriceMap } from '#shared/saas/billing'
 import type { PlanCode } from '#shared/saas/plans'
 import { normalizeStripePrices, stripeDashboardProductsUrl, stripeModeFromKey, type StripePriceOption } from '#shared/saas/pricing'
 import { stripeConfigured, type SaasConfig } from './saasConfig'
@@ -132,4 +132,60 @@ export async function listStripePrices(c: SaasConfig): Promise<StripeCatalog> {
     return { configured: true, mode, dashboardUrl: stripeDashboardProductsUrl(mode), prices: [],
       error: `Stripe injoignable (${e?.statusMessage ?? e?.message ?? 'erreur réseau'}) : les derniers prix connus restent affichés publiquement, réessayez plus tard.` }
   }
+}
+
+// ---- Changement de plan sur l'abonnement existant (ADR-0036) ----
+// Jamais de second abonnement : on relit l'abonnement Stripe courant
+// (item + prix réellement souscrit), on vérifie qu'il appartient bien au
+// client, puis on remplace le prix de l'item avec prorata immédiat.
+// Le webhook customer.subscription.updated resynchronise la base ;
+// l'appelant synchronise aussi depuis la réponse pour l'affichage
+// immédiat. En double dev, l'appelant simule en base (aucun appel réel).
+export interface PlanChangeResult {
+  subscription: any
+  invoice: any | null
+  previousPriceId: string
+}
+export async function fetchStripeSubscription(c: SaasConfig, stripeSubscriptionId: string): Promise<any> {
+  return stripeApi(c, `subscriptions/${encodeURIComponent(stripeSubscriptionId)}`)
+}
+const subItem = (subscription: any) => subscription?.items?.data?.[0] ?? null
+export const subscriptionPeriod = (subscription: any) => ({
+  start: subItem(subscription)?.current_period_start ?? subscription?.current_period_start ?? null,
+  end: subItem(subscription)?.current_period_end ?? subscription?.current_period_end ?? null,
+})
+export async function changeSubscriptionPlan(c: SaasConfig, args: {
+  stripeSubscriptionId: string, customerId: string, priceId: string,
+  userId: number, plan: PlanCode, period: BillingPeriod, trialing: boolean,
+}): Promise<PlanChangeResult> {
+  const current = await fetchStripeSubscription(c, args.stripeSubscriptionId)
+  if (args.customerId && current.customer && String(current.customer) !== args.customerId)
+    throw createError({ statusCode: 409, statusMessage: 'Abonnement Stripe incohérent avec votre compte : contactez le support.' })
+  const item = subItem(current)
+  if (!item?.id)
+    throw createError({ statusCode: 502, statusMessage: 'Abonnement Stripe illisible (aucun item) : réessayez ou contactez le support.' })
+  if (item.price?.id === args.priceId)
+    throw createError({ statusCode: 409, statusMessage: 'Ce plan est déjà votre plan actuel (même période).' })
+  const updated = await stripeApi(c, `subscriptions/${encodeURIComponent(args.stripeSubscriptionId)}`,
+    buildSubscriptionUpdatePayload({ itemId: item.id, priceId: args.priceId, userId: args.userId, plan: args.plan, period: args.period, trialing: args.trialing }))
+  const invoice = updated?.latest_invoice && typeof updated.latest_invoice === 'object' ? updated.latest_invoice : null
+  return { subscription: updated, invoice, previousPriceId: String(item.price?.id ?? '') }
+}
+// Estimation de prorata avant confirmation, depuis le prix réellement
+// souscrit et la période Stripe en cours (jamais un chiffre inventé :
+// null si changement d'intervalle ou données inexploitables).
+export async function previewSubscriptionChange(c: SaasConfig, args: {
+  stripeSubscriptionId: string, targetAmountCents: number, sameInterval: boolean,
+}): Promise<number | null> {
+  const current = await fetchStripeSubscription(c, args.stripeSubscriptionId)
+  const item = subItem(current)
+  const amount = Number(item?.price?.unit_amount)
+  if (!Number.isFinite(amount)) return null
+  const { start, end } = subscriptionPeriod(current)
+  return estimateProrationCents({
+    currentAmountCents: amount, targetAmountCents: args.targetAmountCents,
+    periodStart: start ? Number(start) * 1000 : null,
+    periodEnd: end ? Number(end) * 1000 : null,
+    sameInterval: args.sameInterval,
+  })
 }
