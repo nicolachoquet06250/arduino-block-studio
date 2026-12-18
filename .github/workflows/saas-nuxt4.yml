@@ -1,0 +1,67 @@
+# Pipeline automatique de la branche feat/saas-nuxt4 (SaaS Nuxt 4).
+# À copier par Nicolas dans .github/workflows/saas-nuxt4.yml :
+# l'accès GitHub de Muse n'a pas la permission `workflows`.
+# Voir ci/README.md pour les instructions exactes.
+#
+# Décision Nicolas 2026-12-18 (ADR-0034 amendé) : ce pipeline automatique
+# ne déploie RIEN. Il lance uniquement les checks et les e2e sur push et
+# pull request. Les déploiements sont deux pipelines MANUELS séparés,
+# lancés à la main depuis l'onglet Actions :
+# - « Déployer staging »    (ci/deploy-staging.yml, environnement staging)
+# - « Déployer production » (ci/deploy-production.yml, environnement production)
+# Aucun routage par tag, aucun job route, aucun environnement GitHub,
+# aucun secret dans ce fichier.
+name: SaaS Nuxt 4 (branche feat/saas-nuxt4)
+
+on:
+  push:
+    branches: [feat/saas-nuxt4]
+  pull_request:
+    branches: [feat/saas-nuxt4]
+
+permissions:
+  contents: read
+
+# Checks seulement : un nouveau push rend le run précédent obsolète.
+concurrency:
+  group: saas-nuxt4-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Types, tests et build Nuxt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npm run agents:check
+      - run: npm run test:requirements:check
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:components
+      - run: npm run test:coverage
+      - run: npm run build
+      - name: Vérifier le build Nuxt (.output à la racine du déploiement)
+        run: |
+          test -s .output/server/index.mjs
+          test -s .output/public/favicon.ico
+          test -s .output/public/arduino-toolchain/tools/cc1plus.wasm
+
+  e2e:
+    name: Playwright smoke SaaS + landing (desktop)
+    needs: [checks]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx playwright test tests/e2e/saasSmoke.spec.ts tests/e2e/landing.spec.ts tests/e2e/docs.spec.ts tests/e2e/loading.spec.ts --project=desktop-chromium
