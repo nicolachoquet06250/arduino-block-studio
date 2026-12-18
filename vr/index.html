@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>ArduinoBlock Studio — Atelier VR</title>
+    <style>
+      /* Critical CSS: this splash is visible before Vite, IWSDK and FBX load. */
+      #app-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: 24px;
+        background: #020617;
+        color: #f1f5f9;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        transition: opacity .22s ease, visibility .22s ease;
+      }
+      #app-loading * { box-sizing: border-box; }
+      /* Never hide generic divs: IWSDK may mount runtime XR containers here. */
+      /* Keep the immersive scene, XR controls and loading progress visible. */
+      #scene-container { display: block; }
+      #vr-help .vr-actions { display: flex; }
+      #app-loading .app-loading__progress { display: block; }
+      /* Default to browser navigation even before the IWSDK bundle starts.
+       * Only a verified headset user agent opts into the native XR button. */
+      html:not(.vr-native-headset) #enter-vr { display: none !important; }
+      #browser-touch-controls[hidden], #browser-chair-toggle[hidden] { display: none !important; }
+      /* IWSDK/WebXR may inject an extra central entry button at any time. */
+      #VRButton,
+      #scene-container > button,
+      button[aria-label="Enter VR"]:not(#enter-vr),
+      button[title="Enter VR"]:not(#enter-vr),
+      .vr-external-entry--hidden {
+        display: none !important;
+      }
+
+      #app-loading .app-loading__content {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        width: min(100%, 300px);
+      }
+      #app-loading .app-loading__icon {
+        display: block;
+        width: 110px;
+        height: 110px;
+        object-fit: contain;
+        margin-bottom: 23px;
+      }
+      #app-loading .app-loading__name {
+        margin: 0;
+        font-size: clamp(24px, 6vw, 30px);
+        font-weight: 800;
+        letter-spacing: -.04em;
+        line-height: 1.05;
+        white-space: nowrap;
+      }
+      #app-loading .app-loading__accent { color: #2dd4bf; }
+      #app-loading .app-loading__studio {
+        display: block;
+        margin-top: 5px;
+        font-size: 22px;
+        font-weight: 750;
+        letter-spacing: -.025em;
+      }
+      #app-loading .app-loading__progress {
+        width: 240px;
+        max-width: 100%;
+        height: 4px;
+        overflow: hidden;
+        margin-top: 35px;
+        border-radius: 999px;
+        background: #1e293b;
+      }
+      #app-loading .app-loading__progress::before {
+        display: block;
+        width: 45%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #0d9488, #2dd4bf);
+        content: "";
+        animation: app-loading-travel 1.2s ease-in-out infinite alternate;
+      }
+      #app-loading .app-loading__status {
+        margin: 13px 0 0;
+        color: #94a3b8;
+        font-size: 12px;
+        letter-spacing: .03em;
+        overflow-wrap: anywhere;
+      }
+      #app-loading .app-loading__retry {
+        margin-top: 18px;
+        padding: 8px 16px;
+        border: 1px solid #0d9488;
+        border-radius: 6px;
+        background: #134e4a;
+        color: #f1f5f9;
+        cursor: pointer;
+        font: inherit;
+      }
+      #app-loading .app-loading__retry[hidden] { display: none; }
+      #app-loading.app-loading--hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+      #app-loading.app-loading--error .app-loading__progress { display: none; }
+      @keyframes app-loading-travel {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(225%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #app-loading, #app-loading .app-loading__progress::before { animation: none; transition: none; }
+        #app-loading .app-loading__progress::before { width: 100%; }
+      }
+    </style>
+    <script type="module" crossorigin src="/arduino-block-studio/vr/assets/index-GabTv8C_.js"></script>
+    <link rel="modulepreload" crossorigin href="/arduino-block-studio/vr/assets/light-system-DleJZ4oS.js">
+    <link rel="stylesheet" crossorigin href="/arduino-block-studio/vr/assets/index-BxxVmyK9.css">
+  </head>
+  <body>
+    <div id="app-loading" role="status" aria-live="polite" aria-label="Chargement d'Arduino Block - ICARE Studio VR">
+      <div class="app-loading__content">
+        <img class="app-loading__icon" src="/arduino-block-studio/vr/brand/pictogramme.webp" width="110" height="110" alt="" aria-hidden="true" fetchpriority="high" />
+        <div class="app-loading__name">Arduino <span class="app-loading__accent">Block</span> - ICARE</div>
+        <div class="app-loading__studio">Studio VR</div>
+        <div class="app-loading__progress" role="progressbar" aria-label="Chargement de la scène 3D"></div>
+        <p id="app-loading-status" class="app-loading__status">Initialisation de l'atelier VR…</p>
+        <button id="app-loading-retry" class="app-loading__retry" type="button" hidden>Réessayer</button>
+      </div>
+    </div>
+    <script>window.__appLoadingStartedAt = performance.now()</script>
+    <div id="scene-container" aria-label="Atelier Arduino immersif"></div>
+    <!-- Browser FPS gaze indicator; decorative only, all pointer events reach WebGL. -->
+    <span id="browser-reticle" class="browser-reticle" data-state="idle" aria-hidden="true" hidden>
+      <svg viewBox="0 0 100 100" focusable="false" aria-hidden="true">
+        <g class="browser-reticle__outer">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="1.7"
+                  stroke-dasharray="66 10 34 16 24 13 56 45" />
+          <path d="M50 5 A45 45 0 0 1 92 65 M10 38 A42 42 0 0 1 36 10 M18 81 A43 43 0 0 0 72 87"
+                fill="none" stroke="#b3f9ff" stroke-width="1.2" stroke-linecap="round" />
+          <circle cx="50" cy="5" r="2.3" /><circle cx="92" cy="65" r="2.2" />
+          <circle cx="18" cy="81" r="2" /><circle cx="36" cy="10" r="1.7" />
+        </g>
+        <g class="browser-reticle__inner">
+          <circle cx="50" cy="50" r="34.5" fill="none" stroke="#b2edff" stroke-width="1.6"
+                  stroke-dasharray="75 15 40 15 25 47" />
+          <path d="M24 25 L30 30 M77 24 L71 29 M22 68 L28 65 M70 71 L77 75"
+                fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="24" cy="25" r="2" /><circle cx="77" cy="24" r="2" />
+          <circle cx="22" cy="68" r="2" /><circle cx="77" cy="75" r="2" />
+        </g>
+        <circle class="browser-reticle__core-ring" cx="50" cy="50" r="27" fill="none"
+                stroke="#27cfee" stroke-width="1" stroke-dasharray="115 55" />
+        <circle class="browser-reticle__core" cx="50" cy="50" r="2.2" fill="#d7feff" />
+      </svg>
+    </span>
+    <aside id="vr-help" aria-live="polite">
+      <strong>ArduinoBlock Studio VR</strong>
+      <span id="vr-status">Chargement de l'atelier…</span>
+      <div class="vr-actions">
+        <button id="enter-vr" type="button" hidden>Entrer en VR</button>
+        <button id="open-editor" type="button">Éditeur 2D complet</button>
+        <button id="browser-chair-toggle" type="button" hidden>S’asseoir sur la chaise</button>
+      </div>
+      <small>Souris ou manettes : viser puis sélectionner. Les panneaux sont aussi utilisables en mode navigateur.</small>
+    </aside>
+    <nav id="browser-touch-controls" aria-label="Déplacement tactile" hidden>
+      <button id="browser-movement-joystick" type="button" aria-label="Joystick de déplacement libre : glisser dans toutes les directions">
+        <span class="browser-joystick-thumb" aria-hidden="true"></span>
+      </button>
+    </nav>
+  </body>
+</html>
