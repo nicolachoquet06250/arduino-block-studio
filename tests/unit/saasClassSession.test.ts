@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  classSessionDurationHours, classSessionStatus, cleanClassName, formatClassSessionCode,
+  classSessionDurationHours, classSessionJoinDecision, classSessionStatus, cleanClassName, formatClassSessionCode,
   isClassSessionCodeFormat, joinAttemptAllowed, normalizeClassSessionCode,
   projectCreationDecision, CLASS_SESSION_MAX_PROJECTS_PER_STUDENT,
 } from '#shared/saas/classSession'
@@ -61,6 +61,33 @@ describe('sessions de classe', () => {
     expect(joinAttemptAllowed(Array.from({ length: 9 }, () => now), now)).toBe(true)
     expect(joinAttemptAllowed(Array.from({ length: 10 }, () => now), now)).toBe(false)
     expect(joinAttemptAllowed(Array.from({ length: 10 }, () => now - 11 * 60_000), now)).toBe(true)
+  })
+
+  it('UNIT-SAAS-CLASSE-07: jonction ouverte à tous les plans, refus propre classe et session inactive conservés', () => {
+    // Décision Nicolas 2026-12-18 : rejoindre par code peu importe
+    // le plan — Découverte, Maker, Classe & Pro et propriétaire.
+    for (const planCode of ['decouverte', 'maker', 'classe_pro'])
+      expect(classSessionJoinDecision({ planCode, isOwner: false, isOwnClass: false, sessionStatus: 'active' }))
+        .toEqual({ allowed: true })
+    expect(classSessionJoinDecision({ planCode: 'classe_pro', isOwner: true, isOwnClass: false, sessionStatus: 'active' }))
+      .toEqual({ allowed: true })
+    // Règles conservées, quel que soit le plan.
+    for (const planCode of ['decouverte', 'maker', 'classe_pro']) {
+      expect(classSessionJoinDecision({ planCode, isOwner: false, isOwnClass: true, sessionStatus: 'active' }))
+        .toEqual({ allowed: false, reason: 'CLASS_OWN_SESSION' })
+      expect(classSessionJoinDecision({ planCode, isOwner: false, isOwnClass: false, sessionStatus: 'inactive' }))
+        .toEqual({ allowed: false, reason: 'CLASS_SESSION_INACTIVE' })
+      expect(classSessionJoinDecision({ planCode, isOwner: false, isOwnClass: false, sessionStatus: 'expired' }))
+        .toEqual({ allowed: false, reason: 'CLASS_SESSION_EXPIRED' })
+    }
+    expect(classSessionJoinDecision({ planCode: 'classe_pro', isOwner: true, isOwnClass: true, sessionStatus: 'active' }))
+      .toEqual({ allowed: false, reason: 'CLASS_OWN_SESSION' })
+    // Plafond de session conservé même quota personnel illimité
+    // (Maker / Classe & Pro / propriétaire) : il borne la classe.
+    expect(projectCreationDecision({ sessionActive: true, sessionProjectCount: CLASS_SESSION_MAX_PROJECTS_PER_STUDENT - 1, personalProjectCount: 999, maxPersonalProjects: null }))
+      .toEqual({ scope: 'classe', allowed: true })
+    expect(projectCreationDecision({ sessionActive: true, sessionProjectCount: CLASS_SESSION_MAX_PROJECTS_PER_STUDENT, personalProjectCount: 0, maxPersonalProjects: null }))
+      .toEqual({ scope: 'classe', allowed: false, reason: 'CLASS_SESSION_LIMIT' })
   })
 
   it('UNIT-SAAS-CLASSE-06: préférence de thème persistée et appliquée', () => {

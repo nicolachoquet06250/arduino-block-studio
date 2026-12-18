@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Carte élève « session à plusieurs » (SPEC-81) : bouton demandé par
-// Nicolas, saisie du code enseignant, état visible et départ.
+// Carte « session à plusieurs » (SPEC-81) : bouton demandé par
+// Nicolas, visible quel que soit le plan du compte connecté,
+// saisie du code enseignant, état visible et départ.
 // Aucune donnée supplémentaire demandée à l'élève.
 import { ref } from 'vue'
 const props = defineProps<{ participation?: any | null, error?: string }>()
@@ -20,7 +21,7 @@ const expiry = () => props.participation?.expiresAt
         <span v-if="participation.teacherDisplayName"> avec {{ participation.teacherDisplayName }}</span>
         · jusqu'au {{ expiry() }}
       </p>
-      <p>Tant que cette session est activée, <strong>tout projet que vous créez est enregistré dans le cloud dans cette classe</strong> et visible par votre enseignant, sans consommer vos projets personnels Découverte
+      <p>Tant que cette session est activée, <strong>tout projet que vous créez est enregistré dans le cloud dans cette classe</strong> et visible par votre enseignant, sans consommer vos projets personnels
         ({{ participation.projectCount ?? 0 }}/{{ participation.maxSessionProjects ?? 30 }} projets de session).</p>
       <div :class="$style.inline">
         <a href="/editor/" :class="$style.primary">Ouvrir l'éditeur</a>

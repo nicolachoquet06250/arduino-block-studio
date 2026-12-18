@@ -959,3 +959,111 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   const deleteAgain = await page.request.delete(`api/admin/feature-flags/${flagKey}`)
   expect(deleteAgain.status()).toBe(404)
 })
+
+// Jonction par code ouverte à tous les plans (décision Nicolas
+// 2026-12-18 : « je dois pouvoir rejoindre une session via un code
+// peu importe le plan que j'ai ») : bouton visible et droits serveur
+// pour Découverte, Maker, Classe & Pro et propriétaire ; refus
+// propre classe et session inactive conservés ; projets créés en
+// session dans le cloud de la classe, plafond de session inchangé.
+test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus propre classe et session inactive', async ({ page, browser }) => {
+  const suffix = Date.now()
+  const className = `Classe tous plans ${suffix}`
+  const register = async (name: string, email: string) => {
+    const context = await browser.newContext()
+    const p = await context.newPage()
+    await p.goto('inscription')
+    await p.getByLabel('Nom affiché').fill(name)
+    await p.getByLabel('Email').fill(email)
+    await p.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+    await p.getByRole('button', { name: 'Créer mon compte' }).click()
+    await expect(p.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
+    await p.getByLabel('Code', { exact: true }).fill('123456')
+    await p.getByRole('button', { name: 'Confirmer mon compte' }).click()
+    await login(p, email, devPassword('Eleve'))
+    return { context, page: p }
+  }
+  const joinViaUi = async (p: any, code: string, expectedClass: string) => {
+    await expect(p.getByRole('button', { name: 'Rejoindre une session à plusieurs' })).toBeVisible()
+    await p.getByRole('button', { name: 'Rejoindre une session à plusieurs' }).click()
+    await fillStable(p, /Code fourni par l'enseignant/, code)
+    await p.getByRole('button', { name: 'Rejoindre la session' }).click()
+    await expect(p.getByText(new RegExp(`Session active : ${expectedClass}`))).toBeVisible()
+  }
+
+  // Enseignant propriétaire : classe + code, mais refus de sa propre
+  // classe (règle conservée, bouton quand même visible chez lui).
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  await expect(page.getByRole('button', { name: 'Rejoindre une session à plusieurs' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ma classe' }).click()
+  await page.getByPlaceholder('Nom de la classe').fill(className)
+  await page.getByRole('button', { name: 'Créer la classe' }).click()
+  await expect(page.getByRole('heading', { name: className })).toBeVisible()
+  const classCard = page.locator('article').filter({ hasText: className })
+  await classCard.getByRole('button', { name: 'Générer un code de session' }).click()
+  const code = (await classCard.locator('strong').filter({ hasText: /[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/ }).first().innerText()).trim()
+  const ownRefusal = await page.request.post('api/me/class-session/join', { data: { code } })
+  expect(ownRefusal.status()).toBe(409)
+  expect((await ownRefusal.json()).data?.code).toBe('CLASS_OWN_SESSION')
+
+  // Maker (Marie) : bouton visible, jonction UI, projet dans la classe.
+  const marieContext = await browser.newContext()
+  const marie = await marieContext.newPage()
+  await login(marie, 'marie@exemple.fr', devPassword('Maker'))
+  await expect(marie.getByText('Plan Maker')).toBeVisible()
+  await joinViaUi(marie, code, className)
+  const marieProject = await (await marie.request.post('api/me/projects', { data: { name: `Maker en session ${suffix}` } })).json()
+  expect(marieProject.scope).toBe('classe')
+  expect(marieProject.project.classId).toBeTruthy()
+
+  // Classe & Pro (compte frais passé en Classe & Pro, double dev) :
+  // bouton visible malgré classesEnabled, jonction UI, projet de
+  // classe, puis sa propre classe dont il ne peut pas rejoindre la
+  // session — mais le propriétaire, lui, peut la rejoindre.
+  const pro = await register('Pro Session', `pro-session-${suffix}@exemple.fr`)
+  const checkout = await pro.page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'mensuel' } })
+  expect(checkout.ok()).toBeTruthy()
+  await pro.page.reload()
+  await expect(pro.page.getByText('Plan Classe & Pro')).toBeVisible()
+  await expect(pro.page.getByRole('button', { name: 'Ma classe' })).toBeVisible()
+  await joinViaUi(pro.page, code, className)
+  const proProject = await (await pro.page.request.post('api/me/projects', { data: { name: `Pro en session ${suffix}` } })).json()
+  expect(proProject.scope).toBe('classe')
+  const proClassName = `Classe du pro ${suffix}`
+  const proClass = (await (await pro.page.request.post('api/me/classes', { data: { name: proClassName } })).json()).class
+  const proSession = await (await pro.page.request.post(`api/me/classes/${proClass.id}/session`, { data: { durationHours: 2 } })).json()
+  const proOwnRefusal = await pro.page.request.post('api/me/class-session/join', { data: { code: proSession.code } })
+  expect(proOwnRefusal.status()).toBe(409)
+  expect((await proOwnRefusal.json()).data?.code).toBe('CLASS_OWN_SESSION')
+
+  // Propriétaire : rejoint la session d'un autre enseignant via UI.
+  await page.goto('dashboard')
+  await joinViaUi(page, proSession.code, proClassName)
+  const ownerProject = await (await page.request.post('api/me/projects', { data: { name: `Propriétaire en session ${suffix}` } })).json()
+  expect(ownerProject.scope).toBe('classe')
+  expect((await page.request.delete('api/me/class-session')).ok()).toBeTruthy()
+
+  // Découverte (compte frais) : jonction serveur toujours ouverte.
+  const eleve = await register('Élève Tous Plans', `eleve-tous-plans-${suffix}@exemple.fr`)
+  await expect(eleve.page.getByText('Plan Découverte')).toBeVisible()
+  await expect(eleve.page.getByRole('button', { name: 'Rejoindre une session à plusieurs' })).toBeVisible()
+  const eleveJoin = await eleve.page.request.post('api/me/class-session/join', { data: { code } })
+  expect(eleveJoin.ok()).toBeTruthy()
+  const eleveProject = await (await eleve.page.request.post('api/me/projects', { data: { name: `Découverte en session ${suffix}` } })).json()
+  expect(eleveProject.scope).toBe('classe')
+  await eleve.page.request.delete('api/me/class-session')
+  await eleve.context.close()
+
+  // Session désactivée : jonction refusée quel que soit le plan.
+  const teacherClasses = (await (await page.request.get('api/me/classes')).json()).classes
+  const teacherClass = teacherClasses.find((cl: any) => cl.name === className)
+  const deactivated = await page.request.post(
+    `api/me/classes/${teacherClass.id}/session/${teacherClass.session.id}/deactivate`, { data: {} })
+  expect(deactivated.ok()).toBeTruthy()
+  await marie.request.delete('api/me/class-session')
+  const inactiveRefusal = await marie.request.post('api/me/class-session/join', { data: { code } })
+  expect(inactiveRefusal.status()).toBe(409)
+  expect((await inactiveRefusal.json()).data?.code).toBe('CLASS_SESSION_INACTIVE')
+  await marieContext.close()
+  await pro.context.close()
+})

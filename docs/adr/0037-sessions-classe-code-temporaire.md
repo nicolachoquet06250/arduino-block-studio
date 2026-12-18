@@ -41,9 +41,21 @@ strict, et une hiérarchie visuelle plate dans toute l'app SaaS.
   d'identification, tentatives de jonction limitées par compte.
 - **Quota** : les projets créés pendant une session active
   appartiennent à la classe et ne consomment pas le quota personnel
-  Découverte ; plafond anti-abus de 30 par élève et par session.
-  Hors session, le quota personnel s'applique de nouveau ; les
-  projets de classe restent à l'élève.
+  (Découverte 3, illimité Maker / Classe & Pro / propriétaire) ;
+  plafond anti-abus de 30 par participant et par session, conservé
+  pour tous les plans car il borne le cloud de la classe, pas le
+  compte. Hors session, le quota personnel s'applique de nouveau ;
+  les projets de classe restent au participant.
+- **Jonction tous plans** (précision Nicolas 2026-12-18 : « je dois
+  pouvoir rejoindre une session via un code peu importe le plan que
+  j'ai ») : tout compte connecté peut rejoindre la session d'un
+  autre enseignant, quel que soit son plan ; le bouton du dashboard
+  est visible sans condition de plan et le serveur n'exige aucun
+  plan (`classSessionJoinDecision`). Créer ses classes reste
+  réservé à `classesEnabled` ; refus propre classe, session
+  désactivée/expirée, code invalide et tentatives limitées
+  inchangés. Alternative écartée : réserver la jonction à
+  Découverte/Maker (état initial, bouton masqué en Classe & Pro).
 - **Consultation enseignant** en lecture seule ; ouverture éditeur
   sur copie locale non synchronisée vers l'élève.
 - **Jamais de cartes imbriquées** : conteneurs plats, séparateurs,
@@ -77,9 +89,9 @@ hors ce lot) ; parcours vérifié en mode dev documenté.
 
 ## Validation
 
-`UNIT-SAAS-CLASSE-01..06`, `COMP-SAAS-CLASSE-01..07`,
-`E2E-SAAS-27`, `E2E-SAAS-28`, captures vérifiées, suites complètes
-et CI de la PR #112.
+`UNIT-SAAS-CLASSE-01..07`, `COMP-SAAS-CLASSE-01..08`,
+`E2E-SAAS-27`, `E2E-SAAS-28`, `E2E-SAAS-31` (jonction tous plans),
+captures vérifiées, suites complètes et CI de la PR #112.
 
 ## Références
 

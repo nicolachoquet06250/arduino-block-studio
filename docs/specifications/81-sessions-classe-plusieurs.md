@@ -10,11 +10,15 @@ mise_a_jour: "2026-12-18"
 
 ## Contexte
 
-Demandes Nicolas du 2026-12-18 : en Découverte, un bouton
+Demandes Nicolas du 2026-12-18 : un bouton
 « Rejoindre une session à plusieurs » dans le dashboard pour saisir le
 code fourni par l'enseignant ; tant que la session est activée, tout
 projet créé est enregistré dans le cloud dans la classe associée au
-code. En Classe & Pro, un onglet « Projets par classe ». Même lot :
+code. Précision du même jour : « je dois pouvoir rejoindre une
+session via un code peu importe le plan que j'ai » — la jonction est
+ouverte à tout compte connecté, quel que soit son plan (Découverte,
+Maker, Classe & Pro, propriétaire). En Classe & Pro, un onglet
+« Projets par classe ». Même lot :
 préférences de thème en cartes Clair / Système / Sombre (maquette
 fournie), onglet Aide / Support redesigné et aéré, et règle générale
 indispensable : **jamais de cartes imbriquées**. Décisions :
@@ -26,9 +30,13 @@ indispensable : **jamais de cartes imbriquées**. Décisions :
   générer un code de session, l'activer/désactiver, voir les
   participants, consulter les projets de ses classes regroupés par
   classe avec l'auteur élève.
-- Élève Découverte (et Maker) : rejoindre par code, état visible,
-  quitter ; ses nouveaux projets vont dans la classe pendant la
-  session, au-delà de son quota personnel.
+- Participant de n'importe quel plan (Découverte, Maker, Classe &
+  Pro, propriétaire) : rejoindre par code la session d'un autre
+  enseignant, état visible, quitter ; ses nouveaux projets vont
+  dans la classe pendant la session, hors de son quota personnel.
+  Le bouton est visible dans le dashboard quel que soit le plan ;
+  créer ses propres classes reste réservé à Classe & Pro /
+  propriétaire.
 - Sécurité serveur de bout en bout, sans collecter de données
   supplémentaires sur les élèves.
 
@@ -51,21 +59,29 @@ indispensable : **jamais de cartes imbriquées**. Décisions :
   seule) et « Ouvrir dans l'éditeur » (copie locale de consultation,
   jamais renvoyée à l'élève).
 
-### Parcours élève
+### Parcours participant (tous plans)
 
-- Vue d'ensemble du dashboard : carte « Session à plusieurs » avec le
-  bouton « Rejoindre une session à plusieurs » ouvrant la saisie du
-  code (casse, espaces et tirets tolérés).
+- Vue d'ensemble du dashboard, quel que soit le plan (Découverte,
+  Maker, Classe & Pro, propriétaire) : carte « Session à plusieurs »
+  avec le bouton « Rejoindre une session à plusieurs » ouvrant la
+  saisie du code (casse, espaces et tirets tolérés). Le serveur
+  n'exige aucun plan pour rejoindre (`classSessionJoinDecision`) ;
+  refus conservés : propre classe de l'enseignant, session
+  désactivée ou expirée, code invalide, tentatives limitées.
 - Code valide + session active : session rejointe, bandeau d'état
   visible (dashboard, Mes projets, éditeur), bouton « Quitter la
   session ». Rejoindre une autre session remplace la précédente.
 - **Tant que la session est activée, tout projet créé** (dashboard,
   éditeur, import local) est enregistré dans le cloud dans la classe
   (`projects.class_id` + `class_session_id`), visible par
-  l'enseignant, et **ne consomme pas le quota personnel Découverte**
-  (3 projets) — choix documenté : sans cela, un élève au quota plein
-  ne pourrait pas travailler en classe. Plafond anti-abus dédié :
-  30 projets par élève et par session.
+  l'enseignant, et **ne consomme pas le quota personnel** (3 projets
+  en Découverte, illimité en Maker / Classe & Pro / propriétaire) —
+  choix documenté : sans cela, un élève Découverte au quota plein ne
+  pourrait pas travailler en classe. Plafond anti-abus dédié :
+  30 projets par participant et par session, **conservé pour tous
+  les plans y compris ceux déjà illimités en personnel** : il borne
+  le cloud de la classe, pas le compte ; au-delà, quitter la session
+  rend la création personnelle (illimitée pour Maker et au-delà).
 - Session désactivée, expirée ou code invalide : erreurs explicites
   distinctes, projets existants toujours conservés sur le compte de
   l'élève ; les créations suivantes redeviennent personnelles et le
@@ -114,8 +130,10 @@ erDiagram
   rejoindre.
 - Droits vérifiés serveur à chaque route : enseignant = plan
   `classesEnabled` (Classe & Pro / propriétaire), ne voit que ses
-  classes ; élève ne voit que ses projets et sa session ; un
-  identifiant d'autrui renvoie 404/403, jamais la donnée.
+  classes ; jonction par code = tout compte connecté, sans
+  condition de plan, jamais sa propre classe ; participant ne voit
+  que ses projets et sa session ; un identifiant d'autrui renvoie
+  404/403, jamais la donnée.
 - Audit : création/renommage/suppression de classe, génération,
   activation, désactivation, jonction, départ, consultation de projet
   (`audit_log`).
@@ -123,7 +141,7 @@ erDiagram
 ```mermaid
 sequenceDiagram
   actor E as Enseignant (Classe & Pro)
-  actor S as Élève (Découverte)
+  actor S as Participant (tous plans)
   E->>API: POST /api/me/classes/:id/session (durée)
   API-->>E: code affiché une fois (empreinte en base)
   S->>API: POST /api/me/class-session/join (code)
@@ -150,19 +168,25 @@ sequenceDiagram
   principale) ; un limiteur partagé sera nécessaire en multi-instance.
 - Pas de co-édition temps réel : « à plusieurs » = même classe, même
   session, projets individuels visibles par l'enseignant.
-- Décisions à valider : plafond 30 projets/session, durées proposées,
-  suppression de classe (projets conservés chez les élèves), accès
-  Maker à la jonction (ouvert, Découverte visé en premier).
+- Décisions à valider : plafond 30 projets/session (conservé pour
+  tous les plans, voir ci-dessus), durées proposées, suppression de
+  classe (projets conservés chez les élèves). Jonction ouverte à
+  tous les plans : tranché par Nicolas le 2026-12-18.
 
 ## Validation
 
-Unitaires `UNIT-SAAS-CLASSE-01..06`, composants
-`COMP-SAAS-CLASSE-01..07`, e2e `E2E-SAAS-27` (parcours complet
-enseignant → élève au quota plein → projet de classe → consultation
-→ désactivation) et `E2E-SAAS-28` (thèmes appliqués/persistés, aide
-aérée). Captures dashboard Découverte, saisie du code, Ma classe,
-Projets par classe, Préférences et Aide avant/après vérifiées
-visuellement. Suites complètes et CI de la PR #112.
+Unitaires `UNIT-SAAS-CLASSE-01..07` (07 : jonction tous plans,
+refus conservés, plafond conservé en illimité), composants
+`COMP-SAAS-CLASSE-01..08` (08 : bouton sans restriction de plan),
+e2e `E2E-SAAS-27` (parcours complet enseignant → élève Découverte
+au quota plein → projet de classe → consultation → désactivation),
+`E2E-SAAS-28` (thèmes appliqués/persistés, aide aérée) et
+`E2E-SAAS-31` (Maker, Classe & Pro et propriétaire rejoignent via
+l'UI, Découverte via l'API, projets de classe, refus propre classe
+et session inactive). Captures dashboard Maker (bouton visible),
+Découverte, saisie du code, Ma classe, Projets par classe,
+Préférences et Aide vérifiées visuellement. Suites complètes et CI
+de la PR #112.
 
 ## Références
 

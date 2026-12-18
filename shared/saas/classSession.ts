@@ -11,9 +11,12 @@ export const CLASS_SESSION_CODE_LENGTH = 12
 export const CLASS_SESSION_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const CLASS_SESSION_DURATIONS_HOURS = [2, 8, 24] as const
 export const CLASS_SESSION_DEFAULT_DURATION_HOURS = 8
-// Plafond anti-abus par élève et par session : les projets de classe
-// ne consomment pas le quota personnel Découverte (3), mais une
-// session ne doit pas devenir un cloud illimité déguisé.
+// Plafond anti-abus par participant et par session : les projets de
+// classe ne consomment pas le quota personnel (3 en Découverte,
+// illimité en Maker / Classe & Pro / propriétaire), mais une session
+// ne doit pas devenir un cloud illimité déguisé. Le plafond de 30 est
+// donc conservé pour tous les plans, y compris ceux déjà illimités
+// en personnel : il borne le cloud de la classe, pas le compte.
 export const CLASS_SESSION_MAX_PROJECTS_PER_STUDENT = 30
 
 export type ClassSessionStatus = 'active' | 'inactive' | 'expired'
@@ -50,6 +53,36 @@ export const isClassSessionActive = (
   session: { status?: unknown, expiresAt?: unknown } | null | undefined,
   at: Date = new Date(),
 ): boolean => classSessionStatus(session, at) === 'active'
+
+export type ClassSessionJoinRefusal = 'CLASS_OWN_SESSION' | 'CLASS_SESSION_INACTIVE' | 'CLASS_SESSION_EXPIRED'
+export interface ClassSessionJoinDecision {
+  allowed: boolean
+  reason?: ClassSessionJoinRefusal
+}
+/**
+ * Qui peut rejoindre une session par code (décision Nicolas
+ * 2026-12-18 : « je dois pouvoir rejoindre une session via un code
+ * peu importe le plan que j'ai ») : tout compte connecté, quel que
+ * soit son plan — Découverte, Maker, Classe & Pro ou propriétaire.
+ * Le plan (et le statut propriétaire) ne conditionne donc jamais la
+ * jonction ; seuls refusent la propre classe de l'enseignant et une
+ * session désactivée ou expirée. La validité du code et la
+ * limitation des tentatives sont vérifiées avant, côté serveur.
+ * Créer ses propres classes reste réservé à Classe & Pro /
+ * propriétaire (classesEnabled), ce qui est un droit distinct.
+ */
+export function classSessionJoinDecision(args: {
+  planCode?: string | null
+  isOwner?: boolean
+  isOwnClass: boolean
+  sessionStatus: ClassSessionStatus
+}): ClassSessionJoinDecision {
+  // planCode / isOwner volontairement sans effet : voir ci-dessus.
+  if (args.isOwnClass) return { allowed: false, reason: 'CLASS_OWN_SESSION' }
+  if (args.sessionStatus === 'inactive') return { allowed: false, reason: 'CLASS_SESSION_INACTIVE' }
+  if (args.sessionStatus === 'expired') return { allowed: false, reason: 'CLASS_SESSION_EXPIRED' }
+  return { allowed: true }
+}
 
 export interface ProjectCreationDecision {
   scope: 'classe' | 'personnel'

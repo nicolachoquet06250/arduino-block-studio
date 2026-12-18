@@ -82,6 +82,8 @@ describe('sessions de classe, préférences et aide', () => {
     expect(wrapper.text()).toContain('Documentation')
     expect(wrapper.text()).toContain('Questions fréquentes')
     expect(wrapper.text()).toContain('Mes élèves doivent-ils payer ?')
+    // Jonction ouverte quel que soit le plan (Nicolas 2026-12-18).
+    expect(wrapper.text()).toContain('quel que soit leur plan')
     expect(wrapper.text()).not.toMatch(/@|sous 24|délai de réponse|chat en direct/i)
     await wrapper.findAll('button').find(b => b.text().includes('Abonnement'))!.trigger('click')
     expect(wrapper.emitted('navigate')).toEqual([['subscription']])
@@ -126,5 +128,25 @@ describe('admin codes promo et flags', () => {
     expect(wrapper.emitted('toggle')).toEqual([[flag]])
     await wrapper.findAll('button').filter(b => b.text() === 'Supprimer')[0]!.trigger('click')
     expect(wrapper.emitted('remove')).toEqual([[flag]])
+  })
+})
+
+describe('jonction tous plans', () => {
+  it('COMP-SAAS-CLASSE-08: bouton rejoindre visible quel que soit le plan, sans restriction classesEnabled', () => {
+    const dashboard = readFileSync('app/pages/dashboard.vue', 'utf8')
+    // La carte (et son bouton) est rendue sans condition de plan :
+    // Découverte, Maker, Classe & Pro et propriétaire la voient.
+    expect(dashboard).toContain('<ClassSessionCard :participation="classSession"')
+    expect(dashboard).not.toMatch(/<ClassSessionCard[^>]*v-if/)
+    expect(dashboard).not.toContain('!overview.plan.classesEnabled')
+    // « Ma classe » / « Projets par classe » restent Classe & Pro.
+    expect(dashboard).toContain('planAllowsClasses')
+    // Le texte de session active ne parle plus du seul Découverte.
+    const card = mount(ClassSessionCard, { props: { participation: {
+      status: 'active', className: '6e B', teacherDisplayName: 'Mme Martin',
+      expiresAt: new Date(Date.now() + 3600_000).toISOString(), projectCount: 1, maxSessionProjects: 30,
+    } } })
+    expect(card.text()).toContain('sans consommer vos projets personnels')
+    expect(card.text()).not.toContain('projets personnels Découverte')
   })
 })

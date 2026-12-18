@@ -254,7 +254,11 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <SaasCard title="Projets cloud"><p :class="$style.big">{{ overview.projectCount }}</p><p>{{ overview.plan.maxCloudProjects ? `sur ${overview.plan.maxCloudProjects}` : 'illimités' }}</p></SaasCard>
             <SaasCard title="Sécurité"><p :class="$style.big">{{ overview.totpEnabled ? '2FA active' : '2FA inactive' }}</p><button type="button" :class="$style.linkBtn" @click="tab = 'security'">Gérer</button></SaasCard>
           </div>
-          <ClassSessionCard v-if="!overview.plan.classesEnabled" :participation="classSession" :error="classSessionError" @join="joinClassSession" @leave="leaveClassSession" @open-voice="openVoiceWindow(classSession?.sessionId)" />
+          <!-- Rejoindre une session par code : visible quel que soit le
+               plan (Découverte, Maker, Classe & Pro, propriétaire) —
+               décision Nicolas 2026-12-18. Seuls « Ma classe » et
+               « Projets par classe » restent réservés à Classe & Pro. -->
+          <ClassSessionCard :participation="classSession" :error="classSessionError" @join="joinClassSession" @leave="leaveClassSession" @open-voice="openVoiceWindow(classSession?.sessionId)" />
           <SaasCard title="Projets récents">
             <ul :class="$style.list"><li v-for="p in overview.projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.description }}</span><a href="/editor/">Ouvrir</a></li></ul>
             <p v-if="!overview.projects.length">Aucun projet cloud pour le moment.</p>

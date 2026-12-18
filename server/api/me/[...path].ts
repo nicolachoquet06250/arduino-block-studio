@@ -11,7 +11,7 @@ import { billingDevMode, changeSubscriptionPlan, createCheckoutSession, createPo
 import { getPricing } from '../../utils/pricing'
 import { requireSession } from '../../utils/session'
 import { audit, countSessionProjects, createClass, createClassSession, createProject, deleteProject, getClassForOwner, getClassSessionByCodeHash, getClassSessionById, getCurrentParticipation, getInvoiceById, getProject, getSubscription, getTeacherClassProject, isOwnerEmail, joinClassSession, leaveClassSession, listClasses, listClassSessions, listInvoices, listPlans, listProjects, listSessionParticipants, listTeacherClassProjects, markTrialConsumed, updateClassForOwner, updateClassSession, updatePromo, updateProject, updateUser, upsertSubscription, getFlag, getPromoByCode } from '../../utils/store'
-import { classSessionDurationHours, classSessionStatus, cleanClassName, isClassSessionActive, isClassSessionCodeFormat, normalizeClassSessionCode, projectCreationDecision, CLASS_SESSION_MAX_PROJECTS_PER_STUDENT } from '#shared/saas/classSession'
+import { classSessionDurationHours, classSessionJoinDecision, classSessionStatus, cleanClassName, isClassSessionActive, isClassSessionCodeFormat, normalizeClassSessionCode, projectCreationDecision, CLASS_SESSION_MAX_PROJECTS_PER_STUDENT } from '#shared/saas/classSession'
 import { clearJoinAttempts, generateClassSessionCode, hashClassSessionCode, recordJoinAttempt } from '../../utils/classSessions'
 import { isThemePreference } from '#shared/saas/themePreference'
 import { featureFlagEnabled, promoDiscountedCents, promoUseDecision } from '#shared/saas/promoCode'
@@ -51,8 +51,8 @@ export default defineEventHandler(async (event) => {
   const actorRole = isOwner ? 'proprietaire' : plan.classesEnabled ? 'enseignant' : 'eleve'
   // Feature flags branchés (SPEC-76) : effet réel, refus serveur.
   // Le flag classes_beta est activé pour le plan enseignant
-  // (classe_pro) : un élève Découverte doit pouvoir rejoindre, son
-  // plan personnel ne doit pas bloquer la jonction.
+  // (classe_pro) : un participant de n'importe quel plan doit
+  // pouvoir rejoindre, son plan personnel ne bloque pas la jonction.
   const classesFlagOn = featureFlagEnabled(await getFlag(c, 'classes_beta'), 'classes_beta', 'classe_pro')
   const sharingFlagOn = featureFlagEnabled(await getFlag(c, 'partage_public'), 'partage_public', plan.code)
 
@@ -73,7 +73,8 @@ export default defineEventHandler(async (event) => {
   if (path === 'projects' && method === 'POST') {
     const projects = await listProjects(c, ctx.user.id)
     // Session active : tout projet créé va dans la classe, hors quota
-    // personnel Découverte, plafond de session dédié (SPEC-81).
+    // personnel (quel que soit le plan), plafond de session dédié
+    // de 30 conservé même pour les plans illimités (SPEC-81).
     const decision = projectCreationDecision({
       sessionActive: !!activeParticipation,
       sessionProjectCount: activeParticipation ? await countSessionProjects(c, activeParticipation.sessionId, ctx.user.id) : 0,
@@ -456,9 +457,12 @@ export default defineEventHandler(async (event) => {
     const { blocks: _blocks, ...safe } = project
     return { project: safe, content: decodeCloudProject(project.blocks, project.name), readOnly: true }
   }
-  // Élève : rejoindre / quitter / état de la session à plusieurs.
-  // Ouvert à tout compte connecté (Découverte visé en premier) ; le
-  // code, son expiration et l'activation sont vérifiés serveur.
+  // Participant : rejoindre / quitter / état de la session à
+  // plusieurs. Ouvert à tout compte connecté quel que soit son plan
+  // (Découverte, Maker, Classe & Pro, propriétaire — décision
+  // Nicolas 2026-12-18) ; le code, son expiration, l'activation et
+  // la propre classe sont vérifiés serveur (classSessionJoinDecision).
+  // Créer ses classes reste réservé à Classe & Pro (requireTeacher).
   if (path === 'class-session' && method === 'GET') return { participation: publicParticipation }
   if (path === 'class-session/join' && method === 'POST') {
     if (!classesFlagOn)
@@ -470,12 +474,16 @@ export default defineEventHandler(async (event) => {
     const session = await getClassSessionByCodeHash(c, hashClassSessionCode(body.code))
     if (!session)
       throw createError({ statusCode: 404, statusMessage: 'Code invalide : aucune session ne correspond à ce code. Vérifiez-le auprès de votre enseignant.', data: { code: 'CLASS_CODE_INVALID' } })
-    if (Number(session.classOwnerUserId) === Number(ctx.user.id))
+    const joinDecision = classSessionJoinDecision({
+      planCode: plan.code, isOwner,
+      isOwnClass: Number(session.classOwnerUserId) === Number(ctx.user.id),
+      sessionStatus: classSessionStatus(session),
+    })
+    if (!joinDecision.allowed && joinDecision.reason === 'CLASS_OWN_SESSION')
       throw createError({ statusCode: 409, statusMessage: 'Vous êtes l’enseignant de cette classe : vos élèves rejoignent la session avec ce code.', data: { code: 'CLASS_OWN_SESSION' } })
-    const status = classSessionStatus(session)
-    if (status === 'inactive')
+    if (!joinDecision.allowed && joinDecision.reason === 'CLASS_SESSION_INACTIVE')
       throw createError({ statusCode: 409, statusMessage: 'Cette session est désactivée par l’enseignant. Vos projets existants sont conservés.', data: { code: 'CLASS_SESSION_INACTIVE' } })
-    if (status === 'expired')
+    if (!joinDecision.allowed && joinDecision.reason === 'CLASS_SESSION_EXPIRED')
       throw createError({ statusCode: 410, statusMessage: 'Cette session a expiré. Demandez un nouveau code à votre enseignant ; vos projets existants sont conservés.', data: { code: 'CLASS_SESSION_EXPIRED' } })
     await joinClassSession(c, session.id, session.classId, ctx.user.id)
     clearJoinAttempts(ctx.user.id)

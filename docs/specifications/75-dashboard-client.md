@@ -69,8 +69,9 @@ Sections du dashboard client (proposées, routes à fixer dans le lot dashboard)
 - **Ma classe** (plan Classe & Pro uniquement) : classes de l'enseignant, codes de
   session temporaires, participants ; invisible et inaccessible pour les autres
   plans. **Projets par classe** : projets des élèves regroupés par classe.
-  **Session à plusieurs** (Découverte/Maker) : bouton « Rejoindre une session à
-  plusieurs », saisie du code enseignant. **Préférences** : cartes de thème
+  **Session à plusieurs** (tous plans : Découverte, Maker, Classe & Pro,
+  propriétaire) : bouton « Rejoindre une session à plusieurs » visible
+  quel que soit le plan, saisie du code enseignant. **Préférences** : cartes de thème
   Clair/Système/Sombre. **Aide / Support** : page aérée, FAQ en accordéons.
   Jamais de cartes imbriquées. Détail : [SPEC-81](81-sessions-classe-plusieurs.md).
 

@@ -12,7 +12,7 @@ const faqs = [
   },
   {
     q: 'Mes élèves doivent-ils payer ?',
-    a: 'Non. En Classe & Pro, générez un code de session dans « Ma classe » ; vos élèves en Découverte cliquent « Rejoindre une session à plusieurs » dans leur dashboard et saisissent le code, sans carte bancaire. Tant que la session est activée, leurs nouveaux projets sont enregistrés dans votre classe et visibles dans « Projets par classe ».',
+    a: 'Non. En Classe & Pro, générez un code de session dans « Ma classe » ; vos élèves cliquent « Rejoindre une session à plusieurs » dans leur dashboard et saisissent le code, quel que soit leur plan : Découverte (gratuit, sans carte bancaire), Maker ou Classe & Pro. Tant que la session est activée, leurs nouveaux projets sont enregistrés dans votre classe et visibles dans « Projets par classe ».',
   },
   {
     q: 'Je suis élève : où vont mes projets pendant une session ?',
