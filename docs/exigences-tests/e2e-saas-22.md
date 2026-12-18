@@ -25,7 +25,7 @@ Home déconnectée et éditeur direct en démo.
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
-- Nom / identification : `E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page vers la démo, sans boutons câblage`
+- Nom / identification : `E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo`
 - Résultat attendu : aucune mention sans compte, hrefs exacts, accès direct éditeur déconnecté en démo désactivée.
 
 ## Contraintes et limites

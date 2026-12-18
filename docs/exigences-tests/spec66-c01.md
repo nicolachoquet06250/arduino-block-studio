@@ -1,9 +1,9 @@
 ---
 id: "SPEC66-C01"
-titre: "Exigence de test — component: project creation modal offers ino and hex import choices"
+titre: "Exigence de test — component: project creation modal offers a single ino/hex import field"
 type: specification
-statut: en cours
-mise_a_jour: 2026-12-10
+statut: implémenté
+mise_a_jour: 2026-12-18
 ---
 
 # Exigence de test — component: project creation modal offers ino and hex import choices
@@ -14,24 +14,24 @@ Import `.ino` et `.hex` uniquement à la création de projet ([ADR-0022](../adr/
 
 ## Objectifs
 
-Vérifier « component: project creation modal offers ino and hex import choices » automatiquement.
+Vérifier « component: project creation modal offers a single ino/hex import field » automatiquement.
 
 ## Description
 
 - Fichier de test : [`tests/components/projectsImport.test.ts`](../../tests/components/projectsImport.test.ts)
-- Nom / identification : `component: project creation modal offers ino and hex import choices`
+- Nom / identification : `component: project creation modal offers a single ino/hex import field`
 - Identifiant : `SPEC66-C01`
 - Niveau : Vitest composant
 - Préconditions : modale « Mes projets » montée (`app/components/ProjectsModal.vue`) ; aucun projet ouvert
-- Résultat attendu : toutes les assertions réussissent
+- Résultat attendu : un seul bouton « Importer .ino/.hex », un seul champ fichier `accept=".ino,.hex"`, aucun des anciens boutons séparés, aucune création de projet par la simple présence du choix
 
 ## Contraintes et limites
 
-Les choix d'import `.ino` et `.hex` sont présentés dans la zone de création, à côté de « projet vide » et des exemples ; aucun bouton d'import n'existe dans l'éditeur d'un projet ouvert.
+Le choix d'import unique `.ino`/`.hex` (demande Nicolas 2026-12-18) est présenté dans la zone de création, à côté de « projet vide » et des exemples ; aucun bouton d'import n'existe dans l'éditeur d'un projet ouvert.
 
 ## Validation
 
-Le fichier de test et le cas n'existent pas encore au moment de la rédaction : ils doivent être créés par l'agent d'implémentation. Tant qu'ils n'existent pas, `npm run test:requirements:check` signale cette exigence comme non reliée. Aucun succès de test n'est affirmé ici.
+Exécuter `npm run test:components` (fichier associé) et `npm run test:requirements:check`.
 
 ## Références
 

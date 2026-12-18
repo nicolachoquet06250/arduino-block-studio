@@ -7,6 +7,7 @@ import CompilationModal from '~/components/CompilationModal.vue'
 import { useProjectsStore } from '~/stores/projects'
 import { useCompilerStore } from '~/stores/compiler'
 import { useEditorAccessStore } from '~/stores/editorAccess'
+import { encodeIntelHex } from '~/services/hexImport'
 
 const SKETCH_WITH_UNTRANSLATABLE = `#include <Arduino.h>
 void setup() {
@@ -52,30 +53,59 @@ function testFile(name: string, content: string): File {
 }
 
 describe('SPEC-66 / SPEC-67: import à la création de projet', () => {
-  it('component: project creation modal offers ino and hex import choices', async () => {
+  it('component: project creation modal offers a single ino/hex import field', async () => {
     const { projects, modal } = mountProjectsModal()
     await nextTick()
     expect(modal.find('[role="dialog"]').exists()).toBe(true)
-    const ino = modal.find('#project-import-ino')
-    const hex = modal.find('#project-import-hex')
-    expect(ino.exists()).toBe(true)
-    expect(ino.text()).toContain('Importer un fichier .ino')
-    expect(hex.exists()).toBe(true)
-    expect(hex.text()).toContain('Importer un fichier .hex')
-    // Les choix sont dans la zone de création, à côté de « projet vide ».
+    // Un seul bouton et un seul champ fichier acceptant les deux
+    // extensions (demande Nicolas 2026-12-18).
+    const button = modal.find('#project-import-sketch')
+    expect(button.exists()).toBe(true)
+    expect(button.text()).toContain('Importer .ino/.hex')
+    expect(modal.find('#project-import-ino').exists()).toBe(false)
+    expect(modal.find('#project-import-hex').exists()).toBe(false)
+    const fields = modal.findAll('input[accept=".ino,.hex"]')
+    expect(fields).toHaveLength(1)
+    expect(fields[0]!.attributes('aria-label')).toBe('Importer un fichier .ino ou .hex')
+    // Le choix est dans la zone de création, à côté de « projet vide ».
     expect(modal.find('#project-create').exists()).toBe(true)
     const dialog = modal.find('section[role="dialog"]')
     expect(dialog.text()).toContain('Nouveau projet')
-    expect(dialog.text()).toContain('Importer un fichier .ino')
-    // Aucun projet n'est créé par la simple présence des choix.
+    expect(dialog.text()).toContain('Importer .ino/.hex')
+    // Aucun projet n'est créé par la simple présence du choix.
     expect(projects.projects).toHaveLength(1)
+    modal.unmount()
+  })
+
+  it('component: single ino/hex field routes by extension and rejects unsupported extensions', async () => {
+    const { projects, modal } = mountProjectsModal()
+    await nextTick()
+    const field = 'input[aria-label="Importer un fichier .ino ou .hex"]'
+    // .hex (firmware sans modèle embarqué) : branche firmware, aperçu
+    // avec le message explicite, aucun projet créé.
+    await chooseFile(modal, field,
+      testFile('firmware.hex', encodeIntelHex(new Uint8Array([0x0C, 0x94, 0x34, 0x00]))))
+    expect(modal.find('#import-preview').exists()).toBe(true)
+    expect(modal.find('#import-preview').text()).toContain('ne contient pas de modèle de blocs')
+    expect(projects.projects).toHaveLength(1)
+    await modal.find('#import-cancel').trigger('click')
+    await nextTick()
+    // Extension non supportée : erreur claire, pas d'aperçu, pas de projet.
+    await chooseFile(modal, field, testFile('notes.txt', 'void setup() {} void loop() {}'))
+    expect(modal.text()).toContain('Extension non supportée : « .txt ». Choisissez un fichier .ino ou .hex.')
+    expect(modal.find('#import-preview').exists()).toBe(false)
+    expect(projects.projects).toHaveLength(1)
+    // .INO en majuscules : branche sketch, comme .ino.
+    await chooseFile(modal, field, testFile('CLIGNOTANT.INO', SKETCH_WITH_UNTRANSLATABLE))
+    expect(modal.find('#import-preview').exists()).toBe(true)
+    expect(modal.find('#import-preview').text()).toContain('blocs reconstruits')
     modal.unmount()
   })
 
   it('component: import preview shows the report before creating the project', async () => {
     const { projects, modal } = mountProjectsModal()
     await nextTick()
-    await chooseFile(modal, 'input[aria-label="Importer un fichier .ino"]',
+    await chooseFile(modal, 'input[aria-label="Importer un fichier .ino ou .hex"]',
       testFile('clignotant.ino', SKETCH_WITH_UNTRANSLATABLE))
     const preview = modal.find('#import-preview')
     expect(preview.exists()).toBe(true)
@@ -91,7 +121,7 @@ describe('SPEC-66 / SPEC-67: import à la création de projet', () => {
     await nextTick()
     expect(modal.find('#import-preview').exists()).toBe(false)
     expect(projects.projects).toHaveLength(1)
-    await chooseFile(modal, 'input[aria-label="Importer un fichier .ino"]',
+    await chooseFile(modal, 'input[aria-label="Importer un fichier .ino ou .hex"]',
       testFile('clignotant.ino', SKETCH_WITH_UNTRANSLATABLE))
     expect(modal.find('#import-preview').exists()).toBe(true)
     await modal.find('#import-confirm').trigger('click')

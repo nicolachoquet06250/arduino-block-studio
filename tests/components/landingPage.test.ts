@@ -61,18 +61,15 @@ describe('landing page', () => {
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-05: wiring screenshot section without wiring buttons on the home', () => {
+  it('COMP-LANDING-05: links the real wiring screenshot section directly to wiring mode', () => {
     const wrapper = mount(LandingPage)
     try {
       const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
       expect(section.get('h2').text()).toBe('Visualisez vos branchements')
       expect(section.get('img').attributes('src')).toContain('landing/wiring-screenshot.png')
-      // Boutons câblage retirés de la home (Nicolas 2026-12-18) ; la
-      // démo reste l'entrée unique, le câblage vit dans l'éditeur.
-      expect(wrapper.findAll('a').map(link => link.text())).not.toContain('Voir le câblage')
-      expect(wrapper.text()).not.toContain('Ouvrir l’éditeur de câblage')
-      expect(wrapper.findAll('a').some(link => link.attributes('href')?.includes('mode=wiring'))).toBe(false)
-      expect(wrapper.findAll('a').some(link => link.text().startsWith('Essayer gratuitement'))).toBe(true)
+      expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
+      const heroWiring = wrapper.findAll('a').find(link => link.text() === 'Voir le câblage')
+      expect(heroWiring?.attributes('href')).toBe(editor + '&mode=wiring')
     } finally { wrapper.unmount() }
   })
 

@@ -28,11 +28,11 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
 const base = '/'
 // Bouton « Essayer gratuitement » DANS la page : démo de l'éditeur
 // (déconnecté = démo systématique ; connecté, les droits du plan
-// s'appliquent). Le CTA d'en-tête, lui, va à la connexion en mode
-// déconnecté (LandingHeader). Les boutons câblage de la home ont été
-// retirés à la demande de Nicolas (2026-12-18) : le câblage reste
-// accessible dans l'éditeur via le commutateur Blocs / Câblage.
+// s'appliquent). Les liens câblage entrent directement dans la partie
+// câblage de cette même démo. Le CTA d'en-tête, lui, va à la connexion
+// en mode déconnecté (LandingHeader).
 const editor = base + 'editor/?demo=1'
+const wiring = base + 'editor/?demo=1&mode=wiring'
 useSeoMeta({ title: landingTitle, description: landingDescription, ogTitle: landingTitle, ogDescription: landingDescription, ogImage: '/icons/icon-512.png', twitterCard: 'summary_large_image' })
 const benefits = [
   { icon: 'fa-link', title: 'Créez avec des blocs', text: 'Construisez votre programme simplement, bloc par bloc.' },
@@ -53,6 +53,7 @@ const benefits = [
           <p>Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.</p>
           <div :class="$style.actions">
             <a :class="$style.button" :href="editor">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+            <a :class="$style.link" :href="wiring">Voir le câblage</a>
           </div>
         </div>
         <figure :class="$style.heroVisual">
@@ -77,6 +78,7 @@ const benefits = [
         <div>
           <h2 id="landing-wiring-title">Visualisez vos <span :class="$style.accent">branchements</span></h2>
           <p>Reliez vos composants et repérez les broches avant de passer au montage.</p>
+          <a :class="$style.link" :href="wiring">Ouvrir l’éditeur de câblage <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
         </div>
         <figure :class="$style.wiringVisual">
           <img :src="base + 'landing/wiring-screenshot.png'" alt="Capture de l’éditeur de câblage : composants et fils reliés à une Arduino Uno R3, avec l’inspecteur à droite"

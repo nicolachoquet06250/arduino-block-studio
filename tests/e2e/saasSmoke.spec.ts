@@ -76,6 +76,19 @@ test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page 
 test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async ({ page }) => {
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByText('Plan Maker')).toBeVisible()
+  // Vue d'ensemble (demande Nicolas 2026-12-18) : boutons « Éditeur de
+  // câblage » et « Ouvrir l'éditeur » retirés, import et nouveau projet
+  // conservés ; navigation du dashboard sans lien « Éditeur » et footer
+  // du site présent comme sur les autres pages.
+  await expect(page.getByRole('link', { name: 'Éditeur de câblage', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Ouvrir l’éditeur →', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Importer .ino / .hex', exact: true })).toBeVisible()
+  await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
+  await expect(page.locator('header').getByRole('link', { name: 'Documentation', exact: true })).toBeVisible()
+  const footer = page.locator('footer')
+  await expect(footer).toContainText('By Nicolas Choquet')
+  await expect(footer.getByRole('link', { name: 'Mentions légales' })).toBeVisible()
+  await expect(footer.getByRole('link', { name: /Documentation/ })).toBeVisible()
   // Maker : pas d'onglet « Ma classe » (réservé Classe & Pro).
   await expect(page.getByRole('button', { name: 'Ma classe' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Mes projets' }).click()
@@ -96,6 +109,9 @@ test('E2E-SAAS-07: super admin propriétaire avec TOTP voit KPI et audit', async
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
   await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
+  // Le retrait du lien « Éditeur » ne vise que le dashboard client :
+  // l'administration le conserve.
+  await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toBeVisible()
   await expect(page.getByText('Inscrits')).toBeVisible()
   await page.getByRole('button', { name: 'Journal d’audit' }).click()
   await expect(page.getByText('admin.designate')).toBeVisible()
@@ -515,16 +531,17 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
 
 // Démo/droits par plan (demande Nicolas 2026-12-17) : déconnecté = démo
 // systématique, connecté = droits du plan réel.
-test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page vers la démo, sans boutons câblage', async ({ page }) => {
+test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('body')).not.toContainText(/sans compte/i)
   await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
     .toHaveAttribute('href', /\/connexion$/)
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))
     .toHaveAttribute('href', /\/editor\/\?demo=1$/)
-  // Boutons câblage retirés de la home (Nicolas 2026-12-18).
-  await expect(page.getByRole('link', { name: 'Voir le câblage' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Voir le câblage' }))
+    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+  await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
+    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
   // Accès direct éditeur déconnecté : démo aussi, sans passer par la home.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })

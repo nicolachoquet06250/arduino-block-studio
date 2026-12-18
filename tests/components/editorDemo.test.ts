@@ -66,8 +66,9 @@ describe('éditeur démo déconnecté et droits par plan', () => {
     projects.initialize()
     projects.open = true
     const projectsModal = mount(ProjectsModal, { global: { plugins: [pinia] } })
-    expect(projectsModal.get('#project-import-ino').attributes('disabled')).toBeDefined()
-    expect(projectsModal.get('#project-import-hex').attributes('disabled')).toBeDefined()
+    // Un seul bouton/champ d'import .ino/.hex, désactivé en Découverte.
+    expect(projectsModal.get('#project-import-sketch').attributes('disabled')).toBeDefined()
+    expect(projectsModal.findAll('input[accept=".ino,.hex"]')).toHaveLength(1)
     expect(projectsModal.text()).toMatch(/réservé aux plans Maker et Classe & Pro/)
     expect(compiler.status).toBe('idle')
     projectsModal.unmount(); header.unmount(); modal.unmount()
@@ -80,7 +81,7 @@ describe('éditeur démo déconnecté et droits par plan', () => {
     projects.initialize()
     projects.open = true
     const projectsModal = mount(ProjectsModal, { global: { plugins: [pinia] } })
-    expect(projectsModal.get('#project-import-ino').attributes('disabled')).toBeUndefined()
+    expect(projectsModal.get('#project-import-sketch').attributes('disabled')).toBeUndefined()
     expect(access.rights.maxCloudProjects).toBeNull()
     access.setConnected('decouverte', true, 'Nicolas Choquet')
     expect(access.rights).toMatchObject({ kind: 'proprietaire', compile: true, upload: true, classes: true })

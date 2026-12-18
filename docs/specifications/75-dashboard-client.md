@@ -3,7 +3,7 @@ id: "SPEC-75"
 titre: "Dashboard client — espace personnel de chaque inscrit"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-16"
+mise_a_jour: "2026-12-18"
 ---
 
 # Dashboard client — espace personnel de chaque inscrit
@@ -36,7 +36,15 @@ Sections du dashboard client (proposées, routes à fixer dans le lot dashboard)
 
 - **Vue d'ensemble** : plan actuel, usage par rapport aux limites du plan
   (projets cloud, historique), derniers projets modifiés, état de l'abonnement
-  (actif, essai, impayé, annulation programmée).
+  (actif, essai, impayé, annulation programmée). Actions rapides : « + Nouveau
+  projet » et « Importer .ino / .hex » uniquement — les boutons « Éditeur de
+  câblage » et « Ouvrir l'éditeur » en ont été retirés le 2026-12-18 (la home,
+  elle, conserve ses boutons câblage, voir [SPEC-68](68-landing-page.md)).
+- **Navigation et footer du dashboard** (2026-12-18) : l'en-tête du dashboard
+  ne porte pas de lien « Éditeur » (Documentation et vignette profil
+  seulement ; l'administration, elle, conserve ce lien) et le bas de page
+  affiche le footer du site, le même que la home et `/abonnements`
+  (`LandingFooter` / `AppFooter`, lien Documentation compris).
 - **Projets** : liste des projets cloud de l'utilisateur, création, ouverture dans
   l'éditeur, renommage, duplication, suppression, historique des versions selon le
   plan, partage selon le plan ([SPEC-73](73-saas-vue-ensemble-plans.md)).

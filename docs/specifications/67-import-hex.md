@@ -3,7 +3,7 @@ id: SPEC-67
 titre: "SPEC-67 — Import d'un firmware `.hex` vers les blocs"
 type: specification
 statut: en cours
-mise_a_jour: 2026-12-10
+mise_a_jour: 2026-12-18
 ---
 
 # SPEC-67 — Import d'un firmware `.hex` vers les blocs
@@ -30,7 +30,7 @@ Le flux d'entrée est contraint par [ADR-0022](../adr/0022-import-creation-proje
 
 #### Point d'entrée unique : la création de projet
 
-L'import est proposé uniquement dans la modale « Mes projets » (`app/components/ProjectsModal.vue`), dans la zone de création, à côté de « projet vide », des exemples et de « Importer un fichier `.ino` » ([SPEC-66](66-import-ino.md)). Le choix d'un fichier ouvre un sélecteur de fichier local (`.hex`, un seul fichier, 2 Mo maximum comme l'import JSON de [SPEC-56](56-gestion-projets.md)).
+L'import est proposé uniquement dans la modale « Mes projets » (`app/components/ProjectsModal.vue`), dans la zone de création, à côté de « projet vide » et des exemples : le même bouton unique « Importer .ino/.hex » et le même champ fichier que l'import sketch ([SPEC-66](66-import-ino.md), demande Nicolas 2026-12-18). L'extension `.hex` du fichier choisi déclenche l'import firmware décrit ici ; `.ino` déclenche l'import sketch ; toute autre extension est refusée avec une erreur claire. Un seul fichier, 2 Mo maximum comme l'import JSON de [SPEC-56](56-gestion-projets.md) ; réservé aux plans Maker et Classe & Pro (désactivé et gardé en démo et en Découverte).
 
 Le déroulement est le suivant :
 

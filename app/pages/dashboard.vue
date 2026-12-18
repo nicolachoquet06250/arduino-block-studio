@@ -124,7 +124,9 @@ async function openPortal() {
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
 <template>
-  <SaasShell title="Mon espace client" :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
+  <!-- Dashboard : pas de lien « Éditeur » dans la navigation (demande
+       Nicolas 2026-12-18) et footer du site comme les autres pages. -->
+  <SaasShell title="Mon espace client" hide-editor-link site-footer :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <div :class="$style.layout">
@@ -150,8 +152,9 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <div :class="$style.inline" style="margin-top:16px">
               <button type="button" :class="$style.primary" @click="tab = 'projects'">+ Nouveau projet</button>
               <a href="/editor/" :class="$style.ghostBtn">Importer .ino / .hex</a>
-              <a href="/editor/?mode=wiring" :class="$style.ghostBtn">Éditeur de câblage</a>
-              <a href="/editor/" :class="$style.ghostBtn">Ouvrir l’éditeur →</a>
+              <!-- Boutons « Éditeur de câblage » et « Ouvrir l’éditeur »
+                   retirés de la Vue d’ensemble (demande Nicolas
+                   2026-12-18 ; la home, elle, garde ses boutons câblage). -->
             </div>
           </div>
           <div :class="$style.grid">

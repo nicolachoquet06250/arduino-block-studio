@@ -12,8 +12,7 @@ const renameId = ref<string | null>(null)
 const renameValue = ref('')
 const deleteCandidate = ref<string | null>(null)
 const inputFile = ref<HTMLInputElement | null>(null)
-const inoFile = ref<HTMLInputElement | null>(null)
-const hexFile = ref<HTMLInputElement | null>(null)
+const sketchFile = ref<HTMLInputElement | null>(null)
 const message = ref('')
 
 type ImportPreview =
@@ -61,8 +60,14 @@ async function importFile(event: Event) {
     field.value = ''
   }
 }
-/** Import `.ino` / `.hex` (SPEC-66 / SPEC-67) : uniquement à la création de projet, avec prévisualisation. */
-async function importSketchFile(event: Event, kind: 'ino' | 'hex') {
+/**
+ * Import `.ino` / `.hex` (SPEC-66 / SPEC-67) : un seul champ fichier
+ * acceptant les deux extensions (demande Nicolas 2026-12-18), le
+ * comportement suit l'extension du fichier choisi (.ino → import sketch,
+ * .hex → import firmware), uniquement à la création de projet, avec
+ * prévisualisation.
+ */
+async function importSketchFile(event: Event) {
   // Import .ino/.hex : Maker et Classe & Pro (grille tarifaire), jamais
   // en démo ni en Découverte. Garde ici en plus des boutons désactivés.
   if (!access.rights.importSketch) {
@@ -76,6 +81,15 @@ async function importSketchFile(event: Event, kind: 'ino' | 'hex') {
   const file = field.files?.[0]
   field.value = ''
   if (!file) return
+  const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0] ?? ''
+  if (extension !== '.ino' && extension !== '.hex') {
+    projects.error = extension
+      ? `Extension non supportée : « ${extension} ». Choisissez un fichier .ino ou .hex.`
+      : 'Extension non supportée : le fichier doit porter l’extension .ino ou .hex.'
+    importPreview.value = null
+    return
+  }
+  const kind = extension === '.ino' ? 'ino' : 'hex'
   try {
     if (file.size > 2 * 1024 * 1024) throw new Error('Fichier trop volumineux (maximum 2 Mo).')
     const source = await file.text()
@@ -201,15 +215,10 @@ function exportProject() {
       </form>
 
       <div :class="$style.importZone" aria-label="Importer un fichier à la création du projet">
-        <input ref="inoFile" type="file" accept=".ino" aria-label="Importer un fichier .ino"
-          :class="$style.hiddenInput" @change="importSketchFile($event, 'ino')" />
-        <input ref="hexFile" type="file" accept=".hex" aria-label="Importer un fichier .hex"
-          :class="$style.hiddenInput" @change="importSketchFile($event, 'hex')" />
-        <button type="button" id="project-import-ino" :class="$style.secondary" :disabled="!access.rights.importSketch" @click="inoFile?.click()">
-          <i class="fa-solid fa-file-code" aria-hidden="true" /> Importer un fichier .ino
-        </button>
-        <button type="button" id="project-import-hex" :class="$style.secondary" :disabled="!access.rights.importSketch" @click="hexFile?.click()">
-          <i class="fa-solid fa-microchip" aria-hidden="true" /> Importer un fichier .hex
+        <input ref="sketchFile" type="file" accept=".ino,.hex" aria-label="Importer un fichier .ino ou .hex"
+          :class="$style.hiddenInput" @change="importSketchFile" />
+        <button type="button" id="project-import-sketch" :class="$style.secondary" :disabled="!access.rights.importSketch" @click="sketchFile?.click()">
+          <i class="fa-solid fa-file-import" aria-hidden="true" /> Importer .ino/.hex
         </button>
         <span :class="$style.hint">L’import crée un projet neuf pré-rempli : il n’est proposé qu’ici, à la création.</span>
         <span v-if="!access.rights.importSketch" :class="$style.hint" role="status">{{ access.demo ? 'Mode démo : import .ino/.hex désactivé — connectez-vous ou créez un compte (Maker et Classe & Pro).' : `Import .ino/.hex réservé aux plans Maker et Classe & Pro (plan actuel : ${access.rights.label}).` }}</span>

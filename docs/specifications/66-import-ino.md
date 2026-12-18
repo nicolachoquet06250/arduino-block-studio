@@ -3,7 +3,7 @@ id: SPEC-66
 titre: "SPEC-66 — Import d'un sketch `.ino` vers les blocs"
 type: specification
 statut: en cours
-mise_a_jour: 2026-12-11
+mise_a_jour: 2026-12-18
 ---
 
 # SPEC-66 — Import d'un sketch `.ino` vers les blocs
@@ -28,7 +28,7 @@ Le flux d'entrée est contraint par [ADR-0022](../adr/0022-import-creation-proje
 
 #### Point d'entrée unique : la création de projet
 
-L'import est proposé uniquement dans la modale « Mes projets » (`app/components/ProjectsModal.vue`), dans la zone de création, à côté de « projet vide » et des exemples : deux choix, « Importer un fichier `.ino` » et « Importer un fichier `.hex` » (ce dernier est défini par [SPEC-67](67-import-hex.md)). Le choix d'un fichier ouvre un sélecteur de fichier local (`.ino`, un seul fichier, 2 Mo maximum comme l'import JSON de [SPEC-56](56-gestion-projets.md)).
+L'import est proposé uniquement dans la modale « Mes projets » (`app/components/ProjectsModal.vue`), dans la zone de création, à côté de « projet vide » et des exemples : un seul bouton « Importer .ino/.hex » et un seul champ fichier acceptant les deux extensions (demande Nicolas 2026-12-18 ; le `.hex` est défini par [SPEC-67](67-import-hex.md)). Le comportement suit l'extension du fichier choisi : `.ino` → import sketch (cette spec), `.hex` → import firmware, toute autre extension → erreur claire nommant l'extension refusée, sans aperçu ni projet créé. Le sélecteur de fichier local accepte un seul fichier, 2 Mo maximum comme l'import JSON de [SPEC-56](56-gestion-projets.md). L'import reste réservé aux plans Maker et Classe & Pro : bouton désactivé et garde dans le handler en démo et en Découverte.
 
 Le déroulement est le suivant :
 
