@@ -1,36 +1,43 @@
 ---
 id: "UNIT-SAAS-DEPLOY-08"
-titre: "Exigence de test — génération env staging sans origine dédiée omet l origine de production"
+titre: "Exigence de test — déploiement Alwaysdata scp env chmod 600 et restart api"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-12-18
 ---
 
-# Exigence de test — génération env staging sans origine dédiée omet l origine de production
+# Exigence de test — déploiement Alwaysdata scp env chmod 600 et restart api
 
 ## Contexte
 
-Routage du déploiement par tag demandé par Nicolas le 2026-12-18
-(ADR-0034, SPEC-78) : tag « staging » = staging, pas de tag = production,
-autre tag = aucun déploiement.
+Deux pipelines manuels de déploiement demandés par Nicolas le 2026-12-18
+(ADR-0034 amendé, SPEC-78) : « Déployer staging » utilisant
+l'environnement GitHub `staging`, « Déployer production » utilisant
+l'environnement `production`, pipeline automatique checks-only. Le
+routage par tag est abandonné. Nicolas a créé les environnements GitHub
+« staging » et « production » : les secrets portent les mêmes noms dans
+chaque environnement, sans préfixe.
 
 ## Objectifs
 
-Valider automatiquement : génération env staging sans origine dédiée omet l origine de production.
+Valider automatiquement : déploiement Alwaysdata scp env chmod 600 et restart api.
 
 ## Description
 
 ### Scénario associé
 
-- Fichier de test : [`tests/unit/saasDeployRouting.test.ts`](../../tests/unit/saasDeployRouting.test.ts)
-- Nom / identification : `génération env staging sans origine dédiée omet l origine de production`
-- Résultat attendu : génération env staging sans origine dédiée omet l origine de production : comportement vérifié en unitaire sur la
-  fonction pure de `scripts/select-deploy-environment.mjs` (et
-  `scripts/generate-runtime-env.mjs` pour l'origine staging).
+- Fichier de test : [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)
+- Nom / identification : `déploiement Alwaysdata scp env chmod 600 et restart api`
+- Résultat attendu : Chaque pipeline manuel lance checks, tests, build et e2e, génère `.env` depuis les secrets de son environnement, transfère `.output` et `.env` par scp, applique chmod 600 sur le serveur, redémarre le site via l'API Alwaysdata, avec concurrence par environnement sans annulation.
 
 ## Contraintes et limites
 
-Aucun appel réseau, aucun secret réel : entrées factices uniquement.
+Lecture des workflows préparés dans `ci/` uniquement (hors commentaires) :
+aucun appel réseau, aucun secret réel. Les tests passent même si
+`.github/workflows/` contient encore l'ancien fichier, en attendant la
+copie par Nicolas. Le comportement GitHub réel (déclenchement manuel,
+secrets d'environnement, repli dépôt) n'est prouvé qu'après copie des
+trois workflows et premier lancement manuel par Nicolas.
 
 ## Validation
 

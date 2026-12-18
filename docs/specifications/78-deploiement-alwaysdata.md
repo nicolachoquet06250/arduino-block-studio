@@ -32,8 +32,8 @@ pas la permission `workflows` pour écrire les fichiers de workflow.
 
 ### Comportement
 
-Pipeline cible (lot ultérieur, sur la branche SaaS puis sur la branche qui lui
-succédera) :
+Pipeline de déploiement manuel (lot ultérieur, sur la branche SaaS puis sur la
+branche qui lui succédera ; déclenchement et environnements ci-dessous) :
 
 1. Installation des dépendances, typecheck, tests Vitest et Playwright.
 2. Build Nuxt 4 produisant le dossier `.output/`.
@@ -60,33 +60,34 @@ succédera) :
 Le domaine du site Alwaysdata dédié est **à choisir** ; tout domaine cité dans les
 maquettes ou exemples n'est qu'un exemple et ne doit pas être présenté comme réel.
 
-### Environnements staging et production (2026-12-18, ADR-0034)
+### Environnements staging et production : deux pipelines manuels (2026-12-18, ADR-0034 amendé)
 
-Demande de Nicolas : « déployer sur l'environnement staging si le commit a
-un tag "staging" et "production" si le commit n'a pas de tag ».
+Décision de Nicolas : « 2 pipelines à lancer manuellement ! une utilisant
+l'environnement staging et l'autre production ». Le routage par tag
+`staging` envisagé le même jour est abandonné.
 
 ```mermaid
 flowchart TD
-  PUSH[Push branche feat/saas-nuxt4<br/>et/ou tag staging] --> ROUTE[Job route : tags pointant<br/>sur le commit poussé]
-  ROUTE -->|tag staging, commit sur la branche| STG[Déploiement staging<br/>environnement GitHub staging, base et site distincts]
-  ROUTE -->|branche sans tag| PROD[Déploiement production<br/>comportement historique inchangé]
-  ROUTE -->|branche + tag staging| NONE1[Aucun dans ce run<br/>le run tag fait le staging]
-  ROUTE -->|autre tag, PR, hors branche| NONE2[Aucun déploiement]
+  PUSH[Push / PR feat/saas-nuxt4] --> AUTO[Pipeline automatique<br/>checks + e2e seulement, aucun déploiement]
+  MAN1[Actions : Déployer staging<br/>workflow_dispatch] --> STG[Environnement GitHub staging<br/>migrations + déploiement staging]
+  MAN2[Actions : Déployer production<br/>workflow_dispatch] --> PROD[Environnement GitHub production<br/>migrations + déploiement production]
 ```
 
-- Un push de branche ne transportant pas les tags dans le contexte
-  Actions, le workflow se déclenche sur la branche **et** sur le tag
-  `staging` ; le job `route` récupère les tags (`git fetch`) et applique
-  la règle via `scripts/select-deploy-environment.mjs` (testé en
-  unitaire). Pousser branche et tag ensemble
-  (`git tag -f staging && git push --atomic origin feat/saas-nuxt4 staging`)
-  évite la course où le run branche partirait en production avant
-  l'arrivée du tag.
-- Tout autre tag sur le commit : aucun déploiement (choix sûr, à valider
-  par Nicolas).
+- **Pipeline automatique** (`ci/saas-nuxt4.yml`) : push et pull request
+  sur `feat/saas-nuxt4`, checks et e2e seulement, aucun environnement,
+  aucun secret, aucun déploiement.
+- **Deux pipelines manuels** (`workflow_dispatch` uniquement) :
+  « Déployer staging » (`ci/deploy-staging.yml`,
+  `environment: staging`) et « Déployer production »
+  (`ci/deploy-production.yml`, `environment: production`). Lancés depuis
+  une autre branche que `feat/saas-nuxt4`, ils échouent en le nommant.
+  Chacun enchaîne checks/tests/build, e2e, migrations Drizzle sur la
+  base de son environnement (bloquantes), puis déploiement Alwaysdata
+  (`.env` généré depuis les secrets de l'environnement, scp, chmod 600
+  serveur, redémarrage API).
 - Cibles = **environnements GitHub** `staging` et `production` créés par
-  Nicolas. Les jobs migrate et deploy (un seul couple paramétré)
-  déclarent l'environnement routé ; mêmes noms de secrets dans chaque
+  Nicolas. Seuls les jobs migrate et deploy de chaque pipeline manuel
+  déclarent l'environnement ; mêmes noms de secrets dans chaque
   environnement, sans préfixe : exactement les 20 noms posés par
   Nicolas (liste ci-dessous et dans `ci/README.md`), dont
   `NUXT_DATABASE_URL` pour les migrations et le runtime, aucun Price
@@ -99,14 +100,16 @@ flowchart TD
   dépôt homonymes soient supprimés, GitHub faisant sinon retomber un
   secret d'environnement absent sur le secret de dépôt. Activation par
   la variable d'environnement `SAAS_DEPLOY_ENABLED=true` de
-  l'environnement cible, lue par une étape gate dans chaque job ; la
-  règle par tag choisit la cible. Liste exacte des secrets par
-  environnement et procédure : `ci/README.md`.
-- Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` ; Nicolas le
-  copie dans `.github/workflows/saas-nuxt4.yml` (permission `workflows`
-  absente côté Muse). Tant que la copie, le site staging et la
-  suppression des éventuels secrets de dépôt ne sont pas en place, le
-  staging n'est pas testé de bout en bout.
+  l'environnement cible, lue par une étape gate dans chaque job. Liste
+  exacte des secrets par environnement et procédure : `ci/README.md`.
+- Les deux pipelines manuels sont dupliqués à dessein (symétrie vérifiée
+  par test) plutôt qu'un workflow réutilisable, dont les
+  secrets/variables d'environnement ne sont pas vérifiables localement.
+- Les trois workflows à jour sont préparés dans `ci/` ; Nicolas les copie
+  dans `.github/workflows/` (permission `workflows` absente côté
+  Muse). Tant que la copie n'est pas faite, l'ancien workflow
+  automatique reste actif et peut encore déployer en production sur
+  push, et les pipelines manuels n'existent pas dans l'onglet Actions.
 
 ### Données et règles métier
 
@@ -171,5 +174,5 @@ Aucune de ces vérifications n'a eu lieu au lot 1.
 [ADR-0024 — Nuxt 4 full-stack](../adr/0024-nuxt4-full-stack-saas.md) ·
 [ADR-0026 — MySQL Alwaysdata + Drizzle](../adr/0026-mysql-alwaysdata-drizzle.md) ·
 [ADR-0028 — Déploiement Alwaysdata, `.output/` à la racine](../adr/0028-deploiement-alwaysdata-output-racine.md) ·
-[ADR-0034 — Staging par tag, production sans tag](../adr/0034-deploiement-staging-tag-production-sans-tag.md) ·
-`ci/README.md` (copie du workflow, environnements et secrets)
+[ADR-0034 — Deux pipelines manuels staging/production, automatique checks-only](../adr/0034-deploiement-staging-tag-production-sans-tag.md) ·
+`ci/README.md` (copie des trois workflows, environnements et secrets)

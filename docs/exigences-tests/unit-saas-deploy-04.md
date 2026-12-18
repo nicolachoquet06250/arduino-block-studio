@@ -1,36 +1,43 @@
 ---
 id: "UNIT-SAAS-DEPLOY-04"
-titre: "Exigence de test — push branche avec un autre tag sur le commit ne déploie rien"
+titre: "Exigence de test — secrets exacts des environnements sans secret prefixe ni price id"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-12-18
 ---
 
-# Exigence de test — push branche avec un autre tag sur le commit ne déploie rien
+# Exigence de test — secrets exacts des environnements sans secret prefixe ni price id
 
 ## Contexte
 
-Routage du déploiement par tag demandé par Nicolas le 2026-12-18
-(ADR-0034, SPEC-78) : tag « staging » = staging, pas de tag = production,
-autre tag = aucun déploiement.
+Deux pipelines manuels de déploiement demandés par Nicolas le 2026-12-18
+(ADR-0034 amendé, SPEC-78) : « Déployer staging » utilisant
+l'environnement GitHub `staging`, « Déployer production » utilisant
+l'environnement `production`, pipeline automatique checks-only. Le
+routage par tag est abandonné. Nicolas a créé les environnements GitHub
+« staging » et « production » : les secrets portent les mêmes noms dans
+chaque environnement, sans préfixe.
 
 ## Objectifs
 
-Valider automatiquement : push branche avec un autre tag sur le commit ne déploie rien.
+Valider automatiquement : secrets exacts des environnements sans secret prefixe ni price id.
 
 ## Description
 
 ### Scénario associé
 
-- Fichier de test : [`tests/unit/saasDeployRouting.test.ts`](../../tests/unit/saasDeployRouting.test.ts)
-- Nom / identification : `push branche avec un autre tag sur le commit ne déploie rien`
-- Résultat attendu : push branche avec un autre tag sur le commit ne déploie rien : comportement vérifié en unitaire sur la
-  fonction pure de `scripts/select-deploy-environment.mjs` (et
-  `scripts/generate-runtime-env.mjs` pour l'origine staging).
+- Fichier de test : [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)
+- Nom / identification : `secrets exacts des environnements sans secret prefixe ni price id`
+- Résultat attendu : Chaque pipeline manuel référence exactement les 20 secrets posés par Nicolas dans chaque environnement (dont `NUXT_DATABASE_URL` et `NUXT_PUBLIC_APP_ORIGIN`), aucun secret préfixé `STAGING_`/`PRODUCTION_`, aucun Price ID Stripe, aucun `NUXT_AWS_*`, aucune variable d'activation staging séparée.
 
 ## Contraintes et limites
 
-Aucun appel réseau, aucun secret réel : entrées factices uniquement.
+Lecture des workflows préparés dans `ci/` uniquement (hors commentaires) :
+aucun appel réseau, aucun secret réel. Les tests passent même si
+`.github/workflows/` contient encore l'ancien fichier, en attendant la
+copie par Nicolas. Le comportement GitHub réel (déclenchement manuel,
+secrets d'environnement, repli dépôt) n'est prouvé qu'après copie des
+trois workflows et premier lancement manuel par Nicolas.
 
 ## Validation
 

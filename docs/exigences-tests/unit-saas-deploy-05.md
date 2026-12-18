@@ -1,36 +1,43 @@
 ---
 id: "UNIT-SAAS-DEPLOY-05"
-titre: "Exigence de test — push d un tag différent de staging ne déploie rien"
+titre: "Exigence de test — gate SAAS_DEPLOY_ENABLED lue comme variable de environnement"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-12-18
 ---
 
-# Exigence de test — push d un tag différent de staging ne déploie rien
+# Exigence de test — gate SAAS_DEPLOY_ENABLED lue comme variable de environnement
 
 ## Contexte
 
-Routage du déploiement par tag demandé par Nicolas le 2026-12-18
-(ADR-0034, SPEC-78) : tag « staging » = staging, pas de tag = production,
-autre tag = aucun déploiement.
+Deux pipelines manuels de déploiement demandés par Nicolas le 2026-12-18
+(ADR-0034 amendé, SPEC-78) : « Déployer staging » utilisant
+l'environnement GitHub `staging`, « Déployer production » utilisant
+l'environnement `production`, pipeline automatique checks-only. Le
+routage par tag est abandonné. Nicolas a créé les environnements GitHub
+« staging » et « production » : les secrets portent les mêmes noms dans
+chaque environnement, sans préfixe.
 
 ## Objectifs
 
-Valider automatiquement : push d un tag différent de staging ne déploie rien.
+Valider automatiquement : gate SAAS_DEPLOY_ENABLED lue comme variable de environnement.
 
 ## Description
 
 ### Scénario associé
 
-- Fichier de test : [`tests/unit/saasDeployRouting.test.ts`](../../tests/unit/saasDeployRouting.test.ts)
-- Nom / identification : `push d un tag différent de staging ne déploie rien`
-- Résultat attendu : push d un tag différent de staging ne déploie rien : comportement vérifié en unitaire sur la
-  fonction pure de `scripts/select-deploy-environment.mjs` (et
-  `scripts/generate-runtime-env.mjs` pour l'origine staging).
+- Fichier de test : [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)
+- Nom / identification : `gate SAAS_DEPLOY_ENABLED lue comme variable de environnement`
+- Résultat attendu : Chaque pipeline manuel lit `vars.SAAS_DEPLOY_ENABLED` par une étape gate dans migrate et dans deploy (2 lectures), jamais dans le `if:` d'un job, et conditionne les étapes suivantes à la gate.
 
 ## Contraintes et limites
 
-Aucun appel réseau, aucun secret réel : entrées factices uniquement.
+Lecture des workflows préparés dans `ci/` uniquement (hors commentaires) :
+aucun appel réseau, aucun secret réel. Les tests passent même si
+`.github/workflows/` contient encore l'ancien fichier, en attendant la
+copie par Nicolas. Le comportement GitHub réel (déclenchement manuel,
+secrets d'environnement, repli dépôt) n'est prouvé qu'après copie des
+trois workflows et premier lancement manuel par Nicolas.
 
 ## Validation
 

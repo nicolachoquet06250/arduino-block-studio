@@ -101,20 +101,26 @@ migrate/deploy de l'environnement cible.
   et persistés en base (ADR-0033). Aucun `NUXT_AWS_*` : aucun code ne
   l'utilise. `NUXT_AUTH_DEV_MODE` n'est jamais généré hors local.
 
-Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` : Nicolas le copie
-dans `.github/workflows/saas-nuxt4.yml` (permission `workflows` absente
-côté Muse). Procédure exacte et ordre des opérations : `ci/README.md`.
+Les workflows à jour sont préparés dans `ci/` (`ci/saas-nuxt4.yml`
+automatique checks-only, `ci/deploy-staging.yml` et
+`ci/deploy-production.yml` manuels) : Nicolas les copie dans
+`.github/workflows/` (permission `workflows` absente côté Muse).
+Procédure exacte et ordre des opérations : `ci/README.md`.
 
-### Staging (tag `staging`, ADR-0034)
+### Staging et production : deux pipelines manuels (ADR-0034 amendé)
 
-Depuis le 2026-12-18, le pipeline route par tag : commit tagué
-`staging` → environnement GitHub `staging`, commit sans tag →
-environnement `production`, autre tag → aucun déploiement (mécanique et
-procédure : `ci/README.md`). Les jobs migrate/deploy déclarent
-l'environnement routé et lisent ses secrets homonymes ; migrations sur
-la base de l'environnement cible uniquement, aucun repli d'un secret
-absent sur l'autre environnement (échec nommé), sous réserve de la
-suppression des secrets de dépôt homonymes (voir ci-dessus).
+Depuis le 2026-12-18, les déploiements sont deux pipelines **manuels**
+(décision Nicolas) : « Déployer staging » utilisant l'environnement
+GitHub `staging`, « Déployer production » utilisant l'environnement
+`production` (onglet Actions → Run workflow, branche `feat/saas-nuxt4`).
+Le pipeline automatique sur push/PR ne fait que les checks et les e2e,
+sans environnement ni secret ; le routage par tag est abandonné
+(mécanique et procédure : `ci/README.md`). Dans chaque pipeline manuel,
+les jobs migrate/deploy déclarent l'environnement et lisent ses secrets
+homonymes ; migrations sur la base de l'environnement cible uniquement,
+aucun repli d'un secret absent sur l'autre environnement (échec nommé),
+sous réserve de la suppression des secrets de dépôt homonymes (voir
+ci-dessus).
 
 - Valeurs staging propres : site Alwaysdata, dossier, base MySQL et
   origine publique distincts de la production. Sous-domaine staging
@@ -127,7 +133,8 @@ suppression des secrets de dépôt homonymes (voir ci-dessus).
   Stripe pointant sur l'origine staging. Abby de test ou absent. Pool
   Cognito distinct si possible (sinon comptes partagés).
 - Pas de variable d'activation staging séparée :
-  `SAAS_DEPLOY_ENABLED=true` dans chaque environnement + règle par tag.
+  `SAAS_DEPLOY_ENABLED=true` dans chaque environnement, lue par
+  l'étape gate du pipeline manuel correspondant.
 
 ### Procédure base MySQL Alwaysdata + migrations Drizzle
 
@@ -184,7 +191,7 @@ conservés publiquement, message clair en administration.
 `invoice.paid`, `invoice.payment_failed`, `charge.refunded`.
 Désactiver les factures Stripe comme documents légaux : Abby émet la facture.
 
-**Procédure de test réel** : poser les secrets dans l'environnement GitHub cible, relancer le pipeline, créer un compte,
+**Procédure de test réel** : poser les secrets dans l'environnement GitHub cible, lancer le pipeline manuel de cet environnement, créer un compte,
 dashboard → Mon abonnement → Passer à Maker, payer avec la carte de test
 Stripe `4242 4242 4242 4242` (date future, CVC libre), vérifier le retour
 `/paiement/succes`, le plan Maker dans le dashboard, la facture Abby par

@@ -1,36 +1,43 @@
 ---
 id: "UNIT-SAAS-DEPLOY-06"
-titre: "Exigence de test — tag staging hors branche feat/saas-nuxt4 ne déploie rien"
+titre: "Exigence de test — migrations et secrets indispensables nommes avant transfert"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-12-18
 ---
 
-# Exigence de test — tag staging hors branche feat/saas-nuxt4 ne déploie rien
+# Exigence de test — migrations et secrets indispensables nommes avant transfert
 
 ## Contexte
 
-Routage du déploiement par tag demandé par Nicolas le 2026-12-18
-(ADR-0034, SPEC-78) : tag « staging » = staging, pas de tag = production,
-autre tag = aucun déploiement.
+Deux pipelines manuels de déploiement demandés par Nicolas le 2026-12-18
+(ADR-0034 amendé, SPEC-78) : « Déployer staging » utilisant
+l'environnement GitHub `staging`, « Déployer production » utilisant
+l'environnement `production`, pipeline automatique checks-only. Le
+routage par tag est abandonné. Nicolas a créé les environnements GitHub
+« staging » et « production » : les secrets portent les mêmes noms dans
+chaque environnement, sans préfixe.
 
 ## Objectifs
 
-Valider automatiquement : tag staging hors branche feat/saas-nuxt4 ne déploie rien.
+Valider automatiquement : migrations et secrets indispensables nommes avant transfert.
 
 ## Description
 
 ### Scénario associé
 
-- Fichier de test : [`tests/unit/saasDeployRouting.test.ts`](../../tests/unit/saasDeployRouting.test.ts)
-- Nom / identification : `tag staging hors branche feat/saas-nuxt4 ne déploie rien`
-- Résultat attendu : tag staging hors branche feat/saas-nuxt4 ne déploie rien : comportement vérifié en unitaire sur la
-  fonction pure de `scripts/select-deploy-environment.mjs` (et
-  `scripts/generate-runtime-env.mjs` pour l'origine staging).
+- Fichier de test : [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)
+- Nom / identification : `migrations et secrets indispensables nommes avant transfert`
+- Résultat attendu : Chaque pipeline manuel applique les migrations Drizzle sur `NUXT_DATABASE_URL` de son environnement, échoue en nommant le secret absent sans repli, vérifie les 8 secrets indispensables (dont `NUXT_PUBLIC_APP_ORIGIN` exigée depuis l'environnement) avant le transfert scp, et deploy attend checks, e2e et migrate.
 
 ## Contraintes et limites
 
-Aucun appel réseau, aucun secret réel : entrées factices uniquement.
+Lecture des workflows préparés dans `ci/` uniquement (hors commentaires) :
+aucun appel réseau, aucun secret réel. Les tests passent même si
+`.github/workflows/` contient encore l'ancien fichier, en attendant la
+copie par Nicolas. Le comportement GitHub réel (déclenchement manuel,
+secrets d'environnement, repli dépôt) n'est prouvé qu'après copie des
+trois workflows et premier lancement manuel par Nicolas.
 
 ## Validation
 

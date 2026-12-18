@@ -1,86 +1,70 @@
 ---
 id: "CI-SAAS-README"
-titre: "Pipeline SaaS — copie du workflow et environnements GitHub staging/production"
+titre: "Pipelines SaaS — copie des workflows, déploiements manuels staging/production"
 type: "technique"
 statut: "implémenté"
 mise_a_jour: "2026-12-18"
 ---
 
-# Pipeline SaaS — copie du workflow et environnements GitHub
+# Pipelines SaaS — copie des workflows et déploiements manuels
 
 ## Contexte
 
-L'accès GitHub de Muse n'a pas la permission `workflows` : le workflow à
-jour est préparé ici, dans `ci/saas-nuxt4.yml`, et **Nicolas le copie**
-dans `.github/workflows/saas-nuxt4.yml`. Tant que la copie n'est pas faite,
-la CI tourne avec l'ancien workflow (production uniquement, inchangé).
+L'accès GitHub de Muse n'a pas la permission `workflows` : les workflows
+à jour sont préparés ici, dans `ci/`, et **Nicolas les copie** dans
+`.github/workflows/`. Tant que la copie n'est pas faite, la CI tourne avec
+l'ancien workflow `.github/workflows/saas-nuxt4.yml`, qui peut encore
+déployer automatiquement en production sur push (voir « Copie » ci-dessous).
+
+Décision de Nicolas le 2026-12-18 : « je vais changer de technique de
+déploiement : 2 pipelines à lancer manuellement ! une utilisant
+l'environnement staging et l'autre production » (ADR-0034 amendé). Le
+routage par tag `staging` est abandonné.
 
 ## Objectifs
 
-Routage par tag (ADR-0034) : staging si tag `staging`, production sans
-tag, aucun déploiement pour tout autre tag. Les cibles sont les
-**environnements GitHub** `staging` et `production` créés par Nicolas :
-mêmes noms de secrets dans chaque environnement, aucun préfixe.
+| Pipeline | Fichier préparé | Déclenchement | Environnement GitHub | Déploiement |
+|---|---|---|---|---|
+| SaaS Nuxt 4 (branche `feat/saas-nuxt4`) | `ci/saas-nuxt4.yml` | push + pull request sur `feat/saas-nuxt4` | aucun | **aucun** (checks + e2e seulement) |
+| **Déployer staging** | `ci/deploy-staging.yml` | **manuel uniquement** (`workflow_dispatch`) | `staging` | staging |
+| **Déployer production** | `ci/deploy-production.yml` | **manuel uniquement** (`workflow_dispatch`) | `production` | production |
+
+Aucun push, aucun tag, aucune pull request ne déploie. Déployer est un
+geste explicite : onglet **Actions** → « Déployer staging » ou
+« Déployer production » → **Run workflow** → branche `feat/saas-nuxt4`.
+Lancé depuis une autre branche, le pipeline échoue en le nommant.
+
+Chaque pipeline manuel enchaîne : checks (agents, exigences, typecheck,
+unitaires, composants, couverture, build Nuxt vérifié) → e2e Playwright →
+migrations Drizzle sur la base de son environnement (bloquantes) →
+déploiement Alwaysdata (`.env` généré depuis les secrets de
+l'environnement, scp `.output` + `.env`, chmod 600 serveur, redémarrage
+via l'API Alwaysdata). Une migration en échec bloque le déploiement.
+
+Les deux pipelines manuels sont dupliqués à dessein (identiques au nom de
+l'environnement près, symétrie vérifiée par
+`tests/unit/saasDeployPipelines.test.ts`) : un workflow réutilisable
+(`workflow_call`) a été écarté car les secrets et variables
+d'environnement dans un workflow appelé ne sont pas vérifiables localement
+et il ajouterait un quatrième fichier à copier à la main. Toute
+modification d'un pipeline manuel doit être appliquée à l'autre.
 
 ## Description
 
-### Règle de routage (ADR-0034)
-
-| Situation | Déploiement |
-|---|---|
-| Commit poussé sur `feat/saas-nuxt4` **sans tag** | **Production** (comme avant) |
-| Commit portant le tag **`staging`** | **Staging** |
-| Commit portant **tout autre tag** | **Aucun** (choix sûr, à valider par Nicolas) |
-| Pull request | Aucun (checks + e2e seulement) |
-
-Un push de branche ne transporte pas les tags du commit dans le contexte
-GitHub Actions. Le workflow se déclenche donc sur le push de la branche
-**et** sur le push du tag `staging` ; le job `route` récupère les tags
-(`git fetch`) et liste ceux qui pointent sur le commit poussé
-(`git tag --points-at <sha>`, logique testée dans
-`scripts/select-deploy-environment.mjs`) :
-
-- push branche + tag dans le même push → le run branche voit le tag
-  `staging` et ne déploie rien, le run tag déploie en staging (pas de
-  double déploiement, pas de production accidentelle) ;
-- push branche seul, commit déjà tagué `staging` → aucun déploiement
-  (re-pousser le tag pour redéployer en staging) ;
-- le tag `staging` doit pointer sur un commit de `feat/saas-nuxt4`,
-  sinon aucun déploiement.
-
-**Course à éviter** : pousser la branche seule puis le tag quelques
-secondes plus tard peut laisser le run branche démarrer avant l'arrivée
-du tag et partir en production. Toujours pousser les deux ensemble :
-
-```bash
-# Déployer en staging le commit courant :
-git tag -f staging
-git push --atomic origin feat/saas-nuxt4 staging
-
-# Déployer en production : pousser la branche sans tag sur ce commit.
-git push origin feat/saas-nuxt4
-```
-
-Le tag `staging` est un tag **mobile** : `-f` le déplace sur le nouveau
-commit, le push forcé du tag déclenche le déploiement staging.
-
 ### Environnements GitHub et secrets (mêmes noms, aucun préfixe)
 
-Les jobs `migrate` et `deploy` déclarent
-`environment: ${{ needs.route.outputs.environment }}` — donc
-`environment: staging` pour un commit tagué `staging`,
-`environment: production` sans tag. Un seul couple de jobs paramétré,
-pas de duplication. Les secrets d'environnement n'étant accessibles
-qu'aux jobs qui déclarent l'environnement, `route`, `checks` et `e2e`
-n'en voient aucun.
+Dans chaque pipeline manuel, seuls les jobs `migrate` et `deploy`
+déclarent l'environnement (`environment: staging` ou
+`environment: production`) : seuls ils voient ses secrets et sa variable.
+Les jobs `checks` et `e2e`, et tout le pipeline automatique, n'en voient
+aucun.
 
 **Activation** : la variable d'environnement `SAAS_DEPLOY_ENABLED=true`,
 posée par Nicolas dans `staging` et dans `production`, lue par une étape
-« gate » dans chaque job (les variables d'environnement ne sont
-garanties qu'une fois le job démarré dans son environnement, pas dans
-le `if:` du job). Gate fermée dans l'environnement cible = migrations
-et déploiement sautés, jobs verts. La règle par tag choisit la cible ;
-pas de variable staging séparée.
+« gate » dans chaque job migrate/deploy (les variables d'environnement ne
+sont garanties qu'une fois le job démarré dans son environnement, pas dans
+le `if:` du job). Gate fermée dans l'environnement cible = migrations et
+déploiement sautés, jobs verts, aucun déploiement.
 
 > **⚠ Repli à supprimer — condition du « aucun repli »** : GitHub fait
 > retomber un secret absent de l'environnement sur le secret de dépôt
@@ -93,8 +77,8 @@ pas de variable staging séparée.
 > suppression, le « aucun repli » n'est pas garanti.
 
 **Secrets posés par Nicolas dans chaque environnement** (2026-12-18,
-liste exacte, identique en `staging` et en `production` — le workflow
-n'en référence aucun autre, vérifié par test unitaire) :
+liste exacte, identique en `staging` et en `production` — chaque pipeline
+manuel n'en référence aucun autre, vérifié par test unitaire) :
 
 `ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
 `NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
@@ -127,8 +111,8 @@ jamais le défaut production). Les autres secrets posés alimentent le
 > `NUXT_STRIPE_WEBHOOK_SECRET` (webhook sur l'origine staging) et
 > `NUXT_STRIPE_SECRET_KEY` (clé test en staging). Muse ne peut pas
 > vérifier les valeurs : si les valeurs staging étaient copiées telles
-> quelles de la production, un tag `staging` déploierait sur le site et
-> la base de production.
+> quelles de la production, « Déployer staging » déploierait sur le site
+> et la base de production.
 
 Recommandations d'isolation staging : base MySQL distincte (obligatoire
 pour ne pas migrer/écrire dans la production), pool Cognito distinct si
@@ -139,7 +123,7 @@ test avec webhook staging séparé, Abby de test ou absent.
 Environments que ni `staging` ni `production` n'exigent d'approbation
 manuelle (sinon chaque déploiement attendra un clic) et qu'aucune
 restriction « Deployment branches and tags » n'exclut la branche
-`feat/saas-nuxt4` ni le tag `staging`.
+`feat/saas-nuxt4`.
 
 ### Côté Alwaysdata (à créer par Nicolas si inexistant)
 
@@ -154,7 +138,14 @@ restriction « Deployment branches and tags » n'exclut la branche
 3. Noter l'ID du site staging pour `ALWAYSDATA_SITE_ID` de
    l'environnement `staging`.
 
-### Copie du workflow par Nicolas (exacte, dans cet ordre)
+### Copie des workflows par Nicolas (exacte, dans cet ordre)
+
+> **⚠ Avant la copie, l'ancien workflow déploie encore** : tant que
+> `.github/workflows/saas-nuxt4.yml` n'est pas remplacé, tout push sur
+> `feat/saas-nuxt4` — y compris le push du commit qui prépare ces
+> pipelines — déclenche l'ancien workflow automatique, qui peut déployer
+> en production (selon sa gate `SAAS_DEPLOY_ENABLED` de dépôt). Après la
+> copie, plus aucun push ne déploie.
 
 Les secrets et la variable sont déjà posés dans les deux
 environnements ; il reste :
@@ -162,58 +153,74 @@ environnements ; il reste :
 1. Vérifier les règles de protection des deux environnements
    (ci-dessus) et que les valeurs staging diffèrent de la production
    là où la cible change (encadré « Valeurs » ci-dessus).
-2. **Supprimer les secrets de dépôt homonymes s'il en reste**
-   (Settings → Secrets and variables → Actions → Secrets), pour
-   supprimer tout repli staging → production. Ne pousser aucun commit
-   entre cette suppression et l'étape 3 : l'ancien workflow lit encore
-   les secrets de dépôt.
-3. Depuis un clone à jour de la branche `feat/saas-nuxt4` :
+2. Depuis un clone à jour de la branche `feat/saas-nuxt4`, copier les
+   trois workflows préparés :
 
 ```bash
 git checkout feat/saas-nuxt4
 git pull
 cp ci/saas-nuxt4.yml .github/workflows/saas-nuxt4.yml
-git add .github/workflows/saas-nuxt4.yml
-git commit -m "ci(saas): environnements GitHub staging/production, routage par tag (ADR-0034)"
+cp ci/deploy-staging.yml .github/workflows/deploy-staging.yml
+cp ci/deploy-production.yml .github/workflows/deploy-production.yml
+git add .github/workflows/saas-nuxt4.yml .github/workflows/deploy-staging.yml .github/workflows/deploy-production.yml
+git commit -m "ci(saas): pipelines manuels Déployer staging/production, automatique checks-only (ADR-0034 amendé)"
 git push origin feat/saas-nuxt4
 ```
 
-Ce push ne porte pas de tag : il déploie en production avec le nouveau
-workflow et les secrets de l'environnement `production` (comportement
-identique à aujourd'hui), ce qui valide le chemin production. Si un
-secret indispensable manque dans `production`, le job échoue en le
-nommant et l'ancienne version reste en ligne : corriger puis
-« Re-run jobs ».
+Ce push ne déploie rien : le nouveau pipeline automatique ne fait que
+les checks et les e2e. Les deux pipelines manuels apparaissent dans
+l'onglet Actions (« Déployer staging », « Déployer production »).
+
+3. **Supprimer les secrets de dépôt homonymes s'il en reste**
+   (Settings → Secrets and variables → Actions → Secrets), pour
+   supprimer tout repli staging → production. À faire après l'étape 2 :
+   l'ancien workflow, remplacé à l'étape 2, lisait encore les secrets de
+   dépôt ; les pipelines manuels lisent ceux des environnements. Ne pas
+   supprimer la variable de dépôt `SAAS_DEPLOY_ENABLED` avant l'étape 2
+   si elle sert encore à l'ancien workflow ; après, seule la variable de
+   chaque environnement compte.
+4. Lancer « Déployer staging » (Actions → Déployer staging → Run
+   workflow → branche `feat/saas-nuxt4`) et vérifier migrations +
+   déploiement sur le site staging, puis « Déployer production » de la
+   même façon. Si un secret indispensable manque dans l'environnement,
+   le job échoue en le nommant et l'ancienne version reste en ligne :
+   corriger puis relancer le pipeline manuel.
 
 ## Contraintes et limites
 
-Tant que Nicolas n'a pas supprimé les éventuels secrets de dépôt
-homonymes, créé le site staging et copié le workflow, le staging n'est
-pas testé de bout en bout et la CI tourne avec l'ancien workflow
-(production uniquement, secrets de dépôt). Sans
-suppression des secrets de dépôt, un secret staging absent retomberait
-sur la valeur de production (repli GitHub) : le workflow seul ne peut
-pas l'empêcher. Pousser la branche seule puis le tag peut partir en
-production avant l'arrivée du tag : toujours pousser branche et tag
-ensemble (`--atomic`).
+Tant que Nicolas n'a pas copié les trois workflows, l'ancien workflow
+automatique reste actif et peut déployer en production sur push ; les
+pipelines manuels n'existent pas encore dans l'onglet Actions. Tant que
+les éventuels secrets de dépôt homonymes ne sont pas supprimés, un secret
+staging absent retomberait sur la valeur de production (repli GitHub) :
+les workflows seuls ne peuvent pas l'empêcher. Les valeurs des secrets
+d'environnement ne sont pas vérifiables par Muse.
 
 ## Validation
 
 ### Après copie
 
-1. Push branche sans tag → job `route` = `production`, jobs migrate et
-   deploy sur l'environnement `production`, déploiement vert
-   (non-régression).
-2. `git tag -f staging && git push --atomic origin feat/saas-nuxt4 staging`
-   → run branche : `route` = `none` ; run tag : `route` = `staging`,
-   jobs migrate et deploy sur l'environnement `staging`, migrations sur
-   la base staging, déploiement sur le site staging.
-3. Tag quelconque autre que `staging` sur un commit poussé → `route` =
-   `none`, aucun déploiement.
+1. Push sur `feat/saas-nuxt4` → pipeline « SaaS Nuxt 4 » : jobs checks et
+   e2e seulement, aucun déploiement, aucun environnement.
+2. Actions → « Déployer staging » → Run workflow (branche
+   `feat/saas-nuxt4`) → checks, e2e, migrations sur la base staging,
+   déploiement sur le site staging, environnement `staging` affiché sur
+   les jobs migrate/deploy.
+3. Actions → « Déployer production » → Run workflow (branche
+   `feat/saas-nuxt4`) → même enchaînement sur l'environnement
+   `production`, site et base de production.
+4. Lancement depuis une autre branche → échec nommé dès le job checks,
+   aucun déploiement.
+
+La structure des trois workflows préparés (déclencheurs, environnements,
+ensemble exact des 20 secrets, absence de déploiement dans l'automatique,
+symétrie des deux manuels) est vérifiée par
+`tests/unit/saasDeployPipelines.test.ts`, qui lit `ci/` et passe donc
+avant comme après la copie.
 
 ## Références
 
-`ci/saas-nuxt4.yml` · `scripts/select-deploy-environment.mjs` ·
+`ci/saas-nuxt4.yml` · `ci/deploy-staging.yml` · `ci/deploy-production.yml` ·
 [ADR-0034](../docs/adr/0034-deploiement-staging-tag-production-sans-tag.md) ·
 [SPEC-78](../docs/specifications/78-deploiement-alwaysdata.md) ·
 [Variables d'environnement SaaS](../docs/technique/variables-environnement-saas.md)
