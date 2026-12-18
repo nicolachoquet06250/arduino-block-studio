@@ -2,9 +2,9 @@ import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { validateProjectWiring } from '~/services/wiringValidation'
 import { CLOUD_SYNC_LABELS, decodeCloudProject, type CloudSyncState } from '#shared/saas/cloudProject'
-import { CloudApiError, cloudSession, createCloudProject, deleteCloudProject, dismissImport, getCloudProject,
+import { CloudApiError, cloudSession, createCloudProject, deleteCloudProject, dismissImport, getClassProjectForTeacher, getCloudProject,
   importCloudProjects, importDismissed, listCloudProjects, readCloudMap, saveCloudProject, toCloudContent,
-  writeCloudMap, type CloudProjectRow } from '~/services/cloudProjects'
+  writeCloudMap, type ClassSessionParticipation, type CloudProjectRow } from '~/services/cloudProjects'
 import { normalizeArduinoLibraries } from '~/services/arduinoLibraries'
 import { normalizeWiring } from '~/services/wiringEditor'
 import { useWorkspaceStore } from '~/stores/workspace'
@@ -319,6 +319,8 @@ export const useProjectsStore = defineStore('projects', () => {
   const cloudPlanName = ref('')
   const cloudMax = ref<number | null>(null)
   const cloudProjects = ref<CloudProjectRow[]>([])
+  const classSession = ref<ClassSessionParticipation | null>(null)
+  const classConsultation = ref<{ projectId: number, authorDisplayName: string, className: string } | null>(null)
   const cloudMap = ref<Record<string, number>>({})
   const cloudError = ref('')
   const importProposal = ref(false)
@@ -342,6 +344,7 @@ export const useProjectsStore = defineStore('projects', () => {
   async function refreshCloud(): Promise<void> {
     const data = await listCloudProjects()
     cloudProjects.value = data.projects
+    classSession.value = data.classSession ?? null
     cloudMax.value = data.maxCloudProjects
     cloudPlanName.value = data.plan?.name ?? cloudPlanName.value
     // Reconstruit la correspondance depuis le localId embarqué (autre navigateur).
@@ -463,6 +466,36 @@ export const useProjectsStore = defineStore('projects', () => {
       return true
     } catch (cause) { setCloudFailure(cause); return false }
   }
+  // Consultation enseignant (SPEC-81) : copie locale non mappée au
+  // cloud de l'élève ; aucune autosauvegarde ne repart vers son projet.
+  async function openClassProjectCopy(cloudId: number): Promise<boolean> {
+    if (!collection.value) return false
+    cloudState.value = 'en-cours'
+    try {
+      const { project: row, content } = await getClassProjectForTeacher(cloudId)
+      const now = Date.now()
+      const candidate: StudioProject = {
+        id: createProjectId(),
+        name: `${row.name || content.name} (consultation)`.slice(0, 80),
+        createdAt: now, updatedAt: now,
+        blocks: content.blocks as Block[],
+        activeFunctionId: content.activeFunctionId,
+        ...(content.libraries ? { libraries: normalizeArduinoLibraries(content.libraries) } : {}),
+        ...(content.wiring ? { wiring: normalizeWiring(content.wiring) } : {}),
+      }
+      const validated = (JSON.parse(serializeProject(candidate)) as { project: StudioProject }).project
+      saveCurrent()
+      if (!canCreateProject(collection.value)) { cloudError.value = 'Nombre maximal de projets locaux atteint (50).'; cloudState.value = 'erreur'; return false }
+      knownLocalIds.add(validated.id)
+      collection.value.projects.push(validated)
+      collection.value.activeProjectId = validated.id
+      classConsultation.value = { projectId: cloudId, authorDisplayName: row.authorDisplayName, className: row.className }
+      restore(validated)
+      persist()
+      cloudState.value = 'enregistre'; cloudError.value = ''
+      return true
+    } catch (cause) { setCloudFailure(cause); return false }
+  }
   async function importLocalProjects(): Promise<{ imported: number, skipped: number } | null> {
     if (!cloudUser.value) return null
     saveCurrent()
@@ -505,9 +538,9 @@ export const useProjectsStore = defineStore('projects', () => {
     wiringDevices, wiringDiagnostics, wiringErrors, loadExampleWiring, addWiringDevice, removeWiringDevice, renameWiringDevice, moveWiringDevice, setWiringPin, syncWiringFromBlocks,
     initialize, createProject, selectProject, renameProject, deleteProject,
     importProject, createProjectFromIno, createProjectFromHex, exportCurrent, saveCurrent, close,
-    cloudState, cloudUser, cloudPlanName, cloudMax, cloudProjects, cloudMap, cloudError, cloudLabel,
+    cloudState, cloudUser, cloudPlanName, cloudMax, cloudProjects, cloudMap, cloudError, cloudLabel, classSession, classConsultation,
     activeCloudId, importProposal, unmappedLocalProjects,
-    initCloud, refreshCloud, openCloudProject, importLocalProjects, dismissImportProposal,
+    initCloud, refreshCloud, openCloudProject, openClassProjectCopy, importLocalProjects, dismissImportProposal,
     pushLocalToCloud, retryCloudSync,
   }
 })

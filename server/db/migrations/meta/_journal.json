@@ -36,6 +36,20 @@
       "when": 1797588426615,
       "tag": "0004_essai-unique-consomme",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1797603848250,
+      "tag": "0005_sessions-classe",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1797604766003,
+      "tag": "0006_codes-promo-assignes",
+      "breakpoints": true
     }
   ]
 }

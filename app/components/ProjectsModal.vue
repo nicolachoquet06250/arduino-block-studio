@@ -172,9 +172,10 @@ function exportProject() {
       <div :class="$style.cloudBox" aria-label="Projets cloud">
         <div :class="$style.cloudHead">
           <strong><i class="fa-solid fa-cloud" aria-hidden="true" /> Cloud</strong>
-          <span :class="$style.hint" role="status">{{ projects.cloudLabel }}<template v-if="projects.cloudUser"> · {{ projects.cloudUser.displayName }} · plan {{ projects.cloudPlanName }}<template v-if="projects.cloudMax !== null"> · {{ projects.cloudProjects.length }}/{{ projects.cloudMax }} projets</template></template></span>
+          <span :class="$style.hint" role="status">{{ projects.cloudLabel }}<template v-if="projects.cloudUser"> · {{ projects.cloudUser.displayName }} · plan {{ projects.cloudPlanName }}<template v-if="projects.cloudMax !== null"> · {{ projects.cloudProjects.filter(c => !c.classId).length }}/{{ projects.cloudMax }} projets personnels</template></template></span>
           <button v-if="projects.cloudState === 'erreur' || projects.cloudState === 'hors-ligne'" type="button" :class="$style.secondary" @click="projects.retryCloudSync()">Réessayer</button>
         </div>
+        <p v-if="projects.classSession?.status === 'active'" role="status">Session à plusieurs active ({{ projects.classSession.className }}) : tout nouveau projet sera enregistré dans cette classe et visible par votre enseignant.</p>
         <p v-if="projects.cloudError" role="alert" :class="$style.warning">{{ projects.cloudError }} <a href="/abonnements">Voir les plans</a></p>
         <template v-if="projects.cloudUser">
           <div v-if="projects.importProposal" :class="$style.importProposal" role="region" aria-label="Importer vos projets locaux">
@@ -189,7 +190,7 @@ function exportProject() {
               :class="[$style.projectRow, cloud.id === projects.activeCloudId && $style.active]">
               <div :class="$style.projectMeta">
                 <strong>{{ cloud.name }}</strong>
-                <span :class="$style.hint">Cloud<template v-if="cloud.updatedAt"> · modifié le {{ new Date(cloud.updatedAt).toLocaleString('fr-FR') }}</template></span>
+                <span :class="$style.hint"><template v-if="cloud.classId">Classe : {{ cloud.className }}</template><template v-else>Cloud</template><template v-if="cloud.updatedAt"> · modifié le {{ new Date(cloud.updatedAt).toLocaleString('fr-FR') }}</template></span>
               </div>
               <div :class="$style.rowActions">
                 <span v-if="cloud.id === projects.activeCloudId" :class="$style.current">Actif</span>

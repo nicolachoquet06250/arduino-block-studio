@@ -7,6 +7,7 @@ import mysql from 'mysql2/promise'
 import { dbBoolean, sameId, SAAS_PLANS } from '#shared/saas/plans'
 import * as t from '../db/schema'
 import { dbConfigured, saasUnavailable, type SaasConfig } from './saasConfig'
+import { generateClassSessionCode } from './classSessions'
 
 export type Row = Record<string, any>
 const now = () => new Date()
@@ -21,6 +22,7 @@ class MemoryStore {
   users: Row[] = []; plans: Row[] = []; projects: Row[] = []; versions: Row[] = []
   subscriptions: Row[] = []; invoices: Row[] = []; promos: Row[] = []; flags: Row[] = []
   classes: Row[] = []; members: Row[] = []; admins: Row[] = []; audit: Row[] = []
+  classSessions: Row[] = []; classParticipants: Row[] = []
   settings: Row | null = null
   constructor() {
     this.plans = SAAS_PLANS.map((p, i) => ({ id: i + 1, ...p, stripeProductId: null, stripePriceMonthlyId: null, stripePriceYearlyId: null, isActive: true, createdAt: now(), updatedAt: now() }))
@@ -30,11 +32,11 @@ class MemoryStore {
     this.addUser('dev-finance', 'finance@exemple.fr', 'Farid Finance')
     this.subscriptions.push({ id: 1, userId: marie.id, planId: 2, status: 'actif', billingPeriod: 'mensuel', currentPeriodStart: now(), currentPeriodEnd: new Date(Date.now() + 30 * 864e5), createdAt: now(), updatedAt: now() })
     this.projects.push(
-      { id: 1, ownerUserId: marie.id, name: 'Feu tricolore', description: 'Séquence LED du carrefour', visibility: 'prive', blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null },
-      { id: 2, ownerUserId: marie.id, name: 'Distributeur croquettes', description: 'Pesée + moteur pas à pas', visibility: 'partage_lecture', blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null },
+      { id: 1, ownerUserId: marie.id, name: 'Feu tricolore', description: 'Séquence LED du carrefour', visibility: 'prive', classId: null, classSessionId: null, blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null },
+      { id: 2, ownerUserId: marie.id, name: 'Distributeur croquettes', description: 'Pesée + moteur pas à pas', visibility: 'partage_lecture', classId: null, classSessionId: null, blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null },
     )
     this.invoices.push({ id: 1, userId: marie.id, subscriptionId: 1, kind: 'facture', status: 'rapprochee', amountCents: 900, currency: 'EUR', pdfUrl: null, issuedAt: now(), paidAt: now(), createdAt: now(), updatedAt: now() })
-    this.promos.push({ id: 1, code: 'BIENVENUE20', percentOff: 20, amountOffCents: null, planId: null, maxRedemptions: 100, timesRedeemed: 3, expiresAt: null, isActive: true, createdByUserId: nicolas.id, createdAt: now(), updatedAt: now() })
+    this.promos.push({ id: 1, code: 'BIENVENUE20', percentOff: 20, amountOffCents: null, planId: null, maxRedemptions: 100, timesRedeemed: 3, expiresAt: null, isActive: true, assignedUserId: null, cancelledAt: null, stripePromotionCodeId: 'promo_dev_BIENVENUE20', stripeCouponId: 'coupon_dev_BIENVENUE20', stripeActive: true, stripeSyncedAt: now(), stripeSyncError: null, createdByUserId: nicolas.id, createdAt: now(), updatedAt: now() })
     this.flags.push(
       { id: 1, key: 'classes_beta', description: 'Classes en bêta', enabledGlobally: false, enabledForPlans: 'classe_pro', updatedByUserId: nicolas.id, createdAt: now(), updatedAt: now() },
       { id: 2, key: 'partage_public', description: 'Partage public de projets', enabledGlobally: true, enabledForPlans: null, updatedByUserId: nicolas.id, createdAt: now(), updatedAt: now() },
@@ -179,8 +181,12 @@ export async function getSubscription(c: SaasConfig, userId: number): Promise<Ro
 }
 export async function listProjects(c: SaasConfig, ownerId: number): Promise<Row[]> {
   const m = mem(c)
-  if (m) return cleanAll(m.projects.filter(p => p.ownerUserId === ownerId && !p.deletedAt))
-  return cleanAll(await getDb(c).select().from(t.projects).where(and(eq(t.projects.ownerUserId, ownerId), isNull(t.projects.deletedAt))) as Row[])
+  if (m) return cleanAll(m.projects.filter(p => p.ownerUserId === ownerId && !p.deletedAt)
+    .map((p): Row => ({ ...p, className: m.classes.find(cl => sameId(cl.id, p.classId))?.name ?? null })))
+  const rows = await getDb(c).select({ project: t.projects, className: t.classes.name })
+    .from(t.projects).leftJoin(t.classes, eq(t.projects.classId, t.classes.id))
+    .where(and(eq(t.projects.ownerUserId, ownerId), isNull(t.projects.deletedAt)))
+  return cleanAll(rows.map((r: any) => ({ ...r.project, className: r.className ?? null })) as Row[])
 }
 export async function getProject(c: SaasConfig, ownerId: number, id: number): Promise<Row | null> {
   const m = mem(c)
@@ -192,11 +198,12 @@ export async function listAllProjects(c: SaasConfig): Promise<Row[]> {
   if (m) return cleanAll(m.projects.filter(p => !p.deletedAt))
   return cleanAll(await getDb(c).select().from(t.projects).where(isNull(t.projects.deletedAt)) as Row[])
 }
-export async function createProject(c: SaasConfig, ownerId: number, name: string, description?: string, blocks: unknown = []): Promise<Row> {
+export async function createProject(c: SaasConfig, ownerId: number, name: string, description?: string, blocks: unknown = [],
+  scope: { classId?: number | null, classSessionId?: number | null } = {}): Promise<Row> {
   const m = mem(c)
-  if (m) { const p = { id: ++m.seq, ownerUserId: ownerId, name, description: description ?? null, visibility: 'prive', classId: null, blocks, createdAt: now(), updatedAt: now(), deletedAt: null }; m.projects.push(p); return clean(p)! }
+  if (m) { const p = { id: ++m.seq, ownerUserId: ownerId, name, description: description ?? null, visibility: 'prive', classId: scope.classId ?? null, classSessionId: scope.classSessionId ?? null, blocks, createdAt: now(), updatedAt: now(), deletedAt: null }; m.projects.push(p); return clean({ ...p, className: m.classes.find(cl => sameId(cl.id, p.classId))?.name ?? null })! }
   const d = getDb(c)
-  const [res] = await d.insert(t.projects).values({ ownerUserId: ownerId, name, description: description ?? null, blocks: blocks as any }) as any
+  const [res] = await d.insert(t.projects).values({ ownerUserId: ownerId, name, description: description ?? null, classId: scope.classId ?? null, classSessionId: scope.classSessionId ?? null, blocks: blocks as any }) as any
   return clean((await d.select().from(t.projects).where(eq(t.projects.id, res.insertId)).limit(1))[0] as Row)!
 }
 export async function updateProject(c: SaasConfig, ownerId: number, id: number, patch: Row): Promise<Row | null> {
@@ -246,6 +253,25 @@ export async function updatePromo(c: SaasConfig, id: number, patch: Row) {
   const d = getDb(c); await d.update(t.promoCodes).set(patch).where(eq(t.promoCodes.id, id))
   return clean((await d.select().from(t.promoCodes).where(eq(t.promoCodes.id, id)).limit(1))[0] as Row)
 }
+export async function getPromoById(c: SaasConfig, id: number): Promise<Row | null> {
+  const m = mem(c); if (m) return clean(m.promos.find(x => sameId(x.id, id)))
+  return clean((await getDb(c).select().from(t.promoCodes).where(eq(t.promoCodes.id, id)).limit(1))[0] as Row)
+}
+export async function getPromoByCode(c: SaasConfig, code: string): Promise<Row | null> {
+  const m = mem(c); if (m) return clean(m.promos.find(x => String(x.code).toUpperCase() === code.toUpperCase()))
+  return clean((await getDb(c).select().from(t.promoCodes).where(eq(t.promoCodes.code, code.toUpperCase())).limit(1))[0] as Row)
+}
+export async function getFlag(c: SaasConfig, key: string): Promise<Row | null> {
+  const m = mem(c); if (m) return clean(m.flags.find(x => x.key === key))
+  return clean((await getDb(c).select().from(t.featureFlags).where(eq(t.featureFlags.key, key)).limit(1))[0] as Row)
+}
+export async function deleteFlag(c: SaasConfig, key: string): Promise<boolean> {
+  const m = mem(c)
+  if (m) { const i = m.flags.findIndex(x => x.key === key); if (i < 0) return false; m.flags.splice(i, 1); return true }
+  if (!await getFlag(c, key)) return false
+  await getDb(c).delete(t.featureFlags).where(eq(t.featureFlags.key, key))
+  return true
+}
 export async function listFlags(c: SaasConfig): Promise<Row[]> {
   const m = mem(c); if (m) return cleanAll(m.flags)
   return cleanAll(await getDb(c).select().from(t.featureFlags) as Row[])
@@ -263,12 +289,192 @@ export async function listClasses(c: SaasConfig, ownerId: number): Promise<Row[]
   if (m) return cleanAll(m.classes.filter(x => x.ownerUserId === ownerId && !x.deletedAt))
   return cleanAll(await getDb(c).select().from(t.classes).where(and(eq(t.classes.ownerUserId, ownerId), isNull(t.classes.deletedAt))) as Row[])
 }
+export async function getClassForOwner(c: SaasConfig, ownerId: number, classId: number): Promise<Row | null> {
+  const m = mem(c)
+  if (m) return clean(m.classes.find(x => sameId(x.id, classId) && sameId(x.ownerUserId, ownerId) && !x.deletedAt))
+  return clean((await getDb(c).select().from(t.classes)
+    .where(and(eq(t.classes.id, classId), eq(t.classes.ownerUserId, ownerId), isNull(t.classes.deletedAt))).limit(1))[0] as Row)
+}
 export async function createClass(c: SaasConfig, ownerId: number, name: string): Promise<Row> {
-  const joinCode = Math.random().toString(36).slice(2, 8).toUpperCase()
+  // Code historique permanent : généré cryptographiquement lui aussi,
+  // mais il ne sert plus à rejoindre (sessions temporaires, SPEC-81).
+  const joinCode = generateClassSessionCode()
   const m = mem(c)
   if (m) { const cl = { id: ++m.seq, ownerUserId: ownerId, name, joinCode, createdAt: now(), updatedAt: now(), deletedAt: null }; m.classes.push(cl); return clean(cl)! }
   const d = getDb(c); const [res] = await d.insert(t.classes).values({ ownerUserId: ownerId, name, joinCode }) as any
   return clean((await d.select().from(t.classes).where(eq(t.classes.id, res.insertId)).limit(1))[0] as Row)!
+}
+export async function updateClassForOwner(c: SaasConfig, ownerId: number, classId: number, patch: Row): Promise<Row | null> {
+  if (!await getClassForOwner(c, ownerId, classId)) return null
+  const m = mem(c)
+  if (m) { const cl = m.classes.find(x => sameId(x.id, classId))!; Object.assign(cl, patch, { updatedAt: now() }); return clean(cl) }
+  await getDb(c).update(t.classes).set(patch).where(eq(t.classes.id, classId))
+  return getClassForOwner(c, ownerId, classId)
+}
+
+// ---------------- Sessions de classe (SPEC-81 / ADR-0037) ----------------
+// Le code en clair ne transite jamais par la base : seule son
+// empreinte SHA-256 est stockée (voir utils/classSessions.ts).
+const publicSession = (row: Row | null): Row | null => {
+  if (!row) return null
+  const { codeHash: _hidden, ...rest } = row
+  return rest
+}
+export async function listClassSessions(c: SaasConfig, classId: number): Promise<Row[]> {
+  const m = mem(c)
+  if (m) return cleanAll(m.classSessions.filter(x => sameId(x.classId, classId)).sort((a, b) => b.id - a.id)).map(r => publicSession(r)!)
+  const rows = await getDb(c).select().from(t.classSessions).where(eq(t.classSessions.classId, classId)).orderBy(desc(t.classSessions.id))
+  return cleanAll(rows as Row[]).map(r => publicSession(r)!)
+}
+export async function createClassSession(c: SaasConfig, classId: number, createdByUserId: number,
+  codeHash: string, codeLast4: string, expiresAt: Date): Promise<Row> {
+  const m = mem(c)
+  if (m) {
+    for (const x of m.classSessions.filter(x => sameId(x.classId, classId) && x.status === 'active'))
+      Object.assign(x, { status: 'inactive', deactivatedAt: now(), updatedAt: now() })
+    const row = { id: ++m.seq, classId, createdByUserId, codeHash, codeLast4, status: 'active', expiresAt, activatedAt: now(), deactivatedAt: null, createdAt: now(), updatedAt: now() }
+    m.classSessions.push(row); return publicSession(clean(row))!
+  }
+  const d = getDb(c)
+  await d.update(t.classSessions).set({ status: 'inactive', deactivatedAt: now() })
+    .where(and(eq(t.classSessions.classId, classId), eq(t.classSessions.status, 'active')))
+  const [res] = await d.insert(t.classSessions)
+    .values({ classId, createdByUserId, codeHash, codeLast4, status: 'active', expiresAt, activatedAt: now() }) as any
+  return publicSession(clean((await d.select().from(t.classSessions).where(eq(t.classSessions.id, res.insertId)).limit(1))[0] as Row))!
+}
+export async function updateClassSession(c: SaasConfig, sessionId: number, patch: Row): Promise<Row | null> {
+  const m = mem(c)
+  if (m) { const row = m.classSessions.find(x => sameId(x.id, sessionId)); if (!row) return null; Object.assign(row, patch, { updatedAt: now() }); return publicSession(clean(row)) }
+  const d = getDb(c)
+  await d.update(t.classSessions).set(patch).where(eq(t.classSessions.id, sessionId))
+  return publicSession(clean((await d.select().from(t.classSessions).where(eq(t.classSessions.id, sessionId)).limit(1))[0] as Row))
+}
+export async function getClassSessionById(c: SaasConfig, sessionId: number): Promise<Row | null> {
+  const m = mem(c)
+  if (m) return publicSession(clean(m.classSessions.find(x => sameId(x.id, sessionId))))
+  return publicSession(clean((await getDb(c).select().from(t.classSessions).where(eq(t.classSessions.id, sessionId)).limit(1))[0] as Row))
+}
+/** Recherche par empreinte : renvoie aussi la classe et son enseignant. */
+export async function getClassSessionByCodeHash(c: SaasConfig, codeHash: string): Promise<Row | null> {
+  const m = mem(c)
+  if (m) {
+    const session = m.classSessions.find(x => x.codeHash === codeHash)
+    if (!session) return null
+    const cl = m.classes.find(x => sameId(x.id, session.classId) && !x.deletedAt)
+    if (!cl) return null
+    return clean({ ...publicSession(session), className: cl.name, classOwnerUserId: cl.ownerUserId })
+  }
+  const rows = await getDb(c).select({ session: t.classSessions, className: t.classes.name, classOwnerUserId: t.classes.ownerUserId })
+    .from(t.classSessions).innerJoin(t.classes, eq(t.classSessions.classId, t.classes.id))
+    .where(and(eq(t.classSessions.codeHash, codeHash), isNull(t.classes.deletedAt))).limit(1)
+  if (!rows[0]) return null
+  return clean({ ...publicSession(rows[0].session as Row), className: rows[0].className, classOwnerUserId: rows[0].classOwnerUserId })
+}
+export async function listSessionParticipants(c: SaasConfig, sessionId: number): Promise<Row[]> {
+  const m = mem(c)
+  if (m) return cleanAll(m.classParticipants.filter(x => sameId(x.sessionId, sessionId))
+    .map((x): Row => ({ ...x, displayName: m.users.find(u => sameId(u.id, x.userId))?.displayName ?? 'Élève',
+      projectCount: m.projects.filter(p => sameId(p.classSessionId, sessionId) && sameId(p.ownerUserId, x.userId) && !p.deletedAt).length }))
+    .sort((a, b) => String(a.joinedAt).localeCompare(String(b.joinedAt))))
+  const d = getDb(c)
+  const rows = await d.select({ participant: t.classSessionParticipants, displayName: t.users.displayName })
+    .from(t.classSessionParticipants).innerJoin(t.users, eq(t.classSessionParticipants.userId, t.users.id))
+    .where(eq(t.classSessionParticipants.sessionId, sessionId))
+  const projects = await d.select().from(t.projects)
+    .where(and(eq(t.projects.classSessionId, sessionId), isNull(t.projects.deletedAt)))
+  return cleanAll(rows.map((r: any) => ({ ...r.participant, displayName: r.displayName,
+    projectCount: projects.filter((p: any) => sameId(p.ownerUserId, r.participant.userId)).length })) as Row[])
+}
+export async function joinClassSession(c: SaasConfig, sessionId: number, classId: number, userId: number): Promise<Row> {
+  const m = mem(c)
+  if (m) {
+    for (const x of m.classParticipants.filter(x => sameId(x.userId, userId) && !x.leftAt && !sameId(x.sessionId, sessionId)))
+      Object.assign(x, { leftAt: now(), updatedAt: now() })
+    let row = m.classParticipants.find(x => sameId(x.sessionId, sessionId) && sameId(x.userId, userId))
+    if (!row) { row = { id: ++m.seq, sessionId, classId, userId, joinedAt: now(), leftAt: null, createdAt: now(), updatedAt: now() }; m.classParticipants.push(row) }
+    else Object.assign(row, { leftAt: null, joinedAt: now(), updatedAt: now() })
+    let member = m.members.find(x => sameId(x.classId, classId) && sameId(x.userId, userId))
+    if (!member) { member = { id: ++m.seq, classId, userId, role: 'eleve', status: 'actif', joinedAt: now(), createdAt: now(), updatedAt: now() }; m.members.push(member) }
+    else Object.assign(member, { status: 'actif', joinedAt: now(), updatedAt: now() })
+    return clean(row)!
+  }
+  const d = getDb(c)
+  await d.update(t.classSessionParticipants).set({ leftAt: now() })
+    .where(and(eq(t.classSessionParticipants.userId, userId), isNull(t.classSessionParticipants.leftAt)))
+  await d.insert(t.classSessionParticipants).values({ sessionId, classId, userId, joinedAt: now(), leftAt: null })
+    .onDuplicateKeyUpdate({ set: { leftAt: null, joinedAt: now() } })
+  await d.insert(t.classMembers).values({ classId, userId, role: 'eleve', status: 'actif', joinedAt: now() })
+    .onDuplicateKeyUpdate({ set: { status: 'actif', joinedAt: now() } })
+  return clean((await d.select().from(t.classSessionParticipants)
+    .where(and(eq(t.classSessionParticipants.sessionId, sessionId), eq(t.classSessionParticipants.userId, userId))).limit(1))[0] as Row)!
+}
+export async function leaveClassSession(c: SaasConfig, userId: number): Promise<Row | null> {
+  const current = await getCurrentParticipation(c, userId)
+  if (!current) return null
+  const m = mem(c)
+  if (m) { const row = m.classParticipants.find(x => sameId(x.id, current.id)); if (row) Object.assign(row, { leftAt: now(), updatedAt: now() }); return clean(row) }
+  await getDb(c).update(t.classSessionParticipants).set({ leftAt: now() }).where(eq(t.classSessionParticipants.id, current.id))
+  return current
+}
+/** Participation courante (non quittée), même si la session est
+ * désactivée/expirée : l'élève doit voir l'état et pouvoir fermer. */
+export async function getCurrentParticipation(c: SaasConfig, userId: number): Promise<Row | null> {
+  const m = mem(c)
+  if (m) {
+    const row = m.classParticipants.filter(x => sameId(x.userId, userId) && !x.leftAt).sort((a, b) => b.id - a.id)[0]
+    if (!row) return null
+    const session = m.classSessions.find(x => sameId(x.id, row.sessionId))
+    const cl = m.classes.find(x => sameId(x.id, row.classId))
+    if (!session || !cl || cl.deletedAt) return null
+    return clean({ ...row, className: cl.name, classOwnerUserId: cl.ownerUserId,
+      teacherDisplayName: m.users.find(u => sameId(u.id, cl.ownerUserId))?.displayName ?? '',
+      sessionStatus: session.status, expiresAt: session.expiresAt, codeLast4: session.codeLast4,
+      projectCount: m.projects.filter(p => sameId(p.classSessionId, row.sessionId) && sameId(p.ownerUserId, userId) && !p.deletedAt).length })
+  }
+  const d = getDb(c)
+  const rows = await d.select({ participant: t.classSessionParticipants, session: t.classSessions, className: t.classes.name, classOwnerUserId: t.classes.ownerUserId, teacherDisplayName: t.users.displayName })
+    .from(t.classSessionParticipants)
+    .innerJoin(t.classSessions, eq(t.classSessionParticipants.sessionId, t.classSessions.id))
+    .innerJoin(t.classes, eq(t.classSessionParticipants.classId, t.classes.id))
+    .innerJoin(t.users, eq(t.classes.ownerUserId, t.users.id))
+    .where(and(eq(t.classSessionParticipants.userId, userId), isNull(t.classSessionParticipants.leftAt), isNull(t.classes.deletedAt)))
+    .orderBy(desc(t.classSessionParticipants.id)).limit(1)
+  if (!rows[0]) return null
+  const r = rows[0]
+  const projects = await d.select().from(t.projects)
+    .where(and(eq(t.projects.classSessionId, r.participant.sessionId), eq(t.projects.ownerUserId, userId), isNull(t.projects.deletedAt)))
+  return clean({ ...r.participant, className: r.className, classOwnerUserId: r.classOwnerUserId,
+    teacherDisplayName: r.teacherDisplayName, sessionStatus: r.session.status,
+    expiresAt: r.session.expiresAt, codeLast4: r.session.codeLast4, projectCount: projects.length })
+}
+export async function countSessionProjects(c: SaasConfig, sessionId: number, userId: number): Promise<number> {
+  const m = mem(c)
+  if (m) return m.projects.filter(p => sameId(p.classSessionId, sessionId) && sameId(p.ownerUserId, userId) && !p.deletedAt).length
+  const rows = await getDb(c).select().from(t.projects)
+    .where(and(eq(t.projects.classSessionId, sessionId), eq(t.projects.ownerUserId, userId), isNull(t.projects.deletedAt)))
+  return rows.length
+}
+/** Projets de toutes les classes de l'enseignant, auteur nommé. */
+export async function listTeacherClassProjects(c: SaasConfig, teacherId: number): Promise<Row[]> {
+  const m = mem(c)
+  if (m) {
+    const classIds = new Set(m.classes.filter(cl => sameId(cl.ownerUserId, teacherId) && !cl.deletedAt).map(cl => Number(cl.id)))
+    return cleanAll(m.projects.filter(p => p.classId !== null && p.classId !== undefined && classIds.has(Number(p.classId)) && !p.deletedAt)
+      .map((p): Row => ({ ...p, className: m.classes.find(cl => sameId(cl.id, p.classId))?.name ?? '',
+        authorDisplayName: m.users.find(u => sameId(u.id, p.ownerUserId))?.displayName ?? 'Élève' }))
+      .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))))
+  }
+  const rows = await getDb(c).select({ project: t.projects, className: t.classes.name, authorDisplayName: t.users.displayName })
+    .from(t.projects)
+    .innerJoin(t.classes, eq(t.projects.classId, t.classes.id))
+    .innerJoin(t.users, eq(t.projects.ownerUserId, t.users.id))
+    .where(and(eq(t.classes.ownerUserId, teacherId), isNull(t.classes.deletedAt), isNull(t.projects.deletedAt)))
+    .orderBy(desc(t.projects.updatedAt))
+  return cleanAll(rows.map((r: any) => ({ ...r.project, className: r.className, authorDisplayName: r.authorDisplayName })) as Row[])
+}
+export async function getTeacherClassProject(c: SaasConfig, teacherId: number, projectId: number): Promise<Row | null> {
+  const rows = await listTeacherClassProjects(c, teacherId)
+  return rows.find(p => sameId(p.id, projectId)) ?? null
 }
 export async function listAdmins(c: SaasConfig): Promise<Row[]> {
   const m = mem(c); if (m) return cleanAll(m.admins.filter(a => !a.revokedAt)).map(a => normalizeAdmin(a)!)

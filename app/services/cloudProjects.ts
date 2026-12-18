@@ -10,8 +10,22 @@ export interface CloudProjectRow {
   description?: string | null
   visibility?: string
   blocks?: unknown
+  classId?: number | null
+  classSessionId?: number | null
+  className?: string | null
   createdAt?: string
   updatedAt?: string
+}
+export interface ClassSessionParticipation {
+  id: number
+  sessionId: number
+  classId: number
+  className: string
+  teacherDisplayName?: string
+  status: 'active' | 'inactive' | 'expired'
+  expiresAt: string
+  projectCount: number
+  maxSessionProjects: number
 }
 export class CloudApiError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
@@ -36,11 +50,11 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const cloudSession = () => api<any>('/api/auth/session')
 export const listCloudProjects = () =>
-  api<{ projects: CloudProjectRow[], plan: any, isOwner: boolean, maxCloudProjects: number | null }>('/api/me/projects')
+  api<{ projects: CloudProjectRow[], personalProjectCount: number, plan: any, isOwner: boolean, maxCloudProjects: number | null, classSession: ClassSessionParticipation | null }>('/api/me/projects')
 export const getCloudProject = (id: number) =>
   api<{ project: CloudProjectRow, content: CloudProjectContent }>(`/api/me/projects/${id}`)
 export const createCloudProject = (name: string, content: CloudProjectContent) =>
-  api<{ project: CloudProjectRow }>('/api/me/projects', { method: 'POST', body: JSON.stringify({ name, content }) })
+  api<{ project: CloudProjectRow, scope?: 'classe' | 'personnel', classSession?: ClassSessionParticipation | null }>('/api/me/projects', { method: 'POST', body: JSON.stringify({ name, content }) })
 export const saveCloudProject = (id: number, name: string, content: CloudProjectContent) =>
   api<{ project: CloudProjectRow }>(`/api/me/projects/${id}`, { method: 'PATCH', body: JSON.stringify({ name, content }) })
 export const deleteCloudProject = (id: number) =>
@@ -90,3 +104,7 @@ export function dismissImport(userId: string | number): void {
     localStorage.setItem(DISMISS_KEY, JSON.stringify(all))
   } catch { /* proposition réaffichée, sans perte */ }
 }
+
+/** Consultation enseignant (lecture seule) d'un projet de classe. */
+export const getClassProjectForTeacher = (id: number) =>
+  api<{ project: CloudProjectRow & { authorDisplayName: string, className: string }, content: CloudProjectContent, readOnly: true }>(`/api/me/class-projects/${id}`)

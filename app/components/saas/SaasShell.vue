@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
+import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
 // Coquille des espaces connectés (dashboard client / super admin), thème
 // produit : fond nuit bleuté, cartes teal très foncé, accent menthe.
 // Mode `public` (connexion, inscription, confirmation, mot de passe oublié,
@@ -17,7 +18,7 @@ async function logout() {
   await navigateTo('/connexion')
 }
 type Theme = 'system' | 'light' | 'dark'
-const themeKey = 'arduino-block-studio.landing-theme'
+const themeKey = THEME_STORAGE_KEY
 const parseTheme = (value: string | null): Theme => value === 'light' || value === 'dark' ? value : 'system'
 function readTheme(): Theme {
   try { return parseTheme(window.localStorage.getItem(themeKey)) } catch { return 'system' }
@@ -33,12 +34,23 @@ function setTheme(value: Theme) {
 function syncTheme(event: StorageEvent) {
   if (event.key === themeKey || event.key === null) theme.value = readTheme()
 }
-onMounted(() => { if (props.public) { theme.value = readTheme(); window.addEventListener('storage', syncTheme) } })
-onUnmounted(() => window.removeEventListener('storage', syncTheme))
+// Préférences du dashboard : l'enregistrement applique le thème tout
+// de suite dans la même fenêtre (événement dédié, `storage` ne se
+// déclenche que dans les autres onglets).
+function syncThemeLocal() { theme.value = readTheme() }
+onMounted(() => {
+  theme.value = readTheme()
+  window.addEventListener('storage', syncTheme)
+  window.addEventListener(THEME_CHANGE_EVENT, syncThemeLocal)
+})
+onUnmounted(() => {
+  window.removeEventListener('storage', syncTheme)
+  window.removeEventListener(THEME_CHANGE_EVENT, syncThemeLocal)
+})
 </script>
 
 <template>
-  <div :class="[$style.page, public && $style.pagePublic]" :data-theme="public ? theme : undefined">
+  <div :class="[$style.page, public && $style.pagePublic]" :data-theme="theme">
     <div v-if="admin" :class="$style.adminBanner">SUPER ADMIN — accès restreint · Toute action est journalisée</div>
     <LandingHeader v-if="public" :theme="theme" features-href="/#fonctionnalites" @update:theme="setTheme" />
     <header v-else :class="$style.header">
@@ -82,6 +94,25 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
   display: flex; flex-direction: column;
   min-height: 100svh; background: var(--saas-bg); color: var(--saas-fg);
   font-family: Inter, system-ui, sans-serif;
+}
+/* Thème clair des espaces connectés (Préférences, maquette
+   2026-12-18) : mêmes variables, palette claire ; Système suit
+   l'appareil via prefers-color-scheme. */
+.page[data-theme="light"]:not(.pagePublic) {
+  --saas-bg: #f4f7f7; --saas-fg: #17212b; --saas-muted: #52616e;
+  --saas-card: #ffffff; --saas-line: #d3e2df; --saas-input: #ffffff;
+  --saas-input-line: #9db8b2; --saas-label: #24313d; --saas-link: #006963;
+  --saas-primary: #006b64; --saas-error: #b3261e;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  .page[data-theme="system"]:not(.pagePublic) {
+    --saas-bg: #f4f7f7; --saas-fg: #17212b; --saas-muted: #52616e;
+    --saas-card: #ffffff; --saas-line: #d3e2df; --saas-input: #ffffff;
+    --saas-input-line: #9db8b2; --saas-label: #24313d; --saas-link: #006963;
+    --saas-primary: #006b64; --saas-error: #b3261e;
+    color-scheme: light;
+  }
 }
 /* Pages publiques : mêmes variables et palette que la home (index.vue). */
 .pagePublic {
@@ -128,20 +159,21 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
 .topNav { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
 .topNav a { color: var(--saas-label); text-decoration: none; font-weight: 550; }
 .topNav a:hover { text-decoration: underline; }
-.userChip { display: inline-flex; align-items: stretch; border: 1px solid #1d5a55; border-radius: 999px; overflow: hidden; background: #0a2e33; }
-.userName { display: inline-flex; align-items: center; padding: 8px 6px 8px 16px; min-height: 40px; color: #5eead4; font-weight: 650; text-decoration: none; }
+.userChip { display: inline-flex; align-items: stretch; border: 1px solid var(--saas-input-line); border-radius: 999px; overflow: hidden; background: var(--saas-card); }
+.userName { display: inline-flex; align-items: center; padding: 8px 6px 8px 16px; min-height: 40px; color: var(--saas-link); font-weight: 650; text-decoration: none; }
 .userName:hover { text-decoration: underline; }
 .userName:focus-visible, .logout:focus-visible { outline: 2px solid #2dd4bf; outline-offset: -2px; }
-.logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid #1d5a55; background: transparent; color: var(--saas-fg); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; }
-.logout:hover { background: #123f45; }
-.main { flex: 1; width: 100%; padding: 24px; background-image: radial-gradient(#16203a 1px, transparent 1px); background-size: 24px 24px; }
+.logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid var(--saas-input-line); background: transparent; color: var(--saas-fg); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; }
+.logout:hover { background: rgba(20, 184, 166, .16); }
+.main { flex: 1; width: 100%; padding: 24px; background-image: radial-gradient(var(--saas-line) 1px, transparent 1px); background-size: 24px 24px; }
 .main h1 { font-size: 24px; font-weight: 800; }
 .subtitle { color: var(--saas-muted); font-size: 14.5px; margin: 4px 0 20px; }
 /* Pages publiques (auth) : la carte centrée historique est conservée, seule
    la racine dashboard/admin est sans carte. */
-.pagePublic .main h1 { color: #f1f5f9; }
-.pagePublic .subtitle { color: #94a3b8; }
-.pagePublic .main { flex: none; width: min(100% - 32px, 1360px); margin: 0 auto 32px; background-color: #0f172a; border: 1px solid var(--saas-line); border-top: none; border-radius: 0 0 16px 16px; }
+/* Règle Nicolas 2026-12-18 : jamais de carte dans une carte. Le main
+   public est une section pleine largeur sur le fond de page ; seule
+   la carte de formulaire (SaasCard) porte fond et bordure. */
+.pagePublic .main { flex: none; width: min(100% - 32px, 1360px); margin: 0 auto 32px; background-image: none; }
 @media (max-width: 800px) {
   .header { padding: 14px 16px; }
   .main { padding: 16px; }

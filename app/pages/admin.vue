@@ -7,7 +7,7 @@ const tab = ref('kpi'); const session = ref<any>(null); const error = ref(''); c
 const kpi = ref<any>(null); const users = ref<any[]>([]); const subs = ref<any>(null)
 const plans = ref<any[]>([]); const promos = ref<any[]>([]); const flags = ref<any[]>([])
 const admins = ref<any[]>([]); const auditEntries = ref<any[]>([]); const support = ref<any>(null); const projects = ref<any[]>([]); const search = ref(''); const auditFilter = ref('')
-const promoForm = ref({ code: '', percentOff: 20 }); const flagForm = ref({ key: '', description: '', enabledGlobally: false })
+
 const designate = ref({ userId: 0, role: 'support' })
 const pricing = ref<any>(null); const trialForm = ref({ trialDays: 14 })
 // Prix Stripe (ADR-0033) : dropdowns alimentés par l'API Stripe via
@@ -92,17 +92,17 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <SaasCard title="Projets cloud"><p :class="$style.big">{{ kpi?.projects ?? '—' }}</p></SaasCard>
           <SaasCard title="Par plan"><p v-for="(n, code) in kpi?.byPlan" :key="code">{{ code }} : {{ n }}</p></SaasCard>
         </div>
-        <SaasCard v-else-if="tab === 'users'" title="Utilisateurs & clients">
+        <section v-else-if="tab === 'users'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Utilisateurs & clients</h2>
           <input v-model="search" :class="$style.search" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur" /><ul :class="$style.list"><li v-for="u in filteredUsers()" :key="u.id"><strong>{{ u.displayName }}</strong><span>{{ u.email }} · {{ u.planCode }} · {{ u.status }}{{ u.adminRole ? ` · ${u.adminRole}` : '' }}</span>
             <button v-if="u.status !== 'suspendu'" type="button" @click="confirmAct(`Suspendre ${u.email} ? Cette action est journalisée.`, () => $fetch(`/api/admin/users/${u.id}/suspend`, { method: 'POST' }), 'Compte suspendu.')">Suspendre</button>
             <button v-else type="button" @click="act(() => $fetch(`/api/admin/users/${u.id}/reactivate`, { method: 'POST' }), 'Compte réactivé.')">Réactiver</button></li></ul>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'subscriptions'" title="Abonnements & paiements">
+        </section>
+        <section v-else-if="tab === 'subscriptions'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Abonnements & paiements</h2>
           <ul :class="$style.list"><li v-for="s in subs?.subscriptions" :key="s.id"><strong>{{ s.email }}</strong><span>{{ s.planCode }} · {{ s.status }} · {{ s.billingPeriod }}</span></li></ul>
           <h3>Factures et avoirs</h3>
           <ul :class="$style.list"><li v-for="i in subs?.invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}<template v-if="i.abbyLastError"> · {{ i.abbyLastError }}</template></span></li></ul>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'plans'" title="Plans & prix">
+        </section>
+        <section v-else-if="tab === 'plans'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Plans & prix</h2>
           <p :class="$style.muted">Prix <strong>Stripe</strong> choisis par le propriétaire dans les listes déroulantes (prix actifs récurrents listés depuis l’API Stripe{{ stripeCatalog?.mode === 'dev' ? ', double de démonstration local' : stripeCatalog?.mode ? `, mode ${stripeCatalog.mode}` : '' }}) : l’ID sélectionné et son montant TTC sont persistés en base, home, page Abonnements, dashboard client et Checkout Stripe les reflètent immédiatement. Aucune création ni modification de prix depuis l’application : créez ou archivez les prix dans Stripe, puis sélectionnez-les ici. Les abonnements déjà en cours conservent leur prix jusqu’à un changement d’offre ou une nouvelle souscription.{{ isOwner() ? '' : ' Votre rôle peut consulter ces prix, seul le propriétaire les modifie (refus serveur).' }}</p>
           <p><a :href="stripeCatalog?.dashboardUrl ?? 'https://dashboard.stripe.com/products'" target="_blank" rel="noopener noreferrer" data-stripe-products-link>Ouvrir les produits et prix dans Stripe{{ stripeCatalog?.mode && stripeCatalog.mode !== 'dev' ? ` (mode ${stripeCatalog.mode})` : '' }} ↗</a></p>
           <p v-if="stripeCatalog?.error" :class="$style.error" role="alert">{{ stripeCatalog.error }}</p>
@@ -134,31 +134,29 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <label>Historique max (vide = illimité)<input v-model.number="p.maxHistoryVersions" type="number" min="0" /></label>
             <button :class="$style.primary">Enregistrer les modifications</button>
           </form>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'promos'" title="Codes promo">
-          <form :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/promo-codes', { method: 'POST', body: promoForm }), 'Code promo créé.')">
-            <input v-model="promoForm.code" placeholder="CODE" required /><input v-model.number="promoForm.percentOff" type="number" min="1" max="100" /><button :class="$style.primary">Créer</button>
-          </form>
-          <ul :class="$style.list"><li v-for="p in promos" :key="p.id"><strong>{{ p.code }}</strong><span>{{ p.percentOff }} % · {{ p.timesRedeemed }} usages · {{ p.isActive ? 'actif' : 'inactif' }}</span>
-            <button type="button" @click="act(() => $fetch(`/api/admin/promo-codes/${p.id}`, { method: 'PATCH', body: { isActive: !p.isActive } }), 'Code mis à jour.')">{{ p.isActive ? 'Désactiver' : 'Activer' }}</button></li></ul>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'flags'" title="Feature flags">
-          <form :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/feature-flags', { method: 'PUT', body: flagForm }), 'Flag enregistré.')">
-            <input v-model="flagForm.key" placeholder="cle_du_flag" required /><input v-model="flagForm.description" placeholder="Description" />
-            <label><input v-model="flagForm.enabledGlobally" type="checkbox" /> Global</label><button :class="$style.primary">Enregistrer</button>
-          </form>
-          <ul :class="$style.list"><li v-for="f in flags" :key="f.id"><strong>{{ f.key }}</strong><span>{{ f.description }} · {{ f.enabledGlobally ? 'global' : f.enabledForPlans || 'désactivé' }}</span></li></ul>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'projects'" title="Projets & contenu">
+        </section>
+        <section v-else-if="tab === 'promos'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Codes promo</h2>
+          <PromoCodesPanel :promos="promos" :users="users"
+            @create="act(() => $fetch('/api/admin/promo-codes', { method: 'POST', body: $event }), 'Code promo créé et synchronisé dans Stripe.')"
+            @toggle="act(() => $fetch(`/api/admin/promo-codes/${$event.id}`, { method: 'PATCH', body: { isActive: $event.status !== 'actif' } }), 'Code promo mis à jour dans l’application et dans Stripe.')"
+            @cancel="confirmAct(`Annuler définitivement le code ${$event.code} ? Il sera aussi désactivé dans Stripe.`, () => $fetch(`/api/admin/promo-codes/${$event.id}/cancel`, { method: 'POST' }), 'Code promo annulé dans l’application et dans Stripe.')" />
+        </section>
+        <section v-else-if="tab === 'flags'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Feature flags</h2>
+          <FeatureFlagsPanel :flags="flags"
+            @save="act(() => $fetch('/api/admin/feature-flags', { method: 'PUT', body: $event }), 'Feature flag enregistré.')"
+            @toggle="act(() => $fetch(`/api/admin/feature-flags/${$event.key}`, { method: 'PATCH', body: { enabledGlobally: !($event.enabledGlobally || $event.enabledForPlans) } }), 'Feature flag mis à jour.')"
+            @remove="confirmAct(`Supprimer le feature flag ${$event.key} ? La fonctionnalité reviendra à son comportement par défaut.`, () => $fetch(`/api/admin/feature-flags/${$event.key}`, { method: 'DELETE' }), 'Feature flag supprimé.')" />
+        </section>
+        <section v-else-if="tab === 'projects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Projets & contenu</h2>
           <p :class="$style.muted">{{ projects.length }} projets cloud · modération des projets partagés publiquement. Vues, copies et signalements ne sont pas encore mesurés.</p>
           <ul :class="$style.list"><li v-for="p in projects" :key="p.id"><strong>{{ p.name }}</strong><span>{{ p.ownerEmail }} · {{ p.visibility }}{{ p.classId ? ' · classe' : '' }} · modifié le {{ p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('fr-FR') : '—' }}</span></li></ul>
           <p v-if="!projects.length">Aucun projet cloud pour le moment.</p>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'support'" title="Support & modération">
+        </section>
+        <section v-else-if="tab === 'support'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Support & modération</h2>
           <p>{{ support?.totalUsers ?? 0 }} comptes, {{ support?.suspended?.length ?? 0 }} suspendus.</p>
           <ul :class="$style.list"><li v-for="u in support?.suspended" :key="u.id"><strong>{{ u.email }}</strong><span>suspendu</span></li></ul>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'admins'" title="Super admins & rôles">
+        </section>
+        <section v-else-if="tab === 'admins'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Super admins & rôles</h2>
           <ul :class="$style.list"><li v-for="a in admins" :key="a.id"><strong>{{ a.displayName }}</strong><span>{{ a.email }} · {{ a.role }}{{ a.isOwner ? ' · non révocable' : '' }}</span>
             <button v-if="!a.isOwner && session.adminRole === 'proprietaire'" type="button" @click="act(() => $fetch(`/api/admin/admins/${a.userId}`, { method: 'DELETE' }), 'Administrateur révoqué.')">Révoquer</button></li></ul>
           <form v-if="session.adminRole === 'proprietaire'" :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/admins', { method: 'POST', body: designate }), 'Administrateur désigné. Pensez au groupe Cognito correspondant.')">
@@ -169,11 +167,11 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <p v-else :class="$style.muted">Seul le propriétaire désigne et révoque les administrateurs.</p>
           <h3>Matrice de permissions par rôle</h3>
           <p :class="$style.muted">Règle : seul le propriétaire peut désigner ou révoquer un super admin ; son accès est non révocable. Super admin : accès complet sauf désignation. Support : clients, suspension, support et modération. Finance : KPI, abonnements, plans, codes promo et audit.</p>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'audit'" title="Journal d’audit">
+        </section>
+        <section v-else-if="tab === 'audit'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Journal d’audit</h2>
           <input v-model="auditFilter" :class="$style.search" placeholder="Filtrer par type d’action…" aria-label="Filtrer le journal d’audit" /><ul :class="$style.list"><li v-for="e in filteredAudit()" :key="e.id"><strong>{{ e.action }}</strong><span>{{ e.actorEmail }} ({{ e.actorRole }}) · {{ e.targetType }} {{ e.targetId }} · {{ e.createdAt }}</span></li></ul>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'settings'" title="Paramètres plateforme">
+        </section>
+        <section v-else-if="tab === 'settings'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Paramètres plateforme</h2>
           <p :class="$style.muted">Réglages du propriétaire, persistés en base et journalisés dans l’audit. Priorité : <strong>base de données &gt; variables d’environnement</strong> — l’environnement ne sert que de secours initial tant que rien n’est enregistré ici.{{ isOwner() ? '' : ' Votre rôle peut consulter ces réglages, seul le propriétaire les modifie (refus serveur).' }}</p>
           <form :class="$style.planForm" @submit.prevent="act(() => $fetch('/api/admin/settings', { method: 'PUT', body: { trialDays: trialForm.trialDays } }), 'Jours d’essai enregistrés : home, abonnements, dashboard et Checkout Stripe suivent.')">
             <strong>Essai gratuit des plans payants</strong>
@@ -183,7 +181,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           </form>
           <p :class="$style.muted">Les prix Stripe se sélectionnent dans « Plans &amp; prix » (listes déroulantes depuis l’API Stripe, lien vers le dashboard Stripe pour créer/modifier les prix). Inscriptions, relances de paiement, mode maintenance, émetteur et code TVA Abby restent pilotés par les variables d’environnement du pipeline : ils ne sont pas éditables ici, pour ne pas afficher de réglage sans effet réel.</p>
           <button type="button" :class="$style.primary" @click="tab = 'flags'">Ouvrir les feature flags</button>
-        </SaasCard>
+        </section>
       </div>
     </div>
   </SaasShell>
@@ -197,7 +195,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
 .big { font-size: 28px; font-weight: 800; color: #f1f5f9; }
 .list { display: grid; gap: 10px; list-style: none; margin-top: 14px; }
-.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border: 1px solid #1e293b; border-radius: 12px; background: #111a2e; padding: 13px 16px; }
+.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line, #1e293b); padding: 13px 4px; }
 .list span { color: #94a3b8; } .list button { margin-inline-start: auto; color: #fbbf24; text-decoration: underline; }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
 .inline input, .inline select { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: #e6f4f1; min-height: 46px; }
@@ -206,4 +204,6 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .muted { color: #94a3b8; margin-top: 14px; }
 .error { color: #fca5a5; margin-top: 16px; } .info { color: #5eead4; margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
+.flatSection { display: grid; gap: 18px; align-content: start; }
+.tabTitle { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
 </style>

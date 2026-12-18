@@ -1,4 +1,5 @@
-// Schéma Drizzle MySQL — modèle cible ADR-0026 (12 tables, clés étrangères et index).
+// Schéma Drizzle MySQL — modèle cible ADR-0026 + sessions de classe ADR-0037
+// (15 tables, clés étrangères et index).
 // Suppressions applicatives en soft-delete ; les FK protègent l'intégrité en base :
 // cascade pour les données possédées, restrict pour l'historique légal/audit,
 // set null pour les liens optionnels (voir ADR-0026).
@@ -45,16 +46,46 @@ export const plans = mysqlTable('plans', {
 export const classes = mysqlTable('classes', {
   id: id(), ownerUserId: bigint('owner_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   name: varchar('name', { length: 120 }).notNull(),
-  joinCode: varchar('join_code', { length: 16 }).notNull().unique(),
+  // Code historique d'invitation (lot 2), conservé pour compatibilité ;
+  // la jonction élève passe par les sessions ci-dessous (SPEC-81),
+  // jamais par ce code permanent.
+  joinCode: varchar('join_code', { length: 32 }).notNull().unique(),
   createdAt: createdAt(), updatedAt: updatedAt(), deletedAt: datetime('deleted_at'),
 }, t => [index('idx_classes_owner').on(t.ownerUserId)])
+// Session à plusieurs d'une classe (SPEC-81 / ADR-0037) : code secret
+// temporaire généré par l'enseignant, stocké uniquement en empreinte
+// SHA-256 (code_hash), affiché une fois, expirable, désactivable et
+// remplaçable par rotation. code_last4 aide l'enseignant à identifier
+// le code en cours sans pouvoir le reconstruire.
+export const classSessions = mysqlTable('class_sessions', {
+  id: id(), classId: bigint('class_id', { mode: 'number' }).notNull().references(() => classes.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  createdByUserId: bigint('created_by_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  codeHash: varchar('code_hash', { length: 64 }).notNull().unique(),
+  codeLast4: varchar('code_last4', { length: 4 }).notNull(),
+  status: varchar('status', { length: 16 }).notNull().default('active'),
+  expiresAt: datetime('expires_at').notNull(),
+  activatedAt: datetime('activated_at'), deactivatedAt: datetime('deactivated_at'),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [index('idx_class_sessions_class_status').on(t.classId, t.status)])
+// Participation d'un élève à une session : aucune donnée collectée
+// au-delà du compte existant, des dates de jonction/départ et des
+// projets créés pendant la session (point mineurs, SPEC-81).
+export const classSessionParticipants = mysqlTable('class_session_participants', {
+  id: id(), sessionId: bigint('session_id', { mode: 'number' }).notNull().references(() => classSessions.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  classId: bigint('class_id', { mode: 'number' }).notNull().references(() => classes.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  joinedAt: datetime('joined_at').notNull().$defaultFn(() => new Date()),
+  leftAt: datetime('left_at'),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [uniqueIndex('uq_class_session_participants_session_user').on(t.sessionId, t.userId), index('idx_class_session_participants_user_left').on(t.userId, t.leftAt), index('idx_class_session_participants_class').on(t.classId)])
 export const projects = mysqlTable('projects', {
   id: id(), ownerUserId: bigint('owner_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   name: varchar('name', { length: 160 }).notNull(), description: text('description'),
   visibility: varchar('visibility', { length: 24 }).notNull().default('prive'),
-  classId: bigint('class_id', { mode: 'number' }).references(() => classes.id, { onDelete: 'set null', onUpdate: 'cascade' }), blocks: json('blocks'),
+  classId: bigint('class_id', { mode: 'number' }).references(() => classes.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  classSessionId: bigint('class_session_id', { mode: 'number' }).references(() => classSessions.id, { onDelete: 'set null', onUpdate: 'cascade' }), blocks: json('blocks'),
   createdAt: createdAt(), updatedAt: updatedAt(), deletedAt: datetime('deleted_at'),
-}, t => [index('idx_projects_owner').on(t.ownerUserId), index('idx_projects_class').on(t.classId)])
+}, t => [index('idx_projects_owner').on(t.ownerUserId), index('idx_projects_class').on(t.classId), index('idx_projects_class_session').on(t.classSessionId)])
 export const projectVersions = mysqlTable('project_versions', {
   id: id(), projectId: bigint('project_id', { mode: 'number' }).notNull().references(() => projects.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
   authorUserId: bigint('author_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
@@ -97,9 +128,16 @@ export const promoCodes = mysqlTable('promo_codes', {
   planId: bigint('plan_id', { mode: 'number' }).references(() => plans.id, { onDelete: 'set null', onUpdate: 'cascade' }), maxRedemptions: int('max_redemptions'),
   timesRedeemed: int('times_redeemed').notNull().default(0), expiresAt: datetime('expires_at'),
   isActive: boolean('is_active').notNull().default(true),
+  // Code assigné à une seule personne (null = global), annulation
+  // manuelle définitive, état de synchronisation Stripe constaté.
+  assignedUserId: bigint('assigned_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  cancelledAt: datetime('cancelled_at'),
+  stripeActive: boolean('stripe_active'),
+  stripeSyncedAt: datetime('stripe_synced_at'),
+  stripeSyncError: text('stripe_sync_error'),
   createdByUserId: bigint('created_by_user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
   createdAt: createdAt(), updatedAt: updatedAt(),
-}, t => [index('idx_promo_plan').on(t.planId), index('idx_promo_created_by').on(t.createdByUserId)])
+}, t => [index('idx_promo_plan').on(t.planId), index('idx_promo_created_by').on(t.createdByUserId), index('idx_promo_assigned').on(t.assignedUserId)])
 export const featureFlags = mysqlTable('feature_flags', {
   id: id(), key: varchar('key', { length: 96 }).notNull().unique(),
   description: varchar('description', { length: 255 }).notNull().default(''),
@@ -138,4 +176,4 @@ export const platformSettings = mysqlTable('platform_settings', {
   updatedByUserId: bigint('updated_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   createdAt: createdAt(), updatedAt: updatedAt(),
 })
-export const schema = { users, plans, classes, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog, platformSettings }
+export const schema = { users, plans, classes, classSessions, classSessionParticipants, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog, platformSettings }

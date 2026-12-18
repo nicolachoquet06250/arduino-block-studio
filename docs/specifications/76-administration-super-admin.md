@@ -126,3 +126,14 @@ Aucun de ces tests n'existe au lot 1.
 [ADR-0025 — Cognito eu-west-3 + MFA + groupes](../adr/0025-cognito-eu-west-3-mfa-groupes.md) ·
 [ADR-0026 — MySQL Alwaysdata + Drizzle (modèle de données)](../adr/0026-mysql-alwaysdata-drizzle.md) ·
 [ADR-0029 — Séparation dashboard client / super admin (matrice de permissions)](../adr/0029-separation-dashboard-client-super-admin.md)
+
+
+## Codes promo et feature flags (2026-12-18, ADR-0038)
+
+- Codes promo globaux ou assignés à une seule personne, péremption
+  optionnelle, annulation manuelle définitive, désactivation
+  réversible. Toute action est répercutée dans Stripe avant le
+  changement local ; l'état Stripe constaté est affiché.
+- Feature flags activables, désactivables et supprimables
+  (super admin + propriétaire). `classes_beta` et `partage_public`
+  ont un effet réel ; les autres sont signalés sans effet branché.

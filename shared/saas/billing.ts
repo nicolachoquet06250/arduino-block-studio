@@ -56,12 +56,18 @@ export interface CheckoutPricing { amountCents: number, planName: string, trialD
 export function buildCheckoutPayload(args: {
   customerId: string, userId: number, plan: PlanCode, period: BillingPeriod,
   pricing: CheckoutPricing, origin: string,
+  /** Code promo validé serveur (global ou assigné à ce compte). */
+  promotionCodeId?: string | null,
 }): Record<string, any> {
   const { pricing } = args
   return {
     mode: 'subscription', customer: args.customerId,
     line_items: [{ price: pricing.stripePriceId, quantity: 1 }],
-    allow_promotion_codes: true,
+    // Code validé dans l'app : appliqué directement, saisie Stripe
+    // fermée. Sans code : saisie libre Stripe pour les codes globaux.
+    ...(args.promotionCodeId
+      ? { discounts: [{ promotion_code: args.promotionCodeId }] }
+      : { allow_promotion_codes: true }),
     subscription_data: {
       ...(pricing.trialDays > 0 ? { trial_period_days: pricing.trialDays } : {}),
       metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period, stripe_price_id: pricing.stripePriceId, price_cents_ttc: String(pricing.amountCents), trial_days: String(pricing.trialDays) },

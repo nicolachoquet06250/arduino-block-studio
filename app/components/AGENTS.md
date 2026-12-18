@@ -3,7 +3,7 @@ id: "AGENT-SCOPE-SRC-COMPONENTS"
 titre: "Instructions locales — SFC Vue et présentation"
 type: "agent"
 statut: "implémenté"
-mise_a_jour: "2026-12-16"
+mise_a_jour: "2026-12-18"
 ---
 
 # Instructions locales — SFC Vue et présentation
@@ -21,6 +21,8 @@ Garantir les invariants du domaine sfc vue et présentation sans dupliquer la co
 Lire le fichier racine `AGENTS.md` et les ADR correspondantes.
 
 Modifier les composants `<script setup lang="ts">` et leurs `<style module>` sans déplacer la logique métier des stores/services. Garder les événements/props typés, les attributs `data-*` nécessaires aux tests et l’accessibilité. Vérifier les espaces et couleurs de l’UI et appeler `nextTick()` dans les tests DOM.
+
+**Jamais de cartes imbriquées** (règle Nicolas, 2026-12-18) : aucun composant carte ne contient une autre carte ; sections plates, séparateurs et fond de page pour la hiérarchie, cartes simples uniquement.
 
 ## Contraintes et limites
 

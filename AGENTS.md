@@ -55,7 +55,8 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 5. Le simulateur est **pédagogique** : timers JavaScript et interprétation des blocs. Ne pas le qualifier d’émulateur matériel ou de véritable exécution du code `.ino`.
 6. Préserver la maquette validée : palette et familles de couleurs, espacements internes/externes, onglets et structure en trois zones. Modifier uniquement le CSS Module du bon composant et garder les tests de style.
 7. Aucune modification de `node_modules/`, `.output/`, `.nuxt/`, `coverage/`, ni de retour au HTML `legacy/` : ce dernier n’existe pas sur `main`.
-8. Toute documentation Markdown suit le frontmatter et les six sections de `docs/TEMPLATE.md`. Un fichier `docs/specifications/*.md` = une fonctionnalité ; justifier les décisions structurantes dans `docs/adr/`.
+8. **Jamais de cartes imbriquées** (règle Nicolas, 2026-12-18, indispensable) : une carte (fond + bordure + coins arrondis) ne contient jamais une autre carte. Les conteneurs d'onglet/section sont plats (fond de page, titre, séparateurs) ; seules les cartes feuilles portent fond et bordure. Vaut aussi quand une maquette montre le contraire.
+9. Toute documentation Markdown suit le frontmatter et les six sections de `docs/TEMPLATE.md`. Un fichier `docs/specifications/*.md` = une fonctionnalité ; justifier les décisions structurantes dans `docs/adr/`.
 
 ### Procédure GitHub obligatoire pour toute évolution
 

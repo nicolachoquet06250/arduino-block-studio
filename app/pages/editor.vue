@@ -43,7 +43,12 @@ function onKeydown(event: KeyboardEvent) {
 }
 onMounted(() => {
   projects.initialize()
-  void projects.initCloud()
+  // ?projetClasse=<id> : consultation enseignant en copie locale
+  // (SPEC-81), après résolution de la session serveur.
+  void projects.initCloud().then(() => {
+    const classProjectId = Number(route.query.projetClasse)
+    if (Number.isInteger(classProjectId) && classProjectId > 0) void projects.openClassProjectCopy(classProjectId)
+  })
   history.reset()
   window.addEventListener('keydown', onKeydown)
   void usb.startWatching()
@@ -62,6 +67,16 @@ onUnmounted(() => {
       <span>Compilation et téléversement désactivés — créez un compte ou connectez-vous pour les activer. Blocs, câblage et simulateur restent utilisables ; aucun projet n'est enregistré sur le serveur.</span>
       <a href="/connexion">Se connecter</a>
       <a href="/inscription">Créer un compte</a>
+    </div>
+    <div v-if="projects.classSession?.status === 'active'" :class="$style.classBanner" role="status">
+      <strong>Session à plusieurs active</strong>
+      <span>Classe « {{ projects.classSession.className }} » : tout nouveau projet créé sera enregistré dans le cloud dans cette classe et visible par votre enseignant, sans consommer vos projets personnels.</span>
+      <a href="/dashboard">Mon espace</a>
+    </div>
+    <div v-if="projects.classConsultation" :class="$style.classBanner" role="status">
+      <strong>Consultation</strong>
+      <span>Projet de {{ projects.classConsultation.authorDisplayName }} ({{ projects.classConsultation.className }}) ouvert en copie locale : vos modifications ne sont pas renvoyées à l'élève.</span>
+      <a href="/dashboard?onglet=projets-classe">Projets par classe</a>
     </div>
     <div :class="[$style.mainLayout, (!desktopPaletteOpen || editorMode === 'wiring') ? $style.paletteCollapsed : '']"
       :data-desktop-palette="desktopPaletteOpen && editorMode === 'blocks' ? 'open' : 'closed'">
@@ -131,6 +146,9 @@ onUnmounted(() => {
 .demoBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#3b2f0b; color:#fde68a; border-bottom:1px solid #92600e; font-size:13px; }
 .demoBanner strong { text-transform:uppercase; letter-spacing:.04em; }
 .demoBanner a { color:#5eead4; font-weight:700; }
+.classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#042f2e; color:#99f6e4; border-bottom:1px solid #115e59; font-size:13px; }
+.classBanner strong { text-transform:uppercase; letter-spacing:.04em; }
+.classBanner a { color:#5eead4; font-weight:700; }
 .appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }

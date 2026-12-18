@@ -24,7 +24,7 @@ defineProps<{ title: string, subtitle: string }>()
   </SaasShell>
 </template>
 <style module>
-.wrap { max-width: 820px; margin: 32px auto 0; display: grid; gap: 18px; background: var(--saas-card); border: 1px solid var(--saas-line); border-radius: 16px; padding: 28px; }
+.wrap { max-width: 820px; margin: 32px auto 0; display: grid; gap: 18px; padding: 8px 4px 28px; }
 .draft { border: 1px solid var(--saas-error); color: var(--saas-fg); border-radius: 12px; padding: 14px 16px; line-height: 1.55; }
 .article { display: grid; gap: 14px; line-height: 1.65; color: var(--saas-fg); }
 .article h2 { font-size: 1.15rem; margin-top: 14px; }

@@ -176,7 +176,7 @@ const benefits = [
 .benefits h3 { font-size: 1rem; line-height: 1.22; }
 .benefits p, .wiring p { color: var(--muted); line-height: 1.45; }
 .benefits p { margin-top: 4px; }
-.wiring { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: clamp(20px, 4vw, 65px); align-items: center; padding: clamp(22px, 3vw, 46px); border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+.wiring { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: clamp(20px, 4vw, 65px); align-items: center; padding: clamp(22px, 3vw, 46px) 0; border-top: 1px solid var(--line); }
 .wiring p { margin: 14px 0 12px; max-width: 31ch; }
 .wiringVisual { min-width: 0; }
 .wiringVisual img { transform: rotate(-3.5deg); }

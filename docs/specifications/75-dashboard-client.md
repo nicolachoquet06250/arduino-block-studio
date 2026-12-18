@@ -66,9 +66,13 @@ Sections du dashboard client (proposées, routes à fixer dans le lot dashboard)
   personnelles, suppression du compte.
 - **Préférences** : thème (clair/système/sombre, cohérent avec le sélecteur de la
   home), langue et notifications si retenues dans les lots ultérieurs.
-- **Ma classe** (plan Classe & Pro uniquement) : classes de l'enseignant, membres
-  (élèves), invitations, projets partagés à la classe ; invisible et inaccessible
-  pour les autres plans.
+- **Ma classe** (plan Classe & Pro uniquement) : classes de l'enseignant, codes de
+  session temporaires, participants ; invisible et inaccessible pour les autres
+  plans. **Projets par classe** : projets des élèves regroupés par classe.
+  **Session à plusieurs** (Découverte/Maker) : bouton « Rejoindre une session à
+  plusieurs », saisie du code enseignant. **Préférences** : cartes de thème
+  Clair/Système/Sombre. **Aide / Support** : page aérée, FAQ en accordéons.
+  Jamais de cartes imbriquées. Détail : [SPEC-81](81-sessions-classe-plusieurs.md).
 
 ### Données et règles métier
 

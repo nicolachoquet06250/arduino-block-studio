@@ -2,30 +2,42 @@
 import { computed, onMounted, ref } from 'vue'
 import { planAllowsClasses } from '#shared/saas/plans'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
+import { interfaceThemeFor, normalizeThemePreference, THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
 useSeoMeta({ title: 'Mon espace — ArduinoBlock Studio' })
 const route = useRoute()
 // ?onglet=projets : arrivée directe sur le formulaire de création
 // (bouton « Créer un projet » de la home connectée), même flux que
 // « + Nouveau projet » de la Vue d'ensemble.
-const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : route.query.onglet === 'profil' ? 'profile' : route.query.onglet === 'projets' ? 'projects' : 'overview')
+const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : route.query.onglet === 'projets-classe' ? 'classProjects' : route.query.onglet === 'profil' ? 'profile' : route.query.onglet === 'projets' ? 'projects' : 'overview')
 const preselectedPlan = ref(String(route.query.plan ?? ''))
 const session = ref<any>(null); const overview = ref<any>(null); const projects = ref<any[]>([])
 const invoices = ref<any[]>([]); const subInfo = ref<any>(null); const classes = ref<any[]>([])
+const classSession = ref<any>(null); const classSessionError = ref('')
+const generatedCodes = ref<Record<number, string>>({})
+const classProjectGroups = ref<any[]>([]); const consultation = ref<any>(null)
 const error = ref(''); const info = ref('')
 const newProject = ref(''); const newClass = ref(''); const period = ref<'mensuel' | 'annuel'>(route.query.periode === 'annuel' ? 'annuel' : 'mensuel')
 const profile = ref<any>({})
 const totp = ref<any>(null); const totpCode = ref('')
 const acceptTerms = ref(false)
+const promoCode = ref(''); const promoInfo = ref(''); const promoError = ref('')
+async function validatePromo() {
+  promoInfo.value = ''; promoError.value = ''
+  try {
+    const result = await $fetch<any>('/api/me/billing/promo/validate', { method: 'POST', body: { code: promoCode.value } })
+    promoInfo.value = `Code ${result.promo.code} valide : ${result.promo.percentOff ? `-${result.promo.percentOff} %` : `-${euros(result.promo.amountOffCents)}`}${result.promo.scope === 'assigne' ? ' (assigné à votre compte)' : ''}. Il sera appliqué au paiement.`
+  } catch (e: any) { promoError.value = e?.data?.statusMessage ?? 'Code promo invalide.' }
+}
 // Changement de plan sur abonnement en cours (ADR-0036) : confirmation
 // explicite avec prorata annoncé avant l'appel serveur (estimation
 // calculée côté serveur quand elle est honnête, sinon mention Stripe).
 const pendingChange = ref<any>(null)
 // « Ma classe » masqué hors Classe & Pro / propriétaire (plan réel chargé).
 const visibleGroups = computed(() => groups
-  .map(([group, items]) => [group, items.filter(([key]) => key !== 'classes' || planAllowsClasses(subInfo.value?.plan))] as const)
+  .map(([group, items]) => [group, items.filter(([key]) => !['classes', 'classProjects'].includes(key) || planAllowsClasses(subInfo.value?.plan))] as const)
   .filter(([, items]) => items.length))
 const groups = [
-  ['Mon espace', [['overview', 'Vue d’ensemble'], ['projects', 'Mes projets'], ['classes', 'Ma classe']]],
+  ['Mon espace', [['overview', 'Vue d’ensemble'], ['projects', 'Mes projets'], ['classes', 'Ma classe'], ['classProjects', 'Projets par classe']]],
   ['Mon compte', [['profile', 'Mon profil'], ['subscription', 'Mon abonnement'], ['invoices', 'Factures'], ['security', 'Sécurité'], ['preferences', 'Préférences']]],
   ['Aide', [['help', 'Aide / Support']]],
 ] as const
@@ -33,12 +45,16 @@ async function load() {
   try {
     session.value = await $fetch('/api/auth/session')
     overview.value = await $fetch('/api/me/overview')
-    profile.value = { ...overview.value.user }
+    profile.value = { ...overview.value.user, themePreference: normalizeThemePreference(overview.value.user.themePreference) }
+    applyThemePreference(profile.value.themePreference)
     projects.value = (await $fetch<any>('/api/me/projects')).projects
     invoices.value = (await $fetch<any>('/api/me/invoices')).invoices
     subInfo.value = await $fetch('/api/me/subscription')
-    if (planAllowsClasses(subInfo.value.plan)) classes.value = (await $fetch<any>('/api/me/classes')).classes
-    else if (tab.value === 'classes') { tab.value = 'subscription'; info.value = 'Ma classe est incluse dans le plan Classe & Pro.' }
+    classSession.value = overview.value.classSession ?? null
+    if (planAllowsClasses(subInfo.value.plan)) {
+      classes.value = (await $fetch<any>('/api/me/classes')).classes
+      classProjectGroups.value = (await $fetch<any>('/api/me/class-projects')).groups
+    } else if (tab.value === 'classes' || tab.value === 'classProjects') { tab.value = 'subscription'; info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.' }
   } catch (e: any) {
     if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo(authPathWithRedirect('/connexion', route.fullPath))
     else error.value = e?.data?.statusMessage ?? 'Espace momentanément indisponible.'
@@ -47,20 +63,84 @@ async function load() {
 onMounted(load)
 async function createProject() {
   try {
-    await $fetch('/api/me/projects', { method: 'POST', body: { name: newProject.value } })
-    newProject.value = ''; info.value = 'Projet créé.'; await load()
+    const result = await $fetch<any>('/api/me/projects', { method: 'POST', body: { name: newProject.value } })
+    newProject.value = ''
+    info.value = result.scope === 'classe'
+      ? `Projet créé dans la classe ${result.classSession?.className ?? ''} : il est visible par votre enseignant dans « Projets par classe ».`
+      : 'Projet créé.'
+    await load()
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Création impossible.' }
 }
 async function removeProject(id: number) {
   await $fetch(`/api/me/projects/${id}`, { method: 'DELETE' }); await load()
 }
+// Thème réellement appliqué dès l'enregistrement (et au chargement
+// depuis la préférence du compte) : clé partagée avec la home,
+// événement local pour le shell, persistance base inchangée.
+function applyThemePreference(value: unknown) {
+  const theme = interfaceThemeFor(value)
+  try {
+    if (theme === 'system') window.localStorage.removeItem(THEME_STORAGE_KEY)
+    else window.localStorage.setItem(THEME_STORAGE_KEY, theme)
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT))
+  } catch { /* thème valable pour la page courante */ }
+}
 async function saveProfile() {
   await $fetch('/api/me/profile', { method: 'PATCH', body: profile.value })
-  info.value = 'Profil enregistré.'; await load()
+  applyThemePreference(profile.value.themePreference)
+  info.value = tab.value === 'preferences' ? 'Préférences enregistrées : thème appliqué.' : 'Profil enregistré.'
+  await load()
 }
-async function createClass() {
-  await $fetch('/api/me/classes', { method: 'POST', body: { name: newClass.value } })
-  newClass.value = ''; await load()
+async function createClass(name?: string) {
+  try {
+    await $fetch('/api/me/classes', { method: 'POST', body: { name: name ?? newClass.value } })
+    newClass.value = ''; info.value = 'Classe créée : générez un code de session à fournir à vos élèves.'; await load()
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Création de classe impossible.' }
+}
+async function renameClass(classId: number, name: string) {
+  try { await $fetch(`/api/me/classes/${classId}`, { method: 'PATCH', body: { name } }); info.value = 'Classe renommée.'; await load() }
+  catch (e: any) { error.value = e?.data?.statusMessage ?? 'Renommage impossible.' }
+}
+async function removeClass(classId: number) {
+  if (!window.confirm('Supprimer cette classe ? La session sera désactivée ; les projets des élèves restent sur leurs comptes.')) return
+  try { await $fetch(`/api/me/classes/${classId}`, { method: 'DELETE' }); delete generatedCodes.value[classId]; info.value = 'Classe supprimée.'; await load() }
+  catch (e: any) { error.value = e?.data?.statusMessage ?? 'Suppression impossible.' }
+}
+async function generateSessionCode(classId: number, durationHours: number) {
+  try {
+    const result = await $fetch<any>(`/api/me/classes/${classId}/session`, { method: 'POST', body: { durationHours } })
+    generatedCodes.value = { ...generatedCodes.value, [classId]: result.code }
+    info.value = 'Code de session généré : fournissez-le à vos élèves, il ne sera plus affiché après rechargement.'
+    await load()
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Génération du code impossible.' }
+}
+async function toggleSession(classId: number, sessionId: number, activate: boolean, durationHours: number) {
+  try {
+    await $fetch(`/api/me/classes/${classId}/session/${sessionId}/${activate ? 'activate' : 'deactivate'}`, { method: 'POST', body: { durationHours } })
+    info.value = activate ? 'Session activée : vos élèves peuvent la rejoindre avec le code.' : 'Session désactivée : les projets déjà créés dans la classe sont conservés.'
+    await load()
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Changement de session impossible.' }
+}
+async function consultClassProject(projectId: number) {
+  try { consultation.value = await $fetch<any>(`/api/me/class-projects/${projectId}`) }
+  catch (e: any) { error.value = e?.data?.statusMessage ?? 'Consultation impossible.' }
+}
+async function joinClassSession(code: string) {
+  classSessionError.value = ''; error.value = ''
+  try {
+    const result = await $fetch<any>('/api/me/class-session/join', { method: 'POST', body: { code } })
+    classSession.value = result.participation
+    info.value = `Session rejointe : ${result.participation.className}. Tout nouveau projet sera enregistré dans cette classe.`
+    await load()
+  } catch (e: any) { classSessionError.value = e?.data?.statusMessage ?? 'Code invalide : vérifiez le code fourni par votre enseignant.' }
+}
+async function leaveClassSession() {
+  try {
+    await $fetch('/api/me/class-session', { method: 'DELETE' })
+    classSession.value = null; classSessionError.value = ''
+    info.value = 'Vous avez quitté la session. Vos projets de classe existants sont conservés sur votre compte.'
+    await load()
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Départ de session impossible.' }
 }
 async function enrollTotp() { totp.value = await $fetch('/api/auth/totp/enroll', { method: 'POST' }) }
 async function verifyTotp() {
@@ -86,7 +166,7 @@ async function subscribe(planCode: string) {
         targetAmountCents: period.value === 'annuel' ? target?.priceYearlyCents : target?.priceMonthlyCents }
       return
     }
-    const { url } = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode, period: period.value } })
+    const { url } = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode, period: period.value, promoCode: promoCode.value.trim() || undefined } })
     await navigateTo(url, { external: !url.startsWith('/') })
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Paiement indisponible.' }
 }
@@ -165,8 +245,9 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <SaasCard title="Projets cloud"><p :class="$style.big">{{ overview.projectCount }}</p><p>{{ overview.plan.maxCloudProjects ? `sur ${overview.plan.maxCloudProjects}` : 'illimités' }}</p></SaasCard>
             <SaasCard title="Sécurité"><p :class="$style.big">{{ overview.totpEnabled ? '2FA active' : '2FA inactive' }}</p><button type="button" :class="$style.linkBtn" @click="tab = 'security'">Gérer</button></SaasCard>
           </div>
+          <ClassSessionCard v-if="!overview.plan.classesEnabled" :participation="classSession" :error="classSessionError" @join="joinClassSession" @leave="leaveClassSession" />
           <SaasCard title="Projets récents">
-            <ul :class="$style.list"><li v-for="p in overview.projects" :key="p.id"><strong>{{ p.name }}</strong><span>{{ p.description }}</span><a href="/editor/">Ouvrir</a></li></ul>
+            <ul :class="$style.list"><li v-for="p in overview.projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.description }}</span><a href="/editor/">Ouvrir</a></li></ul>
             <p v-if="!overview.projects.length">Aucun projet cloud pour le moment.</p>
           </SaasCard>
           <SaasCard title="Votre usage">
@@ -174,26 +255,30 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
               <div :class="$style.gaugeHead"><b>Projets cloud</b><span>{{ overview.projectCount }} / {{ overview.plan.maxCloudProjects ?? 'illimités' }}</span></div>
               <div :class="$style.gaugeBar"><i :style="{ width: overview.plan.maxCloudProjects ? Math.min(100, overview.projectCount / overview.plan.maxCloudProjects * 100) + '%' : '8%' }" /></div>
             </div>
+            <p v-if="overview.classProjectCount" :class="$style.muted">{{ overview.classProjectCount }} projet(s) de classe, hors quota personnel.</p>
             <p :class="$style.muted">Historique de versions : {{ overview.plan.maxHistoryVersions ? overview.plan.maxHistoryVersions + ' versions' : 'illimité' }} · Sièges classe : {{ overview.plan.classesEnabled ? 'inclus dans Classe & Pro' : 'non inclus dans ' + overview.plan.name }}</p>
           </SaasCard>
         </template>
-        <SaasCard v-else-if="tab === 'projects'" title="Mes projets">
+        <section v-else-if="tab === 'projects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes projets</h2>
+          <p v-if="classSession?.status === 'active'" :class="$style.info" role="status">Session à plusieurs active ({{ classSession.className }}) : tout projet créé ici ou dans l'éditeur sera enregistré dans cette classe et visible par votre enseignant, sans consommer vos projets personnels.</p>
           <form :class="$style.inline" @submit.prevent="createProject">
             <input v-model="newProject" placeholder="Nom du nouveau projet" required />
             <button :class="$style.primary">Créer</button>
           </form>
           <ul :class="$style.list">
-            <li v-for="p in projects" :key="p.id"><strong>{{ p.name }}</strong><span>{{ p.visibility }}</span><a href="/editor/">Ouvrir dans l’éditeur</a><button type="button" @click="removeProject(p.id)">Supprimer</button></li>
+            <li v-for="p in projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.visibility }}</span><a href="/editor/">Ouvrir dans l’éditeur</a><button type="button" @click="removeProject(p.id)">Supprimer</button></li>
           </ul>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'classes'" title="Ma classe">
-          <template v-if="subInfo?.plan.classesEnabled">
-            <form :class="$style.inline" @submit.prevent="createClass"><input v-model="newClass" placeholder="Nom de la classe" required /><button :class="$style.primary">Créer la classe</button></form>
-            <ul :class="$style.list"><li v-for="cl in classes" :key="cl.id"><strong>{{ cl.name }}</strong><span>Code : {{ cl.joinCode }}</span></li></ul>
-          </template>
+        </section>
+        <section v-else-if="tab === 'classes'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Ma classe</h2>
+          <TeacherClassesPanel v-if="subInfo?.plan.classesEnabled" :classes="classes" :generated-codes="generatedCodes"
+            @create="createClass" @rename="renameClass" @remove="removeClass" @generate="generateSessionCode" @toggle="toggleSession" />
           <p v-else>Ma classe est incluse dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="tab = 'subscription'">Voir les offres</button></p>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'profile'" title="Mon profil">
+        </section>
+        <section v-else-if="tab === 'classProjects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Projets par classe</h2>
+          <ClassProjectsPanel v-if="subInfo?.plan.classesEnabled" :groups="classProjectGroups" :consultation="consultation" @consult="consultClassProject" />
+          <p v-else>Projets par classe est inclus dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="tab = 'subscription'">Voir les offres</button></p>
+        </section>
+        <section v-else-if="tab === 'profile'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mon profil</h2>
           <form :class="$style.form" @submit.prevent="saveProfile">
             <fieldset :class="$style.formSection">
               <legend>Identité</legend>
@@ -212,8 +297,8 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             </fieldset>
             <button :class="$style.primary">Enregistrer</button>
           </form>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'subscription' && subInfo" title="Mon abonnement">
+        </section>
+        <section v-else-if="tab === 'subscription' && subInfo" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mon abonnement</h2>
           <p>Plan actuel : <strong>{{ subInfo.plan.name }}</strong> — {{ subInfo.isOwner ? 'propriétaire, abonnement interne gratuit, sans limites' : (subInfo.subscription?.status ?? 'actif') }}<span v-if="!subInfo.isOwner && subInfo.subscription?.currentPeriodEnd"> · période jusqu’au {{ new Date(subInfo.subscription.currentPeriodEnd).toLocaleDateString('fr-FR') }}</span></p>
           <!-- Même apparence que le visuel de référence, y compris en état
                propriétaire : toggle, cartes d'offres, note et lien restent
@@ -241,6 +326,12 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
               <button type="button" @click="pendingChange = null">Annuler</button>
             </div>
           </div>
+          <div v-if="!subInfo.isOwner && !hasActivePaidSub" :class="$style.inline">
+            <input v-model="promoCode" placeholder="Code promo (optionnel)" aria-label="Code promo" />
+            <button type="button" @click="validatePromo">Vérifier le code</button>
+          </div>
+          <p v-if="promoInfo" :class="$style.info" role="status">{{ promoInfo }}</p>
+          <p v-if="promoError" :class="$style.error" role="alert">{{ promoError }}</p>
           <label v-if="!subInfo.isOwner" :class="$style.terms">
             <input v-model="acceptTerms" type="checkbox" />
             <span>J'accepte les <a href="/cgv" target="_blank" rel="noopener">conditions générales de vente et d'utilisation</a> et je demande l'exécution immédiate de l'abonnement en renonçant expressément à mon droit de rétractation pour ce contenu numérique (art. L221-28 du Code de la consommation).</span>
@@ -250,12 +341,12 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <p v-else :class="$style.muted">Prix TTC. Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Un abonnement en cours conserve son prix jusqu’à un changement d’offre : changer de plan ou de période met à jour le même abonnement avec effet immédiat et prorata (upgrade facturé, downgrade crédité), sans second abonnement ni nouvel essai. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
           <button v-if="subInfo.isOwner" type="button" :class="$style.linkBtn" @click="tab = 'classes'">Gérer ma classe</button>
           <button v-else type="button" :class="$style.linkBtn" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'invoices'" title="Mes factures">
+        </section>
+        <section v-else-if="tab === 'invoices'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes factures</h2>
           <ul :class="$style.list"><li v-for="i in invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}</span><a v-if="i.abbyInvoiceId" :href="`/api/me/invoices/${i.id}/pdf`">PDF</a><span v-else>Facture en cours d’émission</span></li></ul>
           <p v-if="!invoices.length">Aucune facture pour le moment.</p>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'security'" title="Sécurité">
+        </section>
+        <section v-else-if="tab === 'security'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Sécurité</h2>
           <p>Double authentification (TOTP) : <strong>{{ session?.totpEnabled ? 'activée' : 'non activée' }}</strong></p>
           <template v-if="!session?.totpEnabled">
             <button v-if="!totp" type="button" :class="$style.primary" @click="enrollTotp">Activer la double authentification</button>
@@ -268,53 +359,58 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           </template>
           <button v-else type="button" @click="disableTotp">Désactiver la double authentification</button>
           <p :class="$style.muted">Export de vos données : <a href="/api/me/export">télécharger en JSON</a>. La suppression du compte est disponible sur demande au support pendant la bêta.</p>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'preferences'" title="Préférences">
+        </section>
+        <template v-else-if="tab === 'preferences'">
+          <div>
+            <h2 :class="$style.prefTitle">Préférences</h2>
+            <p :class="$style.muted">Personnalisez l'apparence de votre espace.</p>
+          </div>
           <form :class="$style.form" @submit.prevent="saveProfile">
-            <label>Thème<select v-model="profile.themePreference"><option value="systeme">Système</option><option value="clair">Clair</option><option value="sombre">Sombre</option></select></label>
-            <button :class="$style.primary">Enregistrer</button>
+            <ThemePreferenceCards v-model="profile.themePreference" />
+            <div :class="$style.prefActions">
+              <button :class="$style.prefSave">Enregistrer</button>
+            </div>
           </form>
-        </SaasCard>
-        <SaasCard v-else-if="tab === 'help'" title="Aide / Support">
-          <h3>Questions fréquentes</h3>
-          <details><summary>Comment importer un sketch Arduino IDE ?</summary><p>Dans « Mes projets », bouton « Importer .ino / .hex » (Maker et Classe &amp; Pro). Le fichier .ino est converti en blocs ; un .hex externe peut être téléversé mais pas reconverti en blocs.</p></details>
-          <details><summary>Mes élèves doivent-ils payer ?</summary><p>Non. En Classe &amp; Pro, vos élèves rejoignent votre classe avec le code d’invitation, sans carte bancaire.</p></details>
-          <details><summary>Que deviennent mes projets si j’annule ?</summary><p>Vous gardez l’accès payant jusqu’à la fin de la période réglée, puis vous repassez en Découverte (3 projets cloud). Export .ino toujours possible.</p></details>
-          <h3 style="margin-top:20px">Écrire au support</h3>
-          <p>Documentation : <a href="/docs/">guides et référence des blocs</a>. Éditeur : <a href="/editor/">ouvrir l’éditeur</a> (droits de votre plan).</p>
-        </SaasCard>
+        </template>
+        <HelpSupportPanel v-else-if="tab === 'help'" @navigate="tab = $event" />
       </div>
     </div>
   </SaasShell>
 </template>
 <style module>
 .layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
-.side { display: grid; gap: 6px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 16px 12px; }
-.side button { text-align: left; padding: 10px 11px; border-radius: 8px; color: #cbd5e1; font-weight: 600; font-size: 14.5px; min-height: 40px; }
-.side button[data-active="true"] { background: rgba(20,184,166,.18); color: #5eead4; }
+.side { display: grid; gap: 6px; background: var(--saas-card); border: 1px solid var(--saas-line); border-radius: 12px; padding: 16px 12px; }
+.side button { text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--saas-label); background: transparent; border: 0; cursor: pointer; font-weight: 600; font-size: 14.5px; min-height: 40px; }
+.side button[data-active="true"] { background: rgba(20,184,166,.18); color: var(--saas-link, #5eead4); }
 .sideLink { display: block; text-align: left; padding: 10px 11px; border-radius: 8px; color: #fbbf24; font-weight: 700; font-size: 14.5px; min-height: 40px; text-decoration: none; }
 .sideLink:hover { background: rgba(251,191,36,.14); }
 .content { display: grid; gap: 20px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
-.big { font-size: 28px; font-weight: 800; color: #f1f5f9; }
+.big { font-size: 28px; font-weight: 800; color: var(--saas-fg); }
 .list { display: grid; gap: 10px; list-style: none; margin-top: 14px; }
-.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border: 1px solid #1e293b; border-radius: 12px; background: #111a2e; padding: 13px 16px; }
-.list span { color: #94a3b8; } .list a { color: #5eead4; margin-inline-start: auto; }
+.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line); padding: 13px 4px; }
+.list span { color: var(--saas-muted); } .list a { color: var(--saas-link); margin-inline-start: auto; }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; }
-.inline input, .form input, .form select { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: #e6f4f1; min-height: 46px; flex: 1; }
+.inline input, .form input, .form select { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg); min-height: 46px; flex: 1; }
 .form { display: grid; gap: 15px; margin-top: 8px; }
-.formSection { display: grid; gap: 15px; border: 1px solid #1e293b; border-radius: 12px; padding: 16px 18px 18px; margin: 0; min-width: 0; }
+.formSection { display: grid; gap: 15px; border: 0; border-top: 1px solid var(--saas-line); padding: 20px 0 4px; margin: 0; min-width: 0; }
 .formSection legend { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; font-weight: 700; padding: 0 6px; }
 .formSection .muted { margin-top: 0; }
-.form label { display: grid; gap: 6px; font-weight: 600; color: #cbd5e1; }
+.form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
 .primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
-.linkBtn { color: #5eead4; text-decoration: underline; padding: 6px 0; }
+.linkBtn { color: var(--saas-link); background: transparent; border: 0; cursor: pointer; text-decoration: underline; padding: 6px 0; }
 .planHot { border: 2px solid #2dd4bf !important; box-shadow: 0 0 0 3px #2dd4bf33; }
 .plan { border: 1px solid #1d5a55; border-radius: 14px; padding: 18px; display: grid; gap: 8px; }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .side button { width: 100%; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { border: 1px solid #334155; border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: #5eead4 !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: #1e293b; overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: #00979d; }
-.muted { color: #94a3b8; margin-top: 14px; } .muted a, .content a { color: #5eead4; }
-.error { color: #fca5a5; margin-top: 16px; } .info { color: #5eead4; margin-top: 16px; }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .side button { width: 100%; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: #00979d; }
+.muted { color: var(--saas-muted); margin-top: 14px; } .muted a, .content a { color: var(--saas-link); }
+.error { color: var(--saas-error); margin-top: 16px; } .info { color: var(--saas-link); margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } }
 .changeConfirm{border:1px solid #2dd4bf;border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px;line-height:1.55}
 .terms{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0}.terms input{margin-top:3px;width:18px;height:18px;flex:none}.terms a{text-decoration:underline}
+.prefTitle { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
+.prefActions { display: flex; justify-content: flex-end; margin-top: 6px; }
+.prefSave { background: #5eead4; color: #042f2e; font-weight: 800; font-size: 16px; border: 0; border-radius: 10px; padding: 13px 26px; min-height: 50px; cursor: pointer; }
+.prefSave:hover { background: #2dd4bf; }
+.flatSection { display: grid; gap: 18px; align-content: start; }
+.tabTitle { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
 </style>

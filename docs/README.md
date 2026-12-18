@@ -300,6 +300,7 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [SPEC-78 — Déploiement Alwaysdata du SaaS Nuxt 4](specifications/78-deploiement-alwaysdata.md)
 - [SPEC-79 — Éditeur branché au cloud : projets synchronisés, limites de plan, import local](specifications/79-editeur-cloud-synchronisation.md)
 - [SPEC-80 — Pages légales brouillon et parcours de vente vérifié de bout en bout](specifications/80-pages-legales-parcours-vente.md)
+- [SPEC-81 — Sessions de classe à plusieurs : code enseignant, projets de classe, préférences et aide](specifications/81-sessions-classe-plusieurs.md)
 - [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
 - [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
 - [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)
@@ -313,3 +314,5 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0034 — Déploiement staging/production](adr/0034-deploiement-staging-tag-production-sans-tag.md)
 - [ADR-0035 — Essai gratuit unique par compte et comparatif fusionné dans les cartes prix](adr/0035-essai-unique-comparatif-fusionne.md)
 - [ADR-0036 — Changement de plan payant immédiat avec prorata, sans double abonnement](adr/0036-changement-plan-prorata-immediat.md)
+- [ADR-0037 — Sessions de classe : code temporaire haché, projets hors quota personnel, jamais de cartes imbriquées](adr/0037-sessions-classe-code-temporaire.md)
+- [ADR-0038 — Codes promo globaux/assignés synchronisés Stripe, feature flags supprimables](adr/0038-codes-promo-assignes-flags.md)

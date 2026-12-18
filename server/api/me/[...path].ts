@@ -10,7 +10,11 @@ import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '.
 import { billingDevMode, changeSubscriptionPlan, createCheckoutSession, createPortalSession, ensureStripeCustomer, previewSubscriptionChange, subscriptionPeriod } from '../../utils/stripe'
 import { getPricing } from '../../utils/pricing'
 import { requireSession } from '../../utils/session'
-import { createClass, createProject, deleteProject, getInvoiceById, getProject, getSubscription, isOwnerEmail, listClasses, listInvoices, listPlans, listProjects, markTrialConsumed, updateProject, updateUser, upsertSubscription } from '../../utils/store'
+import { audit, countSessionProjects, createClass, createClassSession, createProject, deleteProject, getClassForOwner, getClassSessionByCodeHash, getClassSessionById, getCurrentParticipation, getInvoiceById, getProject, getSubscription, getTeacherClassProject, isOwnerEmail, joinClassSession, leaveClassSession, listClasses, listClassSessions, listInvoices, listPlans, listProjects, listSessionParticipants, listTeacherClassProjects, markTrialConsumed, updateClassForOwner, updateClassSession, updatePromo, updateProject, updateUser, upsertSubscription, getFlag, getPromoByCode } from '../../utils/store'
+import { classSessionDurationHours, classSessionStatus, cleanClassName, isClassSessionActive, isClassSessionCodeFormat, normalizeClassSessionCode, projectCreationDecision, CLASS_SESSION_MAX_PROJECTS_PER_STUDENT } from '#shared/saas/classSession'
+import { clearJoinAttempts, generateClassSessionCode, hashClassSessionCode, recordJoinAttempt } from '../../utils/classSessions'
+import { isThemePreference } from '#shared/saas/themePreference'
+import { featureFlagEnabled, promoDiscountedCents, promoUseDecision } from '#shared/saas/promoCode'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -28,19 +32,55 @@ export default defineEventHandler(async (event) => {
     ? { ...planByCode('classe_pro'), maxCloudProjects: null, maxHistoryVersions: null, sharingEnabled: true, classesEnabled: true, prioritySupport: true }
     : planByCode(planRow?.code)
   const effectivePlanRow = isOwner ? { ...plans.find(p => p.code === 'classe_pro'), ...plan } : planRow
+  // Sessions de classe (SPEC-81) : participation courante de l'élève,
+  // état recalculé serveur à chaque requête (désactivation/expiration
+  // prennent effet immédiatement, projets existants conservés).
+  const participation = await getCurrentParticipation(c, ctx.user.id)
+  const participationStatus = participation
+    ? classSessionStatus({ status: participation.sessionStatus, expiresAt: participation.expiresAt }) : null
+  const activeParticipation = participation && participationStatus === 'active' ? participation : null
+  const publicParticipation = participation ? {
+    id: participation.id, sessionId: participation.sessionId, classId: participation.classId,
+    className: participation.className, teacherDisplayName: participation.teacherDisplayName,
+    status: participationStatus, expiresAt: participation.expiresAt,
+    joinedAt: participation.joinedAt, projectCount: participation.projectCount,
+    maxSessionProjects: CLASS_SESSION_MAX_PROJECTS_PER_STUDENT,
+  } : null
+  const actorRole = isOwner ? 'proprietaire' : plan.classesEnabled ? 'enseignant' : 'eleve'
+  // Feature flags branchés (SPEC-76) : effet réel, refus serveur.
+  // Le flag classes_beta est activé pour le plan enseignant
+  // (classe_pro) : un élève Découverte doit pouvoir rejoindre, son
+  // plan personnel ne doit pas bloquer la jonction.
+  const classesFlagOn = featureFlagEnabled(await getFlag(c, 'classes_beta'), 'classes_beta', 'classe_pro')
+  const sharingFlagOn = featureFlagEnabled(await getFlag(c, 'partage_public'), 'partage_public', plan.code)
 
   if (path === 'overview' && method === 'GET') {
     const projects = await listProjects(c, ctx.user.id)
-    return { user: ctx.user, plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, projects: projects.slice(0, 5), projectCount: projects.length, totpEnabled: ctx.identity.totpEnabled }
+    // Quota personnel : les projets de classe n'y comptent pas (SPEC-81).
+    const personal = projects.filter(p => !p.classId)
+    return { user: ctx.user, plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, projects: projects.slice(0, 5), projectCount: personal.length, classProjectCount: projects.length - personal.length, classSession: publicParticipation, totpEnabled: ctx.identity.totpEnabled }
   }
   // Éditeur cloud (SPEC-79) : limite de plan appliquée côté serveur,
   // propriétaire illimité. Le contenu est l'enveloppe versionnée des blocs.
   const cloudMax = isOwner ? null : (planRow?.maxCloudProjects ?? plan.maxCloudProjects)
   const limitError = () => createError({ statusCode: 403, statusMessage: `Limite du plan ${plan.name} atteinte (${cloudMax} projets cloud) : passez à Maker pour continuer. Vos projets locaux sont conservés.`, data: { code: 'CLOUD_LIMIT', max: cloudMax } })
-  if (path === 'projects' && method === 'GET') return { projects: await listProjects(c, ctx.user.id), plan, isOwner, maxCloudProjects: cloudMax, editor: { ...editorRightsFor(plan.code, isOwner), maxCloudProjects: cloudMax } }
+  if (path === 'projects' && method === 'GET') {
+    const projects = await listProjects(c, ctx.user.id)
+    return { projects, personalProjectCount: projects.filter(p => !p.classId).length, plan, isOwner, maxCloudProjects: cloudMax, classSession: publicParticipation, editor: { ...editorRightsFor(plan.code, isOwner), maxCloudProjects: cloudMax } }
+  }
   if (path === 'projects' && method === 'POST') {
     const projects = await listProjects(c, ctx.user.id)
-    if (cloudLimitReached(projects.length, cloudMax)) throw limitError()
+    // Session active : tout projet créé va dans la classe, hors quota
+    // personnel Découverte, plafond de session dédié (SPEC-81).
+    const decision = projectCreationDecision({
+      sessionActive: !!activeParticipation,
+      sessionProjectCount: activeParticipation ? await countSessionProjects(c, activeParticipation.sessionId, ctx.user.id) : 0,
+      personalProjectCount: projects.filter(p => !p.classId).length,
+      maxPersonalProjects: cloudMax,
+    })
+    if (!decision.allowed && decision.reason === 'CLASS_SESSION_LIMIT')
+      throw createError({ statusCode: 403, statusMessage: `Limite de session atteinte (${CLASS_SESSION_MAX_PROJECTS_PER_STUDENT} projets par élève et par session) : vos projets de classe existants sont conservés.`, data: { code: 'CLASS_SESSION_LIMIT' } })
+    if (!decision.allowed) throw limitError()
     const name = String(body.name ?? '').trim().slice(0, 160)
     if (!name) throw createError({ statusCode: 400, statusMessage: 'Nom de projet requis.' })
     let blocks: unknown = []
@@ -49,7 +89,10 @@ export default defineEventHandler(async (event) => {
       if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
       blocks = encodeCloudProject({ ...body.content, name })
     }
-    return { project: await createProject(c, ctx.user.id, name, String(body.description ?? ''), blocks) }
+    const project = await createProject(c, ctx.user.id, name, String(body.description ?? ''), blocks,
+      decision.scope === 'classe' && activeParticipation
+        ? { classId: activeParticipation.classId, classSessionId: activeParticipation.sessionId } : {})
+    return { project, classSession: publicParticipation, scope: decision.scope }
   }
   // Import en masse des projets locaux (première connexion) : jusqu'à la
   // limite du plan, le reste est signalé et reste local — jamais de perte.
@@ -58,14 +101,22 @@ export default defineEventHandler(async (event) => {
     const existing = await listProjects(c, ctx.user.id)
     const knownLocalIds = new Set(existing.map(p => decodeCloudProject(p.blocks, p.name).localId).filter(Boolean))
     const fresh = items.filter((item: any) => !item?.content?.localId || !knownLocalIds.has(item.content.localId))
-    const { toImport, skipped } = planLocalImport(fresh, existing.length, cloudMax)
+    // Session active : l'import crée aussi des projets de classe
+    // (plafond de session), sinon quota personnel hors projets de classe.
+    const room = activeParticipation
+      ? Math.max(0, CLASS_SESSION_MAX_PROJECTS_PER_STUDENT - await countSessionProjects(c, activeParticipation.sessionId, ctx.user.id))
+      : null
+    const { toImport, skipped } = activeParticipation
+      ? { toImport: fresh.slice(0, room!), skipped: fresh.slice(room!) }
+      : planLocalImport(fresh, existing.filter(p => !p.classId).length, cloudMax)
     const imported: any[] = []
     for (const item of toImport) {
       const name = String(item?.name ?? item?.content?.name ?? '').trim().slice(0, 160)
       if (!name || cloudContentError(item?.content)) { skipped.push(item); continue }
-      imported.push(await createProject(c, ctx.user.id, name, '', encodeCloudProject({ ...item.content, name })))
+      imported.push(await createProject(c, ctx.user.id, name, '', encodeCloudProject({ ...item.content, name }),
+        activeParticipation ? { classId: activeParticipation.classId, classSessionId: activeParticipation.sessionId } : {}))
     }
-    return { imported, skippedCount: skipped.length, alreadyImportedCount: items.length - fresh.length, maxCloudProjects: cloudMax }
+    return { imported, skippedCount: skipped.length, alreadyImportedCount: items.length - fresh.length, maxCloudProjects: cloudMax, classSession: publicParticipation }
   }
   const projectGetMatch = path.match(/^projects\/(\d+)$/)
   if (projectGetMatch && method === 'GET') {
@@ -83,6 +134,8 @@ export default defineEventHandler(async (event) => {
       // propriétaire est illimité. Revérifié serveur, jamais l'UI seule.
       if (String(body.visibility) !== 'prive' && !isOwner && !plan.sharingEnabled)
         throw createError({ statusCode: 403, statusMessage: `Le partage de projets est réservé aux plans Maker et Classe & Pro (plan actuel : ${plan.name}).`, data: { code: 'PLAN_SHARING' } })
+      if (String(body.visibility) !== 'prive' && !sharingFlagOn)
+        throw createError({ statusCode: 403, statusMessage: 'Le partage de projets est temporairement désactivé par l’administration (feature flag partage_public).', data: { code: 'FEATURE_FLAG' } })
       patch.visibility = String(body.visibility)
     }
     if (body.content !== undefined) {
@@ -102,6 +155,8 @@ export default defineEventHandler(async (event) => {
   if (path === 'profile' && method === 'GET') return { user: ctx.user }
   if (path === 'profile' && method === 'PATCH') {
     const patch: Record<string, any> = {}
+    if (body.themePreference !== undefined && !isThemePreference(body.themePreference))
+      throw createError({ statusCode: 400, statusMessage: 'Thème invalide : clair, système ou sombre.' })
     for (const key of ['displayName', 'billingName', 'billingAddress', 'billingVatNumber', 'themePreference'])
       if (body[key] !== undefined) patch[key] = String(body[key])
     return { user: await updateUser(c, ctx.user.id, patch) }
@@ -118,18 +173,40 @@ export default defineEventHandler(async (event) => {
   // jamais de second Checkout ni de nouvel essai. Première souscription
   // payante / retour après annulation : Checkout inchangé, essai unique.
   // Même plan + même période : refus 409. Propriétaire inchangé.
+  // Validation d'un code promo avant Checkout : global ou assigné à
+  // ce compte uniquement, péremption/annulation/désactivation
+  // respectées serveur (le code assigné est aussi restreint au
+  // client Stripe de la personne).
+  const resolvePromo = async (rawCode: unknown) => {
+    const code = String(rawCode ?? '').trim().toUpperCase()
+    if (!code) return null
+    const promo = await getPromoByCode(c, code)
+    const decision = promoUseDecision(promo, ctx.user.id)
+    if (!decision.allowed)
+      throw createError({ statusCode: decision.reason === 'PROMO_ASSIGNED_OTHER' ? 403 : 400, statusMessage: decision.message, data: { code: decision.reason } })
+    return promo
+  }
+  if (path === 'billing/promo/validate' && method === 'POST') {
+    const promo = await resolvePromo(body.code)
+    if (!promo) throw createError({ statusCode: 400, statusMessage: 'Saisissez un code promo.' })
+    return { promo: { code: promo.code, percentOff: promo.percentOff, amountOffCents: promo.amountOffCents,
+      scope: promo.assignedUserId ? 'assigne' : 'global', expiresAt: promo.expiresAt } }
+  }
   if ((path === 'billing/checkout' || path === 'billing/plan-change/preview') && method === 'POST') {
     if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : plan max interne gratuit, aucun paiement.' })
     if (!stripeConfigured(c) && !billingDevMode(c)) throw saasUnavailable('Paiement Stripe')
     const planCode = String(body.planCode ?? '')
     const period = body.period === 'annuel' ? 'annuel' : 'mensuel'
     if (!['maker', 'classe_pro'].includes(planCode)) throw createError({ statusCode: 400, statusMessage: 'Plan payant invalide.' })
+    const promo = path === 'billing/checkout' ? await resolvePromo(body.promoCode) : null
     const decision = planChangeDecision({
       currentPlanCode: planRow?.code, currentPeriod: sub?.billingPeriod,
       currentStatus: sub?.status,
       hasStripeSubscription: !!sub?.stripeSubscriptionId || billingDevMode(c),
       targetPlan: planCode as any, targetPeriod: period,
     })
+    if (promo && decision === 'update_existing')
+      throw createError({ statusCode: 400, statusMessage: 'Un code promo s’applique à une nouvelle souscription, pas à un changement de plan sur abonnement en cours.' })
     if (decision === 'refuse_same')
       throw createError({ statusCode: 409, statusMessage: 'Ce plan est déjà votre plan actuel (même période).' })
     const pricing = await getPricing(c)
@@ -230,12 +307,14 @@ export default defineEventHandler(async (event) => {
     if (!stripePriceId && !billingDevMode(c))
       throw createError({ statusCode: 503, statusMessage: 'Prix Stripe non sélectionné pour ce plan : le propriétaire doit choisir un prix actif dans Administration → Plans & prix.' })
     const url = await createCheckoutSession(c, ctx.user, customerId, planCode as any, period,
-      { amountCents, planName: priced.name, trialDays: grantedTrialDays, stripePriceId: stripePriceId ?? '' })
+      { amountCents, planName: priced.name, trialDays: grantedTrialDays, stripePriceId: stripePriceId ?? '' },
+      promo?.stripePromotionCodeId ?? null)
     if (billingDevMode(c)) {
       // Double dev local uniquement : simule checkout.session.completed +
       // invoice.paid (jamais en production, aucun faux paiement silencieux).
       const targetPlan = plans.find(p => p.code === planCode)!
-      const amount = amountCents // montant du prix Stripe sélectionné
+      const amount = promo ? promoDiscountedCents(amountCents, promo) : amountCents // remise du code validé (double dev)
+      if (promo) await updatePromo(c, promo.id, { timesRedeemed: (promo.timesRedeemed ?? 0) + 1 })
       const newSub = await upsertSubscription(c, ctx.user.id, targetPlan.id, {
         stripeSubscriptionId: `sub_dev_${ctx.user.id}`,
         status: grantedTrialDays > 0 ? 'essai' : 'actif', billingPeriod: period,
@@ -267,16 +346,145 @@ export default defineEventHandler(async (event) => {
     return `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length ${text.length + 40}>>stream\nBT /F1 14 Tf 50 780 Td (${text}) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF`
   }
   if (path === 'invoices' && method === 'GET') return { invoices: await listInvoices(c, ctx.user.id) }
+  // ---- Classes, sessions à plusieurs, projets par classe (SPEC-81) ----
+  // Enseignant : Classe & Pro ou propriétaire uniquement, vérifié
+  // serveur à chaque route ; il ne voit que ses propres classes.
+  const requireTeacher = () => {
+    if (!classesFlagOn)
+      throw createError({ statusCode: 403, statusMessage: 'Les classes sont temporairement désactivées par l’administration (feature flag classes_beta).', data: { code: 'FEATURE_FLAG' } })
+    if (!plan.classesEnabled)
+      throw createError({ statusCode: 403, statusMessage: 'Ma classe et Projets par classe sont réservés au plan Classe & Pro.', data: { code: 'PLAN_CLASSES' } })
+  }
+  const enrichClass = async (cl: any) => {
+    const sessions = await listClassSessions(c, cl.id)
+    const latest = sessions[0] ?? null
+    const participants = latest ? await listSessionParticipants(c, latest.id) : []
+    const classProjects = (await listTeacherClassProjects(c, ctx.user.id)).filter(p => Number(p.classId) === Number(cl.id))
+    const { joinCode: _legacy, ...safe } = cl
+    return { ...safe, session: latest ? { ...latest, status: classSessionStatus(latest) } : null,
+      participants: participants.map(p => ({ id: p.id, displayName: p.displayName, joinedAt: p.joinedAt, leftAt: p.leftAt, projectCount: p.projectCount })),
+      projectCount: classProjects.length }
+  }
   if (path === 'classes' && method === 'GET') {
-    if (!plan.classesEnabled) throw createError({ statusCode: 403, statusMessage: 'Ma classe est réservée au plan Classe & Pro.' })
-    return { classes: await listClasses(c, ctx.user.id) }
+    requireTeacher()
+    return { classes: await Promise.all((await listClasses(c, ctx.user.id)).map(enrichClass)) }
   }
   if (path === 'classes' && method === 'POST') {
-    if (!plan.classesEnabled) throw createError({ statusCode: 403, statusMessage: 'Ma classe est réservée au plan Classe & Pro.' })
-    return { class: await createClass(c, ctx.user.id, String(body.name ?? 'Nouvelle classe')) }
+    requireTeacher()
+    const name = cleanClassName(body.name)
+    if (!name) throw createError({ statusCode: 400, statusMessage: 'Nom de classe requis (2 caractères minimum).' })
+    const created = await createClass(c, ctx.user.id, name)
+    await audit(c, ctx.user.id, actorRole, 'class.create', 'class', String(created.id), { name })
+    return { class: await enrichClass(created) }
+  }
+  const classMatch = path.match(/^classes\/(\d+)$/)
+  if (classMatch && (method === 'PATCH' || method === 'DELETE')) {
+    requireTeacher()
+    const classId = Number(classMatch[1])
+    if (!await getClassForOwner(c, ctx.user.id, classId))
+      throw createError({ statusCode: 404, statusMessage: 'Classe introuvable.' })
+    if (method === 'DELETE') {
+      for (const session of await listClassSessions(c, classId))
+        if (session.status === 'active') await updateClassSession(c, session.id, { status: 'inactive', deactivatedAt: new Date() })
+      await updateClassForOwner(c, ctx.user.id, classId, { deletedAt: new Date() })
+      await audit(c, ctx.user.id, actorRole, 'class.delete', 'class', String(classId))
+      return { deleted: true }
+    }
+    const name = cleanClassName(body.name)
+    if (!name) throw createError({ statusCode: 400, statusMessage: 'Nom de classe requis (2 caractères minimum).' })
+    const updated = await updateClassForOwner(c, ctx.user.id, classId, { name })
+    await audit(c, ctx.user.id, actorRole, 'class.rename', 'class', String(classId), { name })
+    return { class: await enrichClass(updated) }
+  }
+  // Génération / rotation du code : l'ancienne session est désactivée,
+  // le nouveau code n'est renvoyé qu'ici, une seule fois.
+  const sessionCreateMatch = path.match(/^classes\/(\d+)\/session$/)
+  if (sessionCreateMatch && method === 'POST') {
+    requireTeacher()
+    const classId = Number(sessionCreateMatch[1])
+    const cl = await getClassForOwner(c, ctx.user.id, classId)
+    if (!cl) throw createError({ statusCode: 404, statusMessage: 'Classe introuvable.' })
+    const durationHours = classSessionDurationHours(body.durationHours)
+    const code = generateClassSessionCode()
+    const session = await createClassSession(c, classId, ctx.user.id, hashClassSessionCode(code),
+      normalizeClassSessionCode(code).slice(-4), new Date(Date.now() + durationHours * 3600_000))
+    await audit(c, ctx.user.id, actorRole, 'class.session.create', 'class_session', String(session.id), { classId, durationHours })
+    return { code, session: { ...session, status: 'active' }, class: await enrichClass(cl) }
+  }
+  const sessionToggleMatch = path.match(/^classes\/(\d+)\/session\/(\d+)\/(activate|deactivate)$/)
+  if (sessionToggleMatch && method === 'POST') {
+    requireTeacher()
+    const classId = Number(sessionToggleMatch[1]); const sessionId = Number(sessionToggleMatch[2])
+    if (!await getClassForOwner(c, ctx.user.id, classId))
+      throw createError({ statusCode: 404, statusMessage: 'Classe introuvable.' })
+    const session = await getClassSessionById(c, sessionId)
+    if (!session || Number(session.classId) !== classId)
+      throw createError({ statusCode: 404, statusMessage: 'Session introuvable.' })
+    const activate = sessionToggleMatch[3] === 'activate'
+    // Réactivation d'une session expirée : nouvelle échéance, même code.
+    const durationHours = classSessionDurationHours(body.durationHours)
+    const updated = await updateClassSession(c, sessionId, activate
+      ? { status: 'active', activatedAt: new Date(), deactivatedAt: null,
+          expiresAt: isClassSessionActive(session) ? new Date(session.expiresAt) : new Date(Date.now() + durationHours * 3600_000) }
+      : { status: 'inactive', deactivatedAt: new Date() })
+    await audit(c, ctx.user.id, actorRole, activate ? 'class.session.activate' : 'class.session.deactivate', 'class_session', String(sessionId), { classId })
+    return { session: { ...updated, status: classSessionStatus(updated) } }
+  }
+  if (path === 'class-projects' && method === 'GET') {
+    requireTeacher()
+    const [teacherClasses, classProjects] = await Promise.all([listClasses(c, ctx.user.id), listTeacherClassProjects(c, ctx.user.id)])
+    return { groups: teacherClasses.map(cl => ({
+      class: { id: cl.id, name: cl.name },
+      projects: classProjects.filter(p => Number(p.classId) === Number(cl.id)).map(p => ({
+        id: p.id, name: p.name, authorDisplayName: p.authorDisplayName, classId: p.classId,
+        classSessionId: p.classSessionId, createdAt: p.createdAt, updatedAt: p.updatedAt,
+        blockCount: decodeCloudProject(p.blocks, p.name).blocks.length,
+      })),
+    })) }
+  }
+  const classProjectMatch = path.match(/^class-projects\/(\d+)$/)
+  if (classProjectMatch && method === 'GET') {
+    requireTeacher()
+    const project = await getTeacherClassProject(c, ctx.user.id, Number(classProjectMatch[1]))
+    if (!project) throw createError({ statusCode: 404, statusMessage: 'Projet de classe introuvable.' })
+    await audit(c, ctx.user.id, actorRole, 'class.project.view', 'project', String(project.id), { classId: project.classId })
+    const { blocks: _blocks, ...safe } = project
+    return { project: safe, content: decodeCloudProject(project.blocks, project.name), readOnly: true }
+  }
+  // Élève : rejoindre / quitter / état de la session à plusieurs.
+  // Ouvert à tout compte connecté (Découverte visé en premier) ; le
+  // code, son expiration et l'activation sont vérifiés serveur.
+  if (path === 'class-session' && method === 'GET') return { participation: publicParticipation }
+  if (path === 'class-session/join' && method === 'POST') {
+    if (!classesFlagOn)
+      throw createError({ statusCode: 403, statusMessage: 'Les sessions de classe sont temporairement désactivées par l’administration (feature flag classes_beta).', data: { code: 'FEATURE_FLAG' } })
+    if (!recordJoinAttempt(ctx.user.id))
+      throw createError({ statusCode: 429, statusMessage: 'Trop de tentatives de code : réessayez dans quelques minutes.', data: { code: 'CLASS_JOIN_RATE_LIMIT' } })
+    if (!isClassSessionCodeFormat(body.code))
+      throw createError({ statusCode: 400, statusMessage: 'Code invalide : saisissez les 12 caractères fournis par votre enseignant (ex. ABCD-EFGH-JKLM).', data: { code: 'CLASS_CODE_INVALID' } })
+    const session = await getClassSessionByCodeHash(c, hashClassSessionCode(body.code))
+    if (!session)
+      throw createError({ statusCode: 404, statusMessage: 'Code invalide : aucune session ne correspond à ce code. Vérifiez-le auprès de votre enseignant.', data: { code: 'CLASS_CODE_INVALID' } })
+    if (Number(session.classOwnerUserId) === Number(ctx.user.id))
+      throw createError({ statusCode: 409, statusMessage: 'Vous êtes l’enseignant de cette classe : vos élèves rejoignent la session avec ce code.', data: { code: 'CLASS_OWN_SESSION' } })
+    const status = classSessionStatus(session)
+    if (status === 'inactive')
+      throw createError({ statusCode: 409, statusMessage: 'Cette session est désactivée par l’enseignant. Vos projets existants sont conservés.', data: { code: 'CLASS_SESSION_INACTIVE' } })
+    if (status === 'expired')
+      throw createError({ statusCode: 410, statusMessage: 'Cette session a expiré. Demandez un nouveau code à votre enseignant ; vos projets existants sont conservés.', data: { code: 'CLASS_SESSION_EXPIRED' } })
+    await joinClassSession(c, session.id, session.classId, ctx.user.id)
+    clearJoinAttempts(ctx.user.id)
+    await audit(c, ctx.user.id, actorRole, 'class.session.join', 'class_session', String(session.id), { classId: session.classId })
+    const joined = await getCurrentParticipation(c, ctx.user.id)
+    return { participation: joined ? { id: joined.id, sessionId: joined.sessionId, classId: joined.classId, className: joined.className, teacherDisplayName: joined.teacherDisplayName, status: 'active', expiresAt: joined.expiresAt, joinedAt: joined.joinedAt, projectCount: joined.projectCount, maxSessionProjects: CLASS_SESSION_MAX_PROJECTS_PER_STUDENT } : null }
+  }
+  if (path === 'class-session' && method === 'DELETE') {
+    const left = await leaveClassSession(c, ctx.user.id)
+    if (left) await audit(c, ctx.user.id, actorRole, 'class.session.leave', 'class_session', String(left.sessionId), { classId: left.classId })
+    return { left: !!left, participation: null }
   }
   if (path === 'export' && method === 'GET') {
-    return { exportedAt: new Date().toISOString(), user: ctx.user, projects: await listProjects(c, ctx.user.id), subscription: sub, invoices: await listInvoices(c, ctx.user.id) }
+    return { exportedAt: new Date().toISOString(), user: ctx.user, projects: await listProjects(c, ctx.user.id), classSession: publicParticipation, subscription: sub, invoices: await listInvoices(c, ctx.user.id) }
   }
   throw createError({ statusCode: 404, statusMessage: 'Route dashboard inconnue.' })
 })

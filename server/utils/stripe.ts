@@ -43,14 +43,14 @@ export async function ensureStripeCustomer(c: SaasConfig, user: any): Promise<st
   })
   return customer.id
 }
-export async function createCheckoutSession(c: SaasConfig, user: any, customerId: string, plan: PlanCode, period: BillingPeriod, pricing: CheckoutPricing): Promise<string> {
+export async function createCheckoutSession(c: SaasConfig, user: any, customerId: string, plan: PlanCode, period: BillingPeriod, pricing: CheckoutPricing, promotionCodeId?: string | null): Promise<string> {
   const origin = c.appOrigin || 'https://arduino-block-studio.nicolas-choquet.fr'
   if (billingDevMode(c))
     return `/paiement/succes?dev=1&plan=${plan}&period=${period}`
   // Price ID sélectionné par le propriétaire en administration (ADR-0033),
   // secours environnement tant que rien n'est enregistré en base.
   const session = await stripeApi(c, 'checkout/sessions',
-    buildCheckoutPayload({ customerId, userId: user.id, plan, period, pricing, origin }))
+    buildCheckoutPayload({ customerId, userId: user.id, plan, period, pricing, origin, promotionCodeId }))
   return session.url
 }
 export async function createPortalSession(c: SaasConfig, customerId: string): Promise<string> {
@@ -61,16 +61,57 @@ export async function createPortalSession(c: SaasConfig, customerId: string): Pr
   })
   return session.url
 }
-export async function createStripePromotion(c: SaasConfig, code: string, percentOff: number | null, amountOffCents: number | null, maxRedemptions: number | null) {
-  if (billingDevMode(c)) return { couponId: `coupon_dev_${code}`, promotionCodeId: `promo_dev_${code}` }
+// Double Stripe des codes promo (dev uniquement) : état actif,
+// restriction client et expiration simulés pour tester la
+// synchronisation sans appel réel.
+const devPromotions = new Map<string, { active: boolean, customerId: string | null, expiresAt: string | null }>()
+export const devPromotionState = (promotionCodeId: string) => devPromotions.get(promotionCodeId) ?? null
+
+export interface StripePromotionInput {
+  code: string
+  percentOff: number | null
+  amountOffCents: number | null
+  maxRedemptions: number | null
+  expiresAt?: Date | null
+  /** Client Stripe de la personne assignée : restriction côté Stripe. */
+  customerId?: string | null
+  assignedUserId?: number | null
+}
+export async function createStripePromotion(c: SaasConfig, input: StripePromotionInput) {
+  const { code, percentOff, amountOffCents, maxRedemptions, expiresAt, customerId, assignedUserId } = input
+  if (billingDevMode(c)) {
+    const promotionCodeId = `promo_dev_${code}`
+    devPromotions.set(promotionCodeId, { active: true, customerId: customerId ?? null, expiresAt: expiresAt?.toISOString() ?? null })
+    return { couponId: `coupon_dev_${code}`, promotionCodeId, active: true }
+  }
   const coupon = await stripeApi(c, 'coupons', {
     duration: 'once',
     ...(percentOff ? { percent_off: percentOff } : { amount_off: amountOffCents, currency: 'eur' }),
+    ...(expiresAt ? { redeem_by: Math.floor(expiresAt.getTime() / 1000) } : {}),
+    metadata: { promo_code: code, ...(assignedUserId ? { assigned_user_id: String(assignedUserId) } : {}) },
   })
   const promo = await stripeApi(c, 'promotion_codes', {
-    coupon: coupon.id, code, ...(maxRedemptions ? { max_redemptions: maxRedemptions } : {}),
+    coupon: coupon.id, code,
+    ...(maxRedemptions ? { max_redemptions: maxRedemptions } : {}),
+    ...(expiresAt ? { expires_at: Math.floor(expiresAt.getTime() / 1000) } : {}),
+    ...(customerId ? { customer: customerId } : {}),
+    metadata: { ...(assignedUserId ? { assigned_user_id: String(assignedUserId) } : { scope: 'global' }) },
   })
-  return { couponId: coupon.id, promotionCodeId: promo.id }
+  return { couponId: coupon.id, promotionCodeId: promo.id, active: promo.active !== false }
+}
+/**
+ * Synchronisation Stripe d'une (dés)activation / annulation : corrige
+ * le bug « le statut change dans l'app mais pas dans Stripe ». Lève
+ * en cas d'échec Stripe : l'appelant ne modifie alors pas la base.
+ */
+export async function setStripePromotionActive(c: SaasConfig, promotionCodeId: string, active: boolean): Promise<boolean> {
+  if (billingDevMode(c)) {
+    const current = devPromotions.get(promotionCodeId) ?? { active: true, customerId: null, expiresAt: null }
+    devPromotions.set(promotionCodeId, { ...current, active })
+    return active
+  }
+  const promo = await stripeApi(c, `promotion_codes/${encodeURIComponent(promotionCodeId)}`, { active })
+  return promo.active !== false
 }
 // Vérification de signature webhook Stripe (t=...,v1=...) en HMAC SHA-256,
 // tolérance 5 minutes, comparaison en temps constant.

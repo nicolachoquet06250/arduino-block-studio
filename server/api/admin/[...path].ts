@@ -6,9 +6,10 @@ import { stripeDashboardProductsUrl, validateStripeSelection, validateTrialDays 
 import { processPendingAbby } from '../../utils/abby'
 import { getPricing } from '../../utils/pricing'
 import { saasConfig, stripeConfigured } from '../../utils/saasConfig'
-import { billingDevMode, createStripePromotion, listStripePrices } from '../../utils/stripe'
+import { billingDevMode, createStripePromotion, ensureStripeCustomer, listStripePrices, setStripePromotionActive } from '../../utils/stripe'
+import { KNOWN_FEATURE_FLAGS, promoStatus, validatePromoInput } from '#shared/saas/promoCode'
 import { requireAdmin } from '../../utils/session'
-import { audit, createPromo, designateAdmin, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
+import { audit, createPromo, deleteFlag, designateAdmin, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -109,39 +110,139 @@ export default defineEventHandler(async (event) => {
     await log(ctx, touchesPrice ? 'plan.price.update' : 'plan.update', 'plan', planPatch[1], { ...auditDetail, patch })
     return { plan, pricing: await getPricing(c) }
   }
-  if (path === 'promo-codes' && method === 'GET') { await guard('promo'); return { promoCodes: await listPromos(c) } }
+  // Codes promo globaux / assignés, péremption, annulation et
+  // synchronisation Stripe (demande Nicolas 2026-12-18). Règle de
+  // synchronisation : Stripe d'abord, base ensuite — si Stripe
+  // refuse, le statut local ne change pas et l'erreur est journalisée
+  // (bug corrigé : désactivation locale sans effet Stripe).
+  const enrichPromo = async (promo: any) => {
+    const assigned = promo.assignedUserId ? await getUserById(c, Number(promo.assignedUserId)) : null
+    return { ...promo, status: promoStatus(promo),
+      assignedUser: assigned ? { id: assigned.id, email: assigned.email, displayName: assigned.displayName } : null }
+  }
+  if (path === 'promo-codes' && method === 'GET') {
+    await guard('promo')
+    return { promoCodes: await Promise.all((await listPromos(c)).map(enrichPromo)) }
+  }
   if (path === 'promo-codes' && method === 'POST') {
     const ctx = await guard('promo')
-    const code = String(body.code ?? '').trim().toUpperCase()
-    const percentOff = body.percentOff ? Number(body.percentOff) : null
-    const amountOffCents = body.amountOffCents ? Number(body.amountOffCents) : null
-    const maxRedemptions = body.maxRedemptions ? Number(body.maxRedemptions) : null
+    const invalid = validatePromoInput(body)
+    if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+    const code = String(body.code).trim().toUpperCase()
+    if (await getPromoByCode(c, code))
+      throw createError({ statusCode: 409, statusMessage: `Le code promo ${code} existe déjà.` })
+    const percentOff = body.percentOff == null || body.percentOff === '' ? null : Number(body.percentOff)
+    const amountOffCents = body.amountOffCents == null || body.amountOffCents === '' ? null : Number(body.amountOffCents)
+    const maxRedemptions = body.maxRedemptions == null || body.maxRedemptions === '' ? null : Number(body.maxRedemptions)
+    const expiresAt = body.expiresAt ? new Date(String(body.expiresAt)) : null
+    const assignedUserId = body.assignedUserId ? Number(body.assignedUserId) : null
+    let customerId: string | null = null
+    if (assignedUserId) {
+      const assigned = await getUserById(c, assignedUserId)
+      if (!assigned) throw createError({ statusCode: 404, statusMessage: 'Personne assignée introuvable.' })
+      // Restriction Stripe au client de la personne assignée.
+      if (stripeConfigured(c) || billingDevMode(c)) {
+        customerId = await ensureStripeCustomer(c, assigned)
+        if (customerId !== assigned.stripeCustomerId)
+          await updateUser(c, assigned.id, { stripeCustomerId: customerId })
+      }
+    }
     let stripeIds: any = {}
-    if (stripeConfigured(c) || billingDevMode(c))
-      stripeIds = await createStripePromotion(c, code, percentOff, amountOffCents, maxRedemptions)
+    if (stripeConfigured(c) || billingDevMode(c)) {
+      try {
+        stripeIds = await createStripePromotion(c, { code, percentOff, amountOffCents, maxRedemptions, expiresAt, customerId, assignedUserId })
+      } catch (e: any) {
+        await log(ctx, 'promo.stripe_create_failed', 'promo_code', code, { error: e?.statusMessage ?? String(e) })
+        throw e
+      }
+    }
     const promo = await createPromo(c, ctx.user.id, {
-      code, percentOff, amountOffCents, maxRedemptions,
+      code, percentOff, amountOffCents, maxRedemptions, expiresAt, assignedUserId,
       stripeCouponId: stripeIds.couponId ?? null, stripePromotionCodeId: stripeIds.promotionCodeId ?? null,
+      stripeActive: stripeIds.promotionCodeId ? true : null,
+      stripeSyncedAt: stripeIds.promotionCodeId ? new Date() : null, stripeSyncError: null,
     })
-    await log(ctx, 'promo.create', 'promo_code', String(promo.id), { code: promo.code })
-    return { promo }
+    await log(ctx, 'promo.create', 'promo_code', String(promo.id),
+      { code, scope: assignedUserId ? 'assigne' : 'global', assignedUserId, expiresAt: expiresAt?.toISOString() ?? null })
+    return { promo: await enrichPromo(promo) }
   }
+  const promoCancel = path.match(/^promo-codes\/(\d+)\/cancel$/)
   const promoPatch = path.match(/^promo-codes\/(\d+)$/)
-  if (promoPatch && method === 'PATCH') {
+  if ((promoPatch && method === 'PATCH') || (promoCancel && method === 'POST')) {
     const ctx = await guard('promo')
-    const promo = await updatePromo(c, Number(promoPatch[1]), { isActive: !!body.isActive })
-    await log(ctx, 'promo.update', 'promo_code', promoPatch[1], { isActive: !!body.isActive })
-    return { promo }
+    const id = Number((promoCancel ?? promoPatch)![1])
+    const existing = await getPromoById(c, id)
+    if (!existing) throw createError({ statusCode: 404, statusMessage: 'Code promo introuvable.' })
+    const cancelling = !!promoCancel
+    if (existing.cancelledAt)
+      throw createError({ statusCode: 409, statusMessage: 'Ce code promo est déjà annulé définitivement.' })
+    const targetActive = cancelling ? false : !!body.isActive
+    if (targetActive && promoStatus(existing) === 'expire')
+      throw createError({ statusCode: 409, statusMessage: 'Ce code promo a expiré : créez-en un nouveau avec une nouvelle date de péremption.' })
+    // Stripe d'abord : en cas d'échec, aucun changement local.
+    let stripeActive: boolean | null = existing.stripeActive ?? null
+    if (existing.stripePromotionCodeId && (stripeConfigured(c) || billingDevMode(c))) {
+      try {
+        stripeActive = await setStripePromotionActive(c, existing.stripePromotionCodeId, targetActive)
+      } catch (e: any) {
+        await updatePromo(c, id, { stripeSyncError: e?.statusMessage ?? String(e) })
+        await log(ctx, 'promo.stripe_sync_failed', 'promo_code', String(id), { targetActive, error: e?.statusMessage ?? String(e) })
+        throw createError({ statusCode: 502, statusMessage: `Synchronisation Stripe refusée, statut inchangé dans l’application : ${e?.statusMessage ?? 'erreur Stripe'}` })
+      }
+    }
+    const promo = await updatePromo(c, id, {
+      isActive: targetActive,
+      ...(cancelling ? { cancelledAt: new Date() } : {}),
+      stripeActive, stripeSyncedAt: existing.stripePromotionCodeId ? new Date() : existing.stripeSyncedAt,
+      stripeSyncError: null,
+    })
+    await log(ctx, cancelling ? 'promo.cancel' : targetActive ? 'promo.activate' : 'promo.deactivate',
+      'promo_code', String(id), { code: existing.code, stripeActive })
+    return { promo: await enrichPromo(promo) }
   }
-  if (path === 'feature-flags' && method === 'GET') { await guard('flags'); return { flags: await listFlags(c) } }
+  // Feature flags : activables/désactivables et supprimables
+  // (capacité flags = super admin + propriétaire, matrice ADR-0029).
+  // Effet réel pour les flags connus, signalement honnête sinon.
+  const enrichFlag = (flag: any) => ({ ...flag,
+    known: !!KNOWN_FEATURE_FLAGS[flag.key],
+    effect: KNOWN_FEATURE_FLAGS[flag.key]?.effect ?? 'Sans effet branché : ce flag ne pilote encore aucune fonctionnalité.' })
+  if (path === 'feature-flags' && method === 'GET') {
+    await guard('flags')
+    return { flags: (await listFlags(c)).map(enrichFlag) }
+  }
   if (path === 'feature-flags' && method === 'PUT') {
     const ctx = await guard('flags')
-    const flag = await upsertFlag(c, ctx.user.id, String(body.key ?? ''), {
+    const key = String(body.key ?? '').trim()
+    if (!/^[a-z][a-z0-9_]{1,95}$/.test(key))
+      throw createError({ statusCode: 400, statusMessage: 'Clé de flag invalide : minuscules, chiffres et underscores (ex. classes_beta).' })
+    const flag = await upsertFlag(c, ctx.user.id, key, {
       description: String(body.description ?? ''), enabledGlobally: !!body.enabledGlobally,
       enabledForPlans: body.enabledForPlans ? String(body.enabledForPlans) : null,
     })
-    await log(ctx, 'flag.upsert', 'feature_flag', flag.key, { enabledGlobally: flag.enabledGlobally })
-    return { flag }
+    await log(ctx, 'flag.upsert', 'feature_flag', flag.key, { enabledGlobally: flag.enabledGlobally, enabledForPlans: flag.enabledForPlans })
+    return { flag: enrichFlag(flag) }
+  }
+  const flagMatch = path.match(/^feature-flags\/([a-z0-9_]+)$/)
+  if (flagMatch && method === 'PATCH') {
+    const ctx = await guard('flags')
+    const existing = await getFlag(c, flagMatch[1]!)
+    if (!existing) throw createError({ statusCode: 404, statusMessage: 'Feature flag introuvable.' })
+    const enabled = !!body.enabledGlobally
+    // Désactivation complète : globale coupée et plans retirés, sinon
+    // le flag resterait actif pour les plans listés.
+    const flag = await upsertFlag(c, ctx.user.id, flagMatch[1]!, {
+      description: existing.description, enabledGlobally: enabled,
+      enabledForPlans: enabled ? existing.enabledForPlans : null,
+    })
+    await log(ctx, enabled ? 'flag.enable' : 'flag.disable', 'feature_flag', flag.key)
+    return { flag: enrichFlag(flag) }
+  }
+  if (flagMatch && method === 'DELETE') {
+    const ctx = await guard('flags')
+    if (!await deleteFlag(c, flagMatch[1]!))
+      throw createError({ statusCode: 404, statusMessage: 'Feature flag introuvable.' })
+    await log(ctx, 'flag.delete', 'feature_flag', flagMatch[1])
+    return { deleted: true, key: flagMatch[1] }
   }
   if (path === 'billing/retry-abby' && method === 'POST') {
     const ctx = await guard('subscriptions')

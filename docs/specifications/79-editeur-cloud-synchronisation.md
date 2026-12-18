@@ -89,6 +89,8 @@ trancher par Nicolas.
 e2e E2E-SAAS-17 (éditeur connecté, ouverture cloud) et E2E-SAAS-18
 (première connexion, import sans perte) en mode dev documenté.
 
+Session de classe active : tout nouveau projet créé dans l'éditeur est enregistré dans la classe rejointe, hors quota personnel ([SPEC-81](81-sessions-classe-plusieurs.md)) ; bandeau d'état dans l'éditeur.
+
 ## Références
 
 [SPEC-73](73-saas-vue-ensemble-plans.md) · [SPEC-75](75-dashboard-client.md) ·

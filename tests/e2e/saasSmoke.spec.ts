@@ -741,3 +741,221 @@ test('E2E-SAAS-26: changement de plan immédiat avec prorata, jamais de second a
   const same = await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
   expect(same.status()).toBe(409)
 })
+
+// SPEC-81 (demande Nicolas 2026-12-18) : session à plusieurs de bout
+// en bout, enseignant propriétaire -> élève Découverte -> projet de
+// classe au-delà du quota personnel -> désactivation.
+test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Projets par classe, désactivation', async ({ page, browser }) => {
+  const suffix = Date.now()
+  const className = `Classe E2E ${suffix}`
+  const projectName = `Projet session ${suffix}`
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  await page.getByRole('button', { name: 'Ma classe' }).click()
+  await page.getByPlaceholder('Nom de la classe').fill(className)
+  await page.getByRole('button', { name: 'Créer la classe' }).click()
+  await expect(page.getByRole('heading', { name: className })).toBeVisible()
+  const classCard = page.locator('article').filter({ hasText: className })
+  await classCard.getByRole('button', { name: 'Générer un code de session' }).click()
+  await expect(classCard.getByText(/Code à fournir à vos élèves/)).toBeVisible()
+  const code = (await classCard.locator('strong').filter({ hasText: /[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/ }).first().innerText()).trim()
+  expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
+  await expect(page.getByRole('button', { name: 'Projets par classe' })).toBeVisible()
+
+  const studentContext = await browser.newContext()
+  const student = await studentContext.newPage()
+  const email = `eleve-session-${suffix}@exemple.fr`
+  await student.goto('inscription')
+  await student.getByLabel('Nom affiché').fill('Élève Session')
+  await student.getByLabel('Email').fill(email)
+  await student.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await student.getByRole('button', { name: 'Créer mon compte' }).click()
+  await expect(student.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
+  await student.getByLabel('Code', { exact: true }).fill('123456')
+  await student.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  await login(student, email, devPassword('Eleve'))
+  await expect(student.getByText('Plan Découverte')).toBeVisible()
+  await expect(student.getByRole('button', { name: 'Ma classe' })).toHaveCount(0)
+  await expect(student.getByRole('button', { name: 'Projets par classe' })).toHaveCount(0)
+  // Quota personnel Découverte déjà plein (3) avant la session.
+  for (let i = 1; i <= 3; i++) {
+    const res = await student.request.post('api/me/projects', { data: { name: `Personnel ${suffix}-${i}` } })
+    expect(res.ok()).toBeTruthy()
+  }
+  const refused = await student.request.post('api/me/projects', { data: { name: 'Personnel de trop' } })
+  expect(refused.status()).toBe(403)
+  await student.reload()
+  await student.getByRole('button', { name: 'Rejoindre une session à plusieurs' }).click()
+  await fillStable(student, /Code fourni par l'enseignant/, 'ZZZZ-ZZZZ-ZZZZ')
+  await student.getByRole('button', { name: 'Rejoindre la session' }).click()
+  await expect(student.getByText(/Code invalide/)).toBeVisible()
+  await fillStable(student, /Code fourni par l'enseignant/, code.toLowerCase())
+  await student.getByRole('button', { name: 'Rejoindre la session' }).click()
+  await expect(student.getByText(new RegExp(`Session active : ${className}`))).toBeVisible()
+  await student.getByRole('button', { name: 'Mes projets' }).click()
+  await expect(student.getByText(/Session à plusieurs active/)).toBeVisible()
+  await student.getByPlaceholder('Nom du nouveau projet').fill(projectName)
+  await student.getByRole('button', { name: 'Créer', exact: true }).click()
+  await expect(student.getByText(/Projet créé dans la classe/)).toBeVisible()
+  await expect(student.getByText(projectName)).toBeVisible()
+  await expect(student.getByText(`Classe : ${className}`)).toBeVisible()
+  // Cloisonnement : l'élève ne voit ni les classes ni les projets de classe.
+  expect((await student.request.get('api/me/classes')).status()).toBe(403)
+  expect((await student.request.get('api/me/class-projects')).status()).toBe(403)
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Projets par classe' }).click()
+  await expect(page.getByRole('heading', { name: new RegExp(className) })).toBeVisible()
+  await expect(page.getByText(projectName)).toBeVisible()
+  await expect(page.getByText('par Élève Session')).toBeVisible()
+  await page.getByRole('button', { name: 'Consulter' }).first().click()
+  await expect(page.getByText(/Consultation en lecture seule/)).toBeVisible()
+  await page.getByRole('button', { name: 'Ma classe' }).click()
+  const teacherCard = page.locator('article').filter({ hasText: className })
+  await expect(teacherCard.getByText('Élève Session')).toBeVisible()
+  await teacherCard.getByRole('button', { name: 'Désactiver la session' }).click()
+  await expect(teacherCard.getByText(/Session désactivée/)).toBeVisible()
+
+  await student.reload()
+  await expect(student.getByText(/est désactivée/)).toBeVisible()
+  await expect(student.getByText(/Vos projets existants sont conservés/)).toBeVisible()
+  await student.getByRole('button', { name: 'Mes projets' }).click()
+  await expect(student.getByText(projectName)).toBeVisible()
+  const after = await student.request.post('api/me/projects', { data: { name: 'Après session' } })
+  expect(after.status()).toBe(403) // quota personnel de nouveau appliqué
+  await studentContext.close()
+})
+
+// Préférences en cartes de thème (maquette Nicolas 2026-12-18, sans
+// carte imbriquée) + Aide / Support redesignée et aérée.
+test('E2E-SAAS-28: préférences thèmes appliqués et persistés, aide aérée sans carte imbriquée', async ({ page }) => {
+  const email = `theme-${Date.now()}@exemple.fr`
+  await page.goto('inscription')
+  await page.getByLabel('Nom affiché').fill('Thème Test')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
+  await page.getByLabel('Code', { exact: true }).fill('123456')
+  await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  await login(page, email, devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Préférences' }).click()
+  await expect(page.getByRole('heading', { name: 'Préférences' })).toBeVisible()
+  await expect(page.getByText('Apparence', { exact: true })).toBeVisible()
+  await expect(page.getByText('Système suit automatiquement le thème de votre appareil.')).toBeVisible()
+  await page.locator('label[data-theme-option="clair"]').click()
+  await expect(page.getByRole('radio', { name: /Clair/ })).toBeChecked()
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByText(/thème appliqué/)).toBeVisible()
+  await expect(page.locator('[data-theme="light"]')).toBeVisible()
+  await page.reload()
+  await page.getByRole('button', { name: 'Préférences' }).click()
+  await expect(page.getByRole('radio', { name: /Clair/ })).toBeChecked()
+  await page.locator('label[data-theme-option="sombre"]').click()
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.locator('[data-theme="dark"]')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Aide / Support' }).click()
+  await expect(page.getByRole('heading', { name: 'Comment pouvons-nous vous aider ?' })).toBeVisible()
+  await expect(page.getByText('Démarrage rapide')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible()
+  await page.getByText('Mes élèves doivent-ils payer ?').click()
+  await expect(page.getByText(/sans carte bancaire/)).toBeVisible()
+  await expect(page.getByText(/Vous ne trouvez pas votre réponse/)).toBeVisible()
+})
+
+// Codes promo globaux/assignés, péremption, annulation synchronisée
+// Stripe (double dev) et feature flags supprimables (Nicolas 2026-12-18).
+test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flags toggle et suppression', async ({ page, browser }) => {
+  const suffix = String(Date.now()).slice(-8)
+  const globalCode = `GLOBAL${suffix}`
+  const persoCode = `PERSO${suffix}`
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  await page.goto('admin')
+  await page.getByRole('button', { name: 'Codes promo' }).click()
+  await page.getByLabel('Code', { exact: true }).fill(globalCode)
+  await page.getByRole('button', { name: 'Créer le code promo' }).click()
+  await expect(page.getByText(globalCode)).toBeVisible()
+  await expect(page.getByText('Stripe : actif').first()).toBeVisible()
+  const users = (await (await page.request.get('api/admin/users')).json()).users
+  const marie = users.find((u: any) => u.email === 'marie@exemple.fr')
+  const assigned = await page.request.post('api/admin/promo-codes', { data: {
+    code: persoCode, percentOff: 30, assignedUserId: marie.id,
+    expiresAt: new Date(Date.now() + 7 * 864e5).toISOString(),
+  } })
+  expect(assigned.ok()).toBeTruthy()
+  const expired = await page.request.post('api/admin/promo-codes', { data: {
+    code: `EXPIRE${suffix}`, percentOff: 10, expiresAt: new Date(Date.now() - 864e5).toISOString(),
+  } })
+  expect(expired.status()).toBe(400)
+  await page.reload()
+  await page.getByRole('button', { name: 'Codes promo' }).click()
+  await expect(page.getByText(persoCode)).toBeVisible()
+  await expect(page.getByText(/assigné à Marie Dupont/)).toBeVisible()
+
+  const marieContext = await browser.newContext()
+  const mariePage = await marieContext.newPage()
+  await login(mariePage, 'marie@exemple.fr', devPassword('Maker'))
+  const marieValidate = await mariePage.request.post('api/me/billing/promo/validate', { data: { code: persoCode } })
+  expect(marieValidate.ok()).toBeTruthy()
+  await marieContext.close()
+
+  const buyerContext = await browser.newContext()
+  const buyer = await buyerContext.newPage()
+  const email = `promo-${suffix}@exemple.fr`
+  await buyer.goto('inscription')
+  await buyer.getByLabel('Nom affiché').fill('Promo Test')
+  await buyer.getByLabel('Email').fill(email)
+  await buyer.getByLabel('Mot de passe').fill(devPassword('Eleve'))
+  await buyer.getByRole('button', { name: 'Créer mon compte' }).click()
+  await buyer.getByLabel('Code', { exact: true }).fill('123456')
+  await buyer.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  await login(buyer, email, devPassword('Eleve'))
+  const refused = await buyer.request.post('api/me/billing/promo/validate', { data: { code: persoCode } })
+  expect(refused.status()).toBe(403)
+  await buyer.getByRole('button', { name: 'Mon abonnement' }).click()
+  await buyer.getByLabel('Code promo').fill(globalCode)
+  await buyer.getByRole('button', { name: 'Vérifier le code' }).click()
+  await expect(buyer.getByText(new RegExp(`Code ${globalCode} valide`))).toBeVisible()
+  await buyer.getByLabel(/J'accepte les conditions générales/).check()
+  await buyer.getByRole('button', { name: 'Passer à Maker' }).click()
+  await expect(buyer.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
+  await buyer.goto('dashboard')
+  await buyer.getByRole('button', { name: 'Factures' }).click()
+  await expect(buyer.getByText(/7,20 €/)).toBeVisible()
+  await buyerContext.close()
+
+  // Désactivation répercutée Stripe (double) : statut et stripeActive.
+  const promos = (await (await page.request.get('api/admin/promo-codes')).json()).promoCodes
+  const globalPromo = promos.find((p: any) => p.code === globalCode)
+  const persoPromo = promos.find((p: any) => p.code === persoCode)
+  expect(globalPromo.timesRedeemed).toBe(1)
+  const deactivated = await (await page.request.patch(`api/admin/promo-codes/${globalPromo.id}`, { data: { isActive: false } })).json()
+  expect(deactivated.promo.status).toBe('inactif')
+  expect(deactivated.promo.stripeActive).toBe(false)
+  const cancelled = await (await page.request.post(`api/admin/promo-codes/${persoPromo.id}/cancel`)).json()
+  expect(cancelled.promo.status).toBe('annule')
+  expect(cancelled.promo.stripeActive).toBe(false)
+  const reactivateCancelled = await page.request.patch(`api/admin/promo-codes/${persoPromo.id}`, { data: { isActive: true } })
+  expect(reactivateCancelled.status()).toBe(409)
+
+  // Feature flags : création, activation, désactivation, suppression.
+  const flagKey = `flag_e2e_${suffix}`
+  await page.reload()
+  await page.getByRole('button', { name: 'Feature flags' }).click()
+  await expect(page.getByText(/Bloque Ma classe/)).toBeVisible()
+  await page.getByLabel('Clé').fill(flagKey)
+  await page.getByLabel('Description').fill('Flag de test e2e')
+  await page.getByRole('button', { name: 'Enregistrer le flag' }).click()
+  await expect(page.getByText(flagKey)).toBeVisible()
+  await expect(page.getByText(/Sans effet branché/)).toBeVisible()
+  const flagRow = page.locator('li').filter({ hasText: flagKey })
+  await flagRow.getByRole('button', { name: 'Activer' }).click()
+  await expect(page.locator('li').filter({ hasText: flagKey }).getByText('activé', { exact: true })).toBeVisible()
+  await page.locator('li').filter({ hasText: flagKey }).getByRole('button', { name: 'Désactiver' }).click()
+  await expect(page.locator('li').filter({ hasText: flagKey }).getByText('désactivé', { exact: true })).toBeVisible()
+  page.once('dialog', dialog => dialog.accept())
+  await page.locator('li').filter({ hasText: flagKey }).getByRole('button', { name: 'Supprimer' }).click()
+  await expect(page.getByText(flagKey)).toHaveCount(0)
+  const deleteAgain = await page.request.delete(`api/admin/feature-flags/${flagKey}`)
+  expect(deleteAgain.status()).toBe(404)
+})
