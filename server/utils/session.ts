@@ -2,8 +2,8 @@
 // à chaque requête (JWT JWKS + groupes + rôle base + TOTP admin).
 import { roleFromGroups, type AdminRole } from '#shared/saas/permissions'
 import { authRefresh, verifyIdentity, type AuthIdentity, type AuthTokens } from './cognito'
-import { saasConfig } from './saasConfig'
-import { ensureUser, getAdmin, isOwnerAdminRow, isOwnerEmail, type Row } from './store'
+import { saasConfig, type SaasConfig } from './saasConfig'
+import { ensureUserWithStatus, getAdmin, isOwnerAdminRow, isOwnerEmail, type Row } from './store'
 
 const COOKIE = { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: process.env.NODE_ENV === 'production' }
 export function setSessionCookies(event: any, tokens: AuthTokens) {
@@ -20,6 +20,19 @@ export interface SessionContext {
   adminRole: AdminRole | null
   isOwner: boolean
   accessToken: string
+}
+// Provisionnement à la connexion (SPEC-74) : les jetons frais sont revérifiés
+// côté serveur (verifyIdentity) AVANT toute création en base ; identité non
+// vérifiée ou compte suspendu -> aucune création, aucun cookie posé par
+// l'appelant. Création à la volée idempotente via ensureUserWithStatus.
+export async function provisionVerifiedSession(c: SaasConfig, tokens: AuthTokens) {
+  const identity = await verifyIdentity(c, tokens.idToken, tokens.accessToken)
+  if (!identity) throw createError({ statusCode: 401, statusMessage: 'Session expirée ou absente : reconnectez-vous.' })
+  const { user, created } = await ensureUserWithStatus(c, identity.sub, identity.email, identity.name)
+  if (user.status === 'suspendu') throw createError({ statusCode: 403, statusMessage: 'Compte suspendu : contactez le support.' })
+  const admin = await getAdmin(c, user.id)
+  const isOwner = isOwnerAdminRow(admin) || isOwnerEmail(c, user.email) || isOwnerEmail(c, identity.email)
+  return { identity, user, created, isOwner }
 }
 export async function requireSession(event: any): Promise<SessionContext> {
   const c = saasConfig(event)
@@ -40,7 +53,7 @@ export async function requireSession(event: any): Promise<SessionContext> {
     }
   }
   if (!identity) throw createError({ statusCode: 401, statusMessage: 'Session expirée ou absente : reconnectez-vous.' })
-  const user = await ensureUser(c, identity.sub, identity.email, identity.name)
+  const { user } = await ensureUserWithStatus(c, identity.sub, identity.email, identity.name)
   if (user.status === 'suspendu') throw createError({ statusCode: 403, statusMessage: 'Compte suspendu : contactez le support.' })
   const admin = await getAdmin(c, user.id)
   const groupRole = roleFromGroups(identity.groups)

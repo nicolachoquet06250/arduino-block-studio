@@ -45,7 +45,7 @@ class MemoryStore {
     this.audit.push({ id: 1, actorUserId: nicolas.id, actorRole: 'proprietaire', action: 'admin.designate', targetType: 'user', targetId: String(nicolas.id), detail: { role: 'proprietaire' }, createdAt: now() })
   }
   addUser(sub: string, email: string, name: string): Row {
-    const u = { id: this.users.length + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingVatNumber: null, themePreference: 'systeme', trialConsumedAt: null, trialPlanCode: null, status: 'actif', createdAt: now(), updatedAt: now(), deletedAt: null }
+    const u = { id: Math.max(0, ...this.users.map(x => Number(x.id) || 0)) + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingVatNumber: null, themePreference: 'systeme', trialConsumedAt: null, trialPlanCode: null, status: 'actif', createdAt: now(), updatedAt: now(), deletedAt: null }
     this.users.push(u); return u
   }
 }
@@ -119,41 +119,132 @@ export async function ensureOwnerPlan(c: SaasConfig, userId: number, email: stri
   else await d.insert(t.subscriptions).values({ userId, ...values })
 }
 
-export async function ensureUser(c: SaasConfig, sub: string, email: string, name: string): Promise<Row> {
+export interface EnsureUserResult { user: Row, created: boolean }
+
+// Journalisation de la création à la volée : identifiant applicatif et plan
+// uniquement, jamais email/sub/jeton dans les logs.
+function logUserProvisioned(userId: number, isOwner: boolean) {
+  console.info(JSON.stringify({
+    event: 'saas.user.provisioned',
+    userId,
+    plan: isOwner ? 'classe_pro' : 'decouverte',
+    isOwner,
+    source: 'verified-cognito-session',
+  }))
+}
+const isDuplicateOrLockError = (err: any) =>
+  ['ER_DUP_ENTRY', 'ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT'].includes(String(err?.code ?? err?.cause?.code ?? ''))
+  || [1062, 1213, 1205].includes(Number(err?.errno ?? err?.cause?.errno))
+
+// Provisionnement à la volée (SPEC-74) : appelé UNIQUEMENT après
+// authentification Cognito vérifiée côté serveur (verifyIdentity). Aucune
+// ligne base pour ce cognito_sub -> création avec email/nom de l'identité
+// vérifiée et plan Découverte par défaut ; propriétaire reconnu par email
+// (NUXT_SAAS_OWNER_EMAIL normalisé) -> ligne super_admins proprietaire +
+// plan interne Classe & Pro (ensureOwnerPlan). Idempotent, connexions
+// simultanées comprises : section critique synchrone en mémoire,
+// transaction + verrou de ligne + retry sur doublon/verrou en MySQL
+// (contraintes uniques cognito_sub/email/super_admins.user_id en filet).
+export async function ensureUserWithStatus(c: SaasConfig, sub: string, email: string, name: string): Promise<EnsureUserResult> {
+  const cleanSub = String(sub ?? '').trim()
+  const cleanEmail = normalizeEmail(String(email ?? ''))
+  const cleanName = String(name ?? '').trim().slice(0, 120) || cleanEmail.split('@')[0]!
+  if (!cleanSub || !cleanEmail) throw new Error('Identité vérifiée incomplète : sub et email requis pour le provisionnement.')
+  const ownerByEmail = isOwnerEmail(c, cleanEmail)
   const m = mem(c)
   if (m) {
-    let u = m.users.find(x => x.cognitoSub === sub)
-    if (!u) u = m.addUser(sub, email, name || email.split('@')[0]!)
-    if (isOwnerEmail(c, email) && !m.admins.some(a => a.userId === u!.id && !a.revokedAt))
+    // Section critique synchrone (aucun await avant la fin) : deux
+    // connexions simultanées du même compte ne peuvent pas créer de doublon.
+    let u = m.users.find(x => x.cognitoSub === cleanSub)
+    if (!u && m.users.some(x => normalizeEmail(String(x.email)) === cleanEmail)) {
+      console.error(JSON.stringify({ event: 'saas.user.provision_conflict', reason: 'email_already_linked_to_another_identity' }))
+      throw new Error('Un profil applicatif existe déjà pour cet email avec une autre identité Cognito : contactez le support.')
+    }
+    const created = !u
+    if (!u) u = m.addUser(cleanSub, cleanEmail, cleanName)
+    else {
+      if (!m.users.some(x => x.id !== u!.id && normalizeEmail(String(x.email)) === cleanEmail)) u.email = cleanEmail
+      // Nom affiché éditable au dashboard : jamais écrasé à la connexion,
+      // seulement complété s'il est vide.
+      if (!String(u.displayName ?? '').trim() && cleanName) u.displayName = cleanName
+    }
+    if (!m.subscriptions.some(x => sameId(x.userId, u!.id))) {
+      const decouverte = m.plans.find(x => x.code === 'decouverte')!
+      m.subscriptions.push({ id: ++m.seq, userId: u.id, planId: decouverte.id, status: 'actif', billingPeriod: 'mensuel', stripeSubscriptionId: null, trialEndsAt: null, currentPeriodStart: null, currentPeriodEnd: null, cancelAt: null, canceledAt: null, createdAt: now(), updatedAt: now() })
+    }
+    if (ownerByEmail && !m.admins.some(a => sameId(a.userId, u!.id) && !a.revokedAt))
       m.admins.push({ id: ++m.seq, userId: u.id, role: 'proprietaire', isOwner: true, designatedByUserId: null, designatedAt: now(), revokedAt: null, createdAt: now(), updatedAt: now() })
-    // Propriétaire déjà désigné en base (isOwner) : plan interne même si le
-    // secret email ne correspond plus exactement au compte.
     const ownerRow = m.admins.some(a => sameId(a.userId, u!.id) && isOwnerAdminRow(a))
-    await ensureOwnerPlan(c, u!.id, email, ownerRow)
-    return clean(u)!
+    if (created) logUserProvisioned(u.id, ownerByEmail || ownerRow)
+    await ensureOwnerPlan(c, u.id, cleanEmail, ownerRow)
+    return { user: clean(u)!, created }
   }
   const d = getDb(c)
-  const found = await d.select().from(t.users).where(eq(t.users.cognitoSub, sub)).limit(1)
-  let user = found[0]
-  if (!user) {
-    await d.insert(t.users).values({ cognitoSub: sub, email, displayName: name || email.split('@')[0]! })
-    user = (await d.select().from(t.users).where(eq(t.users.cognitoSub, sub)).limit(1))[0]
-    await seedPlans(c)
-    const decouverte = (await d.select().from(t.plans).where(eq(t.plans.code, 'decouverte')).limit(1))[0]
-    if (decouverte && user) await d.insert(t.subscriptions).values({ userId: user.id, planId: decouverte.id, status: 'actif' })
+  await seedPlansOnce(c)
+  let result: { user: Row, created: boolean, ownerRow: boolean } | null = null
+  for (let attempt = 0; attempt < 3 && !result; attempt++) {
+    try {
+      result = await d.transaction(async (tx: any) => {
+        let user = (await tx.select().from(t.users).where(eq(t.users.cognitoSub, cleanSub)).limit(1).for('update'))[0]
+        const created = !user
+        if (!user) {
+          await tx.insert(t.users).values({ cognitoSub: cleanSub, email: cleanEmail, displayName: cleanName })
+          user = (await tx.select().from(t.users).where(eq(t.users.cognitoSub, cleanSub)).limit(1).for('update'))[0]
+        } else {
+          const emailTaken = (await tx.select().from(t.users).where(eq(t.users.email, cleanEmail)).limit(1))[0]
+          const patch: Row = {}
+          if ((!emailTaken || sameId(emailTaken.id, user.id)) && user.email !== cleanEmail) patch.email = cleanEmail
+          if (!String(user.displayName ?? '').trim() && cleanName) patch.displayName = cleanName
+          if (Object.keys(patch).length) {
+            await tx.update(t.users).set(patch).where(eq(t.users.id, user.id))
+            user = { ...user, ...patch }
+          }
+        }
+        const subs = await tx.select().from(t.subscriptions).where(eq(t.subscriptions.userId, user.id)).limit(1)
+        if (!subs[0]) {
+          const decouverte = (await tx.select().from(t.plans).where(eq(t.plans.code, 'decouverte')).limit(1))[0]
+          if (decouverte) await tx.insert(t.subscriptions).values({ userId: user.id, planId: decouverte.id, status: 'actif' })
+        }
+        let admin = (await tx.select().from(t.superAdmins).where(eq(t.superAdmins.userId, user.id)).limit(1))[0]
+        if (ownerByEmail && !admin) {
+          await tx.insert(t.superAdmins).values({ userId: user.id, role: 'proprietaire', isOwner: true })
+          admin = (await tx.select().from(t.superAdmins).where(eq(t.superAdmins.userId, user.id)).limit(1))[0]
+        }
+        return { user, created, ownerRow: isOwnerAdminRow(admin) }
+      })
+    } catch (err) {
+      // Course de première connexion : l'autre transaction a créé la ligne
+      // (doublon cognito_sub/email) ou verrou croisé -> on relit, sans doublon.
+      if (isDuplicateOrLockError(err) && attempt < 2) continue
+      if (isDuplicateOrLockError(err)) {
+        const byEmail = (await d.select().from(t.users).where(eq(t.users.email, cleanEmail)).limit(1))[0]
+        if (byEmail && byEmail.cognitoSub !== cleanSub) {
+          console.error(JSON.stringify({ event: 'saas.user.provision_conflict', reason: 'email_already_linked_to_another_identity', userId: byEmail.id }))
+          throw new Error('Un profil applicatif existe déjà pour cet email avec une autre identité Cognito : contactez le support.')
+        }
+      }
+      throw err
+    }
   }
-  if (user) {
-    const existing = await d.select().from(t.superAdmins).where(eq(t.superAdmins.userId, user.id)).limit(1)
-    const ownerRow = isOwnerAdminRow(existing[0])
-    if (isOwnerEmail(c, email) && !existing[0])
-      await d.insert(t.superAdmins).values({ userId: user.id, role: 'proprietaire', isOwner: true })
-    // Bascule un abonnement Découverte existant en Classe & Pro interne dès
-    // la connexion suivante (email propriétaire normalisé OU propriétaire
-    // déjà désigné en base) ; un abonnement Stripe réel n'est jamais écrasé
-    // (garde dans ensureOwnerPlan).
-    if (ownerRow || isOwnerEmail(c, email)) await ensureOwnerPlan(c, user.id, email, ownerRow)
-  }
-  return clean(user as Row)!
+  const { user, created, ownerRow } = result!
+  if (created) logUserProvisioned(user.id, ownerByEmail || ownerRow)
+  // Bascule un abonnement Découverte existant en Classe & Pro interne dès
+  // la connexion suivante (email propriétaire normalisé OU propriétaire
+  // déjà désigné en base) ; un abonnement Stripe réel n'est jamais écrasé
+  // (garde dans ensureOwnerPlan).
+  if (ownerRow || ownerByEmail) await ensureOwnerPlan(c, user.id, cleanEmail, ownerRow)
+  const fresh = (await d.select().from(t.users).where(eq(t.users.id, user.id)).limit(1))[0] ?? user
+  return { user: clean(fresh as Row)!, created }
+}
+export async function ensureUser(c: SaasConfig, sub: string, email: string, name: string): Promise<Row> {
+  return (await ensureUserWithStatus(c, sub, email, name)).user
+}
+// Amorçage des plans une seule fois par processus sur le chemin chaud
+// session/connexion (les autres appelants gardent seedPlans systématique).
+let plansSeeded: Promise<void> | null = null
+function seedPlansOnce(c: SaasConfig): Promise<void> {
+  plansSeeded ??= seedPlans(c).catch((err) => { plansSeeded = null; throw err })
+  return plansSeeded
 }
 export async function seedPlans(c: SaasConfig) {
   if (mem(c)) return

@@ -3,7 +3,7 @@ id: "SPEC-74"
 titre: "Comptes utilisateurs — Cognito eu-west-3, interface maison et MFA TOTP"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-16"
+mise_a_jour: "2026-12-18"
 ---
 
 # Comptes utilisateurs — Cognito eu-west-3, interface maison et MFA TOTP
@@ -67,9 +67,26 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
 - Le lien entre l'identité et les données applicatives est le `cognito_sub`
   (identifiant stable du user pool), clé de la table `users` en MySQL ; le modèle
   complet est dans [ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md).
-- Le profil applicatif (nom affiché, préférences, plan) vit en MySQL et est créé à
-  la première connexion confirmée, ou à l'inscription selon ce que le lot comptes
-  retiendra ; dans les deux cas, un `cognito_sub` correspond à au plus un profil.
+- Le profil applicatif (nom affiché, préférences, plan) vit en MySQL et est créé
+  **à la volée à la première connexion authentifiée et vérifiée côté serveur**
+  (2026-12-18, `provisionVerifiedSession` dans `server/utils/session.ts` :
+  jetons frais revérifiés par `verifyIdentity` — signature JWKS, issuer,
+  audience, `token_use=id`, email vérifié — avant toute création et avant la
+  pose des cookies ; l'inscription seule ne crée jamais de profil). Email et
+  nom viennent de l'identité vérifiée (claims JWT, repli attributs `GetUser`),
+  plan **Découverte** par défaut, propriétaire reconnu par email
+  (`NUXT_SAAS_OWNER_EMAIL` normalisé) avec ligne `super_admins` proprietaire et
+  plan interne Classe & Pro. Création **idempotente, connexions simultanées
+  comprises** (`ensureUserWithStatus` dans `server/utils/store.ts` : section
+  critique synchrone en magasin mémoire dev ; transaction MySQL + verrou de
+  ligne + retry sur doublon/verrou, contraintes uniques `cognito_sub`/`email`
+  en filet) : un `cognito_sub` correspond à au plus un profil et un seul
+  abonnement initial. Chaque création est journalisée en log serveur structuré
+  (`saas.user.provisioned`, identifiant applicatif et plan uniquement, jamais
+  email/sub/jeton). Un email déjà lié à une autre identité Cognito est un
+  conflit journalisé (`saas.user.provision_conflict`), jamais un doublon ni un
+  rattachement silencieux. Le nom affiché éditable au dashboard n'est jamais
+  écrasé à la connexion (complété seulement s'il est vide).
 - Politique de mot de passe : celle du user pool Cognito (longueur minimale et
   classes de caractères à fixer à la création du pool, lot ultérieur) ; l'écran
   maison affiche les règles avant soumission et les erreurs renvoyées par Cognito
@@ -88,6 +105,17 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
 - Cognito indisponible : les écrans de compte affichent une indisponibilité
   temporaire ; home et éditeur gratuit restent accessibles
   ([SPEC-73](73-saas-vue-ensemble-plans.md)).
+- **Erreurs Cognito journalisées** (2026-12-18, constat staging : inscription
+  rejetée `InvalidParameterException` sans aucun log, message AWS jeté) :
+  toute erreur d'appel Cognito (`cognitoCall` dans `server/utils/cognito.ts`)
+  produit un log serveur structuré JSON une ligne `cognito.error` avec
+  opération, statut HTTP, code AWS et message AWS **sanitisé et tronqué**
+  (300 caractères : emails, mots de passe, secrets, `SecretHash`, jetons et
+  codes redactés ; aucun corps de requête journalisé). Les pannes réseau et
+  les échecs de vérification JWT sont journalisés de même. Le message
+  utilisateur est affiné en français uniquement sur motifs AWS connus et sûrs
+  (email invalide, politique de mot de passe détaillée, code incorrect…) ;
+  le texte AWS brut n'est jamais renvoyé au client.
 
 ## Contraintes et limites
 
@@ -101,10 +129,18 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
 
 ## Validation
 
-Lot comptes (ultérieur) : tests Vitest des routes serveur d'authentification
-(jeton invalide, groupes insuffisants, MFA requis) et tests Playwright des parcours
-inscription → confirmation → connexion, enrôlement TOTP client, blocage d'un super
-admin sans TOTP, mot de passe oublié. Aucun de ces tests n'existe au lot 1.
+Parcours inscription → confirmation → connexion, MFA et rôles couverts par les
+suites SaaS existantes. Lot auth 2026-12-18 : UNIT-SAAS-AUTH-01..07
+(`tests/unit/saasAuthProvisioning.test.ts` : création à la volée Découverte,
+concurrence sans doublon, propriétaire par email, aucune création sans
+identité vérifiée, logs Cognito sanitisés sans fuite, panne réseau, affinage
+des messages), COMP-SAAS-AUTH-01 (`tests/components/saasConnexion.test.ts`)
+et E2E-SAAS-32 (`tests/e2e/saasSmoke.spec.ts` : cinq connexions simultanées,
+une seule création, reconnexion même profil, propriétaire MFA reconnu).
+Limite honnête : la concurrence MySQL réelle (transaction/verrou/retry) n'est
+pas exercée par un MySQL de test dans la CI ; elle repose sur les contraintes
+uniques du schéma et le retry, la concurrence du magasin mémoire dev est
+testée en unitaire et en e2e.
 
 ## Références
 

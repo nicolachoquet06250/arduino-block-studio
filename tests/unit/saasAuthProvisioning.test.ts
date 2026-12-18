@@ -1,0 +1,147 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { SaasConfig } from '../../server/utils/saasConfig'
+import { AuthError, authConfirm, authLogin, authRegister, cognitoUserMessage, sanitizeAwsMessage } from '../../server/utils/cognito'
+import { provisionVerifiedSession } from '../../server/utils/session'
+import { ensureUserWithStatus, getAdmin, getSubscription, listAdmins, listPlans, listSubscriptions, listUsers } from '../../server/utils/store'
+
+// SPEC-74 (2026-12-18) : création du profil base à la première connexion
+// vérifiée, idempotente en concurrence, propriétaire par email, logs
+// Cognito structurés sans fuite de secret. Valeurs factices uniquement.
+;(globalThis as any).createError = (o: any) => Object.assign(new Error(o.statusMessage), o)
+const devConfig = (ownerEmail = '') => ({ authDevMode: true, databaseUrl: '', ownerEmail } as SaasConfig)
+const cognitoConfig = () => ({
+  authDevMode: false, databaseUrl: '', ownerEmail: '',
+  cognitoRegion: 'eu-west-3', cognitoUserPoolId: 'eu-west-3_test', cognitoClientId: 'client-test',
+  cognitoClientSecret: 'secret-client-factice',
+} as SaasConfig)
+const planCode = async (c: SaasConfig, userId: number) => {
+  const [plans, sub] = await Promise.all([listPlans(c), getSubscription(c, userId)])
+  return plans.find(p => p.id === sub?.planId)?.code
+}
+
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+
+describe('provisionnement à la première connexion vérifiée', () => {
+  it('UNIT-SAAS-AUTH-01: connexion sans ligne base, profil créé Découverte et session OK', async () => {
+    const c = devConfig()
+    const email = `provision-${Date.now()}@exemple.fr`
+    await authRegister(c, email, 'Eleve!2026', 'Élève Provision')
+    await authConfirm(c, email, '123456')
+    // Aucune ligne base avant la connexion vérifiée (l'inscription ne crée rien).
+    expect((await listUsers(c)).some(u => u.email === email)).toBe(false)
+    const login = await authLogin(c, email, 'Eleve!2026')
+    expect(login.kind).toBe('tokens')
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const first = await provisionVerifiedSession(c, (login as any).tokens)
+    expect(first.created).toBe(true)
+    expect(first.user.email).toBe(email)
+    expect(first.user.displayName).toBe('Élève Provision')
+    expect(first.isOwner).toBe(false)
+    expect(await planCode(c, first.user.id)).toBe('decouverte')
+    // Journalisation de la création, sans email ni sub.
+    const logs = info.mock.calls.map(call => String(call[0]))
+    expect(logs.some(l => l.includes('saas.user.provisioned'))).toBe(true)
+    expect(logs.join(' ')).not.toContain(email)
+    // Reconnexion : même profil, aucun doublon.
+    const again = await provisionVerifiedSession(c, (login as any).tokens)
+    expect(again.created).toBe(false)
+    expect(again.user.id).toBe(first.user.id)
+    expect((await listUsers(c)).filter(u => u.email === email)).toHaveLength(1)
+    expect((await listSubscriptions(c)).filter(s => s.userId === first.user.id)).toHaveLength(1)
+  })
+
+  it('UNIT-SAAS-AUTH-02: connexions simultanées sans doublon utilisateur ni abonnement', async () => {
+    const c = devConfig()
+    const email = `concurrence-${Date.now()}@exemple.fr`
+    const results = await Promise.all(Array.from({ length: 10 }, () =>
+      ensureUserWithStatus(c, 'sub-concurrence', email, 'Concurrent Test')))
+    expect(new Set(results.map(r => r.user.id)).size).toBe(1)
+    expect(results.filter(r => r.created)).toHaveLength(1)
+    expect((await listUsers(c)).filter(u => u.cognitoSub === 'sub-concurrence')).toHaveLength(1)
+    expect((await listSubscriptions(c)).filter(s => s.userId === results[0]!.user.id)).toHaveLength(1)
+    expect(await planCode(c, results[0]!.user.id)).toBe('decouverte')
+  })
+
+  it('UNIT-SAAS-AUTH-03: propriétaire reconnu par email dès la création à la volée', async () => {
+    const email = `patron-${Date.now()}@exemple.fr`
+    const c = devConfig(`  ${email.toUpperCase()}\n`)
+    const results = await Promise.all(Array.from({ length: 5 }, () =>
+      ensureUserWithStatus(c, 'sub-patron-provision', email, 'Patron Provision')))
+    expect(results.filter(r => r.created)).toHaveLength(1)
+    const user = results[0]!.user
+    expect(await planCode(c, user.id)).toBe('classe_pro')
+    const sub = await getSubscription(c, user.id)
+    expect(sub?.billingPeriod).toBe('interne')
+    expect((await getAdmin(c, user.id))?.role).toBe('proprietaire')
+    expect((await listAdmins(c)).filter(a => a.userId === user.id)).toHaveLength(1)
+    expect((await listSubscriptions(c)).filter(s => s.userId === user.id)).toHaveLength(1)
+  })
+
+  it('UNIT-SAAS-AUTH-04: jamais de création sans authentification vérifiée serveur', async () => {
+    const c = devConfig()
+    const before = (await listUsers(c)).length
+    await expect(provisionVerifiedSession(c, {
+      accessToken: 'dev-access.inconnu', idToken: 'dev-id.inconnu', refreshToken: 'dev-refresh.inconnu', expiresIn: 3600,
+    })).rejects.toMatchObject({ statusCode: 401 })
+    expect((await listUsers(c)).length).toBe(before)
+  })
+})
+
+describe('logs Cognito structurés sans fuite', () => {
+  it('UNIT-SAAS-AUTH-05: erreur Cognito journalisée opération/statut/code/message sanitisé', async () => {
+    const password = 'MotDePasseFactice!42'
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: any) => {
+      const body = JSON.parse(init.body)
+      return {
+        ok: false, status: 400,
+        json: async () => ({
+          __type: 'com.amazonaws.cognito.identity.idp.model#InvalidParameterException',
+          message: `Invalid email address format for ${body.Username}. password=${body.Password} SecretHash=${body.SecretHash} token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturefactice ${'x'.repeat(400)}`,
+        }),
+      }
+    }))
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const err: any = await authRegister(cognitoConfig(), 'pas-un-email', password, 'Test').catch(e => e)
+    expect(err).toBeInstanceOf(AuthError)
+    expect(err.code).toBe('InvalidParameterException')
+    expect(err.httpStatus).toBe(400)
+    // Message utilisateur affiné, jamais le texte AWS brut.
+    expect(err.message).toBe('Adresse email invalide, vérifiez son format.')
+    expect(error).toHaveBeenCalledTimes(1)
+    const line = String(error.mock.calls[0]![0])
+    const log = JSON.parse(line)
+    expect(log).toMatchObject({ event: 'cognito.error', operation: 'SignUp', httpStatus: 400, awsCode: 'InvalidParameterException' })
+    expect(log.awsMessage).toContain('Invalid email address format')
+    expect(log.awsMessage.length).toBeLessThanOrEqual(300)
+    for (const secret of [password, 'secret-client-factice', 'pas-un-email', 'signaturefactice'])
+      expect(line).not.toContain(secret)
+    expect(line).not.toMatch(/SecretHash=[A-Za-z0-9+/=]{8,}/)
+  })
+
+  it('UNIT-SAAS-AUTH-06: panne réseau Cognito journalisée et message indisponible', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('fetch failed token=abc123secret') }))
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const err: any = await authLogin(cognitoConfig(), 'eleve@exemple.fr', 'Eleve!2026').catch(e => e)
+    expect(err).toBeInstanceOf(AuthError)
+    expect(err.code).toBe('CognitoUnavailableException')
+    expect(err.message).toContain('temporairement indisponible')
+    const log = JSON.parse(String(error.mock.calls[0]![0]))
+    expect(log).toMatchObject({ event: 'cognito.error', operation: 'InitiateAuth', httpStatus: null, awsCode: 'NetworkError' })
+    expect(JSON.stringify(log)).not.toContain('abc123secret')
+    expect(JSON.stringify(log)).not.toContain('Eleve!2026')
+  })
+
+  it('UNIT-SAAS-AUTH-07: affinage sûr des messages et assainissement tronqué', () => {
+    expect(cognitoUserMessage('InvalidParameterException', 'Username should be either an email or a phone number.'))
+      .toBe('Adresse email invalide, vérifiez son format.')
+    expect(cognitoUserMessage('InvalidPasswordException', 'Password must have uppercase characters and numeric characters'))
+      .toBe('Mot de passe trop faible : il faut une majuscule, un chiffre.')
+    expect(cognitoUserMessage('InvalidParameterException', 'User pool client does not exist.'))
+      .toContain('temporairement indisponible')
+    expect(cognitoUserMessage('NotAuthorizedException', 'Incorrect username or password.'))
+      .toBe('Email ou mot de passe incorrect.')
+    const sanitized = sanitizeAwsMessage(`a@b.fr ${'y'.repeat(500)}`)
+    expect(sanitized).not.toContain('a@b.fr')
+    expect(sanitized.length).toBeLessThanOrEqual(300)
+  })
+})

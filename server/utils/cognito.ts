@@ -18,15 +18,89 @@ const ERRORS_FR: Record<string, string> = {
   UserNotFoundException: 'Email ou mot de passe incorrect.',
   UserNotConfirmedException: 'Adresse email non confirmée : saisissez le code reçu par email.',
   UsernameExistsException: 'Un compte existe déjà avec cet email.',
+  AliasExistsException: 'Un compte existe déjà avec cet email.',
   CodeMismatchException: 'Code incorrect, vérifiez et réessayez.',
   ExpiredCodeException: 'Code expiré : demandez un nouveau code.',
   InvalidPasswordException: 'Mot de passe trop faible : 8 caractères minimum, majuscule, minuscule et chiffre.',
   LimitExceededException: 'Trop de tentatives, réessayez dans quelques minutes.',
   TooManyRequestsException: 'Trop de tentatives, réessayez dans quelques minutes.',
+  TooManyFailedAttemptsException: 'Trop de tentatives, réessayez dans quelques minutes.',
   InvalidParameterException: 'Paramètre invalide, vérifiez les champs.',
+  PasswordResetRequiredException: 'Mot de passe à réinitialiser : utilisez « Mot de passe oublié ».',
+  ResourceNotFoundException: 'Service de compte temporairement indisponible, réessayez dans quelques minutes.',
+  InternalErrorException: 'Service de compte temporairement indisponible, réessayez dans quelques minutes.',
+  CognitoUnavailableException: 'Service de compte temporairement indisponible, réessayez dans quelques minutes.',
 }
+
+// Message AWS assaini avant journalisation : jamais de mot de passe, secret,
+// SecretHash, jeton, code ou email dans les logs serveur. Le message brut
+// n'est jamais renvoyé au client ; seul le message français affiné ci-dessous
+// (patterns connus et sûrs) est affiché.
+export function sanitizeAwsMessage(raw: unknown, maxLength = 300): string {
+  let message = String(raw ?? '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[email]')
+    .replace(/\b(?:password|passwd|secret_?hash|client_?secret|secret|access_?token|id_?token|refresh_?token|token|session|confirmation_?code|code|username)\s*[:=]\s*\S+/gi, (m) => `${m.split(/[:=]/)[0]}=[redacted]`)
+    .replace(/(invalid email address format for)\s+\S+/gi, '$1 [redacted]')
+    .replace(/'[^']{24,}'/g, "'[redacted]'")
+    .replace(/\beyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){1,2}\b/g, '[token]')
+    .replace(/\b[A-Za-z0-9+/=_-]{32,}\b/g, '[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (message.length > maxLength) message = `${message.slice(0, maxLength - 1)}…`
+  return message
+}
+
+// Affinage sûr du message utilisateur à partir du message AWS : seuls des
+// motifs connus sont traduits, jamais le texte AWS brut (constat staging
+// 2026-12-18 : InvalidParameterException générique, aucun log, cause perdue).
+export function cognitoUserMessage(code: string, awsMessage = ''): string {
+  const m = awsMessage.toLowerCase()
+  if (code === 'InvalidParameterException') {
+    if (/invalid email|email address format|username should be either an email|invalid.*username/.test(m))
+      return 'Adresse email invalide, vérifiez son format.'
+    if (/password/.test(m))
+      return 'Mot de passe invalide : 8 caractères minimum, majuscule, minuscule et chiffre.'
+    if (/confirmation code|invalid code|code.*invalid/.test(m))
+      return 'Code incorrect, vérifiez et réessayez.'
+    if (/attribute.*\bname\b|\bname\b.*(length|invalid|constraint)/.test(m))
+      return 'Nom invalide ou trop long, vérifiez le champ nom.'
+    if (/phone/.test(m)) return 'Numéro de téléphone invalide, vérifiez le champ.'
+    if (/user pool|client|does not exist|not found/.test(m))
+      return ERRORS_FR.ResourceNotFoundException!
+  }
+  if (code === 'InvalidPasswordException') {
+    const missing: string[] = []
+    if (/uppercase/.test(m)) missing.push('une majuscule')
+    if (/lowercase/.test(m)) missing.push('une minuscule')
+    if (/numeric|number|digit/.test(m)) missing.push('un chiffre')
+    if (/symbol|special/.test(m)) missing.push('un caractère spécial')
+    if (/length|at least|minimum/.test(m)) missing.push('8 caractères minimum')
+    if (missing.length) return `Mot de passe trop faible : il faut ${missing.join(', ')}.`
+  }
+  return ERRORS_FR[code] ?? 'Erreur d’authentification, réessayez.'
+}
+
 export class AuthError extends Error {
-  constructor(public code: string, message?: string) { super(message ?? ERRORS_FR[code] ?? 'Erreur d’authentification, réessayez.') }
+  constructor(
+    public code: string,
+    message?: string,
+    public httpStatus: number | null = null,
+    public awsMessage = '',
+  ) { super(message ?? ERRORS_FR[code] ?? 'Erreur d’authentification, réessayez.') }
+}
+
+// Log serveur structuré (JSON, une ligne) de toute erreur Cognito :
+// opération, statut HTTP, code AWS, message AWS sanitisé tronqué.
+// Aucun corps de requête n'est journalisé (mots de passe, SecretHash, jetons).
+export function logCognitoError(operation: string, httpStatus: number | null, awsCode: string, awsMessage: unknown) {
+  console.error(JSON.stringify({
+    event: 'cognito.error',
+    operation,
+    httpStatus,
+    awsCode,
+    awsMessage: sanitizeAwsMessage(awsMessage),
+  }))
 }
 
 function secretHash(c: SaasConfig, username: string) {
@@ -35,13 +109,25 @@ function secretHash(c: SaasConfig, username: string) {
 }
 async function cognitoCall(c: SaasConfig, op: string, body: Record<string, any>): Promise<any> {
   if (!cognitoConfigured(c)) throw saasUnavailable('Cognito')
-  const res = await fetch(`https://cognito-idp.${c.cognitoRegion}.amazonaws.com/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': `AWSCognitoIdentityProviderService.${op}` },
-    body: JSON.stringify(body),
-  })
+  let res: Response
+  try {
+    res = await fetch(`https://cognito-idp.${c.cognitoRegion}.amazonaws.com/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': `AWSCognitoIdentityProviderService.${op}` },
+      body: JSON.stringify(body),
+    })
+  } catch (err: any) {
+    const awsMessage = sanitizeAwsMessage(err?.message ?? err)
+    logCognitoError(op, null, 'NetworkError', awsMessage)
+    throw new AuthError('CognitoUnavailableException', ERRORS_FR.CognitoUnavailableException, null, awsMessage)
+  }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new AuthError(String(data.__type ?? '').split('#').pop() ?? 'Unknown', ERRORS_FR[String(data.__type ?? '').split('#').pop() ?? ''])
+  if (!res.ok) {
+    const code = String(data.__type ?? '').split('#').pop() || 'Unknown'
+    const awsMessage = sanitizeAwsMessage(data.message ?? data.Message ?? '')
+    logCognitoError(op, res.status, code, awsMessage)
+    throw new AuthError(code, cognitoUserMessage(code, awsMessage), res.status, awsMessage)
+  }
   return data
 }
 const tokensOf = (r: any): AuthTokens => ({
@@ -194,6 +280,9 @@ export async function authGlobalSignOut(c: SaasConfig, accessToken: string) {
 }
 
 // Vérification JWT côté serveur (JWKS du pool eu-west-3) + état TOTP via GetUser.
+// C'est la seule porte d'entrée du provisionnement en base : aucun utilisateur
+// applicatif n'est créé sans identité vérifiée ici (signature, issuer,
+// audience, token_use=id, email vérifié quand le claim est présent).
 let jwks: ReturnType<typeof createRemoteJWKSet> | null = null
 export async function verifyIdentity(c: SaasConfig, idToken: string, accessToken: string): Promise<AuthIdentity | null> {
   if (c.authDevMode) {
@@ -207,15 +296,41 @@ export async function verifyIdentity(c: SaasConfig, idToken: string, accessToken
     const issuer = `https://cognito-idp.${c.cognitoRegion}.amazonaws.com/${c.cognitoUserPoolId}`
     jwks ??= createRemoteJWKSet(new URL(`${issuer}/.well-known/jwks.json`))
     const { payload } = await jwtVerify(idToken, jwks, { issuer, audience: c.cognitoClientId })
-    if (payload.token_use !== 'id') return null
+    if (payload.token_use !== 'id') {
+      logCognitoError('VerifyIdToken', null, 'InvalidTokenUse', `token_use=${String(payload.token_use ?? '')}`)
+      return null
+    }
+    const emailVerified = payload.email_verified
+    if (emailVerified === false || emailVerified === 'false') {
+      logCognitoError('VerifyIdToken', null, 'EmailNotVerified', 'email_verified=false')
+      return null
+    }
     let totpEnabled = false
+    let email = String(payload.email ?? '').trim().toLowerCase()
+    let name = String(payload.name ?? '').trim()
     try {
       const me = await cognitoCall(c, 'GetUser', { AccessToken: accessToken })
       totpEnabled = (me.UserMFASettingList ?? []).includes('SOFTWARE_TOKEN_MFA')
-    } catch { /* session sans accès GetUser : TOTP considéré non enrôlé */ }
+      // Repli attributs GetUser : email/nom disponibles pour le
+      // provisionnement même si le JWT ne les porte pas.
+      const attrs = Object.fromEntries((me.UserAttributes ?? []).map((a: any) => [a.Name, a.Value]))
+      if (!email && attrs.email) email = String(attrs.email).trim().toLowerCase()
+      if (!name && attrs.name) name = String(attrs.name).trim()
+      if (attrs.email_verified === 'false') {
+        logCognitoError('VerifyIdToken', null, 'EmailNotVerified', 'email_verified=false (GetUser)')
+        return null
+      }
+    } catch { /* déjà journalisé par cognitoCall ; session sans GetUser : TOTP non enrôlé */ }
+    if (!payload.sub || !email) {
+      logCognitoError('VerifyIdToken', null, 'MissingIdentityClaim', !payload.sub ? 'sub absent' : 'email absent')
+      return null
+    }
     return {
-      sub: String(payload.sub), email: String(payload.email ?? ''), name: String(payload.name ?? ''),
+      sub: String(payload.sub), email, name,
       groups: Array.isArray(payload['cognito:groups']) ? payload['cognito:groups'] as string[] : [], totpEnabled,
     }
-  } catch { return null }
+  } catch (err: any) {
+    logCognitoError('VerifyIdToken', null, String(err?.code ?? err?.name ?? 'JwtVerifyError'), err?.message ?? err)
+    return null
+  }
 }

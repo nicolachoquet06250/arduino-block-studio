@@ -6,7 +6,7 @@ import { editorRightsFor } from '#shared/saas/editorRights'
 import { trialState } from '#shared/saas/trial'
 import { AuthError, authChangePassword, authConfirm, authDeleteUser, authForgot, authGlobalSignOut, authLogin, authMfa, authRegister, authResend, authReset, authTotpDisable, authTotpEnroll, authTotpVerify } from '../../utils/cognito'
 import { saasConfig, cognitoConfigured } from '../../utils/saasConfig'
-import { clearSessionCookies, requireSession, setSessionCookies } from '../../utils/session'
+import { clearSessionCookies, provisionVerifiedSession, requireSession, setSessionCookies } from '../../utils/session'
 import { getSubscription, listPlans, storeMode, updateUser } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
@@ -43,12 +43,20 @@ export default defineEventHandler(async (event) => {
       case 'reset': return await authReset(c, email, code, password)
       case 'login': {
         const result = await authLogin(c, email, password)
-        if (result.kind === 'tokens') { setSessionCookies(event, result.tokens); return { authenticated: true } }
+        if (result.kind === 'tokens') {
+          // Identité revérifiée serveur puis profil base créé à la volée si
+          // absent (idempotent) AVANT de poser les cookies de session.
+          const provisioned = await provisionVerifiedSession(c, result.tokens)
+          setSessionCookies(event, result.tokens)
+          return { authenticated: true, userCreated: provisioned.created, isOwner: provisioned.isOwner }
+        }
         return { challenge: result.kind, session: result.session, email }
       }
       case 'mfa': {
         const tokens = await authMfa(c, email, String(body.session ?? ''), code)
-        setSessionCookies(event, tokens); return { authenticated: true }
+        const provisioned = await provisionVerifiedSession(c, tokens)
+        setSessionCookies(event, tokens)
+        return { authenticated: true, userCreated: provisioned.created, isOwner: provisioned.isOwner }
       }
       case 'logout': {
         const access = getCookie(event, 'abs_access')

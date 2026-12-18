@@ -1067,3 +1067,66 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
   await marieContext.close()
   await pro.context.close()
 })
+
+// SPEC-74 (2026-12-18) : profil base créé à la volée à la première
+// connexion vérifiée, idempotent même en connexions simultanées.
+test('E2E-SAAS-32: première connexion crée le profil Découverte, reconnexions sans doublon, propriétaire reconnu', async ({ browser }) => {
+  const email = `provision-e2e-${Date.now()}@exemple.fr`
+  const password = devPassword('Eleve')
+  const registrar = await browser.newContext()
+  expect((await registrar.request.post('api/auth/register', { data: { email, password, name: 'Provision E2E' } })).ok()).toBeTruthy()
+  expect((await registrar.request.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
+  await registrar.close()
+
+  // Cinq connexions simultanées du même compte frais : une seule création.
+  const contexts = await Promise.all(Array.from({ length: 5 }, () => browser.newContext()))
+  const logins = await Promise.all(contexts.map(async (context) => {
+    const response = await context.request.post('api/auth/login', { data: { email, password } })
+    expect(response.ok()).toBeTruthy()
+    return response.json()
+  }))
+  expect(logins.filter((r: any) => r.userCreated)).toHaveLength(1)
+  const sessions = await Promise.all(contexts.map(async (context) => {
+    const response = await context.request.get('api/auth/session')
+    expect(response.ok()).toBeTruthy()
+    return response.json()
+  }))
+  expect(new Set(sessions.map((s: any) => s.user.id)).size).toBe(1)
+  expect(sessions[0].user.email).toBe(email)
+  expect(sessions[0].user.displayName).toBe('Provision E2E')
+  expect(sessions[0].plan.code).toBe('decouverte')
+  expect(sessions[0].isOwner).toBe(false)
+  const userId = sessions[0].user.id
+  await Promise.all(contexts.map(context => context.close()))
+
+  // Reconnexion : même profil, pas de recréation.
+  const again = await browser.newContext()
+  const relogin = await (await again.request.post('api/auth/login', { data: { email, password } })).json()
+  expect(relogin).toMatchObject({ authenticated: true, userCreated: false })
+  const session = await (await again.request.get('api/auth/session')).json()
+  expect(session.user.id).toBe(userId)
+  expect(session.plan.code).toBe('decouverte')
+  await again.close()
+
+  // Mauvais mot de passe : refus, aucune session ouverte.
+  const refused = await browser.newContext()
+  const bad = await refused.request.post('api/auth/login', { data: { email, password: 'Mauvais!2026' } })
+  expect(bad.status()).toBe(400)
+  expect((await refused.request.get('api/auth/session')).status()).toBe(401)
+  await refused.close()
+
+  // Propriétaire (compte démo + TOTP) : reconnu, plan Classe & Pro interne.
+  const owner = await browser.newContext()
+  const challenge = await (await owner.request.post('api/auth/login', {
+    data: { email: 'nicolas@exemple.fr', password: devPassword('Owner') },
+  })).json()
+  expect(challenge.challenge).toBe('mfa')
+  const ownerLogin = await (await owner.request.post('api/auth/mfa', {
+    data: { email: 'nicolas@exemple.fr', session: challenge.session, code: '123456' },
+  })).json()
+  expect(ownerLogin).toMatchObject({ authenticated: true, isOwner: true })
+  const ownerSession = await (await owner.request.get('api/auth/session')).json()
+  expect(ownerSession.isOwner).toBe(true)
+  expect(ownerSession.plan.code).toBe('classe_pro')
+  await owner.close()
+})
