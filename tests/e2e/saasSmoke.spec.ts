@@ -515,17 +515,16 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
 
 // Démo/droits par plan (demande Nicolas 2026-12-17) : déconnecté = démo
 // systématique, connecté = droits du plan réel.
-test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
+test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page vers la démo, sans boutons câblage', async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('body')).not.toContainText(/sans compte/i)
   await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
     .toHaveAttribute('href', /\/connexion$/)
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))
     .toHaveAttribute('href', /\/editor\/\?demo=1$/)
-  await expect(page.getByRole('link', { name: 'Voir le câblage' }))
-    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
-  await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
-    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+  // Boutons câblage retirés de la home (Nicolas 2026-12-18).
+  await expect(page.getByRole('link', { name: 'Voir le câblage' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ })).toHaveCount(0)
   // Accès direct éditeur déconnecté : démo aussi, sans passer par la home.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })

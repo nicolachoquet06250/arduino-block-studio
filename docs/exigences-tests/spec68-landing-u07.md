@@ -21,7 +21,7 @@ Vérifier le comportement défini par SPEC-68.
 La capture réelle du câblage et le lien direct vers son mode sont présents.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
-- Nom / identification : `COMP-LANDING-05: links the real wiring screenshot section directly to wiring mode`
+- Nom / identification : `COMP-LANDING-05: wiring screenshot section without wiring buttons on the home`
 - Identifiant : `SPEC68-LANDING-U07`
 
 ## Contraintes et limites

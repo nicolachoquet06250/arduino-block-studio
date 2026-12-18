@@ -21,7 +21,7 @@ Vérifier le comportement défini par SPEC-68.
 Le lien câblage ouvre l’éditeur dans le mode correspondant, sans altérer le mode par défaut.
 
 - Fichier de test : [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
-- Nom / identification : `E2E-LAND-04: the wiring call to action opens the editor with wiring mode preselected`
+- Nom / identification : `E2E-LAND-04: no wiring buttons on the home, direct wiring URL still preselects wiring mode`
 - Identifiant : `SPEC68-LANDING-E04`
 
 ## Contraintes et limites

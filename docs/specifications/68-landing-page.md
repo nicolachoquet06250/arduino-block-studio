@@ -43,9 +43,11 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   téléversement désactivés, aucun cloud). Les boutons sont compacts, avec
   une zone interactive d’au moins 44 px de haut.
 - La section « Visualisez vos branchements » montre la capture réelle du câblage, en relief
-  avec une légère inclinaison inverse à celle du hero. Les deux liens de câblage
-  (« Voir le câblage », « Ouvrir l’éditeur de câblage ») ouvrent
-  `/editor/?demo=1&mode=wiring`, entrée directe dans la partie câblage de la démo.
+  avec une légère inclinaison inverse à celle du hero. Les boutons de câblage de la home
+  (« Voir le câblage », « Ouvrir l’éditeur de câblage ») ont été retirés à la demande de
+  Nicolas le 2026-12-18 : l'entrée démo « Essayer gratuitement » reste unique et le câblage
+  se rejoint dans l'éditeur via le commutateur Blocs / Câblage (l'URL directe
+  `/editor/?demo=1&mode=wiring` continue de présélectionner le mode câblage).
   Déconnecté, tout accès éditeur est la démo ; connecté, les droits du plan
   s'appliquent ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)). La disposition sur tablette
   et mobile est verticale ; sur mobile, un menu repliable donne accès aux mêmes liens.

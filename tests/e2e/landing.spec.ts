@@ -28,8 +28,9 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   await expect(wiringSection.locator('h2')).toContainText('Visualisez vos branchements')
   await expect(wiringSection.locator('img[src$="/wiring-screenshot.png"]'))
     .toHaveAttribute('src', /landing\/wiring-screenshot\.png$/)
-  await expect(wiringSection.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
-    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+  // Boutons câblage retirés de la home (Nicolas 2026-12-18).
+  await expect(page.getByRole('link', { name: 'Voir le câblage' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ })).toHaveCount(0)
   // En-tête déconnecté : « Essayer gratuitement » -> connexion.
   const headerCta = page.locator('header').getByRole('link', { name: /Essayer gratuitement/ })
   await expect(headerCta).toHaveAttribute('href', /\/connexion$/)
@@ -89,11 +90,12 @@ test('E2E-LAND-03: mobile navigation opens and exposes the features anchor', asy
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
 })
 
-test('E2E-LAND-04: the wiring call to action opens the editor with wiring mode preselected', async ({ page }) => {
+test('E2E-LAND-04: no wiring buttons on the home, direct wiring URL still preselects wiring mode', async ({ page }) => {
   await page.goto('./')
-  const wiringSection = page.locator('section[aria-labelledby="landing-wiring-title"]')
-  await wiringSection.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }).click()
-  await expect(page).toHaveURL(/\/editor\/\?demo=1&mode=wiring$/)
+  await expect(page.getByRole('link', { name: 'Voir le câblage' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ })).toHaveCount(0)
+  // Le mode câblage reste accessible dans l'éditeur (URL directe).
+  await page.goto('editor/?demo=1&mode=wiring')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   // Mode câblage déjà sélectionné : commutateur coché, vue câblage visible,
   // sans aucun clic supplémentaire.

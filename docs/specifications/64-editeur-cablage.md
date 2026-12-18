@@ -22,7 +22,7 @@ Un éditeur graphique responsive dans une modale du design existant représente 
 
 Les éléments du schéma sont stockés par projet, validés à l'import, puis inclus dans les fichiers projet exportés. Une action permet de télécharger le schéma au format SVG.
 
-Le mode d'édition initial peut être demandé par l'URL : arriver sur l'éditeur avec le paramètre `?mode=wiring` (lien « Essayer l'éditeur de câblage » de la landing page, voir SPEC-68) sélectionne d'emblée le mode câblage, commutateur Blocs / Câblage en position Câblage et vue câblage affichée. Sans paramètre ou avec une valeur inconnue, l'éditeur s'ouvre en mode Blocs. Le basculement manuel du commutateur ne modifie pas l'URL.
+Le mode d'édition initial peut être demandé par l'URL : arriver sur l'éditeur avec le paramètre `?mode=wiring` (les boutons câblage de la landing ont été retirés le 2026-12-18, voir SPEC-68 ; l'URL directe reste supportée) sélectionne d'emblée le mode câblage, commutateur Blocs / Câblage en position Câblage et vue câblage affichée. Sans paramètre ou avec une valeur inconnue, l'éditeur s'ouvre en mode Blocs. Le basculement manuel du commutateur ne modifie pas l'URL.
 
 ## Contraintes et limites
 
