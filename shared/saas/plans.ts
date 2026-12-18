@@ -61,3 +61,41 @@ export function effectivePlan<T extends { id?: unknown, code?: string, name?: st
   const fallback = planByCode(row?.code)
   return { code: fallback.code, name: row?.name ?? fallback.name }
 }
+
+// Fonctionnalités affichées des cartes tarifs (home + /abonnements) :
+// source unique dérivée des droits/plafonds réels du plan (base via
+// /api/pricing, repli SAAS_PLANS), fusion du comparatif détaillé dans
+// les cartes (demande Nicolas 2026-12-18, plus de tableau en doublon
+// aux informations divergentes). Aucune promesse non appliquée :
+// ni sièges chiffrés, ni LED/LCD ou moniteur « avancés », ni historique
+// en jours (le plafond réel est en nombre de versions).
+export interface PlanLimitsLike {
+  code: PlanCode
+  maxCloudProjects?: number | null
+  maxHistoryVersions?: number | null
+  sharingEnabled?: unknown
+  classesEnabled?: unknown
+  prioritySupport?: unknown
+}
+export function planFeatureLines(plan: PlanLimitsLike): { included: string[], excluded: string[] } {
+  const paid = plan.code === 'maker' || plan.code === 'classe_pro'
+  const included = [
+    'Éditeur par blocs, simulateur et câblage',
+    'Compilation + téléversement USB',
+    plan.maxCloudProjects == null
+      ? 'Projets cloud illimités et synchronisés'
+      : `${plan.maxCloudProjects} projets cloud synchronisés`,
+    plan.maxHistoryVersions == null
+      ? 'Historique de versions illimité'
+      : `Historique de versions (${plan.maxHistoryVersions} versions)`,
+  ]
+  const excluded: string[] = []
+  if (paid) included.push('Import .ino et .hex')
+  else excluded.push('Import .ino et .hex')
+  if (dbBoolean(plan.sharingEnabled)) included.push('Partage de projets par lien')
+  else excluded.push('Partage de projets par lien')
+  if (dbBoolean(plan.classesEnabled)) included.push('Espaces classe et élèves')
+  else excluded.push('Espaces classe et élèves')
+  included.push(dbBoolean(plan.prioritySupport) ? 'Support prioritaire' : 'Support communauté')
+  return { included, excluded }
+}

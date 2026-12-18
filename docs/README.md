@@ -307,4 +307,8 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0028 — Déploiement Alwaysdata, dossier .output à la racine](adr/0028-deploiement-alwaysdata-output-racine.md)
 - [ADR-0029 — Séparation stricte dashboard client et administration super admin](adr/0029-separation-dashboard-client-super-admin.md)
 - [ADR-0030 — Synchronisation cloud local-first des projets éditeur, enveloppe versionnée sans migration](adr/0030-synchronisation-cloud-local-first.md)
+- [ADR-0031 — Prix TTC et essai paramétrés par le propriétaire en base](adr/0031-prix-ttc-essai-proprietaire-base.md)
 - [ADR-0032 — Éditeur déconnecté en mode démo, droits selon le plan](adr/0032-editeur-demo-deconnecte-droits-plan.md)
+- [ADR-0033 — Prix Stripe sélectionnés en dropdowns admin](adr/0033-prix-stripe-selection-dropdown-admin.md)
+- [ADR-0034 — Déploiement staging/production](adr/0034-deploiement-staging-tag-production-sans-tag.md)
+- [ADR-0035 — Essai gratuit unique par compte et comparatif fusionné dans les cartes prix](adr/0035-essai-unique-comparatif-fusionne.md)

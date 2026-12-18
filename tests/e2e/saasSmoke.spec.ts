@@ -262,14 +262,15 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
 })
 
 test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', async ({ page }) => {
-  // Propriétaire : lien visible dans la sidebar du dashboard, mène à /admin,
-  // lien retour « Mon espace » présent dans l'en-tête admin.
+  // Propriétaire : lien visible dans la sidebar du dashboard, mène à /admin ;
+  // retour par la vignette pseudo (plus de lien « Mon espace », 2026-12-18).
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   const adminLink = page.getByRole('link', { name: 'Administration', exact: true })
   await expect(adminLink).toBeVisible()
   await adminLink.click()
   await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
-  await page.getByRole('link', { name: 'Mon espace' }).click()
+  await expect(page.locator('header').getByRole('link', { name: 'Mon espace' })).toHaveCount(0)
+  await page.locator('header').getByRole('link', { name: 'Nicolas Choquet' }).click()
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
   await page.getByRole('button', { name: 'Se déconnecter' }).click()
   await expect(page.getByRole('heading', { name: /Connexion|Se connecter/ })).toBeVisible()
@@ -473,16 +474,33 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
       const r2 = await p2.request.put('api/admin/settings', { data: { trialDays: 3 } })
       expect(r2.status(), email).toBe(403)
       if (email === 'marie@exemple.fr') {
-        // Dashboard + Checkout dev reflètent prix et essai paramétrés.
+        // Dashboard reflète prix et essai paramétrés ; Marie est déjà
+        // Maker : un second Checkout du même plan est refusé (409).
         const sub = await (await p2.request.get('api/me/subscription')).json()
         expect(sub.trialDays).toBe(21)
         expect(sub.plans.find((p: any) => p.code === 'maker').priceMonthlyCents).toBe(1200)
-        const checkout = await p2.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+        const samePlan = await p2.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+        expect(samePlan.status()).toBe(409)
+        // Checkout dev d'un compte frais : prix sélectionné + essai accordé.
+        const fresh = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+        const p3 = await fresh.newPage()
+        const freshEmail = `prix-essai-${Date.now()}@exemple.fr`
+        await p3.goto('inscription')
+        await fillStable(p3, 'Nom affiché', 'Prix Essai')
+        await fillStable(p3, 'Email', freshEmail)
+        await fillStable(p3, 'Mot de passe', devPassword('Eleve'))
+        await p3.getByRole('button', { name: 'Créer mon compte' }).click()
+        await expect(p3.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
+        await p3.getByLabel('Code', { exact: true }).fill('123456')
+        await p3.getByRole('button', { name: 'Confirmer mon compte' }).click()
+        await login(p3, freshEmail, devPassword('Eleve'))
+        const checkout = await p3.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
         expect(checkout.ok()).toBeTruthy()
-        const after = await (await p2.request.get('api/me/subscription')).json()
+        const after = await (await p3.request.get('api/me/subscription')).json()
         expect(after.subscription.status).toBe('essai')
-        const invoices = (await (await p2.request.get('api/me/invoices')).json()).invoices
+        const invoices = (await (await p3.request.get('api/me/invoices')).json()).invoices
         expect(invoices.some((i: any) => i.amountCents === 1200)).toBe(true)
+        await fresh.close()
       }
       await ctx.close()
     }
@@ -570,4 +588,54 @@ test('E2E-SAAS-24: page protégée déconnecté, destination préservée après 
   await fillStable(page, 'Mot de passe', devPassword('Maker'))
   await page.getByRole('button', { name: 'Se connecter' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
+})
+
+// Home/tarifs + essai unique (demande Nicolas 2026-12-18).
+test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redonné au changement de plan', async ({ page }) => {
+  const email = `essai-unique-${Date.now()}@exemple.fr`
+  await page.goto('inscription')
+  await fillStable(page, 'Nom affiché', 'Essai Unique')
+  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Mot de passe', devPassword('Eleve'))
+  await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
+  await page.getByLabel('Code', { exact: true }).fill('123456')
+  await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  await login(page, email, devPassword('Eleve'))
+  // Premier Checkout payant (double dev) : essai accordé et consommé.
+  const pricing = await (await page.request.get('api/pricing')).json()
+  expect(pricing.trialDays).toBeGreaterThan(0)
+  expect(pricing.plans[0]).toMatchObject({ code: 'decouverte', maxCloudProjects: 3 })
+  const checkout = await page.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+  expect(checkout.ok()).toBeTruthy()
+  let sub = await (await page.request.get('api/me/subscription')).json()
+  expect(sub.plan.code).toBe('maker')
+  expect(sub.subscription.status).toBe('essai')
+  expect(sub.trial).toMatchObject({ eligible: false, consumed: true, planCode: 'maker' })
+  expect(sub.trialEligible).toBe(false)
+  // Même plan : Checkout refusé serveur.
+  const same = await page.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+  expect(same.status()).toBe(409)
+  // Home connectée : pas de « Mon espace », Maker « Plan actuel » désactivé,
+  // aucun essai promis, comparatif fusionné (pas de tableau séparé).
+  await page.goto('./')
+  await expect(page.locator('header').getByRole('link', { name: 'Essai Unique' })).toBeVisible()
+  await expect(page.locator('header').getByRole('link', { name: 'Mon espace' })).toHaveCount(0)
+  const tarifs = page.locator('#tarifs')
+  await expect(tarifs.getByRole('button', { name: 'Plan actuel', exact: true })).toBeDisabled()
+  await expect(tarifs.getByText(/Essayer \d+ jours gratuitement/)).toHaveCount(0)
+  await expect(tarifs.getByText('Comparatif détaillé')).toHaveCount(0)
+  await expect(tarifs.getByText('3 projets cloud synchronisés')).toBeVisible()
+  await expect(tarifs.getByText(/Essai unique déjà utilisé/).first()).toBeVisible()
+  // /abonnements : même section, même état.
+  await page.goto('abonnements')
+  await expect(page.locator('#tarifs').getByRole('button', { name: 'Plan actuel', exact: true })).toBeDisabled()
+  // Changement de plan payant : aucun nouvel essai (actif d'emblée en dev).
+  const change = await page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'mensuel' } })
+  expect(change.ok()).toBeTruthy()
+  sub = await (await page.request.get('api/me/subscription')).json()
+  expect(sub.plan.code).toBe('classe_pro')
+  expect(sub.subscription.status).toBe('actif')
+  expect(sub.subscription.trialEndsAt).toBeNull()
+  expect(sub.trialEligible).toBe(false)
 })

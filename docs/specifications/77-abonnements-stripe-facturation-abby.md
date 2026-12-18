@@ -113,6 +113,18 @@ des prix sélectionnés, persistés en base (derniers prix connus si
 Stripe injoignable). Un abonnement existant conserve son prix jusqu'à un
 changement d'offre ou une nouvelle souscription.
 
+### Essai unique au Checkout (2026-12-18, ADR-0035)
+
+`trial_period_days` n'est envoyé que si le compte n'a jamais consommé
+d'essai de plan payant (`shared/saas/trial.ts`, colonnes
+`users.trial_consumed_at`/`trial_plan_code`, migration 0004 avec
+backfill). Le webhook marque la consommation dès qu'un abonnement
+Stripe porte un essai (`trialing`/`trial_start`/`trial_end`), de
+façon idempotente ; changement de plan, annulation anticipée et
+retour après annulation ne redonnent pas d'essai. Un abonnement
+payant sans essai ne consomme pas l'essai. Second Checkout du plan
+déjà en cours refusé (409).
+
 ## Contraintes et limites
 
 - Stripe encaisse, Abby facture : ne jamais présenter une facture Stripe comme le

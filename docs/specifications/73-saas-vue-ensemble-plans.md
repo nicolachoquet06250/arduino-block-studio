@@ -189,6 +189,18 @@ Home, `/abonnements`, dashboard et Checkout Stripe lisent le même réglage
 conserve son prix jusqu'à un changement d'offre ou une nouvelle
 souscription. Détail : [ADR-0031](../adr/0031-prix-ttc-essai-proprietaire-base.md).
 
+### Home/tarifs connectée, essai unique, comparatif fusionné (2026-12-18, ADR-0035)
+
+Nav connectée sans lien « Mon espace » (vignette pseudo, home,
+`/abonnements`, dashboard/admin) ; bouton du plan en cours désactivé
+dans les cartes prix (« Plan actuel », propriétaire inclus) ; essai
+gratuit unique par compte, consommé dès l'activation et jamais
+redonné au changement de plan payant, à l'annulation anticipée ou au
+retour après annulation ; comparatif détaillé fusionné dans les
+cartes, fonctionnalités dérivées des plafonds/droits réels exposés
+par `/api/pricing` (Découverte : 3 projets cloud, historique
+5 versions ; Maker : historique illimité, support prioritaire).
+
 ## Contraintes et limites
 
 - Lot 1 = branche `feat/saas-nuxt4` + specs/ADR + squelette Nuxt 4. **Adaptation complète réalisée ensuite (2026-12-16)** : code migré en structure Nuxt 4 idiomatique (`app/` pages/composants/stores/composables/services/assets, `shared/` types+données, `server/` API), ancien socle Vite (`src/`, `index.html`, `vite.config.ts`) supprimé, landing/éditeur/docs en pages Nuxt natives. Limite connue : éditeur et docs client-only, donc métadonnées Open Graph par page posées côté client (`useSeoMeta`) et non dans le HTML serveur — portage serveur à prévoir.
@@ -229,7 +241,7 @@ toute annonce de disponibilité.
 l'identique »), les quatre onglets de la maquette SaaS sont implémentés sur la
 branche : home avec section prix et bascule mensuel/annuel −20 %
 (`app/components/landing/PricingSection.vue`, partagée avec la page
-`/abonnements`), comparatif détaillé et FAQ prix, plan présélectionné à
+`/abonnements`), FAQ prix (comparatif fusionné dans les cartes le 2026-12-18, ADR-0035), plan présélectionné à
 travers inscription/confirmation/connexion jusqu'à « Mon abonnement » du
 dashboard client, dashboard et administration super admin alignés sur la
 maquette (sidebar groupée 228 px, palette slate, cartes radius 12) branchés

@@ -1,69 +1,97 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useFetch } from '#imports'
-import { formatPrice } from '#shared/saas/plans'
+import { formatPrice, planFeatureLines } from '#shared/saas/plans'
 import { annualDiscountPercent, mergePlanPrices } from '#shared/saas/pricing'
 
-// Section prix (home + page abonnements) : prix TTC et jours d'essai
-// paramétrés par le propriétaire dans l'administration (ADR-0031), lus
-// via /api/pricing en SSR ; repli valeurs proposées si l'API est absente
-// (build statique, base non configurée).
+// Section prix unique (home + page abonnements) : cartes fusionnées avec
+// l'ancien comparatif détaillé (demande Nicolas 2026-12-18) — une seule
+// source de vérité, prix Stripe sélectionnés et plafonds/droits réels lus
+// via /api/pricing (base propriétaire, ADR-0031/0033), repli valeurs
+// proposées si l'API est absente. Connecté, le bouton du plan en cours
+// est désactivé (« Plan actuel ») et l'essai n'est promis qu'aux comptes
+// éligibles (essai unique, décidé côté serveur dans la session).
 const { data: pricingData } = useFetch<any>('/api/pricing', { default: () => null })
 const pricing = computed(() => mergePlanPrices(pricingData.value?.plans).plans)
 const trialDays = computed(() => Number.isInteger(pricingData.value?.trialDays) ? pricingData.value.trialDays : 14)
-const trialLabel = computed(() => trialDays.value > 0 ? `${trialDays.value} jours` : 'sans essai')
+const session = ref<any>(null)
+onMounted(async () => {
+  try { session.value = await $fetch('/api/auth/session') } catch { session.value = null }
+})
+const connected = computed(() => !!session.value)
+const isOwner = computed(() => !!session.value?.isOwner)
+const currentPlanCode = computed(() => session.value?.plan?.code ?? null)
+// Déconnecté : l'essai est proposé (éligibilité vérifiée au Checkout).
+// Connecté : seulement si le serveur dit l'essai encore disponible.
+const trialOffered = computed(() => trialDays.value > 0
+  && (!connected.value || (!isOwner.value && session.value?.trial?.eligible !== false)))
+const trialLabel = computed(() => `${trialDays.value} jours`)
 const annualDiscount = computed(() => {
   const maker = pricing.value.find(p => p.code === 'maker')!
   return annualDiscountPercent(maker.priceMonthlyCents, maker.priceYearlyCents)
 })
 const period = ref<'mensuel' | 'annuel'>('mensuel')
-const copy = computed<Record<string, { tag: string, desc: string, feats: string[], off: string[], cta: string, note: string }>>(() => ({
-  decouverte: {
-    tag: 'Découverte', desc: 'Pour découvrir l’éditeur et faire vos premiers montages.',
-    feats: ['Éditeur par blocs complet (70+ blocs)', 'Simulateur pédagogique', 'Compilation + téléversement USB', '5 projets, en local', 'Éditeur de câblage'],
-    off: ['Sauvegarde cloud et synchronisation', 'Import .ino et .hex', 'Espaces classe'],
-    cta: 'Commencer gratuitement', note: 'Sans carte bancaire, sans limite de durée',
-  },
-  maker: {
-    tag: 'Maker — le plus choisi', desc: 'Pour créer sans limite et retrouver vos projets partout.',
-    feats: ['Tout Découverte', 'Projets illimités + sauvegarde cloud', 'Historique de versions (90 jours)', 'Import .ino et .hex', 'Partage par lien', 'Moniteur série et traceur avancés', 'Support par email'],
-    off: [], cta: trialDays.value > 0 ? `Essayer ${trialLabel.value} gratuitement` : 'Passer à Maker', note: trialDays.value > 0 ? `${trialLabel.value} d’essai, sans carte · annulation en 1 clic` : 'Sans engagement · annulation en 1 clic',
-  },
-  classe_pro: {
-    tag: 'Classe & Pro', desc: 'Pour enseigner et travailler à plusieurs, élèves inclus.',
-    feats: ['Tout Maker', 'Espaces classe + 30 sièges élèves inclus', 'Distribution de projets et suivi des rendus', 'Historique de versions illimité', 'LED Matrix et LCD avancés', 'Facturation établissement (TVA)', 'Support prioritaire'],
-    off: [], cta: trialDays.value > 0 ? `Essayer ${trialLabel.value} gratuitement` : 'Passer à Classe & Pro', note: trialDays.value > 0 ? `${trialLabel.value} d’essai, sans carte · siège supp. 0,50 €/mois TTC` : 'Sans engagement · siège supp. 0,50 €/mois TTC',
-  },
+const copy: Record<string, { tag: string, desc: string }> = {
+  decouverte: { tag: 'Découverte', desc: 'Pour découvrir l’éditeur et faire vos premiers montages.' },
+  maker: { tag: 'Maker — le plus choisi', desc: 'Pour créer sans limite et retrouver vos projets partout.' },
+  classe_pro: { tag: 'Classe & Pro', desc: 'Pour enseigner et travailler à plusieurs, élèves inclus.' },
+}
+const cards = computed(() => pricing.value.map((plan) => {
+  const lines = planFeatureLines(plan)
+  const isCurrent = connected.value && currentPlanCode.value === plan.code
+  const paid = plan.code !== 'decouverte'
+  let cta: string
+  let note: string
+  let href: string | null
+  if (isOwner.value) {
+    cta = isCurrent ? 'Plan actuel — propriétaire' : 'Inclus'
+    note = isCurrent ? 'Plan interne gratuit et sans limites' : 'Inclus dans votre plan propriétaire'
+    href = null
+  } else if (isCurrent) {
+    cta = 'Plan actuel'
+    note = paid ? 'Votre abonnement en cours' : 'Votre plan gratuit en cours'
+    href = null
+  } else if (!paid) {
+    cta = connected.value ? 'Gérer mon abonnement' : 'Commencer gratuitement'
+    note = 'Sans carte bancaire, sans limite de durée'
+    href = connected.value ? '/dashboard?onglet=abonnement' : '/inscription'
+  } else {
+    cta = trialOffered.value ? `Essayer ${trialLabel.value} gratuitement` : `Passer à ${plan.name}`
+    note = trialOffered.value
+      ? `${trialLabel.value} d’essai, sans carte · annulation en 1 clic`
+      : connected.value && trialDays.value > 0
+        ? 'Essai unique déjà utilisé · sans engagement · annulation en 1 clic'
+        : 'Sans engagement · annulation en 1 clic'
+    href = connected.value
+      ? `/dashboard?onglet=abonnement&plan=${plan.code}&periode=${period.value}`
+      : `/inscription?plan=${plan.code}&periode=${period.value}`
+  }
+  return {
+    plan, ...copy[plan.code]!, hot: plan.code === 'maker', isCurrent,
+    feats: lines.included, off: lines.excluded, cta, note, href,
+    perMonth: plan.priceMonthlyCents === 0 ? 0 : period.value === 'mensuel' ? plan.priceMonthlyCents : Math.round(plan.priceYearlyCents / 12),
+    billed: plan.priceMonthlyCents === 0 ? 'Gratuit pour toujours'
+      : period.value === 'mensuel' ? `Facturé ${formatPrice(plan.priceMonthlyCents)} TTC chaque mois`
+        : `Soit ${formatPrice(plan.priceYearlyCents)} TTC facturés une fois par an`,
+  }
 }))
-const cards = computed(() => pricing.value.map(plan => ({
-  plan, ...copy.value[plan.code]!, hot: plan.code === 'maker',
-  perMonth: plan.priceMonthlyCents === 0 ? 0 : period.value === 'mensuel' ? plan.priceMonthlyCents : Math.round(plan.priceYearlyCents / 12),
-  billed: plan.priceMonthlyCents === 0 ? 'Gratuit pour toujours'
-    : period.value === 'mensuel' ? `Facturé ${formatPrice(plan.priceMonthlyCents)} TTC chaque mois`
-      : `Soit ${formatPrice(plan.priceYearlyCents)} TTC facturés une fois par an`,
-  href: plan.code === 'decouverte' ? '/inscription' : `/inscription?plan=${plan.code}&periode=${period.value}`,
-})))
-const compare: [string, string | undefined, string, string, string][] = [
-  ['Éditeur par blocs, simulateur, câblage', undefined, '✓', '✓', '✓'],
-  ['Compilation + téléversement USB', undefined, '✓', '✓', '✓'],
-  ['Projets', 'stockage cloud synchronisé', '5, en local', 'Illimités', 'Illimités'],
-  ['Historique de versions', undefined, '—', '90 jours', 'Illimité'],
-  ['Import .ino et .hex, partage par lien', undefined, '—', '✓', '✓'],
-  ['Espaces classe et sièges élèves', undefined, '—', '—', '30 sièges inclus'],
-  ['Support', undefined, 'Communauté', 'Email', 'Prioritaire'],
-]
 const faq = computed(() => [
   ['Puis-je annuler quand je veux ?', 'Oui, en un clic depuis « Mon abonnement », sans justification. Vous gardez l’accès payant jusqu’à la fin de la période déjà réglée, puis votre compte repasse en Découverte. Vos projets restent exportables en .ino.'],
-  [trialDays.value > 0 ? `Comment fonctionne l’essai de ${trialLabel.value} ?` : 'Y a-t-il un essai gratuit ?', trialDays.value > 0 ? `Vous activez Maker ou Classe & Pro sans carte bancaire. À la fin des ${trialLabel.value}, rien n’est prélevé sans votre accord : vous choisissez de vous abonner ou vous continuez gratuitement en Découverte.` : 'Aucun essai n’est proposé actuellement : Découverte reste gratuit sans limite de durée, et les offres payantes sont sans engagement.'],
-  ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. L’offre Classe & Pro inclut 30 sièges élèves : ils rejoignent votre espace avec un code de classe, sans abonnement élève ni carte. Au-delà de 30 élèves, chaque siège supplémentaire est facturé 0,50 €/mois.'],
-  ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC (TVA française de 20 % incluse). La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
+  trialDays.value > 0
+    ? [`Comment fonctionne l’essai de ${trialLabel.value} ?`,
+      connected.value && !trialOffered.value && !isOwner.value
+        ? 'L’essai gratuit est unique par compte et vous l’avez déjà utilisé : un changement de plan payant ou un retour après annulation ne le redonne pas. Les offres payantes restent sans engagement.'
+        : `Vous activez Maker ou Classe & Pro sans carte bancaire, une seule fois par compte : après un essai, changer de plan payant ou revenir après annulation ne redonne pas d’essai. À la fin des ${trialLabel.value}, rien n’est prélevé sans votre accord : vous choisissez de vous abonner ou vous continuez gratuitement en Découverte.`]
+    : ['Y a-t-il un essai gratuit ?', 'Aucun essai n’est proposé actuellement : Découverte reste gratuit sans limite de durée, et les offres payantes sont sans engagement.'],
+  ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. Avec Classe & Pro, vos élèves rejoignent votre espace classe avec un code de classe, sans abonnement élève ni carte.'],
+  ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
 ] as const)
 </script>
 
 <template>
   <section id="tarifs" :class="$style.pricing" aria-labelledby="pricing-title">
     <h2 id="pricing-title">Commencez gratuitement, <span :class="$style.accent">évoluez quand vous voulez</span></h2>
-    <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets illimités et synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement<template v-if="trialDays > 0">, essai de {{ trialLabel }} sans carte</template>.</p>
+    <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets illimités et synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement<template v-if="trialOffered">, essai de {{ trialLabel }} sans carte, une seule fois par compte</template>.</p>
     <div :class="$style.toggle" role="group" aria-label="Période de facturation">
       <button type="button" :aria-pressed="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
       <button type="button" :aria-pressed="period === 'annuel'" @click="period = 'annuel'">Annuel <span v-if="annualDiscount > 0" :class="$style.save">−{{ annualDiscount }} %</span></button>
@@ -80,16 +108,10 @@ const faq = computed(() => [
           <li v-for="feat in card.feats" :key="feat">{{ feat }}</li>
           <li v-for="feat in card.off" :key="feat" :class="$style.off">{{ feat }}</li>
         </ul>
-        <a :class="$style.cta" :href="card.href">{{ card.cta }}</a>
+        <button v-if="!card.href" type="button" :class="[$style.cta, $style.ctaDisabled]" disabled aria-disabled="true">{{ card.cta }}</button>
+        <a v-else :class="$style.cta" :href="card.href">{{ card.cta }}</a>
         <p :class="$style.note">{{ card.note }}</p>
       </article>
-    </div>
-    <div :class="$style.compare" aria-label="Comparatif détaillé des offres">
-      <div :class="[$style.row, $style.head]"><span>Comparatif détaillé</span><span>Découverte</span><span>Maker</span><span>Classe &amp; Pro</span></div>
-      <div v-for="row in compare" :key="row[0]" :class="$style.row">
-        <span :class="$style.feat">{{ row[0] }}<small v-if="row[1]">{{ row[1] }}</small></span>
-        <span v-for="(cell, i) in row.slice(2)" :key="i" :class="[$style.cell, cell === '✓' && $style.yes, cell === '—' && $style.no]">{{ cell }}</span>
-      </div>
     </div>
     <h3 :class="$style.faqTitle">Questions sur les prix</h3>
     <!-- Accordéon natif : même attribut name = un seul bloc ouvert à la fois. -->
@@ -134,15 +156,9 @@ const faq = computed(() => [
 .plan li.off::before { content: "—"; color: var(--muted); }
 .cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 8px; background: var(--cta); color: var(--on-cta); font-weight: 750; font-size: .95rem; text-decoration: none; text-align: center; }
 .cta:hover { filter: brightness(.92); }
+.ctaDisabled { background: var(--surface); color: var(--muted); border: 1px solid var(--line); cursor: not-allowed; }
+.ctaDisabled:hover { filter: none; }
 .note { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 12px; }
-.compare { margin-top: 34px; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--surface); }
-.row { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 10px; padding: 13px 20px; border-top: 1px solid var(--line); font-size: 15px; align-items: center; color: var(--muted); }
-.row:first-child { border-top: none; }
-.head { font-weight: 800; color: var(--fg); }
-.head span:not(:first-child), .cell { text-align: center; }
-.yes { color: var(--accent); font-weight: 800; }
-.no { opacity: .6; }
-.feat small { display: block; opacity: .7; font-size: 12.5px; }
 .faqTitle { font-size: clamp(1.4rem, 2.4vw, 2rem); letter-spacing: -.04em; margin: 40px 0 16px; }
 /* align-items:start : chaque bloc garde sa hauteur naturelle, aucun
    étirement à la hauteur du voisin de rangée. */
@@ -157,5 +173,4 @@ const faq = computed(() => [
 .faqAnswer { color: var(--muted); line-height: 1.55; margin-top: 8px; }
 @media (max-width: 980px) { .plans { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .faq { grid-template-columns: 1fr; } }
-@media (max-width: 700px) { .row { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, .72fr)); padding: 11px 12px; font-size: 13px; gap: 6px; } }
 </style>

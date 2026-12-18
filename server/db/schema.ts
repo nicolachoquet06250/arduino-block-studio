@@ -20,6 +20,10 @@ export const users = mysqlTable('users', {
   abbyContactId: varchar('abby_contact_id', { length: 64 }),
   stripeCustomerId: varchar('stripe_customer_id', { length: 64 }),
   themePreference: varchar('theme_preference', { length: 16 }).notNull().default('systeme'),
+  // Essai gratuit unique (2026-12-18) : consommé dès l'activation d'un
+  // essai de plan payant, jamais restitué (annulation/changement/retour).
+  trialConsumedAt: datetime('trial_consumed_at'),
+  trialPlanCode: varchar('trial_plan_code', { length: 32 }),
   status: varchar('status', { length: 16 }).notNull().default('actif'),
   createdAt: createdAt(), updatedAt: updatedAt(), deletedAt: datetime('deleted_at'),
 })

@@ -45,7 +45,7 @@ onUnmounted(() => window.removeEventListener('storage', syncTheme))
       <nav :class="$style.topNav">
         <a href="/editor/">Éditeur</a>
         <a href="/docs/">Documentation</a>
-        <a href="/dashboard">Mon espace</a>
+        <!-- Pas de « Mon espace » : doublon avec la vignette pseudo ci-contre (2026-12-18). -->
         <!-- Vignette compacte (demande Nicolas 2026-12-17) : display name
              cliquable vers Mon profil, déconnexion en icône SVG seule
              collée à droite, action distincte. Jamais l'email affiché. -->

@@ -43,7 +43,7 @@ class MemoryStore {
     this.audit.push({ id: 1, actorUserId: nicolas.id, actorRole: 'proprietaire', action: 'admin.designate', targetType: 'user', targetId: String(nicolas.id), detail: { role: 'proprietaire' }, createdAt: now() })
   }
   addUser(sub: string, email: string, name: string): Row {
-    const u = { id: this.users.length + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingVatNumber: null, themePreference: 'systeme', status: 'actif', createdAt: now(), updatedAt: now(), deletedAt: null }
+    const u = { id: this.users.length + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingVatNumber: null, themePreference: 'systeme', trialConsumedAt: null, trialPlanCode: null, status: 'actif', createdAt: now(), updatedAt: now(), deletedAt: null }
     this.users.push(u); return u
   }
 }
@@ -409,4 +409,18 @@ export async function setStoredTrialDays(c: SaasConfig, byUserId: number, trialD
   await d.insert(t.platformSettings).values({ id: 1, trialDays, updatedByUserId: byUserId })
     .onDuplicateKeyUpdate({ set: { trialDays, updatedByUserId: byUserId } })
   return clean((await d.select().from(t.platformSettings).where(eq(t.platformSettings.id, 1)).limit(1))[0] as Row)!
+}
+
+// Essai unique : marque la consommation de façon idempotente (la première
+// activation fait foi, les webhooks répétés ne déplacent jamais la date).
+export async function markTrialConsumed(c: SaasConfig, userId: number, planCode: string, at = now()): Promise<void> {
+  const m = mem(c)
+  if (m) {
+    const u = m.users.find(x => sameId(x.id, userId))
+    if (u && !u.trialConsumedAt) Object.assign(u, { trialConsumedAt: at, trialPlanCode: planCode, updatedAt: now() })
+    return
+  }
+  const d = getDb(c)
+  await d.update(t.users).set({ trialConsumedAt: at, trialPlanCode: planCode })
+    .where(and(eq(t.users.id, userId), isNull(t.users.trialConsumedAt)))
 }

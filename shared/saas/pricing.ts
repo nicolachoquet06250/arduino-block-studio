@@ -4,7 +4,7 @@
 // base de données > variables d'environnement > valeurs proposées.
 // Les variables d'environnement ne sont qu'un secours initial (base vide
 // ou non configurée), jamais une source qui écrase un réglage enregistré.
-import { SAAS_PLANS, type PlanCode } from './plans'
+import { dbBoolean, SAAS_PLANS, type PlanCode } from './plans'
 
 export interface PublicPlanPrice {
   code: PlanCode
@@ -16,6 +16,13 @@ export interface PublicPlanPrice {
   stripePriceMonthlyId: string | null
   stripePriceYearlyId: string | null
   stripePriceSource: 'base' | 'environnement' | 'aucun'
+  // Plafonds/droits réels affichés dans les cartes tarifs fusionnées
+  // (source unique, base > valeurs proposées) : aucun comparatif séparé.
+  maxCloudProjects: number | null
+  maxHistoryVersions: number | null
+  sharingEnabled: boolean
+  classesEnabled: boolean
+  prioritySupport: boolean
 }
 export interface Pricing {
   plans: PublicPlanPrice[]
@@ -81,7 +88,12 @@ export function mergePlanPrices(
       const stripePriceYearlyId = dbYearly ?? envFor(p.code, 'yearly')
       const stripePriceSource = (dbMonthly || dbYearly) ? 'base' as const
         : (stripePriceMonthlyId || stripePriceYearlyId) ? 'environnement' as const : 'aucun' as const
-      return { code: p.code, name: row?.name || p.name, priceMonthlyCents: monthly, priceYearlyCents: yearly, stripePriceMonthlyId, stripePriceYearlyId, stripePriceSource }
+      return { code: p.code, name: row?.name || p.name, priceMonthlyCents: monthly, priceYearlyCents: yearly, stripePriceMonthlyId, stripePriceYearlyId, stripePriceSource,
+        maxCloudProjects: row && 'maxCloudProjects' in row ? (row.maxCloudProjects ?? null) : p.maxCloudProjects,
+        maxHistoryVersions: row && 'maxHistoryVersions' in row ? (row.maxHistoryVersions ?? null) : p.maxHistoryVersions,
+        sharingEnabled: row && 'sharingEnabled' in row ? dbBoolean(row.sharingEnabled) : p.sharingEnabled,
+        classesEnabled: row && 'classesEnabled' in row ? dbBoolean(row.classesEnabled) : p.classesEnabled,
+        prioritySupport: row && 'prioritySupport' in row ? dbBoolean(row.prioritySupport) : p.prioritySupport }
     }),
   }
 }

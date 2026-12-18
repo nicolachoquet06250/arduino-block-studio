@@ -3,9 +3,10 @@
 // plan et facturation Abby idempotente. URL publique à déclarer dans Stripe :
 // https://arduino-block-studio.nicolas-choquet.fr/api/stripe/webhook
 import { mapStripeSubscriptionStatus, planFromPriceId, priceMapFromPlans } from '#shared/saas/billing'
+import { stripeTrialConsumed } from '#shared/saas/trial'
 import { recordStripePayment, recordStripeRefund } from '../../utils/abby'
 import { saasConfig, saasUnavailable } from '../../utils/saasConfig'
-import { getSubscription, getUserById, getUserByStripeCustomer, listPlans, upsertSubscription } from '../../utils/store'
+import { getSubscription, getUserById, getUserByStripeCustomer, listPlans, markTrialConsumed, upsertSubscription } from '../../utils/store'
 import { priceMap, verifyStripeSignature } from '../../utils/stripe'
 
 const date = (sec: any) => sec ? new Date(Number(sec) * 1000) : null
@@ -32,6 +33,12 @@ export default defineEventHandler(async (event) => {
     const mapped = planFromPriceId(priceMapFromPlans(plans, priceMap(c)), priceId)
     const planCode = mapped?.plan ?? subscription?.metadata?.plan_code ?? 'decouverte'
     const planRow = plans.find(p => p.code === planCode) ?? plans[0]!
+    // Essai unique : dès qu'un abonnement Stripe porte un essai
+    // (trialing, trial_start/end), la consommation est persistée sur le
+    // compte, quel que soit le statut ultérieur (actif, annulé…).
+    if (stripeTrialConsumed(subscription) && planCode !== 'decouverte')
+      await markTrialConsumed(c, user.id, planCode,
+        subscription.trial_start ? new Date(Number(subscription.trial_start) * 1000) : new Date())
     return upsertSubscription(c, user.id, planRow.id, {
       stripeSubscriptionId: subscription.id,
       status: mapStripeSubscriptionStatus(subscription.status),

@@ -174,7 +174,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <div :class="$style.grid">
             <div v-for="p in subInfo.plans" :key="p.code" :class="[$style.plan, (preselectedPlan === p.code || (subInfo.isOwner && p.code === 'classe_pro')) && $style.planHot]">
               <h3>{{ p.name }}</h3><p :class="$style.big">{{ period === 'annuel' ? euros(p.priceYearlyCents) + '/an' : euros(p.priceMonthlyCents) + '/mois' }} TTC</p>
-              <p>{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an<template v-if="p.code !== 'decouverte' && subInfo.trialDays > 0"> · essai de {{ subInfo.trialDays }} jours</template></p>
+              <p>{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an<template v-if="p.code !== 'decouverte' && subInfo.trialEligible"> · essai de {{ subInfo.trialDays }} jours (une seule fois)</template><template v-else-if="p.code !== 'decouverte' && !subInfo.isOwner && subInfo.trialDays > 0"> · essai unique déjà utilisé</template></p>
               <button v-if="subInfo.isOwner && p.code === 'classe_pro'" type="button" :class="$style.primary" disabled>Plan actuel — propriétaire</button>
               <button v-else-if="subInfo.isOwner" type="button" disabled>{{ p.code === 'decouverte' ? 'Gratuit' : 'Inclus' }}</button>
               <button v-else-if="p.code !== 'decouverte' && p.code !== subInfo.plan.code" type="button" :class="$style.primary" :disabled="!subInfo.billingConfigured || !acceptTerms" @click="subscribe(p.code)">Passer à {{ p.name }}</button>
@@ -218,8 +218,8 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         <SaasCard v-else-if="tab === 'help'" title="Aide / Support">
           <h3>Questions fréquentes</h3>
           <details><summary>Comment importer un sketch Arduino IDE ?</summary><p>Dans « Mes projets », bouton « Importer .ino / .hex » (Maker et Classe &amp; Pro). Le fichier .ino est converti en blocs ; un .hex externe peut être téléversé mais pas reconverti en blocs.</p></details>
-          <details><summary>Mes élèves doivent-ils payer ?</summary><p>Non. En Classe &amp; Pro, vos 30 sièges élèves sont inclus : ils rejoignent votre classe avec le code d’invitation, sans carte bancaire.</p></details>
-          <details><summary>Que deviennent mes projets si j’annule ?</summary><p>Vous gardez l’accès payant jusqu’à la fin de la période réglée, puis 5 projets en local, le reste en lecture seule 12 mois. Export .ino toujours possible.</p></details>
+          <details><summary>Mes élèves doivent-ils payer ?</summary><p>Non. En Classe &amp; Pro, vos élèves rejoignent votre classe avec le code d’invitation, sans carte bancaire.</p></details>
+          <details><summary>Que deviennent mes projets si j’annule ?</summary><p>Vous gardez l’accès payant jusqu’à la fin de la période réglée, puis vous repassez en Découverte (3 projets cloud). Export .ino toujours possible.</p></details>
           <h3 style="margin-top:20px">Écrire au support</h3>
           <p>Documentation : <a href="/docs/">guides et référence des blocs</a>. Éditeur : <a href="/editor/">ouvrir l’éditeur</a> (droits de votre plan).</p>
         </SaasCard>

@@ -2,13 +2,14 @@
 // jeton, filtrées côté serveur. Aucun identifiant d'autrui ne renvoie de donnée.
 import { planByCode, sameId } from '#shared/saas/plans'
 import { editorRightsFor } from '#shared/saas/editorRights'
+import { effectiveTrialDays, trialState } from '#shared/saas/trial'
 import { cloudContentError, cloudLimitReached, decodeCloudProject, encodeCloudProject, planLocalImport } from '#shared/saas/cloudProject'
 import { recordStripePayment } from '../../utils/abby'
 import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createCheckoutSession, createPortalSession, ensureStripeCustomer } from '../../utils/stripe'
 import { getPricing } from '../../utils/pricing'
 import { requireSession } from '../../utils/session'
-import { createClass, createProject, deleteProject, getInvoiceById, getProject, getSubscription, isOwnerEmail, listClasses, listInvoices, listPlans, listProjects, updateProject, updateUser, upsertSubscription } from '../../utils/store'
+import { createClass, createProject, deleteProject, getInvoiceById, getProject, getSubscription, isOwnerEmail, listClasses, listInvoices, listPlans, listProjects, markTrialConsumed, updateProject, updateUser, upsertSubscription } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -104,8 +105,11 @@ export default defineEventHandler(async (event) => {
       if (body[key] !== undefined) patch[key] = String(body[key])
     return { user: await updateUser(c, ctx.user.id, patch) }
   }
-  if (path === 'subscription' && method === 'GET')
-    return { plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, plans, trialDays: (await getPricing(c)).trialDays, billingConfigured: stripeConfigured(c) || billingDevMode(c), billingDevMode: billingDevMode(c), abbyConfigured: abbyConfigured(c) }
+  if (path === 'subscription' && method === 'GET') {
+    const pricing = await getPricing(c)
+    const trial = trialState(ctx.user, sub, planRow?.code, isOwner)
+    return { plan: { ...plan, ...effectivePlanRow }, subscription: sub, isOwner, plans, trialDays: pricing.trialDays, trial, trialEligible: trial.eligible && pricing.trialDays > 0, billingConfigured: stripeConfigured(c) || billingDevMode(c), billingDevMode: billingDevMode(c), abbyConfigured: abbyConfigured(c) }
+  }
   if (path === 'billing/checkout' && method === 'POST') {
     if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : plan max interne gratuit, aucun paiement.' })
     if (!stripeConfigured(c) && !billingDevMode(c)) throw saasUnavailable('Paiement Stripe')
@@ -114,7 +118,14 @@ export default defineEventHandler(async (event) => {
     if (!['maker', 'classe_pro'].includes(planCode)) throw createError({ statusCode: 400, statusMessage: 'Plan payant invalide.' })
     const customerId = await ensureStripeCustomer(c, ctx.user)
     if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })
+    // Plan déjà en cours (actif/essai) : pas de second Checkout du même plan.
+    if (planRow?.code === planCode && ['actif', 'essai'].includes(sub?.status ?? ''))
+      throw createError({ statusCode: 409, statusMessage: 'Ce plan est déjà votre plan actuel.' })
     const pricing = await getPricing(c)
+    // Essai unique : trial_period_days seulement si le compte n'a jamais
+    // consommé d'essai de plan payant (changement de plan inclus).
+    const trial = trialState(ctx.user, sub, planRow?.code, isOwner)
+    const grantedTrialDays = effectiveTrialDays(pricing.trialDays, trial)
     const priced = pricing.plans.find(p => p.code === planCode)!
     const amountCents = period === 'annuel' ? priced.priceYearlyCents : priced.priceMonthlyCents
     // Price ID sélectionné en administration (base > environnement).
@@ -122,7 +133,7 @@ export default defineEventHandler(async (event) => {
     if (!stripePriceId && !billingDevMode(c))
       throw createError({ statusCode: 503, statusMessage: 'Prix Stripe non sélectionné pour ce plan : le propriétaire doit choisir un prix actif dans Administration → Plans & prix.' })
     const url = await createCheckoutSession(c, ctx.user, customerId, planCode as any, period,
-      { amountCents, planName: priced.name, trialDays: pricing.trialDays, stripePriceId: stripePriceId ?? '' })
+      { amountCents, planName: priced.name, trialDays: grantedTrialDays, stripePriceId: stripePriceId ?? '' })
     if (billingDevMode(c)) {
       // Double dev local uniquement : simule checkout.session.completed +
       // invoice.paid (jamais en production, aucun faux paiement silencieux).
@@ -130,10 +141,11 @@ export default defineEventHandler(async (event) => {
       const amount = amountCents // montant du prix Stripe sélectionné
       const newSub = await upsertSubscription(c, ctx.user.id, targetPlan.id, {
         stripeSubscriptionId: `sub_dev_${ctx.user.id}`,
-        status: pricing.trialDays > 0 ? 'essai' : 'actif', billingPeriod: period,
-        trialEndsAt: pricing.trialDays > 0 ? new Date(Date.now() + pricing.trialDays * 864e5) : null,
+        status: grantedTrialDays > 0 ? 'essai' : 'actif', billingPeriod: period,
+        trialEndsAt: grantedTrialDays > 0 ? new Date(Date.now() + grantedTrialDays * 864e5) : null,
         currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + (period === 'annuel' ? 365 : 30) * 864e5),
       })
+      if (grantedTrialDays > 0) await markTrialConsumed(c, ctx.user.id, planCode)
       await recordStripePayment(c, { userId: ctx.user.id, subscriptionId: newSub.id, stripeInvoiceId: `in_dev_${Date.now()}`, amountCents: amount })
     }
     return { url }

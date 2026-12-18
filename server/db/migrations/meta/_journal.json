@@ -29,6 +29,13 @@
       "when": 1797533177085,
       "tag": "0003_reglages-plateforme-essai",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1797588426615,
+      "tag": "0004_essai-unique-consomme",
+      "breakpoints": true
     }
   ]
 }

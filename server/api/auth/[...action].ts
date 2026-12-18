@@ -1,8 +1,9 @@
 // Routes d'authentification maison (SPEC-74) : aucun mot de passe stocké chez
 // nous, Cognito eu-west-3 via variables d'environnement, cookies httpOnly.
 import QRCode from 'qrcode'
-import { effectivePlan } from '#shared/saas/plans'
+import { effectivePlan, sameId } from '#shared/saas/plans'
 import { editorRightsFor } from '#shared/saas/editorRights'
+import { trialState } from '#shared/saas/trial'
 import { AuthError, authChangePassword, authConfirm, authDeleteUser, authForgot, authGlobalSignOut, authLogin, authMfa, authRegister, authResend, authReset, authTotpDisable, authTotpEnroll, authTotpVerify } from '../../utils/cognito'
 import { saasConfig, cognitoConfigured } from '../../utils/saasConfig'
 import { clearSessionCookies, requireSession, setSessionCookies } from '../../utils/session'
@@ -28,7 +29,7 @@ export default defineEventHandler(async (event) => {
         // Droits d'éditeur décidés côté serveur depuis le plan réel
         // (déconnecté = démo, jamais de session donc jamais ces droits).
         editor: { ...editorRightsFor(plan.code, ctx.isOwner), maxCloudProjects: ctx.isOwner ? null : (plans.find((row: any) => row.code === plan.code)?.maxCloudProjects ?? editorRightsFor(plan.code).maxCloudProjects) },
-        subscription: sub, adminRole: ctx.adminRole, totpEnabled: ctx.identity.totpEnabled, devMode: c.authDevMode,
+        subscription: sub, trial: trialState(ctx.user, sub, plans.find((row: any) => sameId(row.id, sub?.planId))?.code, ctx.isOwner), adminRole: ctx.adminRole, totpEnabled: ctx.identity.totpEnabled, devMode: c.authDevMode,
       }
     }
     if (method !== 'POST') throw createError({ statusCode: 405, statusMessage: 'Méthode non autorisée.' })

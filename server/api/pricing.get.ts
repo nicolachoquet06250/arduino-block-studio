@@ -8,5 +8,5 @@ import { saasConfig } from '../utils/saasConfig'
 export default defineEventHandler(async (event) => {
   setHeader(event, 'cache-control', 'no-store')
   const pricing = await getPricing(saasConfig(event))
-  return { plans: pricing.plans.map(({ code, name, priceMonthlyCents, priceYearlyCents }) => ({ code, name, priceMonthlyCents, priceYearlyCents })), trialDays: pricing.trialDays, currency: 'EUR', pricesIncludeTax: true }
+  return { plans: pricing.plans.map(({ code, name, priceMonthlyCents, priceYearlyCents, maxCloudProjects, maxHistoryVersions, sharingEnabled, classesEnabled, prioritySupport }) => ({ code, name, priceMonthlyCents, priceYearlyCents, maxCloudProjects, maxHistoryVersions, sharingEnabled, classesEnabled, prioritySupport })), trialDays: pricing.trialDays, currency: 'EUR', pricesIncludeTax: true }
 })

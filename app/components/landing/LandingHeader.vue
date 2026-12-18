@@ -38,8 +38,9 @@ function closeMenu(event: KeyboardEvent) {
     <a :href="featuresHref" @click="menuOpen = false">Fonctionnalités</a>
     <a href="/abonnements">Tarifs</a>
     <a href="/docs/">Documentation</a>
-    <a v-if="connected" href="/dashboard">Mon espace</a>
-    <a v-else href="/connexion">Se connecter</a>
+    <!-- Connecté : pas de lien « Mon espace », la vignette pseudo y mène
+         déjà (demande Nicolas 2026-12-18). -->
+    <a v-if="!connected" href="/connexion">Se connecter</a>
   </nav>
   <div :class="$style.headerActions">
     <LandingThemeToggle :model-value="theme" @update:model-value="emit('update:theme', $event)" />
