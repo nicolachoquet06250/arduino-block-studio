@@ -51,6 +51,12 @@ export function formatEnvValue(value) {
 }
 
 export function buildRuntimeEnv(env = process.env) {
+  // En staging (ADR-0034), l'origine publique de production ne doit jamais
+  // servir de défaut : sans secret staging dédié, la variable est omise et
+  // signalée manquante (le workflow exige d'ailleurs ce secret en staging).
+  const defaults = env.DEPLOY_ENVIRONMENT === 'staging'
+    ? { ...DEFAULTS, NUXT_PUBLIC_APP_ORIGIN: undefined }
+    : DEFAULTS
   const present = []
   const missing = []
   const lines = [
@@ -62,7 +68,7 @@ export function buildRuntimeEnv(env = process.env) {
     if ((value === undefined || value === '') && key === 'NUXT_DATABASE_URL') {
       value = env.DATABASE_URL
     }
-    if (value === undefined || value === '') value = DEFAULTS[key]
+    if (value === undefined || value === '') value = defaults[key]
     if (value === undefined || value === '') {
       missing.push(key)
       continue

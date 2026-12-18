@@ -2,8 +2,8 @@
 id: "SPEC-78"
 titre: "Déploiement Alwaysdata du SaaS Nuxt 4"
 type: "specification"
-statut: "proposé"
-mise_a_jour: "2026-12-16"
+statut: "implémenté"
+mise_a_jour: "2026-12-18"
 ---
 
 # Déploiement Alwaysdata du SaaS Nuxt 4
@@ -59,6 +59,42 @@ succédera) :
 
 Le domaine du site Alwaysdata dédié est **à choisir** ; tout domaine cité dans les
 maquettes ou exemples n'est qu'un exemple et ne doit pas être présenté comme réel.
+
+### Environnements staging et production (2026-12-18, ADR-0034)
+
+Demande de Nicolas : « déployer sur l'environnement staging si le commit a
+un tag "staging" et "production" si le commit n'a pas de tag ».
+
+```mermaid
+flowchart TD
+  PUSH[Push branche feat/saas-nuxt4<br/>et/ou tag staging] --> ROUTE[Job route : tags pointant<br/>sur le commit poussé]
+  ROUTE -->|tag staging, commit sur la branche| STG[Déploiement staging<br/>secrets STAGING_*, base et site distincts]
+  ROUTE -->|branche sans tag| PROD[Déploiement production<br/>comportement historique inchangé]
+  ROUTE -->|branche + tag staging| NONE1[Aucun dans ce run<br/>le run tag fait le staging]
+  ROUTE -->|autre tag, PR, hors branche| NONE2[Aucun déploiement]
+```
+
+- Un push de branche ne transportant pas les tags dans le contexte
+  Actions, le workflow se déclenche sur la branche **et** sur le tag
+  `staging` ; le job `route` récupère les tags (`git fetch`) et applique
+  la règle via `scripts/select-deploy-environment.mjs` (testé en
+  unitaire). Pousser branche et tag ensemble
+  (`git tag -f staging && git push --atomic origin feat/saas-nuxt4 staging`)
+  évite la course où le run branche partirait en production avant
+  l'arrivée du tag.
+- Tout autre tag sur le commit : aucun déploiement (choix sûr, à valider
+  par Nicolas).
+- Staging totalement séparé : secrets préfixés `STAGING_`, site
+  Alwaysdata et base MySQL distincts, migrations appliquées à la base de
+  l'environnement cible uniquement, `.env` généré depuis les secrets de
+  l'environnement, aucun repli d'un secret staging absent sur la
+  production (échec nommé). Activation par la variable
+  `SAAS_STAGING_DEPLOY_ENABLED` (production : `SAAS_DEPLOY_ENABLED`,
+  inchangée). Liste exacte des secrets et procédure : `ci/README.md`.
+- Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` ; Nicolas le
+  copie dans `.github/workflows/saas-nuxt4.yml` (permission `workflows`
+  absente côté Muse). Tant que la copie, le site staging et les secrets
+  ne sont pas en place, le staging n'est pas testé de bout en bout.
 
 ### Données et règles métier
 
@@ -130,4 +166,6 @@ Aucune de ces vérifications n'a eu lieu au lot 1.
 [SPEC-77 — Abonnements Stripe et facturation Abby](77-abonnements-stripe-facturation-abby.md) ·
 [ADR-0024 — Nuxt 4 full-stack](../adr/0024-nuxt4-full-stack-saas.md) ·
 [ADR-0026 — MySQL Alwaysdata + Drizzle](../adr/0026-mysql-alwaysdata-drizzle.md) ·
-[ADR-0028 — Déploiement Alwaysdata, `.output/` à la racine](../adr/0028-deploiement-alwaysdata-output-racine.md)
+[ADR-0028 — Déploiement Alwaysdata, `.output/` à la racine](../adr/0028-deploiement-alwaysdata-output-racine.md) ·
+[ADR-0034 — Staging par tag, production sans tag](../adr/0034-deploiement-staging-tag-production-sans-tag.md) ·
+`ci/README.md` (copie du workflow, secrets staging)

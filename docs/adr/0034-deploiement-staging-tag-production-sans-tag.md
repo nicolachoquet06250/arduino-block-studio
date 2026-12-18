@@ -1,0 +1,137 @@
+---
+id: "ADR-0034"
+titre: "Déploiement staging si tag staging, production sans tag, rien sinon"
+type: "adr"
+statut: "adopté"
+mise_a_jour: "2026-12-18"
+---
+
+# Déploiement staging par tag, production sans tag
+
+## Contexte
+
+Nicolas demande le 2026-12-18 : « adapter le pipeline pour déployer sur
+l'environnement staging si le commit a un tag "staging" et "production"
+si le commit n'a pas de tag ». Jusqu'ici, tout push sur `feat/saas-nuxt4`
+déployait en production (Alwaysdata, ADR-0028), sans environnement de
+préproduction. Contrainte technique : un push de branche ne transporte
+pas les tags du commit dans le contexte GitHub Actions — le workflow ne
+« voit » pas spontanément qu'un tag pointe sur le commit poussé. Muse
+n'a pas la permission `workflows` : le workflow mis à jour est préparé
+dans `ci/saas-nuxt4.yml` et copié par Nicolas dans
+`.github/workflows/saas-nuxt4.yml` (instructions : `ci/README.md`).
+
+## Objectifs
+
+- Commit tagué `staging` → déploiement staging uniquement.
+- Commit sans tag → déploiement production, comportement inchangé.
+- Commit portant tout autre tag → aucun déploiement (choix le plus sûr,
+  à valider par Nicolas).
+- Environnements totalement séparés : secrets, site Alwaysdata, base
+  MySQL et `.env` généré distincts, sans aucun repli d'un environnement
+  sur l'autre.
+
+## Description
+
+### Décision
+
+```mermaid
+flowchart TD
+  PUSH[Push branche feat/saas-nuxt4<br/>et/ou tag staging] --> ROUTE[Job route : git fetch des tags<br/>git tag --points-at SHA]
+  ROUTE -->|événement tag staging<br/>commit sur la branche| STG[Staging]
+  ROUTE -->|branche, aucun tag| PROD[Production]
+  ROUTE -->|branche + tag staging| NONE1[Aucun déploiement<br/>le run tag fait le staging]
+  ROUTE -->|autre tag / PR / hors branche| NONE2[Aucun déploiement]
+  STG --> MIGS[Migrations sur STAGING_DATABASE_URL]
+  PROD --> MIGP[Migrations sur DATABASE_URL]
+  MIGS --> DEPS[scp + restart site staging<br/>secrets STAGING_*]
+  MIGP --> DEPP[scp + restart site production<br/>secrets historiques]
+```
+
+- Double déclencheur : `push` sur la branche `feat/saas-nuxt4` **et** sur
+  le tag `staging` (les autres tags ne déclenchent pas le workflow). Le
+  job `route`, en tête, récupère les tags et la branche
+  (`git fetch --force`), liste les tags pointant sur le commit poussé et
+  applique la règle via `scripts/select-deploy-environment.mjs`
+  (fonction pure testée, `tests/unit/saasDeployRouting.test.ts`).
+- Push branche + tag dans le même push : le run branche voit le tag
+  `staging` sur le commit et ne déploie rien ; le run tag déploie en
+  staging. Ni double déploiement, ni production accidentelle.
+- Le tag `staging` est mobile (`git tag -f staging`, push forcé) et doit
+  pointer sur un commit de `feat/saas-nuxt4` (vérifié par
+  `git merge-base --is-ancestor`), sinon aucun déploiement.
+- Secrets staging préfixés `STAGING_` (SSH, Alwaysdata, base, runtime
+  `STAGING_NUXT_*`), étapes de migration/déploiement séparées par
+  environnement **sans expression de repli** : un secret staging absent
+  fait échouer le déploiement staging en nommant le secret, il ne migre
+  ni ne déploie jamais vers la production. Liste exacte : `ci/README.md`
+  et `docs/technique/variables-environnement-saas.md`.
+- Activation staging séparée : variable `SAAS_STAGING_DEPLOY_ENABLED`
+  (production : `SAAS_DEPLOY_ENABLED`, inchangée). Avant sa pose, un tag
+  `staging` lance checks et e2e mais saute migrations et déploiement.
+- En staging, `scripts/generate-runtime-env.mjs` n'applique pas
+  l'origine publique de production par défaut
+  (`DEPLOY_ENVIRONMENT=staging`) ; `STAGING_NUXT_PUBLIC_APP_ORIGIN` est
+  exigé par le workflow.
+- Concurrence par référence (`cancel-in-progress: false`) : les runs
+  d'une même référence sont mis en file, un déploiement en cours va au
+  bout.
+
+### Conséquences
+
+Déployer en staging devient un geste explicite et réversible :
+`git tag -f staging && git push --atomic origin feat/saas-nuxt4 staging`.
+La production reste le comportement par défaut d'un push sans tag, sans
+changement de secrets ni de site. Le prix : un tag `staging` oublié sur
+le commit courant bloque le déploiement production de ce commit (il faut
+pousser un nouveau commit sans tag, ou déplacer/supprimer le tag), et le
+staging n'existe réellement qu'après création du site Alwaysdata, de la
+base et des secrets par Nicolas.
+
+### Autres options
+
+- **Déclencheur tag seul, sans lecture des tags sur push branche** :
+  rejeté — un push branche + tag simultané déploierait aussi en
+  production, exactement l'accident à éviter.
+- **Lecture des tags seule, sans déclencheur tag** : rejeté — pousser le
+  seul tag ne déclencherait aucun run, donc aucun déploiement staging.
+- **GitHub Environments avec secrets homonymes** : rejeté — un secret
+  d'environnement absent retombe sur le secret de dépôt, donc un secret
+  staging oublié utiliserait silencieusement la valeur de production.
+  Le préfixe `STAGING_` et des étapes séparées suppriment ce repli.
+- **Expression `cond && secret staging || secret production`** : rejetée
+  pour la même raison (valeur vide = repli production).
+
+## Contraintes et limites
+
+- Course résiduelle : pousser la branche seule puis le tag quelques
+  secondes plus tard peut laisser le run branche partir en production
+  avant l'arrivée du tag ; le push atomique branche + tag la supprime.
+  Aucun mécanisme GitHub Actions ne peut connaître un tag pas encore
+  poussé.
+- Tant que Nicolas n'a pas copié `ci/saas-nuxt4.yml` dans
+  `.github/workflows/`, créé le site/base staging et posé les secrets et
+  `SAAS_STAGING_DEPLOY_ENABLED=true`, le staging n'est pas testé de bout
+  en bout ; seul le routage est vérifié par les tests unitaires.
+- « Autre tag = aucun déploiement » est le choix sûr par défaut, à
+  valider par Nicolas (par exemple s'il veut un jour des tags de version
+  déployant en production).
+
+## Validation
+
+Unitaires `tests/unit/saasDeployRouting.test.ts` (8 cas : production sans
+tag, staging par tag, branche + tag staging sans production, autre tag,
+tag hors branche, PR/autre branche, origine staging sans défaut
+production) ; syntaxe YAML du workflow vérifiée localement ; typecheck,
+unitaires, composants, couverture et build verts localement. Le chemin
+production du nouveau workflow ne sera prouvé qu'au premier push sans
+tag suivant la copie par Nicolas ; le staging, au premier tag `staging`
+après pose des secrets.
+
+## Références
+
+[SPEC-78](../specifications/78-deploiement-alwaysdata.md) ·
+[ADR-0028](0028-deploiement-alwaysdata-output-racine.md) ·
+`ci/README.md` · `ci/saas-nuxt4.yml` ·
+`scripts/select-deploy-environment.mjs` ·
+`docs/technique/variables-environnement-saas.md`

@@ -1,0 +1,278 @@
+# Workflow de la branche feat/saas-nuxt4 (SaaS Nuxt 4).
+# À copier par Nicolas dans .github/workflows/saas-nuxt4.yml :
+# l'accès GitHub de Muse n'a pas la permission `workflows`.
+# Voir ci/README.md pour les instructions exactes et les secrets staging.
+#
+# Routage par tag (demande Nicolas 2026-12-18, ADR-0034) :
+# - commit portant le tag « staging »  -> déploiement staging ;
+# - commit sans tag                   -> déploiement production ;
+# - commit portant un autre tag       -> aucun déploiement.
+# Un push de branche ne transporte pas les tags dans le contexte Actions :
+# le workflow se déclenche sur le push de la branche ET sur le push du tag
+# staging, et le job « route » récupère les tags pour lister ceux qui
+# pointent sur le commit (scripts/select-deploy-environment.mjs).
+# Pousser branche et tag dans le même push pour éviter toute course :
+#   git tag -f staging && git push --atomic origin feat/saas-nuxt4 staging
+name: SaaS Nuxt 4 (branche feat/saas-nuxt4)
+
+on:
+  push:
+    branches: [feat/saas-nuxt4]
+    tags: [staging]
+  pull_request:
+    branches: [feat/saas-nuxt4]
+
+permissions:
+  contents: read
+
+# Évite deux déploiements simultanés sur la même référence (les runs sont
+# mis en file, jamais annulés : un déploiement en cours va au bout).
+concurrency:
+  group: saas-nuxt4-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  route:
+    name: Routage environnement (tag staging / sans tag / autre tag)
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.route.outputs.environment }}
+      reason: ${{ steps.route.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Récupérer les tags et la branche SaaS
+        run: |
+          git fetch --force origin '+refs/tags/*:refs/tags/*' '+refs/heads/feat/saas-nuxt4:refs/remotes/origin/feat/saas-nuxt4'
+      - id: route
+        name: Sélectionner l'environnement de déploiement
+        run: node scripts/select-deploy-environment.mjs
+
+  checks:
+    name: Types, tests et build Nuxt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npm run agents:check
+      - run: npm run test:requirements:check
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run test:components
+      - run: npm run test:coverage
+      - run: npm run build
+      - name: Vérifier le build Nuxt (.output à la racine du déploiement)
+        run: |
+          test -s .output/server/index.mjs
+          test -s .output/public/favicon.ico
+          test -s .output/public/arduino-toolchain/tools/cc1plus.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saas-output
+          path: .output/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  e2e:
+    name: Playwright smoke SaaS + landing (desktop)
+    needs: [checks]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npx playwright test tests/e2e/saasSmoke.spec.ts tests/e2e/landing.spec.ts tests/e2e/docs.spec.ts tests/e2e/loading.spec.ts --project=desktop-chromium
+
+  migrate:
+    name: Migrations Drizzle MySQL (environnement cible)
+    needs: [route, checks, e2e]
+    # Production : variable historique SAAS_DEPLOY_ENABLED.
+    # Staging : variable séparée SAAS_STAGING_DEPLOY_ENABLED, à poser
+    # seulement quand le site staging et ses secrets existent.
+    if: >-
+      (needs.route.outputs.environment == 'production' && vars.SAAS_DEPLOY_ENABLED == 'true') ||
+      (needs.route.outputs.environment == 'staging' && vars.SAAS_STAGING_DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --include=optional
+      # Étapes séparées par environnement, sans repli d'un secret sur
+      # l'autre : un secret staging absent échoue ici, il ne migre jamais
+      # la base de production à la place.
+      - name: Appliquer les migrations production (bloquant)
+        if: needs.route.outputs.environment == 'production'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::Secret DATABASE_URL absent : migrations production impossibles."; exit 1; }
+          npm run db:migrate
+      - name: Appliquer les migrations staging (bloquant)
+        if: needs.route.outputs.environment == 'staging'
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "::error::Secret STAGING_DATABASE_URL absent : migrations staging impossibles."; exit 1; }
+          npm run db:migrate
+
+  deploy:
+    name: Déployer sur Alwaysdata (scp + restart API)
+    needs: [route, checks, e2e, migrate]
+    if: >-
+      (needs.route.outputs.environment == 'production' && vars.SAAS_DEPLOY_ENABLED == 'true') ||
+      (needs.route.outputs.environment == 'staging' && vars.SAAS_STAGING_DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: saas-output
+          path: .output/
+
+      # ----- Production (comportement inchangé, secrets historiques) -----
+      # Variables runtime générées depuis les secrets GitHub Actions : un
+      # secret par variable, jamais de valeur dans le dépôt ni dans les
+      # logs. .env est transféré à côté de .output/ et chargé au démarrage
+      # par le plugin Nitro server/plugins/runtime-env.ts. Secret absent =
+      # variable omise et dégradation propre, déploiement non bloqué.
+      - name: Générer .env production depuis les secrets GitHub Actions
+        if: needs.route.outputs.environment == 'production'
+        env:
+          DEPLOY_ENVIRONMENT: production
+          NUXT_COGNITO_REGION: ${{ secrets.NUXT_COGNITO_REGION }}
+          NUXT_COGNITO_USER_POOL_ID: ${{ secrets.NUXT_COGNITO_USER_POOL_ID }}
+          NUXT_COGNITO_CLIENT_ID: ${{ secrets.NUXT_COGNITO_CLIENT_ID }}
+          NUXT_COGNITO_CLIENT_SECRET: ${{ secrets.NUXT_COGNITO_CLIENT_SECRET }}
+          NUXT_AWS_ACCESS_KEY_ID: ${{ secrets.NUXT_AWS_ACCESS_KEY_ID }}
+          NUXT_AWS_SECRET_ACCESS_KEY: ${{ secrets.NUXT_AWS_SECRET_ACCESS_KEY }}
+          NUXT_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NUXT_SAAS_OWNER_EMAIL: ${{ secrets.NUXT_SAAS_OWNER_EMAIL }}
+          NUXT_PUBLIC_APP_ORIGIN: ${{ secrets.NUXT_PUBLIC_APP_ORIGIN }}
+          NUXT_STRIPE_SECRET_KEY: ${{ secrets.NUXT_STRIPE_SECRET_KEY }}
+          NUXT_STRIPE_WEBHOOK_SECRET: ${{ secrets.NUXT_STRIPE_WEBHOOK_SECRET }}
+          NUXT_STRIPE_PRICE_MAKER_MONTHLY: ${{ secrets.NUXT_STRIPE_PRICE_MAKER_MONTHLY }}
+          NUXT_STRIPE_PRICE_MAKER_YEARLY: ${{ secrets.NUXT_STRIPE_PRICE_MAKER_YEARLY }}
+          NUXT_STRIPE_PRICE_CLASSE_MONTHLY: ${{ secrets.NUXT_STRIPE_PRICE_CLASSE_MONTHLY }}
+          NUXT_STRIPE_PRICE_CLASSE_YEARLY: ${{ secrets.NUXT_STRIPE_PRICE_CLASSE_YEARLY }}
+          NUXT_STRIPE_TRIAL_DAYS: ${{ secrets.NUXT_STRIPE_TRIAL_DAYS }}
+          NUXT_ABBY_API_KEY: ${{ secrets.NUXT_ABBY_API_KEY }}
+          NUXT_ABBY_VAT_CODE: ${{ secrets.NUXT_ABBY_VAT_CODE }}
+          NUXT_ABBY_BASE_URL: ${{ secrets.NUXT_ABBY_BASE_URL }}
+        run: node scripts/generate-runtime-env.mjs .env
+      - name: Copier .output/ et .env à la racine du déploiement Alwaysdata (production)
+        if: needs.route.outputs.environment == 'production'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT }}
+          source: '.output,.env'
+          target: ${{ secrets.SSH_TARGET_DIR }}
+          strip_components: 0
+      - name: Restreindre les permissions de .env sur le serveur (production)
+        if: needs.route.outputs.environment == 'production'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          script: chmod 600 "${{ secrets.SSH_TARGET_DIR }}/.env"
+      - name: Redémarrer le site production via l'API REST Alwaysdata
+        if: needs.route.outputs.environment == 'production'
+        env:
+          ALWAYSDATA_API_TOKEN: ${{ secrets.ALWAYSDATA_API_TOKEN }}
+          ALWAYSDATA_SITE_ID: ${{ secrets.ALWAYSDATA_SITE_ID }}
+        run: |
+          curl -fsS -X POST -u "$ALWAYSDATA_API_TOKEN:" \
+            "https://api.alwaysdata.com/v1/site/$ALWAYSDATA_SITE_ID/restart/"
+          echo "Site production redémarré via l'API Alwaysdata."
+
+      # ----- Staging (secrets préfixés STAGING_, aucun repli production) --
+      - name: Vérifier les secrets staging indispensables (noms seulement)
+        if: needs.route.outputs.environment == 'staging'
+        env:
+          STAGING_SSH_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          STAGING_SSH_USER: ${{ secrets.STAGING_SSH_USER }}
+          STAGING_SSH_PASSWORD: ${{ secrets.STAGING_SSH_PASSWORD }}
+          STAGING_SSH_TARGET_DIR: ${{ secrets.STAGING_SSH_TARGET_DIR }}
+          STAGING_ALWAYSDATA_API_TOKEN: ${{ secrets.STAGING_ALWAYSDATA_API_TOKEN }}
+          STAGING_ALWAYSDATA_SITE_ID: ${{ secrets.STAGING_ALWAYSDATA_SITE_ID }}
+          STAGING_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          STAGING_NUXT_PUBLIC_APP_ORIGIN: ${{ secrets.STAGING_NUXT_PUBLIC_APP_ORIGIN }}
+        run: |
+          missing=""
+          for name in STAGING_SSH_HOST STAGING_SSH_USER STAGING_SSH_PASSWORD STAGING_SSH_TARGET_DIR STAGING_ALWAYSDATA_API_TOKEN STAGING_ALWAYSDATA_SITE_ID STAGING_DATABASE_URL STAGING_NUXT_PUBLIC_APP_ORIGIN; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets staging absents :$missing — déploiement staging bloqué, aucun repli sur la production."
+            exit 1
+          fi
+          echo "Secrets staging indispensables présents (noms vérifiés, valeurs jamais affichées)."
+      - name: Générer .env staging depuis les secrets STAGING_*
+        if: needs.route.outputs.environment == 'staging'
+        env:
+          DEPLOY_ENVIRONMENT: staging
+          NUXT_COGNITO_REGION: ${{ secrets.STAGING_NUXT_COGNITO_REGION }}
+          NUXT_COGNITO_USER_POOL_ID: ${{ secrets.STAGING_NUXT_COGNITO_USER_POOL_ID }}
+          NUXT_COGNITO_CLIENT_ID: ${{ secrets.STAGING_NUXT_COGNITO_CLIENT_ID }}
+          NUXT_COGNITO_CLIENT_SECRET: ${{ secrets.STAGING_NUXT_COGNITO_CLIENT_SECRET }}
+          NUXT_AWS_ACCESS_KEY_ID: ${{ secrets.STAGING_NUXT_AWS_ACCESS_KEY_ID }}
+          NUXT_AWS_SECRET_ACCESS_KEY: ${{ secrets.STAGING_NUXT_AWS_SECRET_ACCESS_KEY }}
+          NUXT_DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
+          NUXT_SAAS_OWNER_EMAIL: ${{ secrets.STAGING_NUXT_SAAS_OWNER_EMAIL }}
+          NUXT_PUBLIC_APP_ORIGIN: ${{ secrets.STAGING_NUXT_PUBLIC_APP_ORIGIN }}
+          NUXT_STRIPE_SECRET_KEY: ${{ secrets.STAGING_NUXT_STRIPE_SECRET_KEY }}
+          NUXT_STRIPE_WEBHOOK_SECRET: ${{ secrets.STAGING_NUXT_STRIPE_WEBHOOK_SECRET }}
+          NUXT_STRIPE_PRICE_MAKER_MONTHLY: ${{ secrets.STAGING_NUXT_STRIPE_PRICE_MAKER_MONTHLY }}
+          NUXT_STRIPE_PRICE_MAKER_YEARLY: ${{ secrets.STAGING_NUXT_STRIPE_PRICE_MAKER_YEARLY }}
+          NUXT_STRIPE_PRICE_CLASSE_MONTHLY: ${{ secrets.STAGING_NUXT_STRIPE_PRICE_CLASSE_MONTHLY }}
+          NUXT_STRIPE_PRICE_CLASSE_YEARLY: ${{ secrets.STAGING_NUXT_STRIPE_PRICE_CLASSE_YEARLY }}
+          NUXT_STRIPE_TRIAL_DAYS: ${{ secrets.STAGING_NUXT_STRIPE_TRIAL_DAYS }}
+          NUXT_ABBY_API_KEY: ${{ secrets.STAGING_NUXT_ABBY_API_KEY }}
+          NUXT_ABBY_VAT_CODE: ${{ secrets.STAGING_NUXT_ABBY_VAT_CODE }}
+          NUXT_ABBY_BASE_URL: ${{ secrets.STAGING_NUXT_ABBY_BASE_URL }}
+        run: node scripts/generate-runtime-env.mjs .env
+      - name: Copier .output/ et .env à la racine du déploiement Alwaysdata (staging)
+        if: needs.route.outputs.environment == 'staging'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.STAGING_SSH_HOST }}
+          username: ${{ secrets.STAGING_SSH_USER }}
+          password: ${{ secrets.STAGING_SSH_PASSWORD }}
+          port: ${{ secrets.STAGING_SSH_PORT }}
+          source: '.output,.env'
+          target: ${{ secrets.STAGING_SSH_TARGET_DIR }}
+          strip_components: 0
+      - name: Restreindre les permissions de .env sur le serveur (staging)
+        if: needs.route.outputs.environment == 'staging'
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.STAGING_SSH_HOST }}
+          username: ${{ secrets.STAGING_SSH_USER }}
+          password: ${{ secrets.STAGING_SSH_PASSWORD }}
+          port: ${{ secrets.STAGING_SSH_PORT || 22 }}
+          script: chmod 600 "${{ secrets.STAGING_SSH_TARGET_DIR }}/.env"
+      - name: Redémarrer le site staging via l'API REST Alwaysdata
+        if: needs.route.outputs.environment == 'staging'
+        env:
+          ALWAYSDATA_API_TOKEN: ${{ secrets.STAGING_ALWAYSDATA_API_TOKEN }}
+          ALWAYSDATA_SITE_ID: ${{ secrets.STAGING_ALWAYSDATA_SITE_ID }}
+        run: |
+          curl -fsS -X POST -u "$ALWAYSDATA_API_TOKEN:" \
+            "https://api.alwaysdata.com/v1/site/$ALWAYSDATA_SITE_ID/restart/"
+          echo "Site staging redémarré via l'API Alwaysdata."

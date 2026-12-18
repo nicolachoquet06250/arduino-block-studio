@@ -3,7 +3,7 @@ id: "TECH-SAAS-ENV"
 titre: "Variables d'environnement SaaS — Cognito, MySQL, Stripe, Abby, déploiement"
 type: "technique"
 statut: "implémenté"
-mise_a_jour: "2026-12-17"
+mise_a_jour: "2026-12-18"
 ---
 
 # Variables d'environnement SaaS — Cognito, MySQL, déploiement
@@ -75,6 +75,45 @@ des tableaux ci-dessous (`NUXT_COGNITO_*`, `NUXT_AWS_*`,
 Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` : Nicolas le copie
 dans `.github/workflows/saas-nuxt4.yml` (permission `workflows` absente
 côté Muse).
+
+### Environnement staging (tag `staging`, ADR-0034)
+
+Depuis le 2026-12-18, le pipeline route par tag : commit tagué
+`staging` → staging, commit sans tag → production, autre tag → aucun
+déploiement (mécanique et procédure : `ci/README.md`). Le staging a ses
+propres secrets, préfixés `STAGING_`, sans aucun repli sur la production
+(un secret staging indispensable absent fait échouer le déploiement
+staging en le nommant) :
+
+- **Indispensables** : `STAGING_SSH_HOST`, `STAGING_SSH_PORT`,
+  `STAGING_SSH_USER`, `STAGING_SSH_PASSWORD`, `STAGING_SSH_TARGET_DIR`,
+  `STAGING_ALWAYSDATA_API_TOKEN`, `STAGING_ALWAYSDATA_SITE_ID`,
+  `STAGING_DATABASE_URL` (base MySQL staging distincte),
+  `STAGING_NUXT_PUBLIC_APP_ORIGIN` (origine staging ; en staging,
+  l'origine de production n'est jamais utilisée par défaut).
+- **Runtime** (dégradation propre si absents, comme en production) :
+  `STAGING_NUXT_COGNITO_REGION`, `STAGING_NUXT_COGNITO_USER_POOL_ID`,
+  `STAGING_NUXT_COGNITO_CLIENT_ID`, `STAGING_NUXT_COGNITO_CLIENT_SECRET`,
+  `STAGING_NUXT_SAAS_OWNER_EMAIL`, `STAGING_NUXT_STRIPE_SECRET_KEY`
+  (clé test uniquement), `STAGING_NUXT_STRIPE_WEBHOOK_SECRET` (webhook
+  sur l'origine staging), `STAGING_NUXT_STRIPE_PRICE_MAKER_MONTHLY`,
+  `STAGING_NUXT_STRIPE_PRICE_MAKER_YEARLY`,
+  `STAGING_NUXT_STRIPE_PRICE_CLASSE_MONTHLY`,
+  `STAGING_NUXT_STRIPE_PRICE_CLASSE_YEARLY`,
+  `STAGING_NUXT_STRIPE_TRIAL_DAYS`, `STAGING_NUXT_ABBY_API_KEY`,
+  `STAGING_NUXT_ABBY_VAT_CODE`, `STAGING_NUXT_ABBY_BASE_URL`.
+  `STAGING_NUXT_AWS_*` sont mappés par parité mais inutilisés par le
+  code : ne pas les créer.
+- **Variable d'activation** : `SAAS_STAGING_DEPLOY_ENABLED=true`,
+  seulement quand le site staging Alwaysdata, sa base et les secrets
+  existent (production : `SAAS_DEPLOY_ENABLED`, inchangée).
+- Sous-domaine staging suggéré, à choisir par Nicolas :
+  `arduino-block-studio-staging.nicolas-choquet.fr` (la valeur de
+  `STAGING_NUXT_PUBLIC_APP_ORIGIN` doit correspondre au choix réel).
+- Isolation recommandée : base distincte (obligatoire), pool Cognito
+  distinct si possible, Stripe mode test + webhook séparé, Abby de test
+  ou absent. Les migrations ne s'appliquent qu'à la base de
+  l'environnement cible.
 
 ### Procédure base MySQL Alwaysdata + migrations Drizzle
 
