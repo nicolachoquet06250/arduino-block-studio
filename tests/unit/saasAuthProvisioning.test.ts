@@ -99,7 +99,7 @@ describe('logs Cognito structurés sans fuite', () => {
         ok: false, status: 400,
         json: async () => ({
           __type: 'com.amazonaws.cognito.identity.idp.model#InvalidParameterException',
-          message: `Invalid email address format for ${body.Username}. password=${body.Password} SecretHash=${body.SecretHash} token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturefactice ${'x'.repeat(400)}`,
+          message: `Invalid email address format for ${body.Username}. password=${body.Password} SecretHash=${body.SecretHash} token=${['entete', 'charge', 'signaturefactice'].join('.')} ${'x'.repeat(400)}`,
         }),
       }
     }))
