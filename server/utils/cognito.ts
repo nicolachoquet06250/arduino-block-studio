@@ -51,23 +51,55 @@ export function sanitizeAwsMessage(raw: unknown, maxLength = 300): string {
   return message
 }
 
-// Affinage sûr du message utilisateur à partir du message AWS : seuls des
-// motifs connus sont traduits, jamais le texte AWS brut (constat staging
-// 2026-12-18 : InvalidParameterException générique, aucun log, cause perdue).
-export function cognitoUserMessage(code: string, awsMessage = ''): string {
+// Erreur de configuration du pool/client Cognito (flux non activé, client
+// inconnu, secret hash refusé…) : message honnête, aucun détail sensible
+// (ni nom de flux, ni identifiant) renvoyé au client ; la cause exacte reste
+// dans le log serveur cognito.error.
+export const COGNITO_CONFIG_MESSAGE = 'Service de compte mal configuré pour cet environnement : ce n’est pas votre mot de passe. Réessayez plus tard ou contactez le support.'
+
+// Affinage sûr du message utilisateur à partir du message AWS sanitisé et de
+// l'opération : seuls des motifs connus sont traduits, jamais le texte AWS
+// brut. Incident staging 2026-12-18 : « USER_PASSWORD_AUTH flow not enabled
+// for this client » (InitiateAuth) contient « password » et produisait à tort
+// le message politique mot de passe. Les erreurs de configuration sont donc
+// testées AVANT tout motif mot de passe, et la politique mot de passe n'est
+// renvoyée que pour InvalidPasswordException ou un message AWS qui parle
+// réellement de la politique (jamais sur le seul mot « password »).
+export function cognitoUserMessage(code: string, awsMessage = '', operation = ''): string {
   const m = awsMessage.toLowerCase()
+  // Configuration client/pool, quel que soit le code AWS : flux
+  // d'authentification non activé (USER_PASSWORD_AUTH, REFRESH_TOKEN_AUTH,
+  // SRP…), client/pool inconnu, secret hash ou secret client refusé,
+  // inscription interdite, MFA non activé sur le pool, attribut non
+  // inscriptible par le client.
+  if (/flow not enabled|auth flow|authentication flow|not enabled for this client|password authentication is not enabled/.test(m)
+    || /user pool client does not exist|client does not exist|user pool .* does not exist|invalid client/.test(m)
+    || /secret hash|client secret|unable to verify secret hash/.test(m)
+    || /sign ?up is not permitted|signup not allowed|self-registration/.test(m)
+    || /mfa .*not enabled|software token mfa .*not/.test(m)
+    || /attribute.*not.*(writable|allowed)|cannot update.*attribute/.test(m)
+    || /username cannot be of (email|phone) format/.test(m))
+    return COGNITO_CONFIG_MESSAGE
   if (code === 'InvalidParameterException') {
     if (/invalid email|email address format|username should be either an email|invalid.*username/.test(m))
       return 'Adresse email invalide, vérifiez son format.'
-    if (/password/.test(m))
+    // Vraie politique mot de passe uniquement : message AWS explicite de
+    // politique, et seulement sur une opération qui définit un mot de passe
+    // (inscription, réinitialisation, changement) ou sans opération connue.
+    // À la connexion (InitiateAuth), un InvalidParameterException ne parle
+    // jamais de la politique : pas de message trompeur.
+    const passwordSetting = !operation || ['SignUp', 'ConfirmForgotPassword', 'ChangePassword'].includes(operation)
+    if (passwordSetting && /password (must|should|did not conform|does not conform|not long enough|is too (short|weak|long)|cannot be)|password policy|password.*(uppercase|lowercase|numeric|digit|symbol|special character)/.test(m))
       return 'Mot de passe invalide : 8 caractères minimum, majuscule, minuscule et chiffre.'
     if (/confirmation code|invalid code|code.*invalid/.test(m))
       return 'Code incorrect, vérifiez et réessayez.'
     if (/attribute.*\bname\b|\bname\b.*(length|invalid|constraint)/.test(m))
       return 'Nom invalide ou trop long, vérifiez le champ nom.'
     if (/phone/.test(m)) return 'Numéro de téléphone invalide, vérifiez le champ.'
+    if (/session.*(expired|invalid)|invalid session/.test(m))
+      return 'Session expirée, reconnectez-vous.'
     if (/user pool|client|does not exist|not found/.test(m))
-      return ERRORS_FR.ResourceNotFoundException!
+      return COGNITO_CONFIG_MESSAGE
   }
   if (code === 'InvalidPasswordException') {
     const missing: string[] = []
@@ -126,7 +158,7 @@ async function cognitoCall(c: SaasConfig, op: string, body: Record<string, any>)
     const code = String(data.__type ?? '').split('#').pop() || 'Unknown'
     const awsMessage = sanitizeAwsMessage(data.message ?? data.Message ?? '')
     logCognitoError(op, res.status, code, awsMessage)
-    throw new AuthError(code, cognitoUserMessage(code, awsMessage), res.status, awsMessage)
+    throw new AuthError(code, cognitoUserMessage(code, awsMessage, op), res.status, awsMessage)
   }
   return data
 }

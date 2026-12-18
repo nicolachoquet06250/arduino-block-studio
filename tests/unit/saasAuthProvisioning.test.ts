@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
-import { AuthError, authConfirm, authLogin, authRegister, cognitoUserMessage, sanitizeAwsMessage } from '../../server/utils/cognito'
+import { AuthError, COGNITO_CONFIG_MESSAGE, authConfirm, authLogin, authRegister, cognitoUserMessage, sanitizeAwsMessage } from '../../server/utils/cognito'
 import { provisionVerifiedSession } from '../../server/utils/session'
 import { ensureUserWithStatus, getAdmin, getSubscription, listAdmins, listPlans, listSubscriptions, listUsers } from '../../server/utils/store'
 
@@ -140,11 +140,84 @@ describe('logs Cognito structurés sans fuite', () => {
     expect(cognitoUserMessage('InvalidPasswordException', 'Password must have uppercase characters and numeric characters'))
       .toBe('Mot de passe trop faible : il faut une majuscule, un chiffre.')
     expect(cognitoUserMessage('InvalidParameterException', 'User pool client does not exist.'))
-      .toContain('temporairement indisponible')
+      .toBe(COGNITO_CONFIG_MESSAGE)
     expect(cognitoUserMessage('NotAuthorizedException', 'Incorrect username or password.'))
       .toBe('Email ou mot de passe incorrect.')
     const sanitized = sanitizeAwsMessage(`a@b.fr ${'y'.repeat(500)}`)
     expect(sanitized).not.toContain('a@b.fr')
     expect(sanitized.length).toBeLessThanOrEqual(300)
+  })
+})
+
+describe('mapping erreurs Cognito : configuration contre politique mot de passe', () => {
+  it('UNIT-SAAS-AUTH-08: flux non activé et erreurs de configuration jamais présentés comme un mot de passe invalide', () => {
+    // Cas exact staging 2026-12-18 (connexion, pool staging).
+    const exact = cognitoUserMessage('InvalidParameterException', 'USER_PASSWORD_AUTH flow not enabled for this client', 'InitiateAuth')
+    expect(exact).toBe(COGNITO_CONFIG_MESSAGE)
+    expect(exact).not.toContain('8 caractères minimum')
+    expect(exact).not.toContain('USER_PASSWORD_AUTH')
+    // Même famille : refresh, SRP, client inconnu, secret hash, inscription interdite.
+    for (const [message, operation] of [
+      ['REFRESH_TOKEN_AUTH flow not enabled for this client', 'InitiateAuth'],
+      ['USER_SRP_AUTH flow not enabled for this client', 'InitiateAuth'],
+      ['Password authentication is not enabled for this client', 'InitiateAuth'],
+      ['User pool client does not exist.', 'SignUp'],
+      ['Unable to verify secret hash for client', 'InitiateAuth'],
+      ['SignUp is not permitted for this user pool', 'SignUp'],
+    ] as const)
+      expect(cognitoUserMessage('InvalidParameterException', message, operation)).toBe(COGNITO_CONFIG_MESSAGE)
+    // À la connexion, le seul mot « password » ne suffit jamais.
+    expect(cognitoUserMessage('InvalidParameterException', 'Invalid password parameter', 'InitiateAuth'))
+      .not.toContain('8 caractères minimum')
+    // Vraie politique : InvalidPasswordException, ou message AWS de politique
+    // sur une opération qui définit le mot de passe.
+    expect(cognitoUserMessage('InvalidPasswordException', 'Password did not conform with policy: Password not long enough', 'SignUp'))
+      .toContain('Mot de passe trop faible')
+    expect(cognitoUserMessage('InvalidParameterException', 'Password did not conform with policy: Password must have uppercase characters', 'SignUp'))
+      .toContain('Mot de passe invalide : 8 caractères minimum')
+    expect(cognitoUserMessage('InvalidParameterException', 'Password must have numeric characters', 'ConfirmForgotPassword'))
+      .toContain('Mot de passe invalide : 8 caractères minimum')
+    expect(cognitoUserMessage('InvalidParameterException', 'Password not long enough', 'ChangePassword'))
+      .toContain('Mot de passe invalide : 8 caractères minimum')
+    // Inscription : les autres motifs restent inchangés.
+    expect(cognitoUserMessage('InvalidParameterException', 'Invalid email address format.', 'SignUp'))
+      .toBe('Adresse email invalide, vérifiez son format.')
+    expect(cognitoUserMessage('UsernameExistsException', 'User already exists', 'SignUp'))
+      .toBe('Un compte existe déjà avec cet email.')
+  })
+
+  it('UNIT-SAAS-AUTH-09: connexion flux désactivé et inscription mot de passe faible via fetch factice', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // Connexion : réponse AWS exacte de l'incident staging.
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false, status: 400,
+      json: async () => ({
+        __type: 'com.amazonaws.cognito.identity.idp.model#InvalidParameterException',
+        message: 'USER_PASSWORD_AUTH flow not enabled for this client',
+      }),
+    })))
+    const loginErr: any = await authLogin(cognitoConfig(), 'eleve@exemple.fr', devPassword('Eleve')).catch(e => e)
+    expect(loginErr).toBeInstanceOf(AuthError)
+    expect(loginErr.code).toBe('InvalidParameterException')
+    expect(loginErr.message).toBe(COGNITO_CONFIG_MESSAGE)
+    expect(loginErr.message).not.toContain('8 caractères minimum')
+    const loginLog = JSON.parse(String(error.mock.calls.at(-1)![0]))
+    expect(loginLog).toMatchObject({
+      event: 'cognito.error', operation: 'InitiateAuth', httpStatus: 400,
+      awsCode: 'InvalidParameterException', awsMessage: 'USER_PASSWORD_AUTH flow not enabled for this client',
+    })
+    // Inscription : vraie politique mot de passe, message détaillé conservé.
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false, status: 400,
+      json: async () => ({
+        __type: 'com.amazonaws.cognito.identity.idp.model#InvalidPasswordException',
+        message: 'Password did not conform with policy: Password must have uppercase characters and numeric characters',
+      }),
+    })))
+    const registerErr: any = await authRegister(cognitoConfig(), 'eleve@exemple.fr', devPassword('faible'), 'Élève').catch(e => e)
+    expect(registerErr.code).toBe('InvalidPasswordException')
+    expect(registerErr.message).toBe('Mot de passe trop faible : il faut une majuscule, un chiffre.')
+    const registerLog = JSON.parse(String(error.mock.calls.at(-1)![0]))
+    expect(registerLog).toMatchObject({ event: 'cognito.error', operation: 'SignUp', awsCode: 'InvalidPasswordException' })
   })
 })

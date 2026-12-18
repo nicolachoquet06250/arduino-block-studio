@@ -53,7 +53,7 @@ applique **chmod 600 sur le serveur** juste après le transfert.
 |---|---|---|
 | `NUXT_COGNITO_REGION` | Région du pool, `eu-west-3` | Console AWS → Cognito (région en haut à droite) |
 | `NUXT_COGNITO_USER_POOL_ID` | Identifiant du user pool (non secret) | Console AWS → Cognito → User pools → votre pool → « User pool ID » (format `eu-west-3_xxxxxxxxx`) |
-| `NUXT_COGNITO_CLIENT_ID` | Client applicatif (non secret) | Même pool → App integration → App clients → Client ID ; activer le flux `USER_PASSWORD_AUTH` |
+| `NUXT_COGNITO_CLIENT_ID` | Client applicatif (non secret) | Même pool → Applications → Clients d'application → identifiant du client ; flux du client à activer : `ALLOW_USER_PASSWORD_AUTH` (connexion) **et** `ALLOW_REFRESH_TOKEN_AUTH` (rafraîchissement de session) — sans le premier, Cognito rejette la connexion en `InvalidParameterException: USER_PASSWORD_AUTH flow not enabled for this client` (incident staging 2026-12-18) |
 | `NUXT_COGNITO_CLIENT_SECRET` | Secret du client, seulement s'il en a un | Même écran ; laisser vide si le client n'a pas de secret (recommandé pour ce flux) |
 | `NUXT_DATABASE_URL` | Connexion MySQL `mysql://utilisateur:motdepasse@hote:3306/base` | Admin Alwaysdata → Bases de données → MySQL (voir procédure ci-dessous) |
 | `NUXT_SAAS_OWNER_EMAIL` | Email du propriétaire super admin (Nicolas), désigné automatiquement à sa première connexion | Votre email d'inscription |
@@ -63,6 +63,15 @@ applique **chmod 600 sur le serveur** juste après le transfert.
 Groupes Cognito à créer dans le pool (console AWS → pool → Groups) :
 `super-admin`, `support`, `finance`. MFA du pool : TOTP (software token)
 optionnel au niveau du pool ; l'application l'impose aux administrateurs.
+Réglages pool/client requis par le code (`server/utils/cognito.ts`) :
+inscription libre activée, connexion par email, vérification email par
+**code** (pas lien), récupération de compte par email, politique mot de
+passe alignée sur l'écran (8 caractères, majuscule, minuscule, chiffre),
+attributs `email` et `name` lisibles/inscriptibles par le client, MFA
+**optionnel** (pas obligatoire : l'enrôlement TOTP se fait connecté, le
+défi `MFA_SETUP` à la connexion n'est pas géré) avec TOTP activé et sans
+MFA SMS, rotation du jeton de rafraîchissement désactivée (l'application
+conserve le jeton initial), aucun flux OAuth/Hosted UI requis.
 
 ### Secrets GitHub : environnements `staging` et `production`
 

@@ -115,7 +115,18 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
   les échecs de vérification JWT sont journalisés de même. Le message
   utilisateur est affiné en français uniquement sur motifs AWS connus et sûrs
   (email invalide, politique de mot de passe détaillée, code incorrect…) ;
-  le texte AWS brut n'est jamais renvoyé au client.
+  le texte AWS brut n'est jamais renvoyé au client. Le mapping distingue
+  l'opération et le message AWS sanitisé : les erreurs de configuration du
+  pool/client (flux d'authentification non activé — incident staging
+  2026-12-18 : `USER_PASSWORD_AUTH flow not enabled for this client` sur
+  `InitiateAuth`, affiché à tort comme un mot de passe invalide parce que le
+  message contient « password » —, client inconnu, secret hash refusé,
+  inscription interdite, MFA non activé) sont testées avant tout motif mot de
+  passe et produisent un message honnête de configuration mal réglée pour
+  l'environnement, sans détail sensible ; la politique mot de passe n'est
+  renvoyée que pour `InvalidPasswordException` ou un message AWS parlant
+  réellement de la politique sur une opération qui définit le mot de passe
+  (inscription, réinitialisation, changement), jamais à la connexion.
 
 ## Contraintes et limites
 
@@ -130,11 +141,13 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
 ## Validation
 
 Parcours inscription → confirmation → connexion, MFA et rôles couverts par les
-suites SaaS existantes. Lot auth 2026-12-18 : UNIT-SAAS-AUTH-01..07
+suites SaaS existantes. Lot auth 2026-12-18 : UNIT-SAAS-AUTH-01..09
 (`tests/unit/saasAuthProvisioning.test.ts` : création à la volée Découverte,
 concurrence sans doublon, propriétaire par email, aucune création sans
 identité vérifiée, logs Cognito sanitisés sans fuite, panne réseau, affinage
-des messages), COMP-SAAS-AUTH-01 (`tests/components/saasConnexion.test.ts`)
+des messages, flux non activé/configuration contre politique mot de passe,
+connexion flux désactivé et inscription mot de passe faible via fetch
+factice), COMP-SAAS-AUTH-01 (`tests/components/saasConnexion.test.ts`)
 et E2E-SAAS-32 (`tests/e2e/saasSmoke.spec.ts` : cinq connexions simultanées,
 une seule création, reconnexion même profil, propriétaire MFA reconnu).
 Limite honnête : la concurrence MySQL réelle (transaction/verrou/retry) n'est

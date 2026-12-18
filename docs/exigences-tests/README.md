@@ -68,6 +68,8 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [UNIT-SAAS-AUTH-05 — erreur Cognito journalisée opération/statut/code/message sanitisé](unit-saas-auth-05.md) — [`tests/unit/saasAuthProvisioning.test.ts`](../../tests/unit/saasAuthProvisioning.test.ts)
 - [UNIT-SAAS-AUTH-06 — panne réseau Cognito journalisée et message indisponible](unit-saas-auth-06.md) — [`tests/unit/saasAuthProvisioning.test.ts`](../../tests/unit/saasAuthProvisioning.test.ts)
 - [UNIT-SAAS-AUTH-07 — affinage sûr des messages et assainissement tronqué](unit-saas-auth-07.md) — [`tests/unit/saasAuthProvisioning.test.ts`](../../tests/unit/saasAuthProvisioning.test.ts)
+- [UNIT-SAAS-AUTH-08 — flux non activé et erreurs de configuration jamais présentés comme un mot de passe invalide](unit-saas-auth-08.md) — [`tests/unit/saasAuthProvisioning.test.ts`](../../tests/unit/saasAuthProvisioning.test.ts)
+- [UNIT-SAAS-AUTH-09 — connexion flux désactivé et inscription mot de passe faible via fetch factice](unit-saas-auth-09.md) — [`tests/unit/saasAuthProvisioning.test.ts`](../../tests/unit/saasAuthProvisioning.test.ts)
 - [COMP-SAAS-AUTH-01 — connexion réussie vers le dashboard, erreur affinée affichée](comp-saas-auth-01.md) — [`tests/components/saasConnexion.test.ts`](../../tests/components/saasConnexion.test.ts)
 - [E2E-SAAS-32 — première connexion crée le profil Découverte, reconnexions sans doublon, propriétaire reconnu](e2e-saas-32.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [UNIT-SAAS-ESSAI-01 — jamais d’essai passé, éligible](unit-saas-essai-01.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
