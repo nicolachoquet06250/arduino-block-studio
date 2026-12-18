@@ -33,7 +33,7 @@ const annualDiscount = computed(() => {
 const period = ref<'mensuel' | 'annuel'>('mensuel')
 const copy: Record<string, { tag: string, desc: string }> = {
   decouverte: { tag: 'Découverte', desc: 'Pour découvrir l’éditeur et faire vos premiers montages.' },
-  maker: { tag: 'Maker — recommandé', desc: 'Pour créer sans limite et retrouver vos projets partout.' },
+  maker: { tag: 'Maker', desc: 'Pour créer sans limite et retrouver vos projets partout.' },
   classe_pro: { tag: 'Classe & Pro', desc: 'Pour enseigner et travailler à plusieurs, élèves inclus.' },
 }
 const cards = computed(() => pricing.value.map((plan) => {
