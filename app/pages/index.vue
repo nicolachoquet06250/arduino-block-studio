@@ -101,12 +101,6 @@ const benefits = [
         </figure>
       </section>
 
-      <section :class="$style.offer" aria-labelledby="landing-offer-title">
-        <h2 id="landing-offer-title"><a href="#tarifs">Éditeur gratuit</a></h2>
-        <p>Créez, simulez et générez votre code librement.</p>
-        <span>Abonnements</span>
-      </section>
-
       <PricingSection />
     </main>
     <LandingFooter />
@@ -186,11 +180,6 @@ const benefits = [
 .wiring p { margin: 14px 0 12px; max-width: 31ch; }
 .wiringVisual { min-width: 0; }
 .wiringVisual img { transform: rotate(-3.5deg); }
-.offer { margin-top: 19px; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
-.offer h2 { font-size: 1.15rem; line-height: 1.2; border-inline-start: 4px solid var(--accent); padding-inline-start: 9px; }
-.offer h2 a { color: var(--fg); }
-.offer p { color: var(--muted); font-size: .875rem; }
-.offer span { margin-inline-start: auto; background: var(--badge); color: var(--badge-text); border-radius: 8px; padding: 4px 10px; font-size: .8rem; font-weight: 700; }
 .footer { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0 22px; color: var(--muted); font-size: .82rem; }
 @media (max-width: 1000px) {
   .nav { gap: 12px; font-size: .875rem; }
@@ -222,9 +211,7 @@ const benefits = [
   .actions .link { display: grid; min-height: 44px; place-content: center; }
     .benefits { grid-template-columns: 1fr; }
   .wiring { padding: 16px; gap: 18px; }
-  .offer { gap: 6px 12px; }
-  .offer p { order: 2; flex: 1 0 100%; }
-  .footer { flex-wrap: wrap; }
+      .footer { flex-wrap: wrap; }
 }
 @media (max-width: 360px) {
   .brand { font-size: 15px; }

@@ -32,7 +32,11 @@ describe('landing page', () => {
       expect(headerCta).toBeDefined()
       expect(wrapper.get('main a[href="/editor/?demo=1"]').text()).toContain('Essayer gratuitement')
       expect(wrapper.text()).not.toMatch(/sans compte/i)
-      expect(wrapper.get('a[href="#tarifs"]').text()).toBe('Éditeur gratuit')
+      // Bandeau « Éditeur gratuit … Abonnements » supprimé (demande
+      // Nicolas 2026-12-18) ; la section prix elle-même reste.
+      expect(wrapper.find('#landing-offer-title').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('Éditeur gratuit')
+      expect(wrapper.find('#tarifs').exists()).toBe(true)
       expect(wrapper.get('nav a[href="#fonctionnalites"]').text()).toBe('Fonctionnalités')
       expect(wrapper.get('#fonctionnalites h2').text()).toBe('Des blocs au circuit')
     } finally { wrapper.unmount() }
@@ -41,7 +45,6 @@ describe('landing page', () => {
   it('COMP-LANDING-03: shows the SaaS pricing section from the mockup', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).toContain('Abonnements')
       expect(wrapper.text()).toContain('Commencez gratuitement, évoluez quand vous voulez')
       expect(wrapper.text()).toContain('Recommandé')
       expect(wrapper.text()).not.toContain('Maker — recommandé')

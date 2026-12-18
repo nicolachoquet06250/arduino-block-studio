@@ -68,8 +68,9 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   Clair et Sombre sont mémorisés localement pour la landing uniquement.
   Revenir à Système supprime cette préférence. Si le navigateur refuse le stockage,
   le choix fonctionne pour la visite en cours. Aucun compte n’est requis.
-- La dernière section distingue l’éditeur gratuit des « Offres à venir ». Elle ne présente
-  ni tarif contractuel, ni abonnement disponible, ni bouton de paiement.
+- Le bandeau « Éditeur gratuit … Abonnements » entre la section
+  branchements et les tarifs est supprimé (demande Nicolas
+  2026-12-18) ; la section prix elle-même est inchangée.
 - Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
   `editorHref` (`app/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
   les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton
