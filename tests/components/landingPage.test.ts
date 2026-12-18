@@ -43,7 +43,7 @@ describe('landing page', () => {
     try {
       expect(wrapper.text()).toContain('Abonnements')
       expect(wrapper.text()).toContain('Commencez gratuitement, évoluez quand vous voulez')
-      expect(wrapper.text()).toContain('Le plus choisi')
+      expect(wrapper.text()).toContain('Recommandé')
       expect(wrapper.text()).toContain('9 €')
       expect(wrapper.text()).toContain('19 €')
       expect(wrapper.get('nav a[href="/abonnements"]').text()).toBe('Tarifs')

@@ -185,7 +185,7 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
 test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
-  await expect(page.getByText('Le plus choisi', { exact: true })).toBeVisible()
+  await expect(page.getByText('Recommandé', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Annuel/ }).click()
   await expect(page.getByText('7,20 €').first()).toBeVisible()
   await page.getByRole('link', { name: 'Tarifs' }).click()
