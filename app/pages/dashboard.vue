@@ -4,7 +4,10 @@ import { planAllowsClasses } from '#shared/saas/plans'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
 useSeoMeta({ title: 'Mon espace — ArduinoBlock Studio' })
 const route = useRoute()
-const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : route.query.onglet === 'profil' ? 'profile' : 'overview')
+// ?onglet=projets : arrivée directe sur le formulaire de création
+// (bouton « Créer un projet » de la home connectée), même flux que
+// « + Nouveau projet » de la Vue d'ensemble.
+const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : route.query.onglet === 'profil' ? 'profile' : route.query.onglet === 'projets' ? 'projects' : 'overview')
 const preselectedPlan = ref(String(route.query.plan ?? ''))
 const session = ref<any>(null); const overview = ref<any>(null); const projects = ref<any[]>([])
 const invoices = ref<any[]>([]); const subInfo = ref<any>(null); const classes = ref<any[]>([])

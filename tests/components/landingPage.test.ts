@@ -70,6 +70,10 @@ describe('landing page', () => {
       expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
       const heroWiring = wrapper.findAll('a').find(link => link.text() === 'Voir le câblage')
       expect(heroWiring?.attributes('href')).toBe(editor + '&mode=wiring')
+      // Déconnecté inchangé : pas de « Créer un projet », section
+      // branchements conservée.
+      expect(wrapper.findAll('a').filter(link => /Créer un projet/.test(link.text()))).toHaveLength(0)
+      expect(section.get('a').text()).toContain('Ouvrir l’éditeur de câblage')
     } finally { wrapper.unmount() }
   })
 
@@ -169,6 +173,30 @@ describe('landing page', () => {
       await logout.trigger('click')
       expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
       expect(navigateMock).toHaveBeenCalledWith('/connexion')
+    } finally { wrapper.unmount(); vi.unstubAllGlobals() }
+  })
+
+  it('COMP-LANDING-11: connected hero becomes Créer un projet and Voir le câblage disappears', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/session') return { user: { displayName: 'Marie Dupont' } }
+      return { loggedOut: true }
+    })
+    vi.stubGlobal('$fetch', fetchMock)
+    const wrapper = mount(LandingPage)
+    try {
+      const main = wrapper.get('main')
+      await vi.waitFor(() => expect(main.findAll('a').some(link => /Créer un projet/.test(link.text()))).toBe(true))
+      const create = main.findAll('a').find(link => /Créer un projet/.test(link.text()))
+      expect(create?.attributes('href')).toBe('/dashboard?onglet=projets')
+      // Connecté : plus d'« Essayer gratuitement » dans la page, plus de
+      // « Voir le câblage » ; en-tête vignette inchangée.
+      expect(main.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))).toHaveLength(0)
+      expect(wrapper.findAll('a').filter(link => link.text() === 'Voir le câblage')).toHaveLength(0)
+      expect(wrapper.get('header a[href="/dashboard?onglet=profil"]').text()).toBe('Marie Dupont')
+      // Section branchements conservée telle quelle (non mentionnée).
+      const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
+      expect(section.get('a').text()).toContain('Ouvrir l’éditeur de câblage')
+      expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
     } finally { wrapper.unmount(); vi.unstubAllGlobals() }
   })
 })

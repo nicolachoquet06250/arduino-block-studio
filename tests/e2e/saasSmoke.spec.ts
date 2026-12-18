@@ -574,6 +574,18 @@ test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais imp
   await expect(chip).toHaveAttribute('href', /\/dashboard\?onglet=profil$/)
   await expect(page.locator('header').getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
   await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ })).toHaveCount(0)
+  // Home connectée (demande Nicolas 2026-12-18) : bouton hero « Créer un
+  // projet » vers le formulaire de création du dashboard, « Voir le
+  // câblage » absent, section branchements conservée.
+  await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Voir le câblage' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
+    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+  const createProject = page.getByRole('main').getByRole('link', { name: 'Créer un projet' })
+  await expect(createProject).toHaveAttribute('href', /\/dashboard\?onglet=projets$/)
+  await createProject.click()
+  await expect(page).toHaveURL(/\/dashboard\?onglet=projets$/)
+  await expect(page.getByPlaceholder('Nom du nouveau projet')).toBeVisible()
   // Éditeur connecté Découverte : compilation/téléversement actifs, pas de bandeau démo.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })

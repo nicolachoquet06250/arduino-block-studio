@@ -3,7 +3,7 @@ id: "E2E-SAAS-23"
 titre: "Exigence de test — home connectée vignette et droits Découverte"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-18
 ---
 
 # Exigence de test — home connectée vignette et droits Découverte
@@ -26,7 +26,7 @@ Home connectée vignette et droits découverte.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-23: home connectée vignette profil, Découverte compile mais import et partage refusés`
-- Résultat attendu : session serveur droits Découverte, vignette home, compilation active, partage 403 serveur.
+- Résultat attendu : session serveur droits Découverte, vignette home, hero connecté « Créer un projet » vers /dashboard?onglet=projets (formulaire de création visible après clic), « Voir le câblage » absent, « Ouvrir l'éditeur de câblage » conservé, compilation active, partage 403 serveur.
 
 ## Contraintes et limites
 

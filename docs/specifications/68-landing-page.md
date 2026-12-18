@@ -3,7 +3,7 @@ id: "SPEC-68"
 titre: "Landing page commerciale, page d'accueil du site"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-17"
+mise_a_jour: "2026-12-18"
 ---
 
 # Landing page commerciale, page d'accueil du site
@@ -40,11 +40,21 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   pages (display name vers Mon profil, icône SVG déconnexion à droite).
   Le bouton « Essayer gratuitement » dans la page ouvre la démo de l'éditeur
   `/editor/?demo=1` (blocs et câblage utilisables, compilation et
-  téléversement désactivés, aucun cloud). Les boutons sont compacts, avec
+  téléversement désactivés, aucun cloud). Connecté (demande Nicolas
+  2026-12-18, « Mais pas en mode déconnecté »), ce bouton devient
+  « Créer un projet » et mène au formulaire de création existant du
+  dashboard, `/dashboard?onglet=projets` (onglet Mes projets, même flux
+  que « + Nouveau projet » de la Vue d'ensemble), et le lien hero
+  « Voir le câblage » disparaît. L'état connecté vient de
+  `/api/auth/session` après montage, comme la vignette d'en-tête et le
+  plan actuel des tarifs : rendu SSR déconnecté, bascule client sans
+  erreur d'hydratation. Les boutons sont compacts, avec
   une zone interactive d’au moins 44 px de haut.
 - La section « Visualisez vos branchements » montre la capture réelle du câblage, en relief
   avec une légère inclinaison inverse à celle du hero. Les deux liens de câblage
-  (« Voir le câblage », « Ouvrir l’éditeur de câblage ») ouvrent
+  (« Voir le câblage » déconnecté uniquement, « Ouvrir l’éditeur de
+  câblage » dans les deux modes — non mentionné par Nicolas, conservé
+  tel quel) ouvrent
   `/editor/?demo=1&mode=wiring`, entrée directe dans la partie câblage de la démo.
   Déconnecté, tout accès éditeur est la démo ; connecté, les droits du plan
   s'appliquent ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)). La disposition sur tablette

@@ -26,13 +26,27 @@ onMounted(() => window.addEventListener('storage', syncTheme))
 onUnmounted(() => window.removeEventListener('storage', syncTheme))
 
 const base = '/'
-// Bouton « Essayer gratuitement » DANS la page : démo de l'éditeur
-// (déconnecté = démo systématique ; connecté, les droits du plan
-// s'appliquent). Les liens câblage entrent directement dans la partie
-// câblage de cette même démo. Le CTA d'en-tête, lui, va à la connexion
-// en mode déconnecté (LandingHeader).
+// Bouton hero DANS la page : déconnecté, « Essayer gratuitement » ouvre
+// la démo de l'éditeur et « Voir le câblage » entre directement dans la
+// partie câblage de cette même démo (inchangé, demande Nicolas
+// 2026-12-18 : « Mais pas en mode déconnecté »). Connecté, le bouton
+// devient « Créer un projet » vers le formulaire de création existant
+// du dashboard (onglet Mes projets, même flux que « + Nouveau projet »)
+// et « Voir le câblage » disparaît. Le bouton « Ouvrir l'éditeur de
+// câblage » de la section branchements reste présent dans les deux
+// modes (non mentionné par Nicolas). Le CTA d'en-tête, lui, va à la
+// connexion en mode déconnecté (LandingHeader).
 const editor = base + 'editor/?demo=1'
 const wiring = base + 'editor/?demo=1&mode=wiring'
+const createProject = '/dashboard?onglet=projets'
+// Même source de session que l'en-tête (vignette) et les tarifs (plan
+// actuel) : /api/auth/session interrogée après montage, donc rendu SSR
+// déconnecté puis bascule client sans erreur d'hydratation.
+const connected = ref(false)
+onMounted(async () => {
+  try { await $fetch('/api/auth/session'); connected.value = true }
+  catch { connected.value = false }
+})
 useSeoMeta({ title: landingTitle, description: landingDescription, ogTitle: landingTitle, ogDescription: landingDescription, ogImage: '/icons/icon-512.png', twitterCard: 'summary_large_image' })
 const benefits = [
   { icon: 'fa-link', title: 'Créez avec des blocs', text: 'Construisez votre programme simplement, bloc par bloc.' },
@@ -52,8 +66,9 @@ const benefits = [
           <h1 id="landing-title"><span>Vos idées</span> <span :class="$style.accent">prennent vie</span> <span>sur Arduino.</span></h1>
           <p>Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.</p>
           <div :class="$style.actions">
-            <a :class="$style.button" :href="editor">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
-            <a :class="$style.link" :href="wiring">Voir le câblage</a>
+            <a v-if="connected" :class="$style.button" :href="createProject">Créer un projet <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+            <a v-else :class="$style.button" :href="editor">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+            <a v-if="!connected" :class="$style.link" :href="wiring">Voir le câblage</a>
           </div>
         </div>
         <figure :class="$style.heroVisual">
