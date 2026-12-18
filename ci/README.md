@@ -1,12 +1,12 @@
 ---
 id: "CI-SAAS-README"
-titre: "Pipeline SaaS — copie du workflow et environnement staging"
+titre: "Pipeline SaaS — copie du workflow et environnements GitHub staging/production"
 type: "technique"
 statut: "implémenté"
 mise_a_jour: "2026-12-18"
 ---
 
-# Pipeline SaaS — copie du workflow et environnement staging
+# Pipeline SaaS — copie du workflow et environnements GitHub
 
 ## Contexte
 
@@ -18,7 +18,9 @@ la CI tourne avec l'ancien workflow (production uniquement, inchangé).
 ## Objectifs
 
 Routage par tag (ADR-0034) : staging si tag `staging`, production sans
-tag, aucun déploiement pour tout autre tag.
+tag, aucun déploiement pour tout autre tag. Les cibles sont les
+**environnements GitHub** `staging` et `production` créés par Nicolas :
+mêmes noms de secrets dans chaque environnement, aucun préfixe.
 
 ## Description
 
@@ -62,103 +64,151 @@ git push origin feat/saas-nuxt4
 Le tag `staging` est un tag **mobile** : `-f` le déplace sur le nouveau
 commit, le push forcé du tag déclenche le déploiement staging.
 
-### Copie du workflow par Nicolas (exacte)
+### Environnements GitHub et secrets (mêmes noms, aucun préfixe)
 
-Depuis un clone à jour de la branche `feat/saas-nuxt4` :
+Les jobs `migrate` et `deploy` déclarent
+`environment: ${{ needs.route.outputs.environment }}` — donc
+`environment: staging` pour un commit tagué `staging`,
+`environment: production` sans tag. Un seul couple de jobs paramétré,
+pas de duplication. Les secrets d'environnement n'étant accessibles
+qu'aux jobs qui déclarent l'environnement, `route`, `checks` et `e2e`
+n'en voient aucun.
 
-```bash
-git checkout feat/saas-nuxt4
-git pull
-cp ci/saas-nuxt4.yml .github/workflows/saas-nuxt4.yml
-git add .github/workflows/saas-nuxt4.yml
-git commit -m "ci(saas): routage staging par tag, production sans tag (ADR-0034)"
-git push origin feat/saas-nuxt4
-```
+**Activation** : une seule variable, la variable de dépôt historique
+`SAAS_DEPLOY_ENABLED=true`, autorise les deux environnements ; la règle
+par tag choisit la cible. Pas de variable staging séparée : un tag
+`staging` posé avant que les secrets staging existent fait échouer le
+déploiement staging en nommant les secrets absents, sans toucher à la
+production.
 
-Ce push ne porte pas de tag : il déploiera en production avec le nouveau
-workflow (comportement identique à aujourd'hui), ce qui valide au passage
-le chemin production du nouveau pipeline.
+> **⚠ Repli à supprimer — condition du « aucun repli »** : GitHub fait
+> retomber un secret absent de l'environnement sur le secret de dépôt
+> (ou d'organisation) homonyme. Tant que les anciens secrets de dépôt
+> de production existent (`SSH_*`, `ALWAYSDATA_*`, `DATABASE_URL`,
+> `NUXT_*`), un secret oublié dans l'environnement `staging`
+> utiliserait silencieusement la valeur de production. Les secrets
+> doivent donc vivre **uniquement dans les environnements** : poser les
+> valeurs production dans l'environnement `production`, les valeurs
+> staging dans `staging`, puis **supprimer les secrets de dépôt
+> homonymes** (la variable `SAAS_DEPLOY_ENABLED`, elle, reste au niveau
+> dépôt). Le workflow ne peut pas distinguer la source d'un secret :
+> sans cette suppression, le « aucun repli » n'est pas garanti.
 
-### Secrets et variable staging à créer
+**Secrets à poser dans CHAQUE environnement** (GitHub → dépôt →
+Settings → Environments → `staging` / `production` → Environment
+secrets), mêmes noms, valeurs propres à l'environnement :
 
-GitHub → dépôt → Settings → Secrets and variables → Actions.
+Indispensables — absents, le déploiement de l'environnement cible
+échoue en les nommant, avant tout transfert :
 
-**Variable** (onglet Variables), à poser seulement quand le site staging
-et les secrets ci-dessous existent — avant cela, un tag `staging` lance
-les checks mais saute migrations et déploiement staging :
-
-| Nom | Valeur |
+| Secret | Contenu (valeur de l'environnement) |
 |---|---|
-| `SAAS_STAGING_DEPLOY_ENABLED` | `true` |
+| `SSH_HOST` | Hôte SSH Alwaysdata du site de l'environnement |
+| `SSH_USER` | Utilisateur SSH |
+| `SSH_PASSWORD` | Mot de passe SSH |
+| `SSH_TARGET_DIR` | Dossier racine du déploiement (staging distinct de production) |
+| `ALWAYSDATA_API_TOKEN` | Jeton API REST Alwaysdata |
+| `ALWAYSDATA_SITE_ID` | Identifiant du site Node de l'environnement à redémarrer |
+| `DATABASE_URL` | MySQL de l'environnement `mysql://utilisateur:motdepasse@hote:3306/base` (base staging distincte ; migrations et `NUXT_DATABASE_URL` générée) |
+| `NUXT_PUBLIC_APP_ORIGIN` | Origine publique de l'environnement (production : `https://arduino-block-studio.nicolas-choquet.fr` ; staging : le sous-domaine choisi, ex. suggestion `https://arduino-block-studio-staging.nicolas-choquet.fr`) |
 
-**Secrets indispensables** (le pipeline échoue en les nommant si absents,
-sans jamais retomber sur les secrets de production) :
+Optionnel : `SSH_PORT` (défaut 22 si absent).
 
-| Secret | Contenu |
-|---|---|
-| `STAGING_SSH_HOST` | Hôte SSH Alwaysdata du site staging |
-| `STAGING_SSH_PORT` | Port SSH (souvent le même compte que la production) |
-| `STAGING_SSH_USER` | Utilisateur SSH |
-| `STAGING_SSH_PASSWORD` | Mot de passe SSH |
-| `STAGING_SSH_TARGET_DIR` | Dossier racine du déploiement staging (distinct de la production) |
-| `STAGING_ALWAYSDATA_API_TOKEN` | Jeton API REST Alwaysdata (peut être le même compte, valeur recopiée) |
-| `STAGING_ALWAYSDATA_SITE_ID` | Identifiant du site Node staging à redémarrer |
-| `STAGING_DATABASE_URL` | MySQL staging `mysql://utilisateur:motdepasse@hote:3306/base` (base distincte) |
-| `STAGING_NUXT_PUBLIC_APP_ORIGIN` | Origine publique staging, ex. `https://arduino-block-studio-staging.nicolas-choquet.fr` (sous-domaine suggéré, à choisir par Nicolas) |
+Runtime — absents, routes concernées en dégradation propre (503
+explicite), déploiement non bloqué, comme avant :
 
-**Secrets runtime** (mêmes rôles qu'en production, préfixe `STAGING_`,
-valeurs propres au staging ; absents = routes concernées en dégradation
-propre, comme en production) :
+`NUXT_COGNITO_REGION`, `NUXT_COGNITO_USER_POOL_ID`,
+`NUXT_COGNITO_CLIENT_ID`, `NUXT_COGNITO_CLIENT_SECRET` (seulement si le
+client en a un), `NUXT_SAAS_OWNER_EMAIL`, `NUXT_STRIPE_SECRET_KEY`
+(**staging : clé test Stripe uniquement**), `NUXT_STRIPE_WEBHOOK_SECRET`
+(webhook pointant sur `<origine de l'environnement>/api/stripe/webhook`),
+`NUXT_STRIPE_PRICE_MAKER_MONTHLY`, `NUXT_STRIPE_PRICE_MAKER_YEARLY`,
+`NUXT_STRIPE_PRICE_CLASSE_MONTHLY`, `NUXT_STRIPE_PRICE_CLASSE_YEARLY`,
+`NUXT_STRIPE_TRIAL_DAYS`, `NUXT_ABBY_API_KEY` (staging : entreprise Abby
+de test, ou absent), `NUXT_ABBY_VAT_CODE`, `NUXT_ABBY_BASE_URL`.
+`NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` ne sont plus
+mappés par le workflow (aucun code ne les utilise) : ne pas les créer.
 
-`STAGING_NUXT_COGNITO_REGION`, `STAGING_NUXT_COGNITO_USER_POOL_ID`,
-`STAGING_NUXT_COGNITO_CLIENT_ID`, `STAGING_NUXT_COGNITO_CLIENT_SECRET`,
-`STAGING_NUXT_SAAS_OWNER_EMAIL`, `STAGING_NUXT_STRIPE_SECRET_KEY`
-(**clé test Stripe uniquement**), `STAGING_NUXT_STRIPE_WEBHOOK_SECRET`
-(webhook Stripe pointant sur `<origine staging>/api/stripe/webhook`),
-`STAGING_NUXT_STRIPE_PRICE_MAKER_MONTHLY`,
-`STAGING_NUXT_STRIPE_PRICE_MAKER_YEARLY`,
-`STAGING_NUXT_STRIPE_PRICE_CLASSE_MONTHLY`,
-`STAGING_NUXT_STRIPE_PRICE_CLASSE_YEARLY`, `STAGING_NUXT_STRIPE_TRIAL_DAYS`,
-`STAGING_NUXT_ABBY_API_KEY` (entreprise Abby de test, ou absent),
-`STAGING_NUXT_ABBY_VAT_CODE`, `STAGING_NUXT_ABBY_BASE_URL`.
-`STAGING_NUXT_AWS_ACCESS_KEY_ID` / `STAGING_NUXT_AWS_SECRET_ACCESS_KEY`
-sont mappés par parité avec la production mais aucun code ne les utilise :
-ne pas les créer.
-
-Recommandations d'isolation : base MySQL staging distincte (obligatoire
+Recommandations d'isolation staging : base MySQL distincte (obligatoire
 pour ne pas migrer/écrire dans la production), pool Cognito distinct si
 possible (sinon comptes partagés avec la production), Stripe en mode
 test avec webhook staging séparé, Abby de test ou absent.
+
+**Règles de protection des environnements** : vérifier dans Settings →
+Environments que ni `staging` ni `production` n'exigent d'approbation
+manuelle (sinon chaque déploiement attendra un clic) et qu'aucune
+restriction « Deployment branches and tags » n'exclut la branche
+`feat/saas-nuxt4` ni le tag `staging`.
 
 ### Côté Alwaysdata (à créer par Nicolas si inexistant)
 
 1. **Site Node staging** distinct du site production, sous-domaine au
    choix (suggestion : `arduino-block-studio-staging.nicolas-choquet.fr`),
    démarrage `.output/server/index.mjs`, dossier de déploiement propre
-   (valeur de `STAGING_SSH_TARGET_DIR`).
-2. **Base MySQL staging** distincte ; composer `STAGING_DATABASE_URL`.
-   Les migrations Drizzle du pipeline s'appliquent à cette base
-   uniquement lors d'un déploiement staging (bloquantes, comme en
-   production).
-3. Noter l'ID du site staging pour `STAGING_ALWAYSDATA_SITE_ID`.
+   (valeur de `SSH_TARGET_DIR` dans l'environnement `staging`).
+2. **Base MySQL staging** distincte ; composer `DATABASE_URL` de
+   l'environnement `staging`. Les migrations Drizzle du pipeline
+   s'appliquent à la base de l'environnement cible uniquement
+   (bloquantes, comme en production).
+3. Noter l'ID du site staging pour `ALWAYSDATA_SITE_ID` de
+   l'environnement `staging`.
+
+### Copie du workflow par Nicolas (exacte, dans cet ordre)
+
+1. Poser tous les secrets ci-dessus dans l'environnement
+   `production` (valeurs actuelles de production) et dans
+   l'environnement `staging` (valeurs staging). GitHub ne réaffiche pas
+   les valeurs des secrets de dépôt existants : les ressaisir depuis
+   leurs sources (Alwaysdata, Cognito, Stripe, Abby).
+2. Vérifier les règles de protection des deux environnements
+   (ci-dessus).
+3. **Supprimer les secrets de dépôt homonymes** (Settings → Secrets
+   and variables → Actions → Secrets : `SSH_*`, `ALWAYSDATA_*`,
+   `DATABASE_URL`, `NUXT_*`), en gardant la variable de dépôt
+   `SAAS_DEPLOY_ENABLED=true`. Ne pousser aucun commit entre cette
+   suppression et l'étape 4 : l'ancien workflow lit encore les secrets
+   de dépôt.
+4. Depuis un clone à jour de la branche `feat/saas-nuxt4` :
+
+```bash
+git checkout feat/saas-nuxt4
+git pull
+cp ci/saas-nuxt4.yml .github/workflows/saas-nuxt4.yml
+git add .github/workflows/saas-nuxt4.yml
+git commit -m "ci(saas): environnements GitHub staging/production, routage par tag (ADR-0034)"
+git push origin feat/saas-nuxt4
+```
+
+Ce push ne porte pas de tag : il déploie en production avec le nouveau
+workflow et les secrets de l'environnement `production` (comportement
+identique à aujourd'hui), ce qui valide le chemin production. Si un
+secret indispensable manque dans `production`, le job échoue en le
+nommant et l'ancienne version reste en ligne : poser le secret puis
+« Re-run jobs ».
 
 ## Contraintes et limites
 
-Tant que Nicolas n'a pas copié le workflow, créé le site staging et posé
-les secrets, le staging n'est pas testé de bout en bout et la CI tourne
-avec l'ancien workflow (production uniquement). Pousser la branche seule
-puis le tag peut partir en production avant l'arrivée du tag : toujours
-pousser branche et tag ensemble (`--atomic`).
+Tant que Nicolas n'a pas posé les secrets dans les deux environnements,
+supprimé les secrets de dépôt homonymes, créé le site staging et copié
+le workflow, le staging n'est pas testé de bout en bout et la CI tourne
+avec l'ancien workflow (production uniquement, secrets de dépôt). Sans
+suppression des secrets de dépôt, un secret staging absent retomberait
+sur la valeur de production (repli GitHub) : le workflow seul ne peut
+pas l'empêcher. Pousser la branche seule puis le tag peut partir en
+production avant l'arrivée du tag : toujours pousser branche et tag
+ensemble (`--atomic`).
 
 ## Validation
 
 ### Après copie
 
-1. Push branche sans tag → job `route` = `production`, déploiement
-   production vert (non-régression).
+1. Push branche sans tag → job `route` = `production`, jobs migrate et
+   deploy sur l'environnement `production`, déploiement vert
+   (non-régression).
 2. `git tag -f staging && git push --atomic origin feat/saas-nuxt4 staging`
    → run branche : `route` = `none` ; run tag : `route` = `staging`,
-   migrations sur la base staging, déploiement sur le site staging.
+   jobs migrate et deploy sur l'environnement `staging`, migrations sur
+   la base staging, déploiement sur le site staging.
 3. Tag quelconque autre que `staging` sur un commit poussé → `route` =
    `none`, aucun déploiement.
 

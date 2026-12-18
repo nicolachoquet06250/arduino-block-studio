@@ -38,9 +38,11 @@ serveur construit, avant toute requête.
 
 ### Secrets GitHub Actions runtime (préfixe NUXT_ lu par Nuxt)
 
-À renseigner dans GitHub → Settings → Secrets and variables → Actions →
-onglet Secrets, **un secret par variable, même nom que la variable**
-(sauf `NUXT_DATABASE_URL`, alimentée par le secret existant `DATABASE_URL`).
+À renseigner dans l'**environnement GitHub** cible (Settings →
+Environments → `production` ou `staging` → Environment secrets),
+**un secret par variable, même nom que la variable**
+(sauf `NUXT_DATABASE_URL`, alimentée par le secret `DATABASE_URL` de
+l'environnement).
 Le pipeline génère `.env`, le transfère avec `.output/` et redémarre
 le site : aucune action dans l'admin Alwaysdata. Permissions : le fichier
 est en **644 dans le runner** éphémère — en 600, le tar de scp-action,
@@ -63,65 +65,77 @@ Groupes Cognito à créer dans le pool (console AWS → pool → Groups) :
 `super-admin`, `support`, `finance`. MFA du pool : TOTP (software token)
 optionnel au niveau du pool ; l'application l'impose aux administrateurs.
 
-### Secrets GitHub Actions (Settings → Secrets and variables → Actions)
+### Secrets GitHub : environnements `staging` et `production`
 
-Déjà posés : `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PASSWORD`,
-`SSH_TARGET_DIR`, `ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID` et la variable
-`SAAS_DEPLOY_ENABLED=true`. À ajouter : `DATABASE_URL` (migrations
-bloquantes + `NUXT_DATABASE_URL` générée) et un secret par variable runtime
-des tableaux ci-dessous (`NUXT_COGNITO_*`, `NUXT_AWS_*`,
-`NUXT_SAAS_OWNER_EMAIL`, `NUXT_PUBLIC_APP_ORIGIN`, `NUXT_STRIPE_*`,
-`NUXT_ABBY_*`). `NUXT_AUTH_DEV_MODE` n'est jamais généré en production.
+Depuis le 2026-12-18, les secrets vivent dans les **environnements
+GitHub** `staging` et `production` créés par Nicolas (Settings →
+Environments → environnement → Environment secrets), **mêmes noms dans
+chaque environnement**, valeurs propres à chacun. Les anciens secrets
+de dépôt homonymes doivent être **supprimés** une fois les valeurs
+posées dans les environnements : GitHub fait retomber un secret absent
+de l'environnement sur le secret de dépôt homonyme, ce qui réintroduirait
+un repli staging → production. Seule la variable de dépôt
+`SAAS_DEPLOY_ENABLED=true` reste au niveau dépôt : elle autorise les
+deux environnements, la règle par tag choisit la cible.
+
+Dans **chaque** environnement :
+
+- **Indispensables** (absents = déploiement de l'environnement cible en
+  échec nommé, avant transfert) : `SSH_HOST`, `SSH_USER`,
+  `SSH_PASSWORD`, `SSH_TARGET_DIR`, `ALWAYSDATA_API_TOKEN`,
+  `ALWAYSDATA_SITE_ID`, `DATABASE_URL` (migrations bloquantes +
+  `NUXT_DATABASE_URL` générée), `NUXT_PUBLIC_APP_ORIGIN` (origine de
+  l'environnement).
+- **Optionnel** : `SSH_PORT` (défaut 22).
+- **Runtime** (dégradation propre si absents) : `NUXT_COGNITO_REGION`,
+  `NUXT_COGNITO_USER_POOL_ID`, `NUXT_COGNITO_CLIENT_ID`,
+  `NUXT_COGNITO_CLIENT_SECRET` (si le client en a un),
+  `NUXT_SAAS_OWNER_EMAIL`, `NUXT_STRIPE_SECRET_KEY`,
+  `NUXT_STRIPE_WEBHOOK_SECRET`, `NUXT_STRIPE_PRICE_MAKER_MONTHLY`,
+  `NUXT_STRIPE_PRICE_MAKER_YEARLY`, `NUXT_STRIPE_PRICE_CLASSE_MONTHLY`,
+  `NUXT_STRIPE_PRICE_CLASSE_YEARLY`, `NUXT_STRIPE_TRIAL_DAYS`,
+  `NUXT_ABBY_API_KEY`, `NUXT_ABBY_VAT_CODE`, `NUXT_ABBY_BASE_URL`.
+- `NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` : aucun code
+  ne les utilise, le workflow ne les mappe plus, ne pas les créer.
+  `NUXT_AUTH_DEV_MODE` n'est jamais généré hors local.
+
 Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` : Nicolas le copie
 dans `.github/workflows/saas-nuxt4.yml` (permission `workflows` absente
-côté Muse).
+côté Muse). Procédure exacte et ordre des opérations : `ci/README.md`.
 
-### Environnement staging (tag `staging`, ADR-0034)
+### Staging (tag `staging`, ADR-0034)
 
 Depuis le 2026-12-18, le pipeline route par tag : commit tagué
-`staging` → staging, commit sans tag → production, autre tag → aucun
-déploiement (mécanique et procédure : `ci/README.md`). Le staging a ses
-propres secrets, préfixés `STAGING_`, sans aucun repli sur la production
-(un secret staging indispensable absent fait échouer le déploiement
-staging en le nommant) :
+`staging` → environnement GitHub `staging`, commit sans tag →
+environnement `production`, autre tag → aucun déploiement (mécanique et
+procédure : `ci/README.md`). Les jobs migrate/deploy déclarent
+l'environnement routé et lisent ses secrets homonymes ; migrations sur
+la base de l'environnement cible uniquement, aucun repli d'un secret
+absent sur l'autre environnement (échec nommé), sous réserve de la
+suppression des secrets de dépôt homonymes (voir ci-dessus).
 
-- **Indispensables** : `STAGING_SSH_HOST`, `STAGING_SSH_PORT`,
-  `STAGING_SSH_USER`, `STAGING_SSH_PASSWORD`, `STAGING_SSH_TARGET_DIR`,
-  `STAGING_ALWAYSDATA_API_TOKEN`, `STAGING_ALWAYSDATA_SITE_ID`,
-  `STAGING_DATABASE_URL` (base MySQL staging distincte),
-  `STAGING_NUXT_PUBLIC_APP_ORIGIN` (origine staging ; en staging,
-  l'origine de production n'est jamais utilisée par défaut).
-- **Runtime** (dégradation propre si absents, comme en production) :
-  `STAGING_NUXT_COGNITO_REGION`, `STAGING_NUXT_COGNITO_USER_POOL_ID`,
-  `STAGING_NUXT_COGNITO_CLIENT_ID`, `STAGING_NUXT_COGNITO_CLIENT_SECRET`,
-  `STAGING_NUXT_SAAS_OWNER_EMAIL`, `STAGING_NUXT_STRIPE_SECRET_KEY`
-  (clé test uniquement), `STAGING_NUXT_STRIPE_WEBHOOK_SECRET` (webhook
-  sur l'origine staging), `STAGING_NUXT_STRIPE_PRICE_MAKER_MONTHLY`,
-  `STAGING_NUXT_STRIPE_PRICE_MAKER_YEARLY`,
-  `STAGING_NUXT_STRIPE_PRICE_CLASSE_MONTHLY`,
-  `STAGING_NUXT_STRIPE_PRICE_CLASSE_YEARLY`,
-  `STAGING_NUXT_STRIPE_TRIAL_DAYS`, `STAGING_NUXT_ABBY_API_KEY`,
-  `STAGING_NUXT_ABBY_VAT_CODE`, `STAGING_NUXT_ABBY_BASE_URL`.
-  `STAGING_NUXT_AWS_*` sont mappés par parité mais inutilisés par le
-  code : ne pas les créer.
-- **Variable d'activation** : `SAAS_STAGING_DEPLOY_ENABLED=true`,
-  seulement quand le site staging Alwaysdata, sa base et les secrets
-  existent (production : `SAAS_DEPLOY_ENABLED`, inchangée).
-- Sous-domaine staging suggéré, à choisir par Nicolas :
+- Valeurs staging propres : site Alwaysdata, dossier, base MySQL et
+  origine publique distincts de la production. Sous-domaine staging
+  suggéré, à choisir par Nicolas :
   `arduino-block-studio-staging.nicolas-choquet.fr` (la valeur de
-  `STAGING_NUXT_PUBLIC_APP_ORIGIN` doit correspondre au choix réel).
-- Isolation recommandée : base distincte (obligatoire), pool Cognito
-  distinct si possible, Stripe mode test + webhook séparé, Abby de test
-  ou absent. Les migrations ne s'appliquent qu'à la base de
-  l'environnement cible.
+  `NUXT_PUBLIC_APP_ORIGIN` dans l'environnement `staging` doit
+  correspondre au choix réel ; en staging, l'origine de production
+  n'est jamais utilisée par défaut).
+- `NUXT_STRIPE_SECRET_KEY` staging : **clé test uniquement**, webhook
+  Stripe pointant sur l'origine staging. Abby de test ou absent. Pool
+  Cognito distinct si possible (sinon comptes partagés).
+- Pas de variable d'activation staging séparée : `SAAS_DEPLOY_ENABLED`
+  (dépôt) + règle par tag. Un tag `staging` avant pose des secrets
+  staging échoue en les nommant, sans toucher à la production.
 
 ### Procédure base MySQL Alwaysdata + migrations Drizzle
 
 1. Admin Alwaysdata → **Bases de données → MySQL → Ajouter une base** : noter
    nom de la base, utilisateur et mot de passe ; l'hôte est indiqué dans
    l'admin (souvent `mysql-<compte>.alwaysdata.net`, port 3306).
-2. Composer `NUXT_DATABASE_URL=mysql://<utilisateur>:<motdepasse>@<hote>:3306/<base>`
-   et la poser en secret GitHub `DATABASE_URL` (le pipeline en génère `NUXT_DATABASE_URL`).
+2. Composer `mysql://<utilisateur>:<motdepasse>@<hote>:3306/<base>`
+   et la poser en secret `DATABASE_URL` dans l'environnement GitHub cible
+   (le pipeline en génère `NUXT_DATABASE_URL`).
 3. Appliquer les migrations générées par drizzle-kit
    (`server/db/migrations/`, versionnées) : `npm run db:migrate`
    (localement avec la variable, ou via le job CI préparé dans
@@ -169,7 +183,7 @@ conservés publiquement, message clair en administration.
 `invoice.paid`, `invoice.payment_failed`, `charge.refunded`.
 Désactiver les factures Stripe comme documents légaux : Abby émet la facture.
 
-**Procédure de test réel** : poser les secrets GitHub, relancer le pipeline, créer un compte,
+**Procédure de test réel** : poser les secrets dans l'environnement GitHub cible, relancer le pipeline, créer un compte,
 dashboard → Mon abonnement → Passer à Maker, payer avec la carte de test
 Stripe `4242 4242 4242 4242` (date future, CVC libre), vérifier le retour
 `/paiement/succes`, le plan Maker dans le dashboard, la facture Abby par

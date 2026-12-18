@@ -68,7 +68,7 @@ un tag "staging" et "production" si le commit n'a pas de tag ».
 ```mermaid
 flowchart TD
   PUSH[Push branche feat/saas-nuxt4<br/>et/ou tag staging] --> ROUTE[Job route : tags pointant<br/>sur le commit poussé]
-  ROUTE -->|tag staging, commit sur la branche| STG[Déploiement staging<br/>secrets STAGING_*, base et site distincts]
+  ROUTE -->|tag staging, commit sur la branche| STG[Déploiement staging<br/>environnement GitHub staging, base et site distincts]
   ROUTE -->|branche sans tag| PROD[Déploiement production<br/>comportement historique inchangé]
   ROUTE -->|branche + tag staging| NONE1[Aucun dans ce run<br/>le run tag fait le staging]
   ROUTE -->|autre tag, PR, hors branche| NONE2[Aucun déploiement]
@@ -84,17 +84,26 @@ flowchart TD
   l'arrivée du tag.
 - Tout autre tag sur le commit : aucun déploiement (choix sûr, à valider
   par Nicolas).
-- Staging totalement séparé : secrets préfixés `STAGING_`, site
-  Alwaysdata et base MySQL distincts, migrations appliquées à la base de
-  l'environnement cible uniquement, `.env` généré depuis les secrets de
-  l'environnement, aucun repli d'un secret staging absent sur la
-  production (échec nommé). Activation par la variable
-  `SAAS_STAGING_DEPLOY_ENABLED` (production : `SAAS_DEPLOY_ENABLED`,
-  inchangée). Liste exacte des secrets et procédure : `ci/README.md`.
+- Cibles = **environnements GitHub** `staging` et `production` créés par
+  Nicolas. Les jobs migrate et deploy (un seul couple paramétré)
+  déclarent l'environnement routé ; mêmes noms de secrets dans chaque
+  environnement (`SSH_*`, `ALWAYSDATA_*`, `DATABASE_URL`, `NUXT_*`), sans
+  préfixe. Site Alwaysdata et base MySQL distincts par environnement,
+  migrations sur la base de l'environnement cible uniquement, `.env`
+  généré depuis ses secrets, origine publique
+  (`NUXT_PUBLIC_APP_ORIGIN`) exigée depuis l'environnement. Secret
+  indispensable absent = échec nommé avant transfert, aucun repli sur
+  l'autre environnement — à condition que les secrets de dépôt homonymes
+  soient supprimés, GitHub faisant sinon retomber un secret
+  d'environnement absent sur le secret de dépôt. Activation unique par
+  la variable de dépôt `SAAS_DEPLOY_ENABLED=true` (historique) pour les
+  deux environnements ; la règle par tag choisit la cible. Liste exacte
+  des secrets par environnement et procédure : `ci/README.md`.
 - Le workflow à jour est préparé dans `ci/saas-nuxt4.yml` ; Nicolas le
   copie dans `.github/workflows/saas-nuxt4.yml` (permission `workflows`
-  absente côté Muse). Tant que la copie, le site staging et les secrets
-  ne sont pas en place, le staging n'est pas testé de bout en bout.
+  absente côté Muse). Tant que la copie, le site staging, les secrets
+  des deux environnements et la suppression des secrets de dépôt ne sont
+  pas en place, le staging n'est pas testé de bout en bout.
 
 ### Données et règles métier
 
@@ -168,4 +177,4 @@ Aucune de ces vérifications n'a eu lieu au lot 1.
 [ADR-0026 — MySQL Alwaysdata + Drizzle](../adr/0026-mysql-alwaysdata-drizzle.md) ·
 [ADR-0028 — Déploiement Alwaysdata, `.output/` à la racine](../adr/0028-deploiement-alwaysdata-output-racine.md) ·
 [ADR-0034 — Staging par tag, production sans tag](../adr/0034-deploiement-staging-tag-production-sans-tag.md) ·
-`ci/README.md` (copie du workflow, secrets staging)
+`ci/README.md` (copie du workflow, environnements et secrets)

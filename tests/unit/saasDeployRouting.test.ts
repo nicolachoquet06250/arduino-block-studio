@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 // @ts-expect-error script .mjs sans types, importé pour tester le routage
 import { selectDeployEnvironment } from '../../scripts/select-deploy-environment.mjs'
 // @ts-expect-error script .mjs sans types, importé pour tester la génération .env
@@ -59,5 +60,24 @@ describe('routage déploiement par tag (staging / production)', () => {
     expect(staging.content).not.toContain('arduino-block-studio.nicolas-choquet.fr')
     const production = buildRuntimeEnv({})
     expect(production.present).toContain('NUXT_PUBLIC_APP_ORIGIN')
+  })
+
+  it('workflow ci utilise les environnements GitHub sans secret prefixe', () => {
+    const workflow = readFileSync('ci/saas-nuxt4.yml', 'utf8')
+    // migrate et deploy déclarent l'environnement routé (staging ou
+    // production) : seuls ces jobs voient les secrets d'environnement.
+    expect(workflow.match(/environment: \$\{\{ needs\.route\.outputs\.environment \}\}/g)).toHaveLength(2)
+    // Aucun secret préfixé, aucune variable d'activation staging séparée :
+    // mêmes noms dans chaque environnement, SAAS_DEPLOY_ENABLED unique.
+    expect(workflow).not.toContain('secrets.STAGING_')
+    expect(workflow).not.toContain('SAAS_STAGING_DEPLOY_ENABLED')
+    expect(workflow).toContain('vars.SAAS_DEPLOY_ENABLED')
+    // Secrets indispensables vérifiés et nommés avant transfert, origine
+    // publique exigée depuis l'environnement cible.
+    for (const name of ['SSH_HOST', 'SSH_USER', 'SSH_PASSWORD', 'SSH_TARGET_DIR',
+      'ALWAYSDATA_API_TOKEN', 'ALWAYSDATA_SITE_ID', 'DATABASE_URL', 'NUXT_PUBLIC_APP_ORIGIN']) {
+      expect(workflow).toContain(`secrets.${name}`)
+    }
+    expect(workflow).toContain('aucun repli')
   })
 })
