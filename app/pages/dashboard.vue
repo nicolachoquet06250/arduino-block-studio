@@ -134,6 +134,15 @@ async function joinClassSession(code: string) {
     await load()
   } catch (e: any) { classSessionError.value = e?.data?.statusMessage ?? 'Code invalide : vérifiez le code fourni par votre enseignant.' }
 }
+// Canal vocal (SPEC-82) : fenêtre séparée, strictement optionnel.
+// Ouvrir la fenêtre ne demande pas le micro ; seul le clic de
+// jonction dans la fenêtre vocale le fera.
+function openVoiceWindow(sessionId?: number) {
+  const url = sessionId ? `/vocal?session=${sessionId}` : '/vocal'
+  const popup = window.open(url, 'abs-canal-vocal', 'width=760,height=700,menubar=no,toolbar=no,location=no')
+  if (!popup) info.value = 'Fenêtre vocale bloquée par le navigateur : autorisez les fenêtres pop-up pour ce site, puis réessayez. La session de classe continue sans le vocal.'
+  else popup.focus()
+}
 async function leaveClassSession() {
   try {
     await $fetch('/api/me/class-session', { method: 'DELETE' })
@@ -245,7 +254,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <SaasCard title="Projets cloud"><p :class="$style.big">{{ overview.projectCount }}</p><p>{{ overview.plan.maxCloudProjects ? `sur ${overview.plan.maxCloudProjects}` : 'illimités' }}</p></SaasCard>
             <SaasCard title="Sécurité"><p :class="$style.big">{{ overview.totpEnabled ? '2FA active' : '2FA inactive' }}</p><button type="button" :class="$style.linkBtn" @click="tab = 'security'">Gérer</button></SaasCard>
           </div>
-          <ClassSessionCard v-if="!overview.plan.classesEnabled" :participation="classSession" :error="classSessionError" @join="joinClassSession" @leave="leaveClassSession" />
+          <ClassSessionCard v-if="!overview.plan.classesEnabled" :participation="classSession" :error="classSessionError" @join="joinClassSession" @leave="leaveClassSession" @open-voice="openVoiceWindow(classSession?.sessionId)" />
           <SaasCard title="Projets récents">
             <ul :class="$style.list"><li v-for="p in overview.projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.description }}</span><a href="/editor/">Ouvrir</a></li></ul>
             <p v-if="!overview.projects.length">Aucun projet cloud pour le moment.</p>
@@ -271,7 +280,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </section>
         <section v-else-if="tab === 'classes'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Ma classe</h2>
           <TeacherClassesPanel v-if="subInfo?.plan.classesEnabled" :classes="classes" :generated-codes="generatedCodes"
-            @create="createClass" @rename="renameClass" @remove="removeClass" @generate="generateSessionCode" @toggle="toggleSession" />
+            @create="createClass" @rename="renameClass" @remove="removeClass" @generate="generateSessionCode" @toggle="toggleSession" @open-voice="(_classId, sessionId) => openVoiceWindow(sessionId)" />
           <p v-else>Ma classe est incluse dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="tab = 'subscription'">Voir les offres</button></p>
         </section>
         <section v-else-if="tab === 'classProjects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Projets par classe</h2>

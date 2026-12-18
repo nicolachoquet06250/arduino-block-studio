@@ -199,6 +199,32 @@ email et son PDF dans l'onglet Factures, puis annuler via le portail Stripe
 et rembourser depuis le dashboard Stripe pour contrôler l'avoir Abby.
 Essais Abby avec une entreprise Abby en mode test (pas de clé test séparée).
 
+### Canal vocal de classe (SPEC-82 / ADR-0039)
+
+Voix WebRTC en maillage, signalisation par le serveur de l'app,
+strictement optionnel, aucun enregistrement. Sans aucune variable :
+STUN public par défaut, voix directe entre navigateurs (même réseau
+et NAT favorables). Le **relais TURN** (vrai serveur relais de voix,
+NAT symétrique / réseaux d'école filtrés) demande un serveur coturn
+hébergé par Nicolas (VPS ou service managé, UDP/TCP 3478, TLS 5349)
+puis ces variables en secrets d'environnement GitHub, à mapper aussi
+dans les workflows de déploiement (copie par Nicolas) :
+
+| Variable | Rôle | Où l'obtenir |
+|---|---|---|
+| `NUXT_VOICE_STUN_URLS` | Serveurs STUN séparés par des virgules ; défaut `stun:stun.l.google.com:19302` ; `none` = aucun STUN externe (réseau local uniquement) | STUN auto-hébergé ou choix explicite |
+| `NUXT_VOICE_TURN_URLS` | URL du relais TURN, ex. `turn:turn.exemple.fr:3478,turns:turn.exemple.fr:5349` | Serveur coturn hébergé par Nicolas |
+| `NUXT_VOICE_TURN_USERNAME` | Utilisateur TURN (remis uniquement aux participants autorisés à la jonction) | Configuration coturn |
+| `NUXT_VOICE_TURN_CREDENTIAL` | Mot de passe TURN associé (secret) | Configuration coturn |
+
+TURN incomplet = ignoré proprement, la fenêtre vocale indique
+« relais non configuré ». Ces quatre clés sont dans la liste blanche
+runtime (`server/utils/runtimeEnv.ts` et
+`scripts/generate-runtime-env.mjs`) ; tant que les workflows ne les
+mappent pas depuis les secrets, elles sont simplement absentes du
+`.env` généré et le vocal fonctionne en direct STUN.
+
+
 ### Mode développement local
 
 `NUXT_AUTH_DEV_MODE=true npm run dev` (ou preview) : comptes de démonstration

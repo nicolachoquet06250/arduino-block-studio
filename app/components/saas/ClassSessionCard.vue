@@ -4,7 +4,7 @@
 // Aucune donnée supplémentaire demandée à l'élève.
 import { ref } from 'vue'
 const props = defineProps<{ participation?: any | null, error?: string }>()
-const emit = defineEmits<{ join: [code: string], leave: [] }>()
+const emit = defineEmits<{ join: [code: string], leave: [], openVoice: [] }>()
 const showForm = ref(false)
 const code = ref('')
 function submit() { emit('join', code.value) }
@@ -24,8 +24,10 @@ const expiry = () => props.participation?.expiresAt
         ({{ participation.projectCount ?? 0 }}/{{ participation.maxSessionProjects ?? 30 }} projets de session).</p>
       <div :class="$style.inline">
         <a href="/editor/" :class="$style.primary">Ouvrir l'éditeur</a>
+        <button type="button" @click="emit('openVoice')">Ouvrir le canal vocal (optionnel)</button>
         <button type="button" @click="emit('leave')">Quitter la session</button>
       </div>
+      <p>Le canal vocal est <strong>strictement optionnel</strong> : il s’ouvre dans une fenêtre séparée, votre micro n’est demandé que si vous cliquez pour le rejoindre, et rien n’est enregistré.</p>
     </template>
     <template v-else-if="participation">
       <p role="status">

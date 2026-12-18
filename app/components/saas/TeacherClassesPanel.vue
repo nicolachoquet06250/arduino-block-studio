@@ -11,6 +11,7 @@ const emit = defineEmits<{
   remove: [classId: number]
   generate: [classId: number, durationHours: number]
   toggle: [classId: number, sessionId: number, activate: boolean, durationHours: number]
+  openVoice: [classId: number, sessionId: number]
 }>()
 const newClass = ref('')
 const durations = reactive<Record<number, number>>({})
@@ -61,7 +62,10 @@ const statusLabel = (session: any) => !session ? 'Aucune session'
           @click="emit('toggle', cl.id, cl.session.id, false, durations[cl.id] ?? 8)">Désactiver la session</button>
         <button v-else-if="cl.session" type="button"
           @click="emit('toggle', cl.id, cl.session.id, true, durations[cl.id] ?? 8)">Activer la session</button>
+        <button v-if="cl.session?.status === 'active'" type="button"
+          @click="emit('openVoice', cl.id, cl.session.id)">Ouvrir le canal vocal (optionnel)</button>
       </div>
+      <p v-if="cl.session?.status === 'active'">Canal vocal de la session : fenêtre séparée, <strong>strictement optionnel</strong> pour vous et vos élèves, micro demandé uniquement au clic de jonction, aucun enregistrement. Désactiver la session ferme le canal pour tout le monde.</p>
       <div>
         <h4>Participants{{ cl.session ? ' de la session' : '' }}</h4>
         <ul v-if="cl.participants?.length" :class="$style.list">

@@ -21,6 +21,11 @@ export interface SaasConfig {
   abbyApiKey: string
   abbyVatCode: string
   abbyBaseUrl: string
+  // Canal vocal de classe (SPEC-82) : STUN par défaut, TURN optionnel.
+  voiceStunUrls: string
+  voiceTurnUrls: string
+  voiceTurnUsername: string
+  voiceTurnCredential: string
 }
 export function saasConfig(event?: any): SaasConfig {
   const rc = event ? useRuntimeConfig(event) : ({} as any)
@@ -52,6 +57,10 @@ export function saasConfig(event?: any): SaasConfig {
     abbyApiKey: pick('abbyApiKey', 'NUXT_ABBY_API_KEY', 'ABBY_API_KEY'),
     abbyVatCode: pick('abbyVatCode', 'NUXT_ABBY_VAT_CODE', 'ABBY_VAT_CODE'),
     abbyBaseUrl: pick('abbyBaseUrl', 'NUXT_ABBY_BASE_URL', 'ABBY_BASE_URL') || 'https://api.abby.fr',
+    voiceStunUrls: pick('voiceStunUrls', 'NUXT_VOICE_STUN_URLS', 'VOICE_STUN_URLS'),
+    voiceTurnUrls: pick('voiceTurnUrls', 'NUXT_VOICE_TURN_URLS', 'VOICE_TURN_URLS'),
+    voiceTurnUsername: pick('voiceTurnUsername', 'NUXT_VOICE_TURN_USERNAME', 'VOICE_TURN_USERNAME'),
+    voiceTurnCredential: pick('voiceTurnCredential', 'NUXT_VOICE_TURN_CREDENTIAL', 'VOICE_TURN_CREDENTIAL'),
   }
 }
 export const cognitoConfigured = (c: SaasConfig) => !!(c.cognitoUserPoolId && c.cognitoClientId)

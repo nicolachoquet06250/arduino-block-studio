@@ -48,6 +48,8 @@ export default defineNuxtConfig({
     // (catalogue Markdown navigateur) : rendu client-only, splash SPA.
     '/editor/**': { ssr: false },
     '/docs/**': { ssr: false },
+    // Fenêtre séparée du canal vocal (WebRTC, micro) : client-only.
+    '/vocal/**': { ssr: false },
   },
   runtimeConfig: {
     // TOUT par variables d'environnement (NUXT_*), aucune valeur dans le
@@ -71,6 +73,12 @@ export default defineNuxtConfig({
     stripeTrialDays: '',
     abbyVatCode: '',
     abbyBaseUrl: '',
+    // Canal vocal (SPEC-82) : STUN par défaut côté code, TURN à héberger
+    // par Nicolas si relais complet voulu (ADR-0039). Jamais de valeur ici.
+    voiceStunUrls: '',
+    voiceTurnUrls: '',
+    voiceTurnUsername: '',
+    voiceTurnCredential: '',
     public: {
       appOrigin: '',
       cognitoRegion: 'eu-west-3',

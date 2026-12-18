@@ -15,6 +15,8 @@ import { classSessionDurationHours, classSessionStatus, cleanClassName, isClassS
 import { clearJoinAttempts, generateClassSessionCode, hashClassSessionCode, recordJoinAttempt } from '../../utils/classSessions'
 import { isThemePreference } from '#shared/saas/themePreference'
 import { featureFlagEnabled, promoDiscountedCents, promoUseDecision } from '#shared/saas/promoCode'
+import { cleanVoiceSignal, voiceAccessDecision, voiceIceServers, voiceTurnConfigured } from '#shared/saas/voiceChannel'
+import { closeVoiceRoom, getVoicePeer, joinVoiceRoom, leaveVoiceRoom, publicVoicePeer, relayVoiceSignal, updateVoicePeerState, voiceRoster } from '../../utils/voiceChannel'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -385,7 +387,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, statusMessage: 'Classe introuvable.' })
     if (method === 'DELETE') {
       for (const session of await listClassSessions(c, classId))
-        if (session.status === 'active') await updateClassSession(c, session.id, { status: 'inactive', deactivatedAt: new Date() })
+        if (session.status === 'active') { await updateClassSession(c, session.id, { status: 'inactive', deactivatedAt: new Date() }); closeVoiceRoom(session.id) }
       await updateClassForOwner(c, ctx.user.id, classId, { deletedAt: new Date() })
       await audit(c, ctx.user.id, actorRole, 'class.delete', 'class', String(classId))
       return { deleted: true }
@@ -405,6 +407,8 @@ export default defineEventHandler(async (event) => {
     const cl = await getClassForOwner(c, ctx.user.id, classId)
     if (!cl) throw createError({ statusCode: 404, statusMessage: 'Classe introuvable.' })
     const durationHours = classSessionDurationHours(body.durationHours)
+    // Rotation : l'ancienne session (et son canal vocal) se ferme.
+    for (const old of await listClassSessions(c, classId)) if (old.status === 'active') closeVoiceRoom(old.id)
     const code = generateClassSessionCode()
     const session = await createClassSession(c, classId, ctx.user.id, hashClassSessionCode(code),
       normalizeClassSessionCode(code).slice(-4), new Date(Date.now() + durationHours * 3600_000))
@@ -427,6 +431,7 @@ export default defineEventHandler(async (event) => {
       ? { status: 'active', activatedAt: new Date(), deactivatedAt: null,
           expiresAt: isClassSessionActive(session) ? new Date(session.expiresAt) : new Date(Date.now() + durationHours * 3600_000) }
       : { status: 'inactive', deactivatedAt: new Date() })
+    if (!activate) closeVoiceRoom(sessionId)
     await audit(c, ctx.user.id, actorRole, activate ? 'class.session.activate' : 'class.session.deactivate', 'class_session', String(sessionId), { classId })
     return { session: { ...updated, status: classSessionStatus(updated) } }
   }
@@ -482,6 +487,115 @@ export default defineEventHandler(async (event) => {
     const left = await leaveClassSession(c, ctx.user.id)
     if (left) await audit(c, ctx.user.id, actorRole, 'class.session.leave', 'class_session', String(left.sessionId), { classId: left.classId })
     return { left: !!left, participation: null }
+  }
+
+  // ---- Canal vocal de classe (SPEC-82 / ADR-0039) ----
+  // Strictement optionnel : ces routes ne sont appelées que depuis la
+  // fenêtre vocale ouverte explicitement ; rejoindre la session ne
+  // demande jamais le micro et quitter le vocal ne quitte pas la
+  // session. Accès revérifié serveur à chaque jonction : enseignant
+  // de la classe ou élève ayant rejoint, session active uniquement.
+  // Le serveur relaie présence + signalisation WebRTC, jamais l'audio,
+  // et rien n'est enregistré.
+  const voiceRefusal = (reason: string) => {
+    const messages: Record<string, [number, string]> = {
+      VOICE_NO_SESSION: [403, 'Aucune session de classe active : rejoignez d’abord une session avec le code de votre enseignant, puis ouvrez le canal vocal si vous le souhaitez.'],
+      VOICE_NOT_PARTICIPANT: [403, 'Canal vocal réservé à l’enseignant et aux élèves ayant rejoint cette session.'],
+      VOICE_SESSION_INACTIVE: [409, 'Cette session est désactivée par l’enseignant : le canal vocal est fermé.'],
+      VOICE_SESSION_EXPIRED: [410, 'Cette session a expiré : le canal vocal est fermé. Demandez un nouveau code à votre enseignant.'],
+    }
+    const [statusCode, statusMessage] = messages[reason] ?? [403, 'Canal vocal indisponible.']
+    return createError({ statusCode, statusMessage, data: { code: reason } })
+  }
+  const resolveVoiceAccess = async (rawSessionId: unknown) => {
+    if (!classesFlagOn)
+      throw createError({ statusCode: 403, statusMessage: 'Les sessions de classe sont temporairement désactivées par l’administration (feature flag classes_beta).', data: { code: 'FEATURE_FLAG' } })
+    const requestedId = Number(rawSessionId) || null
+    // Élève : sa participation courante fait foi (jamais un id arbitraire).
+    const isJoinedStudent = !!participation && (!requestedId || Number(participation.sessionId) === requestedId)
+    const sessionId = requestedId ?? (participation ? Number(participation.sessionId) : null)
+    if (!sessionId) throw voiceRefusal('VOICE_NO_SESSION')
+    const session = await getClassSessionById(c, sessionId)
+    if (!session) throw voiceRefusal('VOICE_NO_SESSION')
+    const ownClass = await getClassForOwner(c, ctx.user.id, Number(session.classId))
+    const decision = voiceAccessDecision({
+      session, isTeacherOfClass: !!ownClass,
+      isJoinedStudent: isJoinedStudent && Number(participation!.sessionId) === sessionId,
+    })
+    if (!decision.allowed) throw voiceRefusal(decision.reason)
+    return {
+      session, sessionId, role: decision.role,
+      classId: Number(session.classId),
+      className: ownClass?.name ?? participation?.className ?? 'Classe',
+    }
+  }
+  if (path === 'class-session/voice/join' && method === 'POST') {
+    const access = await resolveVoiceAccess(body.sessionId)
+    const joined = joinVoiceRoom({
+      sessionId: access.sessionId, classId: access.classId, className: access.className,
+      userId: ctx.user.id, displayName: ctx.user.displayName || 'Participant',
+      role: access.role, listenOnly: !!body.listenOnly,
+    })
+    if (!joined.ok)
+      throw createError({ statusCode: 409, statusMessage: 'Canal vocal complet pour cette session : réessayez quand un participant l’aura quitté. La session de classe reste ouverte.', data: { code: joined.reason } })
+    await audit(c, ctx.user.id, actorRole, 'class.voice.join', 'class_session', String(access.sessionId), { classId: access.classId, role: access.role, listenOnly: !!body.listenOnly })
+    const iceConfig = { stunUrls: c.voiceStunUrls || undefined, turnUrls: c.voiceTurnUrls, turnUsername: c.voiceTurnUsername, turnCredential: c.voiceTurnCredential }
+    return {
+      peer: publicVoicePeer(joined.peer), participants: voiceRoster(access.sessionId),
+      sessionId: access.sessionId, classId: access.classId, className: access.className,
+      role: access.role, iceServers: voiceIceServers(iceConfig), turnConfigured: voiceTurnConfigured(iceConfig),
+    }
+  }
+  // Flux présence + signalisation (SSE, cookies de session same-origin).
+  // Le pair doit appartenir au compte connecté ; session revérifiée à
+  // chaque battement de cœur, canal fermé si elle se termine.
+  if (path === 'class-session/voice/events' && method === 'GET') {
+    const peerId = String(getQuery(event).peerId ?? '')
+    const peer = getVoicePeer(peerId)
+    if (!peer || Number(peer.userId) !== Number(ctx.user.id))
+      throw createError({ statusCode: 403, statusMessage: 'Canal vocal : jonction requise avant le flux de présence.', data: { code: 'VOICE_NOT_JOINED' } })
+    const stream = createEventStream(event)
+    peer.send = (eventName, data) => { stream.push({ event: eventName, data: JSON.stringify(data) }).catch(() => {}) }
+    peer.send('welcome', { peer: publicVoicePeer(peer), participants: voiceRoster(peer.sessionId) })
+    const heartbeat = setInterval(async () => {
+      try {
+        const session = await getClassSessionById(c, peer.sessionId)
+        if (!session || !isClassSessionActive(session)) { closeVoiceRoom(peer.sessionId); await stream.close(); return }
+        peer.lastSeenAt = Date.now()
+        peer.send?.('ping', { at: Date.now() })
+      } catch { /* le prochain battement réessaiera */ }
+    }, 25_000)
+    stream.onClosed(() => {
+      clearInterval(heartbeat)
+      // Fermeture de la fenêtre vocale = départ du vocal uniquement.
+      if (getVoicePeer(peerId)?.send === peer.send) leaveVoiceRoom(peerId)
+    })
+    return stream.send()
+  }
+  if (path === 'class-session/voice/signal' && method === 'POST') {
+    const from = getVoicePeer(String(body.peerId ?? ''))
+    if (!from || Number(from.userId) !== Number(ctx.user.id))
+      throw createError({ statusCode: 403, statusMessage: 'Canal vocal : pair inconnu ou expiré, rouvrez le canal.', data: { code: 'VOICE_NOT_JOINED' } })
+    const signal = cleanVoiceSignal(body)
+    if (!signal) throw createError({ statusCode: 400, statusMessage: 'Signal WebRTC invalide.', data: { code: 'VOICE_SIGNAL_INVALID' } })
+    const relayed = relayVoiceSignal(from.peerId, String(body.to ?? ''), signal.type, signal.payload)
+    return { relayed }
+  }
+  if (path === 'class-session/voice/state' && method === 'POST') {
+    const peer = getVoicePeer(String(body.peerId ?? ''))
+    if (!peer || Number(peer.userId) !== Number(ctx.user.id))
+      throw createError({ statusCode: 403, statusMessage: 'Canal vocal : pair inconnu ou expiré, rouvrez le canal.', data: { code: 'VOICE_NOT_JOINED' } })
+    updateVoicePeerState(peer.peerId, { muted: typeof body.muted === 'boolean' ? body.muted : undefined, speaking: typeof body.speaking === 'boolean' ? body.speaking : undefined })
+    return { ok: true }
+  }
+  if (path === 'class-session/voice/leave' && method === 'POST') {
+    const peer = getVoicePeer(String(body.peerId ?? ''))
+    if (peer && Number(peer.userId) === Number(ctx.user.id)) {
+      leaveVoiceRoom(peer.peerId)
+      await audit(c, ctx.user.id, actorRole, 'class.voice.leave', 'class_session', String(peer.sessionId), { classId: peer.classId })
+    }
+    // Quitter le vocal ne quitte jamais la session de classe.
+    return { left: true, participation: publicParticipation }
   }
   if (path === 'export' && method === 'GET') {
     return { exportedAt: new Date().toISOString(), user: ctx.user, projects: await listProjects(c, ctx.user.id), classSession: publicParticipation, subscription: sub, invoices: await listInvoices(c, ctx.user.id) }

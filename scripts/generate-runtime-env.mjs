@@ -35,6 +35,10 @@ export const RUNTIME_ENV_KEYS = [
   'NUXT_ABBY_API_KEY',
   'NUXT_ABBY_VAT_CODE',
   'NUXT_ABBY_BASE_URL',
+  'NUXT_VOICE_STUN_URLS',
+  'NUXT_VOICE_TURN_URLS',
+  'NUXT_VOICE_TURN_USERNAME',
+  'NUXT_VOICE_TURN_CREDENTIAL',
 ]
 
 // Valeurs par défaut non secrètes, posées si le secret correspondant est absent.
