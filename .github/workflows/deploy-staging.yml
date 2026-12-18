@@ -35,6 +35,7 @@ name: Déployer staging
 
 on:
   workflow_dispatch:
+    branche-ignore: [main]
 
 permissions:
   contents: read
