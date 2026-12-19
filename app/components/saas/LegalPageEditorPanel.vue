@@ -13,6 +13,9 @@ const images = ref<LegalEditorImage[]>([])
 const version = ref(0); const publishedAt = ref<string | null>(null)
 const dirty = ref(false); const unpublished = ref(false)
 const busy = ref(false); const uploading = ref(false)
+// Loader plein écran (SPEC-88) : libellé de l'action légale en cours,
+// overlay partagé avec le reste de l'administration.
+const pendingLabel = ref('')
 const error = ref(''); const info = ref('')
 const history = ref<any[]>([]); const acceptances = ref<any[]>([])
 const viewedVersion = ref<any>(null)
@@ -41,7 +44,7 @@ async function load() {
 }
 onMounted(load)
 async function saveDraft(): Promise<boolean> {
-  busy.value = true; error.value = ''
+  busy.value = true; pendingLabel.value = `Enregistrement du brouillon « ${props.label} » en cours…`; error.value = ''
   try {
     const res = await $fetch<any>(`/api/admin/legal-pages/${props.slug}`, {
       method: 'PUT', body: { title: title.value, subtitle: subtitle.value, markdown: markdown.value },
@@ -52,12 +55,12 @@ async function saveDraft(): Promise<boolean> {
   } catch (e: any) {
     error.value = e?.data?.statusMessage ?? 'Enregistrement refusé.'
     return false
-  } finally { busy.value = false }
+  } finally { busy.value = false; pendingLabel.value = '' }
 }
 async function publish() {
   if (!window.confirm(`Publier « ${props.label} » ? La page publique ${props.publicPath} affichera immédiatement cette version.`)) return
   if (dirty.value && !await saveDraft()) return
-  busy.value = true; error.value = ''
+  busy.value = true; pendingLabel.value = `Publication de « ${props.label} » en cours…`; error.value = ''
   try {
     const res = await $fetch<any>(`/api/admin/legal-pages/${props.slug}/publish`, { method: 'POST' })
     applyPage(res.page, false)
@@ -65,7 +68,7 @@ async function publish() {
     history.value = (await $fetch<any>(`/api/admin/legal-pages/${props.slug}/history`)).versions ?? []
   } catch (e: any) {
     error.value = e?.data?.statusMessage ?? 'Publication refusée.'
-  } finally { busy.value = false }
+  } finally { busy.value = false; pendingLabel.value = '' }
 }
 async function viewVersion(v: any) {
   try {
@@ -74,16 +77,16 @@ async function viewVersion(v: any) {
 }
 async function restore(v: any) {
   if (!window.confirm(`Restaurer la version ${v.version} en brouillon ? La version publiée actuelle reste en ligne jusqu’à une republication explicite.`)) return
-  busy.value = true; error.value = ''
+  busy.value = true; pendingLabel.value = `Restauration de la version ${v.version} en brouillon en cours…`; error.value = ''
   try {
     const res = await $fetch<any>(`/api/admin/legal-pages/${props.slug}/restore`, { method: 'POST', body: { version: v.version } })
     applyPage(res.page, true)
     info.value = `Version ${v.version} restaurée en brouillon : relisez l’aperçu puis publiez pour la remettre en vigueur.`
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Restauration refusée.' }
-  finally { busy.value = false }
+  finally { busy.value = false; pendingLabel.value = '' }
 }
 async function upload(file: File) {
-  uploading.value = true; error.value = ''
+  uploading.value = true; pendingLabel.value = 'Téléversement de l’image en cours…'; error.value = ''
   try {
     const form = new FormData()
     form.append('file', file)
@@ -93,22 +96,22 @@ async function upload(file: File) {
     info.value = `Image « ${res.image.filename} » téléversée : placez-la depuis « Images locales ».`
   } catch (e: any) {
     error.value = e?.data?.statusMessage ?? 'Téléversement refusé.'
-  } finally { uploading.value = false }
+  } finally { uploading.value = false; pendingLabel.value = '' }
 }
 async function deleteImage(image: LegalEditorImage) {
   if (!window.confirm(`Supprimer définitivement l'image « ${image.filename} » ?`)) return
-  error.value = ''
+  pendingLabel.value = 'Suppression de l’image en cours…'; error.value = ''
   try {
     await $fetch(`/api/admin/legal-images/${image.id}`, { method: 'DELETE' })
     await loadImages()
     info.value = `Image « ${image.filename} » supprimée.`
   } catch (e: any) {
     error.value = e?.data?.statusMessage ?? 'Suppression refusée.'
-  }
+  } finally { pendingLabel.value = '' }
 }
 </script>
 <template>
-  <section :class="$style.panel" :aria-label="`Éditeur ${label}`">
+  <section :class="$style.panel" :aria-label="`Éditeur ${label}`" :aria-busy="!!pendingLabel" :inert="!!pendingLabel || undefined">
     <div :class="$style.head">
       <div>
         <h2 :class="$style.title">{{ label }}</h2>
@@ -161,6 +164,7 @@ async function deleteImage(image: LegalEditorImage) {
       </ul>
     </section>
   </section>
+  <AdminActionLoader :label="pendingLabel" />
 </template>
 <style module>
 .panel { display: grid; gap: 16px; align-content: start; }

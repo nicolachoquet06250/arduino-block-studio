@@ -2092,6 +2092,65 @@ test('E2E-SAAS-43: désignation, changement et révocation de rôle synchronisen
   await ctx.close()
 })
 
+test('E2E-SAAS-48: ajout de rôle lent affiche le loader plein écran libellé, bloque la page, puis disparaît', async ({ page, browser }, testInfo) => {
+  test.setTimeout(120_000)
+  const email = `loader-admin-${Date.now()}-${testInfo.project.name}@exemple.fr`
+  const password = devPassword('Loader')
+  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+  const fresh = await ctx.newPage()
+  expect((await fresh.request.post('api/auth/register', { data: { email, password, name: 'Loader Admin' } })).ok()).toBeTruthy()
+  expect((await fresh.request.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
+  await login(fresh, email, password)
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  const users = (await (await page.request.get('api/admin/users')).json()).users
+  const target = users.find((u: any) => u.email === email)
+  expect(target).toBeTruthy()
+  // Action lente simulée : la désignation met 6 s à répondre.
+  await page.route('**/api/admin/admins', async (route) => {
+    if (route.request().method() === 'POST')
+      await new Promise(r => setTimeout(r, 6000))
+    await route.continue()
+  })
+  await page.goto('admin?tab=admins')
+  await expect(page.getByRole('heading', { name: 'Super admins & rôles' })).toBeVisible()
+  await page.locator('select').first().selectOption(String(target.id))
+  await page.locator('select').nth(1).selectOption('support')
+  await page.getByRole('button', { name: 'Désigner' }).click()
+  const loader = page.locator('[data-admin-loader]')
+  await expect(loader).toBeVisible()
+  await expect(loader).toContainText('Ajout du rôle en cours…')
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(1)
+  // Overlay plein écran : il couvre tout le viewport.
+  const box = await loader.boundingBox()
+  const viewport = page.viewportSize()!
+  expect(box!.width).toBeGreaterThanOrEqual(viewport.width - 1)
+  expect(box!.height).toBeGreaterThanOrEqual(viewport.height - 1)
+  // Interactions bloquées : zone d'administration inert et overlay au
+  // premier plan au centre comme aux coins du viewport.
+  const blocked = await page.evaluate(() => {
+    const busy = document.querySelector('[aria-busy="true"]')
+    const at = (x: number, y: number) =>
+      document.elementFromPoint(x, y)?.closest('[data-admin-loader]') != null
+    return {
+      inert: busy?.hasAttribute('inert') ?? false,
+      center: at(innerWidth / 2, innerHeight / 2),
+      corner: at(5, 5),
+    }
+  })
+  expect(blocked).toEqual({ inert: true, center: true, corner: true })
+  await testInfo.attach('administration-loader-plein-ecran', {
+    body: await page.screenshot(), contentType: 'image/png',
+  })
+  await page.screenshot({ path: 'test-results/admin-loader-plein-ecran.png' })
+  // Succès : loader disparu, note de synchronisation affichée.
+  await expect(loader).toBeHidden({ timeout: 15_000 })
+  await expect(page.getByText(/groupe Cognito « support » synchronisé/)).toBeVisible()
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
+  // Nettoyage : révocation du rôle de test.
+  expect((await page.request.delete(`api/admin/admins/${target.id}`)).status()).toBe(200)
+  await ctx.close()
+})
+
 // Navigation dashboard (SPEC-89, demande Nicolas 2026-12-19) : chaque
 // onglet est une page distincte, le rafraîchissement retombe sur le
 // même onglet, avant/arrière traverse les onglets, anciennes URL

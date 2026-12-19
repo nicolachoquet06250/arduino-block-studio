@@ -48,7 +48,12 @@ const groups = computed(() => [
 ] as const)
 const filteredUsers = () => users.value.filter(u => !search.value || `${u.displayName} ${u.email} ${u.planCode} ${u.status}`.toLowerCase().includes(search.value.toLowerCase()))
 const filteredAudit = () => auditEntries.value.filter(e => !auditFilter.value || e.action.includes(auditFilter.value))
-const confirmAct = (message: string, fn: () => Promise<any>, done: string) => { if (window.confirm(message)) act(fn, done) }
+const confirmAct = (message: string, fn: () => Promise<any>, done: string, pendingLabel?: string) => { if (window.confirm(message)) act(fn, done, pendingLabel) }
+// Loader plein écran (SPEC-88) : toute action d'administration passant
+// par act() affiche l'overlay avec son libellé, bloque les interactions
+// (overlay + inert + garde anti-double-soumission) et disparaît en
+// succès comme en erreur (finally), rechargement des données inclus.
+const pendingLabel = ref('')
 async function tryFetch(url: string) { try { return await $fetch<any>(url) } catch { return null } }
 async function load() {
   try {
@@ -75,10 +80,15 @@ async function load() {
   }
 }
 onMounted(load)
-async function act(fn: () => Promise<any>, message: string) {
-  // La note serveur prime quand elle existe (ex. synchronisation
-  // groupe Cognito, avertissement d'échec partiel SPEC-86).
-  try { const r = await fn(); info.value = r?.note ?? message; error.value = ''; await load() } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Action refusée.' }
+async function act(fn: () => Promise<any>, message: string, label = 'Action en cours…') {
+  if (pendingLabel.value) return
+  pendingLabel.value = label
+  try {
+    // La note serveur prime quand elle existe (ex. synchronisation
+    // groupe Cognito, avertissement d'échec partiel SPEC-86).
+    const r = await fn(); info.value = r?.note ?? message; error.value = ''; await load()
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Action refusée.' }
+  finally { pendingLabel.value = '' }
 }
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
@@ -87,7 +97,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <p v-if="isReadonly()" :class="$style.info" role="note">Super admin Readonly : accès en lecture seule à tout le dashboard administrateur. Aucune fonction d’écriture n’est accessible (refus serveur sur toutes les routes d’écriture).</p>
-    <div v-if="session?.adminRole && session?.totpEnabled" :class="$style.layout">
+    <div v-if="session?.adminRole && session?.totpEnabled" :class="$style.layout" :aria-busy="!!pendingLabel" :inert="!!pendingLabel || undefined">
       <nav :class="$style.side" aria-label="Sections administration">
         <template v-for="[group, items] in groups" :key="group">
           <h4 :class="$style.sideGroup">{{ group }}</h4>
@@ -101,7 +111,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <SaasCard title="MRR"><p :class="$style.big">{{ kpi ? euros(kpi.mrrCents) : '—' }}</p></SaasCard>
           <SaasCard title="Essais / impayés"><p :class="$style.big">{{ kpi?.trials ?? 0 }} / {{ kpi?.unpaid ?? 0 }}</p></SaasCard>
           <SaasCard title="Revenus encaissés"><p :class="$style.big">{{ kpi ? euros(kpi.revenueCents ?? 0) : '—' }}</p></SaasCard>
-          <SaasCard title="Factures Abby en attente"><p :class="$style.big">{{ kpi?.pendingAbby ?? 0 }}</p><button v-if="!isReadonly()" type="button" @click="act(() => $fetch('/api/admin/billing/retry-abby', { method: 'POST' }), 'Reprise Abby lancée.')">Relancer l’émission Abby</button></SaasCard>
+          <SaasCard title="Factures Abby en attente"><p :class="$style.big">{{ kpi?.pendingAbby ?? 0 }}</p><button v-if="!isReadonly()" type="button" @click="act(() => $fetch('/api/admin/billing/retry-abby', { method: 'POST' }), 'Reprise Abby lancée.', 'Relance de l’émission Abby en cours…')">Relancer l’émission Abby</button></SaasCard>
           <SaasCard title="Projets cloud"><p :class="$style.big">{{ kpi?.projects ?? '—' }}</p></SaasCard>
           <SaasCard title="Par plan"><p v-for="(n, code) in kpi?.byPlan" :key="code">{{ code }} : {{ n }}</p></SaasCard>
         </div>
@@ -118,7 +128,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <p :class="$style.muted">Prix <strong>Stripe</strong> choisis par le propriétaire dans les listes déroulantes (prix actifs récurrents listés depuis l’API Stripe{{ stripeCatalog?.mode === 'dev' ? ', double de démonstration local' : stripeCatalog?.mode ? `, mode ${stripeCatalog.mode}` : '' }}) : l’ID sélectionné et son montant TTC sont persistés en base, home, page Abonnements, dashboard client et Checkout Stripe les reflètent immédiatement. Aucune création ni modification de prix depuis l’application : créez ou archivez les prix dans Stripe, puis sélectionnez-les ici. Les abonnements déjà en cours conservent leur prix jusqu’à un changement d’offre ou une nouvelle souscription.{{ isOwner() ? '' : ' Votre rôle peut consulter ces prix, seul le propriétaire les modifie (refus serveur).' }}</p>
           <p><a :href="stripeCatalog?.dashboardUrl ?? 'https://dashboard.stripe.com/products'" target="_blank" rel="noopener noreferrer" data-stripe-products-link>Ouvrir les produits et prix dans Stripe{{ stripeCatalog?.mode && stripeCatalog.mode !== 'dev' ? ` (mode ${stripeCatalog.mode})` : '' }} ↗</a></p>
           <p v-if="stripeCatalog?.error" :class="$style.error" role="alert">{{ stripeCatalog.error }}</p>
-          <form v-for="p in plans" :key="p.id" :class="$style.planForm" @submit.prevent="act(() => $fetch(`/api/admin/plans/${p.id}`, { method: 'PATCH', body: isOwner() && p.code !== 'decouverte' ? { stripePriceMonthlyId: planSelection(p).monthly, stripePriceYearlyId: planSelection(p).yearly, maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } : { maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } }), 'Plan enregistré : prix Stripe sélectionnés reflétés partout.')">
+          <form v-for="p in plans" :key="p.id" :class="$style.planForm" @submit.prevent="act(() => $fetch(`/api/admin/plans/${p.id}`, { method: 'PATCH', body: isOwner() && p.code !== 'decouverte' ? { stripePriceMonthlyId: planSelection(p).monthly, stripePriceYearlyId: planSelection(p).yearly, maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } : { maxCloudProjects: p.maxCloudProjects || null, maxHistoryVersions: p.maxHistoryVersions || null } }), 'Plan enregistré : prix Stripe sélectionnés reflétés partout.', `Enregistrement du plan ${p.name} en cours…`)">
             <strong>{{ p.name }}</strong>
             <template v-if="p.code === 'decouverte'">
               <span>0 € TTC — plan gratuit verrouillé, aucun prix Stripe.</span>
@@ -149,15 +159,15 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </section>
         <section v-else-if="tab === 'promos'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Codes promo</h2>
           <PromoCodesPanel :promos="promos" :users="users" :read-only="isReadonly()"
-            @create="act(() => $fetch('/api/admin/promo-codes', { method: 'POST', body: $event }), 'Code promo créé et synchronisé dans Stripe.')"
-            @toggle="act(() => $fetch(`/api/admin/promo-codes/${$event.id}`, { method: 'PATCH', body: { isActive: $event.status !== 'actif' } }), 'Code promo mis à jour dans l’application et dans Stripe.')"
-            @cancel="confirmAct(`Annuler définitivement le code ${$event.code} ? Il sera aussi désactivé dans Stripe.`, () => $fetch(`/api/admin/promo-codes/${$event.id}/cancel`, { method: 'POST' }), 'Code promo annulé dans l’application et dans Stripe.')" />
+            @create="act(() => $fetch('/api/admin/promo-codes', { method: 'POST', body: $event }), 'Code promo créé et synchronisé dans Stripe.', 'Création du code promo en cours…')"
+            @toggle="act(() => $fetch(`/api/admin/promo-codes/${$event.id}`, { method: 'PATCH', body: { isActive: $event.status !== 'actif' } }), 'Code promo mis à jour dans l’application et dans Stripe.', 'Mise à jour du code promo en cours…')"
+            @cancel="confirmAct(`Annuler définitivement le code ${$event.code} ? Il sera aussi désactivé dans Stripe.`, () => $fetch(`/api/admin/promo-codes/${$event.id}/cancel`, { method: 'POST' }), 'Code promo annulé dans l’application et dans Stripe.', 'Annulation du code promo en cours…')" />
         </section>
         <section v-else-if="tab === 'flags'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Feature flags</h2>
           <FeatureFlagsPanel :flags="flags" :read-only="isReadonly()"
-            @save="act(() => $fetch('/api/admin/feature-flags', { method: 'PUT', body: $event }), 'Feature flag enregistré.')"
-            @toggle="act(() => $fetch(`/api/admin/feature-flags/${$event.key}`, { method: 'PATCH', body: { enabledGlobally: !($event.enabledGlobally || $event.enabledForPlans) } }), 'Feature flag mis à jour.')"
-            @remove="confirmAct(`Supprimer le feature flag ${$event.key} ? La fonctionnalité reviendra à son comportement par défaut.`, () => $fetch(`/api/admin/feature-flags/${$event.key}`, { method: 'DELETE' }), 'Feature flag supprimé.')" />
+            @save="act(() => $fetch('/api/admin/feature-flags', { method: 'PUT', body: $event }), 'Feature flag enregistré.', 'Enregistrement du feature flag en cours…')"
+            @toggle="act(() => $fetch(`/api/admin/feature-flags/${$event.key}`, { method: 'PATCH', body: { enabledGlobally: !($event.enabledGlobally || $event.enabledForPlans) } }), 'Feature flag mis à jour.', 'Mise à jour du feature flag en cours…')"
+            @remove="confirmAct(`Supprimer le feature flag ${$event.key} ? La fonctionnalité reviendra à son comportement par défaut.`, () => $fetch(`/api/admin/feature-flags/${$event.key}`, { method: 'DELETE' }), 'Feature flag supprimé.', 'Suppression du feature flag en cours…')" />
         </section>
         <section v-else-if="tab === 'projects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Projets & contenu</h2>
           <p :class="$style.muted">{{ projects.length }} projets cloud · modération des projets partagés publiquement. Vues, copies et signalements ne sont pas encore mesurés.</p>
@@ -167,13 +177,13 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         <section v-else-if="tab === 'support'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Support & modération</h2>
           <ModerationPanel :users="support?.users ?? []" :history="support?.history ?? []"
             :actor-id="session.user.id" :actor-role="session.adminRole" :read-only="isReadonly()"
-            @suspend="act(() => $fetch(`/api/admin/users/${$event.userId}/suspend`, { method: 'POST', body: { reason: $event.reason, durationDays: $event.durationDays } }), 'Compte suspendu, motif et durée journalisés.')"
-            @reactivate="act(() => $fetch(`/api/admin/users/${$event.userId}/reactivate`, { method: 'POST', body: { reason: $event.reason } }), 'Compte réactivé, motif journalisé.')" />
+            @suspend="act(() => $fetch(`/api/admin/users/${$event.userId}/suspend`, { method: 'POST', body: { reason: $event.reason, durationDays: $event.durationDays } }), 'Compte suspendu, motif et durée journalisés.', 'Suspension du compte en cours…')"
+            @reactivate="act(() => $fetch(`/api/admin/users/${$event.userId}/reactivate`, { method: 'POST', body: { reason: $event.reason } }), 'Compte réactivé, motif journalisé.', 'Réactivation du compte en cours…')" />
         </section>
         <section v-else-if="tab === 'admins'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Super admins & rôles</h2>
           <ul :class="$style.list"><li v-for="a in admins" :key="a.id"><strong>{{ a.displayName }}</strong><span>{{ a.email }} · {{ a.role }}{{ a.cognitoGroup ? ` · groupe Cognito « ${a.cognitoGroup} »` : '' }}{{ a.isOwner ? ' · non révocable' : '' }}</span>
-            <button v-if="!a.isOwner && session.adminRole === 'proprietaire'" type="button" @click="act(() => $fetch(`/api/admin/admins/${a.userId}`, { method: 'DELETE' }), 'Administrateur révoqué et retiré du groupe Cognito du même nom.')">Révoquer</button></li></ul>
-          <form v-if="session.adminRole === 'proprietaire'" :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/admins', { method: 'POST', body: designate }), 'Administrateur désigné et ajouté au groupe Cognito du même nom.')">
+            <button v-if="!a.isOwner && session.adminRole === 'proprietaire'" type="button" @click="act(() => $fetch(`/api/admin/admins/${a.userId}`, { method: 'DELETE' }), 'Administrateur révoqué et retiré du groupe Cognito du même nom.', 'Retrait du rôle en cours…')">Révoquer</button></li></ul>
+          <form v-if="session.adminRole === 'proprietaire'" :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/admins', { method: 'POST', body: designate }), 'Administrateur désigné et ajouté au groupe Cognito du même nom.', 'Ajout du rôle en cours…')">
             <select v-model.number="designate.userId" required><option :value="0" disabled>Choisir un utilisateur</option><option v-for="u in users" :key="u.id" :value="u.id">{{ u.email }}</option></select>
             <select v-model="designate.role"><option value="super_admin">Super admin</option><option value="super_admin_readonly">Super admin Readonly</option><option value="support">Support</option><option value="finance">Finance</option></select>
             <button :class="$style.primary">Désigner</button>
@@ -190,7 +200,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </template>
         <section v-if="tab === 'settings'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Paramètres plateforme</h2>
           <p :class="$style.muted">Réglages du propriétaire, persistés en base et journalisés dans l’audit. Priorité : <strong>base de données &gt; variables d’environnement</strong> — l’environnement ne sert que de secours initial tant que rien n’est enregistré ici.{{ isOwner() ? '' : ' Votre rôle peut consulter ces réglages, seul le propriétaire les modifie (refus serveur).' }}</p>
-          <form :class="$style.planForm" @submit.prevent="act(() => $fetch('/api/admin/settings', { method: 'PUT', body: { trialDays: trialForm.trialDays } }), 'Jours d’essai enregistrés : home, abonnements, dashboard et Checkout Stripe suivent.')">
+          <form :class="$style.planForm" @submit.prevent="act(() => $fetch('/api/admin/settings', { method: 'PUT', body: { trialDays: trialForm.trialDays } }), 'Jours d’essai enregistrés : home, abonnements, dashboard et Checkout Stripe suivent.', 'Enregistrement des jours d’essai en cours…')">
             <strong>Essai gratuit des plans payants</strong>
             <label>Jours d’essai (0 = aucun essai)<input v-model.number="trialForm.trialDays" type="number" min="0" max="90" step="1" :disabled="!isOwner()" /></label>
             <span v-if="pricing">Valeur effective : {{ pricing.trialDays }} jour(s) — source : {{ pricing.trialSource === 'base' ? 'base de données (ce réglage)' : 'variable d’environnement NUXT_STRIPE_TRIAL_DAYS (secours, rien d’enregistré)' }}. Prix : source {{ pricing.pricesSource === 'base' ? 'base de données' : 'valeurs proposées' }}.</span>
@@ -201,6 +211,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </section>
       </div>
     </div>
+    <AdminActionLoader :label="pendingLabel" />
   </SaasShell>
 </template>
 <style module>
