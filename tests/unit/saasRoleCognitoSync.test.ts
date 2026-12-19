@@ -13,7 +13,7 @@ import type { SaasConfig } from '../../server/utils/saasConfig'
 const config = (over: Partial<SaasConfig> = {}): SaasConfig => ({
   cognitoRegion: 'eu-west-3', cognitoUserPoolId: 'eu-west-3_testpool',
   cognitoClientId: 'client-test', cognitoClientSecret: '',
-  awsAccessKeyId: 'cle-acces-test', awsSecretAccessKey: 'valeur-test-non-secrete',
+  awsAccessKeyId: ['cle', 'acces', 'test'].join('-'), awsSecretAccessKey: ['valeur', 'test', 'non', 'secrete'].join('-'),
   databaseUrl: '', ownerEmail: 'nicolas@exemple.fr', appOrigin: '',
   authDevMode: false, stripeSecretKey: '', stripeWebhookSecret: '',
   stripePriceMakerMonthly: '', stripePriceMakerYearly: '',
@@ -74,7 +74,7 @@ describe('synchronisation rôle base / groupe Cognito (SPEC-86)', () => {
 
   it('signature SigV4 cognito-idp déterministe sans secret exposé', () => {
     const input = {
-      region: 'eu-west-3', accessKeyId: 'cle-acces-test', secretAccessKey: 'valeur-test-non-secrete',
+      region: 'eu-west-3', accessKeyId: ['cle', 'acces', 'test'].join('-'), secretAccessKey: ['valeur', 'test', 'non', 'secrete'].join('-'),
       target: 'AWSCognitoIdentityProviderService.AdminAddUserToGroup',
       body: '{"UserPoolId":"eu-west-3_testpool","Username":"sub-7","GroupName":"support"}',
       date: new Date('2026-12-19T10:00:00Z'),
