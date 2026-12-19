@@ -1277,3 +1277,101 @@ test('E2E-SAAS-34: profil, TVA et champs nullable vides si null, jamais « null 
   await page.getByRole('button', { name: 'Mon profil' }).click()
   await expect(page.getByLabel(/TVA intracommunautaire/)).toHaveValue('')
 })
+
+// Recherche par IA locale (SPEC-83, Nicolas 2026-12-19) : API Chrome
+// LanguageModel simulée (aucun vrai modèle dans l'environnement de
+// test), états téléchargeable -> téléchargement avec progression ->
+// modèle prêt -> toggle, puis recherche documentation branchée.
+test('E2E-SAAS-35: IA locale téléchargeable, progression, toggle, recherche documentation branchée', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Modèle persistant entre rechargements, comme dans le vrai Chrome.
+    let availability = localStorage.getItem('mock-modele-telecharge') ? 'available' : 'downloadable'
+    ;(window as any).LanguageModel = {
+      availability: async () => availability,
+      create: async (options: any) => {
+        options?.monitor?.({
+          addEventListener: (_type: string, listener: any) => {
+            listener({ loaded: 0.42 })
+            setTimeout(() => listener({ loaded: 1 }), 50)
+          },
+        })
+        await new Promise(resolve => setTimeout(resolve, 120))
+        availability = 'available'
+        localStorage.setItem('mock-modele-telecharge', '1')
+        return {
+          prompt: async () => '{"answer":"Réponse du modèle local simulé.","sources":[0]}',
+          destroy: () => {},
+        }
+      },
+    }
+  })
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.getByRole('button', { name: 'Préférences' }).click()
+  await expect(page.getByRole('heading', { name: 'Recherche par IA locale' })).toBeVisible()
+  const toggle = page.getByRole('switch', { name: 'Activer la recherche par IA locale' })
+  await expect(toggle).toBeDisabled()
+  await page.getByRole('button', { name: 'Télécharger le modèle' }).click()
+  await expect(page.getByText('Modèle prêt', { exact: true })).toBeVisible()
+  await expect(toggle).toBeEnabled()
+  await toggle.check()
+  await expect(toggle).toBeChecked()
+  await page.reload()
+  await page.getByRole('button', { name: 'Préférences' }).click()
+  await expect(page.getByRole('switch', { name: 'Activer la recherche par IA locale' })).toBeChecked()
+  await page.goto('docs/')
+  const docsSearch = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
+  await docsSearch.fill('architecture')
+  await page.getByRole('button', { name: 'Rechercher avec l’IA locale' }).click()
+  await expect(page.getByText('Réponse du modèle local simulé.')).toBeVisible()
+  await expect(page.getByText('Sources du catalogue utilisées')).toBeVisible()
+})
+
+test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, contraintes expliquées, repli mots-clés', async ({ page }) => {
+  await page.addInitScript(() => {
+    ;(window as any).LanguageModel = {
+      availability: async () => 'unavailable',
+      create: async () => { throw new Error('ne doit pas être appelé') },
+    }
+  })
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.getByRole('button', { name: 'Préférences' }).click()
+  await expect(page.getByRole('heading', { name: 'Recherche par IA locale' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Télécharger le modèle' })).toBeDisabled()
+  await expect(page.getByRole('switch', { name: 'Activer la recherche par IA locale' })).toBeDisabled()
+  await expect(page.getByText(/Chrome 148 ou plus récent/)).toBeVisible()
+  await expect(page.getByText(/22 Go d’espace libre/)).toBeVisible()
+  await expect(page.getByText(/16 Go de RAM/)).toBeVisible()
+  await page.goto('docs/')
+  await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
+  await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale' })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Pages de documentation' }).getByRole('link').first()).toBeVisible()
+})
+
+test('E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et navigation', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('arduino-block-studio.local-ai-search-enabled', 'true')
+    ;(window as any).LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async (input: string) => input.includes('paramètres du dashboard')
+          ? '{"answer":"La double authentification se gère dans Sécurité.","sources":[0]}'
+          : '{"answer":"Non, vos élèves ne paient pas.","sources":[0]}',
+        destroy: () => {},
+      }),
+    }
+  })
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  // Recherche dans les paramètres : langage naturel -> réglage Sécurité.
+  await page.getByLabel('Rechercher un réglage').fill('activer la double authentification')
+  await page.getByRole('button', { name: 'Rechercher avec l’IA locale' }).click()
+  await expect(page.getByText('La double authentification se gère dans Sécurité.')).toBeVisible()
+  await page.getByRole('button', { name: /Ouvrir « Sécurité »/ }).click()
+  await expect(page.getByRole('heading', { name: 'Sécurité' })).toBeVisible()
+  // RAG Aide / Support : réponse fondée sur la FAQ réelle, source citée.
+  await page.getByRole('button', { name: 'Aide / Support' }).click()
+  await page.getByLabel('Rechercher dans l’aide').fill('mes élèves doivent-ils payer ?')
+  await page.getByRole('button', { name: 'Demander à l’IA locale' }).click()
+  await expect(page.getByText('Non, vos élèves ne paient pas.')).toBeVisible()
+  await expect(page.getByText('Sources citées')).toBeVisible()
+  await expect(page.locator('[data-help-ai-result]')).toContainText('Questions fréquentes')
+})

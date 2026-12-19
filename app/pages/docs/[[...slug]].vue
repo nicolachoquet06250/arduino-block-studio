@@ -3,6 +3,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { docsEntries, docsHomeHref, editorHref, findDocsPage, makeDocsTree } from '~/services/docsCatalog'
 import { renderDocsMarkdown } from '~/services/docsMarkdown'
+import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, type LocalAiState } from '#shared/saas/localAiSearch'
+import { checkLocalAiState, searchWithLocalAi, selectLocalAiCandidates, type LocalAiCandidate } from '~/services/localAiSearch'
 
 const article = ref<HTMLElement | null>(null)
 const enhancementController = new AbortController()
@@ -43,10 +45,56 @@ const sections = tabs.map(tab => {
       return tokens.every(token => text.includes(token))
     }).slice(0, 100)
   })
-  return { ...tab, tree: tab.id === 'blocks' ? tree.folders[0] ?? tree : tree, query, matches }
+  return { ...tab, entries, tree: tab.id === 'blocks' ? tree.folders[0] ?? tree : tree, query, matches }
 })
 const activeTab = ref<(typeof tabs)[number]['id']>(isBlockRoute(activeRoute) ? 'blocks' : 'documentation')
 const sidebarOpen = ref(false)
+
+// Recherche par IA locale (SPEC-83) : uniquement si le modèle Chrome
+// est téléchargé ET le toggle des Préférences activé dans ce
+// navigateur. Sinon, la recherche par mots-clés ci-dessus reste seule.
+// La réponse est affichée en texte brut (jamais en HTML) et les seules
+// sources liées sont des pages réelles du catalogue.
+const localAiEnabled = ref(false)
+const localAiState = ref<LocalAiState>('checking')
+const localAiLoading = ref(false)
+const localAiError = ref('')
+const localAiAnswer = ref('')
+const localAiSources = ref<LocalAiCandidate[]>([])
+const localAiFor = ref('')
+const localAiReady = computed(() => localAiEnabled.value && localAiState.value === 'available')
+async function refreshLocalAi() {
+  localAiEnabled.value = readLocalAiEnabled(window.localStorage)
+  localAiState.value = localAiEnabled.value ? await checkLocalAiState() : 'checking'
+}
+async function runLocalAiSearch(section: (typeof sections)[number]) {
+  const query = section.query.value.trim()
+  if (!query || localAiLoading.value) return
+  localAiLoading.value = true
+  localAiError.value = ''
+  localAiAnswer.value = ''
+  localAiSources.value = []
+  localAiFor.value = section.id + ':' + query
+  try {
+    const candidates = selectLocalAiCandidates(section.entries, query)
+    const result = await searchWithLocalAi(query, candidates)
+    localAiAnswer.value = result.answer
+    localAiSources.value = result.sources
+  } catch (e) {
+    localAiError.value = 'Recherche par IA locale impossible : '
+      + (e instanceof Error ? e.message : 'erreur du navigateur.')
+      + ' Les résultats par mots-clés ci-dessous restent utilisables.'
+  } finally { localAiLoading.value = false }
+}
+onMounted(() => {
+  void refreshLocalAi()
+  window.addEventListener(LOCAL_AI_CHANGE_EVENT, refreshLocalAi)
+  window.addEventListener('storage', refreshLocalAi)
+})
+onUnmounted(() => {
+  window.removeEventListener(LOCAL_AI_CHANGE_EVENT, refreshLocalAi)
+  window.removeEventListener('storage', refreshLocalAi)
+})
 
 function normalizeSearch(value: string) {
   return value.toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -124,6 +172,31 @@ const breadcrumbs = computed(() => {
               <i class="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </label>
+          <div v-if="localAiEnabled && section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
+            <button v-if="localAiReady" type="button" :class="$style.localAiButton"
+              :disabled="localAiLoading" data-local-ai-run @click="runLocalAiSearch(section)">
+              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
+              {{ localAiLoading ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale' }}
+            </button>
+            <p v-else-if="localAiState !== 'checking'" :class="$style.localAiNote" role="status">
+              IA locale activée dans les Préférences, mais modèle non prêt dans ce navigateur :
+              recherche par mots-clés ci-dessous.
+            </p>
+            <div v-if="localAiFor === section.id + ':' + section.query.value.trim() && (localAiAnswer || localAiError)"
+              :class="$style.localAiResult" data-local-ai-result>
+              <p :class="$style.localAiCaption">Réponse du modèle local (Gemini Nano, dans votre navigateur)</p>
+              <p v-if="localAiAnswer" :class="$style.localAiAnswer">{{ localAiAnswer }}</p>
+              <p v-if="localAiError" :class="$style.localAiError" role="alert">{{ localAiError }}</p>
+              <template v-if="localAiSources.length">
+                <p :class="$style.localAiCaption">Sources du catalogue utilisées</p>
+                <a v-for="source in localAiSources" :key="source.sourcePath" :href="source.href"
+                  :class="$style.searchResult">
+                  <i class="fa-solid fa-file-lines" aria-hidden="true" />
+                  <span>{{ source.title }}<small>{{ source.sourcePath.slice(5) }}</small></span>
+                </a>
+              </template>
+            </div>
+          </div>
           <nav :aria-label="section.id === 'blocks' ? 'Fiches des blocs' : 'Pages de documentation'" :class="$style.navigation">
             <template v-if="section.query.value.trim()">
               <div :class="$style.resultCaption">Résultats de recherche ({{ section.matches.value.length }})</div>
@@ -202,6 +275,15 @@ const breadcrumbs = computed(() => {
 .searchField input { min-width:0; flex:1; outline:none; color:var(--color-slate-100); }
 .searchField input::placeholder { color:var(--color-slate-500); }
 .searchField button { flex-shrink:0; }
+.localAi { margin:0 14px 12px; display:grid; gap:10px; }
+.localAiButton { display:flex; align-items:center; justify-content:center; gap:9px; padding:10px 12px; border:1px solid color-mix(in srgb, var(--color-brand-500) 55%, transparent); background:var(--color-slate-950); color:var(--color-brand-400); border-radius:var(--radius-md); font-size:12px; font-weight:700; cursor:pointer; }
+.localAiButton:hover:not(:disabled) { color:var(--color-white); border-color:var(--color-brand-500); }
+.localAiButton:disabled { opacity:.65; cursor:wait; }
+.localAiNote { color:var(--color-slate-400); font-size:12px; line-height:1.55; }
+.localAiResult { border-top:1px solid var(--color-slate-700); padding-top:10px; display:grid; gap:8px; }
+.localAiCaption { color:var(--color-slate-500); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+.localAiAnswer { color:var(--color-slate-200); font-size:13px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+.localAiError { color:#fca5a5; font-size:12px; line-height:1.55; }
 .navigation { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:6px 10px 30px; }
 .resultCaption { padding:7px 10px; font-size:11px; color:var(--color-slate-500); }
 .searchResult { display:flex; align-items:flex-start; gap:9px; padding:10px; font-size:12px; color:var(--color-slate-300); text-decoration:none; border-left:2px solid transparent; }

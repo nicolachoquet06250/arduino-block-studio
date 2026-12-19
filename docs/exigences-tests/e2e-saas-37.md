@@ -1,0 +1,42 @@
+---
+id: "E2E-SAAS-37"
+titre: "Exigence de test — RAG aide et recherche paramètres par IA locale, sources et navigation"
+type: specification
+statut: implémenté
+mise_a_jour: "2026-12-19"
+---
+
+# Exigence de test — RAG aide et recherche paramètres par IA locale, sources et navigation
+
+## Contexte
+
+Recherche par IA locale Chrome LanguageModel (demandes Nicolas
+2026-12-19) : [SPEC-83](../specifications/83-recherche-ia-locale-languagemodel.md),
+[ADR-0040](../adr/0040-ia-locale-chrome-languagemodel-sans-serveur.md).
+API `LanguageModel` simulée : aucun vrai modèle Gemini Nano dans
+l'environnement de test.
+
+## Objectifs
+
+Valider automatiquement : RAG aide et recherche paramètres par IA locale, sources et navigation.
+
+## Description
+
+### Scénario associé
+
+- Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- Nom / identification : `E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et navigation`
+- Résultat attendu : comportement décrit par le titre, vérifié par le test associé (états simulés de l'API, repli mots-clés, aucune source inventée).
+
+## Contraintes et limites
+
+API Chrome simulée, aucune donnée réelle, aucun téléchargement réel.
+Jamais de cartes imbriquées.
+
+## Validation
+
+Exécuter la suite du fichier associé, puis les suites complètes et la CI de la PR #112.
+
+## Références
+
+[SPEC-83](../specifications/83-recherche-ia-locale-languagemodel.md) · [Index des exigences](README.md)

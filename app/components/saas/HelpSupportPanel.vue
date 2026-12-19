@@ -3,30 +3,62 @@
 // « trop brut et compacte, ça donne pas envie de lire ») : mise en
 // page aérée, cartes de démarrage, FAQ en accordéons lisibles.
 // Contenu réel uniquement : aucun délai, canal ou service promis
-// qui n'existe pas (pas d'adresse support inventée).
+// qui n'existe pas (pas d'adresse support inventée). Le contenu vit
+// dans shared/saas/helpContent.ts, source unique du panneau et du RAG.
+import { computed, ref } from 'vue'
+import { HELP_ENTRIES, HELP_FAQS } from '#shared/saas/helpContent'
+import { useLocalAiReady } from '~/composables/useLocalAiReady'
+import {
+  searchWithLocalAi,
+  selectLocalAiCandidates,
+  type LocalAiCandidate,
+} from '~/services/localAiSearch'
 const emit = defineEmits<{ navigate: [tab: string] }>()
-const faqs = [
-  {
-    q: 'Comment importer un sketch Arduino IDE ?',
-    a: 'Depuis l’éditeur, créez un nouveau projet et choisissez l’import .ino / .hex (plans Maker et Classe & Pro). Le fichier .ino est converti en blocs ; un .hex externe peut être téléversé sur la carte, mais pas reconverti en blocs.',
-  },
-  {
-    q: 'Mes élèves doivent-ils payer ?',
-    a: 'Non. En Classe & Pro, générez un code de session dans « Ma classe » ; vos élèves cliquent « Rejoindre une session à plusieurs » dans leur dashboard et saisissent le code, quel que soit leur plan : Découverte (gratuit, sans carte bancaire), Maker ou Classe & Pro. Tant que la session est activée, leurs nouveaux projets sont enregistrés dans votre classe et visibles dans « Projets par classe ».',
-  },
-  {
-    q: 'Je suis élève : où vont mes projets pendant une session ?',
-    a: 'Tant que la session rejointe est activée, tout nouveau projet créé est enregistré dans le cloud dans la classe de votre enseignant, qui peut le consulter. Vos projets personnels existants ne bougent pas, et vos projets de classe restent sur votre compte après la fin de la session.',
-  },
-  {
-    q: 'Que deviennent mes projets si j’annule mon abonnement ?',
-    a: 'Vous gardez l’accès payant jusqu’à la fin de la période réglée, puis vous repassez en Découverte (3 projets cloud personnels). L’export .ino reste toujours possible.',
-  },
-  {
-    q: 'Comment récupérer mes données ou supprimer mon compte ?',
-    a: 'L’export de vos données en JSON est disponible dans l’onglet Sécurité. Pendant la bêta, la suppression du compte se fait sur demande au support.',
-  },
-]
+const faqs = HELP_FAQS
+
+// Recherche RAG Aide / Support par IA locale (demande Nicolas
+// 2026-12-19, SPEC-83) : réponses fondées uniquement sur le contenu
+// réel ci-dessus (HELP_ENTRIES), sources citées par section, rien
+// envoyé à un serveur. IA seulement si modèle téléchargé ET toggle
+// activé ; repli mots-clés sur le même contenu sinon. Si le contenu
+// d'aide ne couvre pas la question, on le dit au lieu d'inventer.
+const { enabled, state, ready } = useLocalAiReady()
+const query = ref('')
+const loading = ref(false)
+const answer = ref('')
+const error = ref('')
+const aiSources = ref<LocalAiCandidate[]>([])
+const searchedFor = ref('')
+const helpCandidates = HELP_ENTRIES.map(entry => ({
+  title: entry.title, sourcePath: entry.section, href: entry.href ?? '',
+  content: entry.content, tab: entry.tab,
+}))
+const keywordResults = computed(() =>
+  query.value.trim() ? selectLocalAiCandidates(helpCandidates, query.value, 5) : [])
+async function runAiSearch() {
+  const text = query.value.trim()
+  if (!text || loading.value) return
+  loading.value = true
+  error.value = ''
+  answer.value = ''
+  aiSources.value = []
+  searchedFor.value = text
+  try {
+    const candidates = selectLocalAiCandidates(helpCandidates, text, 6)
+    if (!candidates.length) {
+      error.value = 'Le contenu d’aide ne couvre pas cette question : aucune réponse inventée. Essayez la documentation ou reformulez.'
+      return
+    }
+    const result = await searchWithLocalAi(text, candidates, undefined,
+      'le contenu Aide / Support d’ArduinoBlock Studio')
+    answer.value = result.answer
+    aiSources.value = result.sources
+  } catch (e) {
+    error.value = 'Recherche par IA locale impossible : '
+      + (e instanceof Error ? e.message : 'erreur du navigateur.')
+      + ' Les résultats par mots-clés ci-dessous restent utilisables.'
+  } finally { loading.value = false }
+}
 </script>
 <template>
   <div :class="$style.wrap">
@@ -35,6 +67,50 @@ const faqs = [
       <h2>Comment pouvons-nous vous aider ?</h2>
       <p>Guides, réponses aux questions fréquentes et raccourcis vers les réglages de votre compte — tout est ici, sans quitter votre espace.</p>
     </header>
+
+    <section :class="$style.search" data-help-search>
+      <label :class="$style.searchField">
+        <span>Rechercher dans l’aide</span>
+        <input v-model="query" type="search" autocomplete="off"
+          placeholder="Ex. : mes élèves doivent-ils payer ?"
+          data-help-search-input
+          @keydown.enter.prevent="ready && runAiSearch()" />
+      </label>
+      <button v-if="ready && query.trim()" type="button" :class="$style.aiButton"
+        :disabled="loading" data-help-ai-run @click="runAiSearch">
+        {{ loading ? 'Recherche par IA locale en cours…' : 'Demander à l’IA locale' }}
+      </button>
+      <p v-else-if="enabled && state !== 'checking' && query.trim()" :class="$style.note" role="status">
+        IA locale activée dans les Préférences, mais modèle non prêt dans ce navigateur :
+        recherche par mots-clés ci-dessous.
+      </p>
+      <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-help-ai-result>
+        <p :class="$style.caption">Réponse du modèle local, fondée sur le contenu d’aide ci-dessous</p>
+        <p v-if="answer" :class="$style.answer">{{ answer }}</p>
+        <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
+        <template v-if="aiSources.length">
+          <p :class="$style.caption">Sources citées</p>
+          <ul :class="$style.sources">
+            <li v-for="source in aiSources" :key="source.title">
+              <strong>{{ source.title }}</strong>
+              <span> — {{ source.sourcePath }}</span>
+              <button v-if="source.tab" type="button" :class="$style.sourceLink"
+                @click="emit('navigate', source.tab)">Ouvrir →</button>
+              <a v-else-if="source.href" :href="source.href" :class="$style.sourceLink">Ouvrir →</a>
+            </li>
+          </ul>
+        </template>
+      </div>
+      <ul v-if="keywordResults.length" :class="$style.keywordList" data-help-keyword-results>
+        <li v-for="result in keywordResults" :key="result.title">
+          <strong>{{ result.title }}</strong>
+          <span>{{ result.sourcePath }} — {{ result.excerpt }}</span>
+        </li>
+      </ul>
+      <p v-else-if="query.trim()" :class="$style.note" role="status">
+        Aucun contenu d’aide ne correspond à ces mots-clés.
+      </p>
+    </section>
 
     <section aria-label="Démarrage rapide">
       <h3 :class="$style.sectionTitle">Démarrage rapide</h3>
@@ -97,6 +173,7 @@ const faqs = [
   </div>
 </template>
 <style module>
+
 .wrap { display: grid; gap: 34px; }
 .hero { display: grid; gap: 10px; max-width: 760px; }
 .eyebrow { color: var(--saas-link, #5eead4); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; font-size: 12.5px; }
@@ -122,4 +199,21 @@ const faqs = [
 .primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 11px; padding: 13px 20px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .contactActions button { border: 1px solid var(--saas-input-line, #334155); border-radius: 11px; padding: 13px 20px; min-height: 50px; background: transparent; color: var(--saas-label, #cbd5e1); font-weight: 700; cursor: pointer; }
 @media (max-width: 800px) { .contact { grid-template-columns: 1fr; } }
+.search { display: grid; gap: 12px; border-bottom: 1px solid var(--saas-line, #1e293b); padding-bottom: 26px; }
+.searchField { display: grid; gap: 7px; font-weight: 800; color: var(--saas-fg, #f1f5f9); }
+.searchField input { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 12px 15px; color: var(--saas-fg, #f1f5f9); min-height: 48px; font: inherit; font-weight: 400; }
+.searchField input:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
+.aiButton { justify-self: start; background: transparent; border: 1px solid #2dd4bf; color: var(--saas-link, #5eead4); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
+.aiButton:disabled { opacity: .65; cursor: wait; }
+.note { color: var(--saas-muted, #94a3b8); line-height: 1.6; }
+.result { display: grid; gap: 8px; }
+.caption { color: var(--saas-muted, #94a3b8); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.answer { color: var(--saas-fg, #f1f5f9); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 820px; }
+.error { color: var(--saas-error, #fca5a5); line-height: 1.6; }
+.sources { list-style: none; display: grid; gap: 8px; color: var(--saas-fg, #f1f5f9); }
+.sources span { color: var(--saas-muted, #94a3b8); }
+.sourceLink { margin-left: 10px; background: transparent; border: 0; color: var(--saas-link, #5eead4); font-weight: 800; cursor: pointer; text-decoration: underline; font: inherit; }
+.keywordList { list-style: none; display: grid; }
+.keywordList li { display: grid; gap: 3px; border-bottom: 1px solid var(--saas-line, #1e293b); padding: 12px 4px; color: var(--saas-fg, #f1f5f9); }
+.keywordList span { color: var(--saas-muted, #94a3b8); line-height: 1.55; font-size: 14px; }
 </style>

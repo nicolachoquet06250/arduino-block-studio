@@ -302,6 +302,7 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [SPEC-80 — Pages légales brouillon et parcours de vente vérifié de bout en bout](specifications/80-pages-legales-parcours-vente.md)
 - [SPEC-81 — Sessions de classe à plusieurs : code enseignant, projets de classe, préférences et aide](specifications/81-sessions-classe-plusieurs.md)
 - [SPEC-82 — Canal vocal de classe optionnel : fenêtre séparée, carrés initiales couleurs des blocs, parole entourée en blanc](specifications/82-canal-vocal-classe.md)
+- [SPEC-83 — Recherche par IA locale Chrome LanguageModel : téléchargement du modèle et toggle en Préférences, RAG Aide/Support, recherche paramètres et documentation](specifications/83-recherche-ia-locale-languagemodel.md)
 - [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
 - [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
 - [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)
@@ -318,3 +319,4 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0037 — Sessions de classe : code temporaire haché, projets hors quota personnel, jamais de cartes imbriquées](adr/0037-sessions-classe-code-temporaire.md)
 - [ADR-0038 — Codes promo globaux/assignés synchronisés Stripe, feature flags supprimables](adr/0038-codes-promo-assignes-flags.md)
 - [ADR-0039 — Canal vocal de classe : WebRTC maillage, signalisation SSE/POST par le serveur, TURN configurable, strictement optionnel](adr/0039-canal-vocal-webrtc-signalisation-serveur-turn.md)
+- [ADR-0040 — IA locale Chrome LanguageModel : modèle dans le navigateur, préférence locale, RAG sur catalogues réels, repli mots-clés, aucun serveur](adr/0040-ia-locale-chrome-languagemodel-sans-serveur.md)

@@ -50,6 +50,14 @@ const pendingChange = ref<any>(null)
 const visibleGroups = computed(() => groups
   .map(([group, items]) => [group, items.filter(([key]) => !['classes', 'classProjects'].includes(key) || planAllowsClasses(subInfo.value?.plan))] as const)
   .filter(([, items]) => items.length))
+// Navigation depuis la recherche paramètres / RAG aide : uniquement
+// vers un onglet visible pour ce compte (classe masquée hors
+// Classe & Pro), sinon message clair plutôt qu'écran vide.
+function navigateTab(target: string) {
+  const visible = visibleGroups.value.flatMap(([, items]) => items.map(([key]) => key as string))
+  if (visible.includes(target)) { tab.value = target; error.value = '' }
+  else info.value = 'Ce réglage fait partie du plan Classe & Pro : il n’est pas visible sur votre compte actuel.'
+}
 const groups = [
   ['Mon espace', [['overview', 'Vue d’ensemble'], ['projects', 'Mes projets'], ['classes', 'Ma classe'], ['classProjects', 'Projets par classe']]],
   ['Mon compte', [['profile', 'Mon profil'], ['subscription', 'Mon abonnement'], ['invoices', 'Factures'], ['security', 'Sécurité'], ['preferences', 'Préférences']]],
@@ -254,6 +262,8 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </template>
       </nav>
       <div :class="$style.content">
+        <DashboardSettingsSearch :available-tabs="visibleGroups.flatMap(([, items]) => items.map(([key]) => key))"
+          @navigate="navigateTab" />
         <template v-if="tab === 'overview' && overview">
           <div>
             <h2 :class="$style.hello">Bonjour {{ overview.user.displayName }} 👋</h2>
@@ -396,7 +406,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         <template v-else-if="tab === 'preferences'">
           <div>
             <h2 :class="$style.prefTitle">Préférences</h2>
-            <p :class="$style.muted">Personnalisez l'apparence de votre espace.</p>
+            <p :class="$style.muted">Personnalisez l'apparence de votre espace et la recherche par IA locale de ce navigateur.</p>
           </div>
           <form :class="$style.form" @submit.prevent="saveProfile">
             <ThemePreferenceCards v-model="profile.themePreference" />
@@ -404,8 +414,9 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
               <button :class="$style.prefSave">Enregistrer</button>
             </div>
           </form>
+          <LocalAiSearchPreference />
         </template>
-        <HelpSupportPanel v-else-if="tab === 'help'" @navigate="tab = $event" />
+        <HelpSupportPanel v-else-if="tab === 'help'" @navigate="navigateTab" />
       </div>
     </div>
     <ImportSketchModal v-if="importOpen" :can-import="canImportSketch" :plan-name="session?.plan?.name" @close="importOpen = false" @imported="onSketchImported" />

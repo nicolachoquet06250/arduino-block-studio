@@ -1,0 +1,187 @@
+---
+id: "SPEC-83"
+titre: "Recherche par IA locale Chrome LanguageModel : téléchargement du modèle et toggle en Préférences, RAG Aide/Support, recherche paramètres et documentation"
+type: "specification"
+statut: "implémenté"
+mise_a_jour: "2026-12-19"
+---
+
+# Recherche par IA locale Chrome LanguageModel : téléchargement du modèle et toggle en Préférences, RAG Aide/Support, recherche paramètres et documentation
+
+## Contexte
+
+Demandes Nicolas du 2026-12-19 : « Intégrer si disponible dans mon
+navigateur une fonctionnalité de recherche par IA locale via l’API
+chrome LanguageModel ! Si elle est disponible, propose moi un bouton
+de téléchargement du modèle dans mes préférences puis en dessous un
+bouton toggle pour l'activer ou désactiver la fonctionnalité (le
+toggle reste désactivé tant que le modèle n'est pas téléchargé. Si
+elle est compatible (mon navigateur respecte les contraintes),
+laisser le bouton de téléchargement actif. Sinon désactive le et
+explique les contraintes pour lesquelles l'utilisateur n'y a pas
+accès. » Précision du même jour : « La recherche sera aussi bien une
+recherche RAG dans Aide et support que une recherche dans les
+paramètres ! » Décision d'architecture :
+[ADR-0040](../adr/0040-ia-locale-chrome-languagemodel-sans-serveur.md).
+
+API vérifiée sur les sources officielles Chrome le 2026-12-19
+([Prompt API](https://developer.chrome.com/docs/ai/prompt-api),
+mise à jour 2026-10-21 ;
+[Get started with built-in AI](https://developer.chrome.com/docs/ai/get-started),
+mise à jour 2026-12-02) : `LanguageModel.availability()` renvoie
+`unavailable` / `downloadable` / `downloading` / `available` ;
+`LanguageModel.create({ monitor })` déclenche le téléchargement du
+modèle Gemini Nano avec événements `downloadprogress` (`loaded`
+0..1) et exige une activation utilisateur quand le modèle n'est pas
+encore téléchargé ; session puis `prompt()`, `destroy()` pour
+libérer. Prompt API disponible pour le web depuis Chrome 148
+(extensions : Chrome 138), français pris en charge en entrée/sortie
+texte (`expectedInputs`/`expectedOutputs`).
+
+## Objectifs
+
+- Préférences du dashboard : section plate « Recherche par IA
+  locale » sous les cartes de thème (jamais de carte imbriquée),
+  bouton de téléchargement du modèle actif si le navigateur est
+  compatible, désactivé avec les contraintes officielles expliquées
+  sinon ; en dessous, toggle d'activation désactivé tant que le
+  modèle n'est pas téléchargé. Aucun téléchargement sans clic
+  explicite, progression visible, erreurs claires, état « Modèle
+  prêt ».
+- Trois usages, uniquement quand modèle téléchargé **et** toggle
+  activé, repli propre par mots-clés sinon, aucune donnée envoyée à
+  un serveur pour ces recherches :
+  1. **RAG Aide / Support** : réponses fondées sur le contenu réel
+     de l'aide existante, sources citées (section d'origine), aucun
+     contenu inventé ; question hors contenu = dit honnêtement.
+  2. **Recherche dans les paramètres** : retrouver un réglage du
+     dashboard (profil, abonnement, factures, sécurité,
+     préférences…) en langage naturel et naviguer vers lui.
+  3. **Recherche documentation / blocs** : réponse du modèle local
+     fondée sur des extraits réels du catalogue déjà présent dans le
+     navigateur, liens sources réels uniquement.
+
+## Description
+
+### Préférences : états et contraintes
+
+```mermaid
+stateDiagram-v2
+  [*] --> checking: montage (availability seule)
+  checking --> unsupported: pas d'API LanguageModel
+  checking --> unavailable: incompatible
+  checking --> downloadable: compatible, modèle absent
+  checking --> downloading: téléchargement en cours dans Chrome
+  checking --> available: modèle prêt
+  downloadable --> downloading: clic « Télécharger le modèle » (create + monitor)
+  downloading --> available: progression 100 %, session fermée
+  unsupported --> [*]: bouton désactivé + contraintes
+  unavailable --> [*]: bouton désactivé + contraintes
+  available --> [*]: toggle activable
+```
+
+- Au montage, seule `availability()` est appelée : jamais de
+  `create()`, donc jamais de téléchargement sans clic.
+- Compatible (`downloadable`/`downloading`) : bouton actif. Le clic
+  appelle `create()` avec `monitor`/`downloadprogress`, affiche la
+  progression (barre + %), puis ferme la session et revérifie
+  `availability()` ; « Modèle prêt » quand `available`.
+- Incompatible (`unsupported` = API absente, `unavailable` = modèle
+  impossible sur l'appareil) : bouton désactivé et contraintes
+  officielles Chrome listées — Chrome 148+ sur ordinateur (Android,
+  iOS, ChromeOS hors Chromebook Plus non pris en charge) ;
+  Windows 10/11, macOS 13+, Linux ou ChromeOS plateforme
+  16389.0.0+ sur Chromebook Plus ; au moins 22 Go libres sur le
+  volume du profil Chrome (modèle retiré sous 10 Go libres) ; GPU
+  strictement plus de 4 Go de VRAM ou CPU 16 Go de RAM et 4 cœurs ;
+  connexion illimitée/non mesurée pour le téléchargement initial.
+  **Honnêteté** : l'API ne dit pas quelle contrainte bloque
+  (`unavailable` sans détail) ; l'interface le dit et cite les
+  contraintes comme explication générique, jamais comme diagnostic
+  de l'appareil.
+- Toggle (interrupteur `role="switch"`) sous le bouton, désactivé
+  tant que l'état n'est pas `available`. Préférence persistée en
+  `localStorage` de ce navigateur (le modèle vit dans le navigateur,
+  pas dans le compte : un autre appareil peut ne pas l'avoir),
+  événement local + `storage` pour synchroniser les écrans.
+
+### Les trois recherches
+
+Présélection locale commune (`selectLocalAiCandidates`) : scoring
+titre/chemin/contenu avec mots vides français retirés, au plus 6
+extraits bornés envoyés au modèle local dans un prompt qui exige une
+réponse JSON `{answer, sources: [indices]}` fondée uniquement sur
+les extraits. Seuls les indices d'extraits réellement fournis sont
+acceptés : le modèle ne peut pas inventer une source, les liens et
+onglets affichés viennent des catalogues réels. Réponse affichée en
+texte brut, jamais en HTML. Session éphémère fermée après chaque
+recherche, délai maximal 60 s, erreur = message clair + repli
+mots-clés conservé à l'écran.
+
+- **Aide / Support** (`HelpSupportPanel`) : le contenu vit dans
+  `shared/saas/helpContent.ts`, source unique du panneau (cartes de
+  démarrage, FAQ, contact) et du RAG. Recherche en tête du panneau :
+  mots-clés toujours, bouton « Demander à l’IA locale » si prêt.
+  Aucun extrait correspondant = « le contenu d’aide ne couvre pas
+  cette question », modèle non appelé. Sources citées avec section
+  et navigation vers l'onglet lié quand il existe.
+- **Paramètres** (`DashboardSettingsSearch`, en tête du contenu du
+  dashboard) : catalogue `shared/saas/settingsCatalog.ts` des
+  onglets réels, filtré aux onglets visibles du compte (classe
+  masquée hors Classe & Pro). Mots-clés toujours, IA si prête,
+  boutons « Ouvrir « … » » qui naviguent vers l'onglet du réglage.
+- **Documentation / blocs** (page `/docs`) : bouton « Rechercher
+  avec l’IA locale » sous chaque champ de recherche existant quand
+  prêt ; extraits du catalogue Markdown déjà chargé dans le
+  navigateur ; sources = pages réelles du catalogue. Sinon,
+  recherche par mots-clés existante inchangée.
+
+## Contraintes et limites
+
+- Chrome uniquement en pratique (Prompt API web depuis Chrome 148) ;
+  les autres navigateurs voient l'état incompatible expliqué, et
+  toutes les recherches par mots-clés continuent de fonctionner.
+- Petit modèle local : réponses courtes, qualité inférieure à un
+  modèle serveur, fenêtre de contexte bornée (d'où les extraits
+  limités). La présélection par mots-clés peut manquer un synonyme
+  éloigné : l'IA ne voit que les extraits présélectionnés.
+- Le modèle peut disparaître (espace libre sous 10 Go, nettoyage
+  Chrome) : les écrans revérifient `availability()` et retombent
+  proprement sur les mots-clés avec un message.
+- Préférence locale au navigateur, pas au compte (choix assumé,
+  ADR-0040). Aucune donnée de recherche IA n'est envoyée au serveur ;
+  seul le téléchargement du modèle, déclenché par Chrome au clic,
+  utilise le réseau.
+- Vérification réelle limitée : l'environnement de développement
+  n'a pas de Chrome avec modèle Gemini Nano ; tous les états sont
+  testés avec une API `LanguageModel` simulée (voir Validation).
+  Le vrai téléchargement reste à valider par Nicolas dans son
+  Chrome.
+
+## Validation
+
+Unitaires `UNIT-SAAS-IA-01..08` (états sans téléchargement,
+compatibilité/bouton/toggle, contraintes, progression, préférence
+locale, présélection, parsing anti-source-inventée, RAG aide,
+catalogue paramètres), composants `COMP-SAAS-IA-01..11` (sans API,
+incompatible, téléchargeable + progression + prêt, toggle persisté,
+échec de téléchargement, recherche documentation branchée et repli,
+RAG aide + source citée, hors contenu honnête + repli, paramètres IA
++ navigation, paramètres mots-clés), e2e `E2E-SAAS-35..37` (API
+simulée : téléchargement, toggle, documentation ; incompatible +
+contraintes + repli ; RAG aide + paramètres + navigation). Captures
+des états principaux des Préférences vérifiées visuellement. Suites
+complètes et CI de la PR #112.
+
+## Références
+
+[ADR-0040](../adr/0040-ia-locale-chrome-languagemodel-sans-serveur.md) ·
+[SPEC-75](75-dashboard-client.md) ·
+`shared/saas/localAiSearch.ts` · `shared/saas/helpContent.ts` ·
+`shared/saas/settingsCatalog.ts` · `app/services/localAiSearch.ts` ·
+`app/composables/useLocalAiReady.ts` ·
+`app/components/saas/LocalAiSearchPreference.vue` ·
+`app/components/saas/DashboardSettingsSearch.vue` ·
+`app/components/saas/HelpSupportPanel.vue` · `app/pages/docs/[[...slug]].vue` ·
+https://developer.chrome.com/docs/ai/prompt-api ·
+https://developer.chrome.com/docs/ai/get-started
