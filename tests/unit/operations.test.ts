@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { blockDefinitions } from '@/data/blocks'
-import { applyReferenceDrop } from '@/services/fieldReferences'
-import { newOperation } from '@/services/operations'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import type { OperationKey } from '@/types/blocks'
+import { blockDefinitions } from '#shared/data/blocks'
+import { applyReferenceDrop } from '~/services/fieldReferences'
+import { newOperation } from '~/services/operations'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import type { OperationKey } from '#shared/types/blocks'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('arithmetic operations and expression integration', () => {

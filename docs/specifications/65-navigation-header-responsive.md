@@ -35,7 +35,7 @@ Regrouper les outils sans déplacer les actions principales et sans modifier les
 
 ## Contraintes et limites
 
-Le header est modifié dans `src/components/AppHeader.vue`. Le déplacement mobile des contrôles d'historique requiert `src/App.vue`, `src/components/WorkspaceCanvas.vue` et `src/stores/ui.ts`. La palette, les cartes de blocs et le panneau latéral ne doivent pas être redessinés.
+Le header est modifié dans `app/components/AppHeader.vue`. Le déplacement mobile des contrôles d'historique requiert `app/pages/editor.vue`, `app/components/WorkspaceCanvas.vue` et `app/stores/ui.ts`. La palette, les cartes de blocs et le panneau latéral ne doivent pas être redessinés.
 
 ## Validation
 
@@ -43,4 +43,4 @@ Tests composants et Playwright desktop/mobile/tablette ; commandes GitHub Action
 
 ## Références
 
-[`AppHeader.vue`](../../src/components/AppHeader.vue) · [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts) · [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+[`AppHeader.vue`](../../app/components/AppHeader.vue) · [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts) · [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)

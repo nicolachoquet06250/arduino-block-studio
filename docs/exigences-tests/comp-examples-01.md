@@ -39,4 +39,4 @@ Exécuter `npm run test:components`, `npm run test:requirements:check` et `npm r
 
 ## Références
 
-[`AppHeader.vue`](../../src/components/AppHeader.vue) · [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts) · [Registre](README.md)
+[`AppHeader.vue`](../../app/components/AppHeader.vue) · [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts) · [Registre](README.md)

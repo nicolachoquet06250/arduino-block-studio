@@ -20,7 +20,7 @@ Décrire le comportement implémenté, les règles, les échecs observables et l
 
 ### Comportement
 
-À l’initialisation, `src/main.ts` installe Pinia et charge la feuille globale ainsi que les icônes. `App.vue` affiche le header, la palette, le workspace, la sidebar droite, la modale et les toasts. Au montage, Blink est chargé uniquement si `workspace.blocks.length === 0`.
+À l’initialisation, `app/app.vue` installe Pinia et charge la feuille globale ainsi que les icônes. `App.vue` affiche le header, la palette, le workspace, la sidebar droite, la modale et les toasts. Au montage, Blink est chargé uniquement si `workspace.blocks.length === 0`.
 
 ### Données et règles métier
 
@@ -40,4 +40,4 @@ Monter `App.vue` avec un Pinia de test et vérifier l’apparition de Blink (`co
 
 ## Références
 
-[App.vue](../../src/App.vue) · [main.ts](../../src/main.ts) · [components.test.ts](../../tests/components/components.test.ts)
+[App.vue](../../app/pages/editor.vue) · [main.ts](../../app/app.vue) · [components.test.ts](../../tests/components/components.test.ts)

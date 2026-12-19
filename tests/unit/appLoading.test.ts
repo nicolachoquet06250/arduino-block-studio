@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { finishAppLoading, remainingLoadingTime, showAppLoadingError } from '@/services/appLoading'
+import { finishAppLoading, remainingLoadingTime, showAppLoadingError } from '~/services/appLoading'
 
 function addSplash(): HTMLElement {
   const splash = document.createElement('div')

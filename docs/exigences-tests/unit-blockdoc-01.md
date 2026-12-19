@@ -39,4 +39,4 @@ Exécuter `npm run test:unit` puis `npm run agents:check`.
 ## Références
 
 - [Index des fiches](../blocks/README.md)
-- [Catalogue source](../../src/data/blocks.ts)
+- [Catalogue source](../../shared/data/blocks.ts)

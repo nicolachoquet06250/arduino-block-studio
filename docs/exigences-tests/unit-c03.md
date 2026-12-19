@@ -38,4 +38,4 @@ Exécuter `npm run test:components`, `npm run test:requirements:check` et `npm r
 
 ## Références
 
-[`BlockFields.vue`](../../src/components/BlockFields.vue) · [`ExpressionValue.vue`](../../src/components/ExpressionValue.vue) · [`blocks.ts`](../../src/data/blocks.ts) · [Registre](README.md)
+[`BlockFields.vue`](../../app/components/BlockFields.vue) · [`ExpressionValue.vue`](../../app/components/ExpressionValue.vue) · [`blocks.ts`](../../shared/data/blocks.ts) · [Registre](README.md)

@@ -20,7 +20,7 @@ Fournir des aperçus cohérents et documentés pour la racine de l’éditeur et
 
 - `index.html` fournit les métadonnées initiales de l’éditeur : description et URL canonique, `og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, ainsi que `og:image` et ses extensions `secure_url`, `type`, `width`, `height` et `alt`. Les cartes X incluent `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image` et `twitter:image:alt`.
 - L’image est **le PNG officiel du logo de l’application** (`public/icons/icon-512.png`, 512 × 512 pixels), avec des URLs absolues HTTPS afin que les robots sociaux puissent la télécharger. Le type de carte `summary` respecte le format carré de cette ressource.
-- `src/services/socialMetadata.ts` centralise les chemins, la construction des descriptions à partir du Markdown (frontmatter `description`, sinon premier paragraphe de `## Description` ou `## Contexte`), l’échappement HTML, et le rendu des balises.
+- `shared/services/socialMetadata.ts` centralise les chemins, la construction des descriptions à partir du Markdown (frontmatter `description`, sinon premier paragraphe de `## Description` ou `## Contexte`), l’échappement HTML, et le rendu des balises.
 - `vite.config.ts` génère une version spécifique du HTML pour chaque fichier sous `docs/`. L’URL correspond aux routes existantes, y compris les `README.md`. Les fiches ajoutent `og:type=article`, `article:section` et `article:modified_time` lorsqu’une date `mise_a_jour` valide est disponible.
 - Le fichier `dist/404.html` annonce une page introuvable, avec `robots=noindex, follow` et sans URL canonique.
 - La mise en place n’ajoute aucun script de suivi, cookie, pixel publicitaire ou identification de réseau social.
@@ -35,4 +35,4 @@ Tester la génération des chemins et descriptions, l’échappement des attribu
 
 ## Références
 
-[`index.html`](../../index.html) · [`vite.config.ts`](../../vite.config.ts) · [`src/services/socialMetadata.ts`](../../src/services/socialMetadata.ts) · [`public/icons/icon-512.png`](../../public/icons/icon-512.png) · [`tests/unit/socialMetadata.test.ts`](../../tests/unit/socialMetadata.test.ts) · [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
+[`index.html`](../../index.html) · [`vite.config.ts`](../../vite.config.ts) · [`shared/services/socialMetadata.ts`](../../shared/services/socialMetadata.ts) · [`public/icons/icon-512.png`](../../public/icons/icon-512.png) · [`tests/unit/socialMetadata.test.ts`](../../tests/unit/socialMetadata.test.ts) · [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)

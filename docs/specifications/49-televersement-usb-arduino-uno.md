@@ -68,4 +68,4 @@ Exécuter `npm run typecheck`, `npm run test:unit`, `npm run test:components`, `
 
 ## Références
 
-[Web Serial (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) · [Arduino Uno Optiboot STK500](https://github.com/arduino/ArduinoCore-avr/blob/master/bootloaders/optiboot/stk500.h) · [Optiboot — protocole](https://github.com/Optiboot/optiboot/blob/master/Wiki/HowOptibootWorks.md) · [Implémentation](../../src/services/unoSerial.ts) · [SPEC-48](48-compilation-arduino-wasm.md) · [Exigences](../exigences-tests/README.md)
+[Web Serial (MDN)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) · [Arduino Uno Optiboot STK500](https://github.com/arduino/ArduinoCore-avr/blob/master/bootloaders/optiboot/stk500.h) · [Optiboot — protocole](https://github.com/Optiboot/optiboot/blob/master/Wiki/HowOptibootWorks.md) · [Implémentation](../../app/services/unoSerial.ts) · [SPEC-48](48-compilation-arduino-wasm.md) · [Exigences](../exigences-tests/README.md)

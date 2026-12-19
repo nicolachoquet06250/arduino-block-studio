@@ -41,4 +41,4 @@ La CI peut vérifier le comportement déterministe de la timeline, la compilatio
 
 ## Références
 
-[Shader et timeline](../../vr/src/monitorShutdown.ts) · [Éditeur VR](../../vr/src/monitorEditor.ts) · [Déclenchement](../../vr/src/main.ts) · [Tests](../../tests/unit/vrMonitorShutdown.test.ts)
+[Shader et timeline](../../vr/app/monitorShutdown.ts) · [Éditeur VR](../../vr/app/monitorEditor.ts) · [Déclenchement](../../vr/app/app.vue) · [Tests](../../tests/unit/vrMonitorShutdown.test.ts)

@@ -20,7 +20,7 @@ Démarrer, contribuer et retrouver toutes les informations techniques, les déci
 
 ### Stack et démarrage
 
-- Vite 6, Vue 3 (`<script setup lang="ts">`), TypeScript strict, Pinia 3 (setup stores).
+- Nuxt 4 full-stack (branche `feat/saas-nuxt4`), Vue 3 (`<script setup lang="ts">`), TypeScript strict, Pinia 3 (setup stores). Structure : `app/` (pages, composants, stores, composables, services client), `shared/` (types/données partagés), `server/` (API Nitro).
 - CSS Modules locaux aux SFC (`<style module>`) et CSS Modules partagés (`*.module.css`) ; pas de Tailwind ni de PostCSS déclarés comme dépendances.
 - Vitest 3, jsdom, @vue/test-utils, couverture V8.
 
@@ -51,7 +51,7 @@ npm run preview
 
 `npm test` exécute les **deux** suites Vitest ; `npm run test:coverage` collecte leur couverture V8 sans inclure Playwright. Les suites peuvent aussi être surveillées avec `npm run test:unit:watch` et `npm run test:components:watch`, ou mesurer leur couverture séparément via `npm run test:unit:coverage` et `npm run test:components:coverage`.
 
-Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et la distribution Vite (`npm run build`). `npm run test:requirements:check` vérifie les **292 exigences** reliées aux suites.
+Pour un E2E par profil : `npm run test:e2e:desktop`, `npm run test:e2e:tablet` et `npm run test:e2e:mobile`. Playwright nécessite Chromium (`npx playwright install chromium`) et le build Nuxt (`npm run build`, `.output/`). `npm run test:requirements:check` vérifie les **292 exigences** reliées aux suites.
 
 ### Compatibilité stricte des types C++
 
@@ -67,19 +67,15 @@ Depuis la modale **Compiler**, le bouton **Connecter un Arduino** demande l'auto
 
 Le bouton **Compiler**, à côté de **Simuler**, utilise une dépendance npm locale `cpp-compiler` (le `dist` fourni par l'utilisateur, rangé dans `vendor/cpp-compiler/`). Après génération du sketch C++, il compile réellement pour **Arduino Uno R3** au moyen du compilateur AVR WebAssembly `@horang-corp/avr-gcc-wasm@0.2.0`. Une modale affiche le statut, les messages et les éventuelles erreurs ; si la compilation réussit, les versions `.hex` et `.bin` sont proposées en téléchargement manuel dans la modale, sans téléchargement automatique.
 
-Les assets du compilateur (environ 55 Mo) sont copiés depuis `node_modules` vers `public/arduino-toolchain/` par `npm run prepare:compiler`, exécuté automatiquement avant `npm run dev` et `npm run build`. Leur poids n'est pas inclus dans Git. Le build les embarque dans `dist/` pour GitHub Pages. Cette implémentation ne prend pas en charge toutes les cartes ou bibliothèques : seul **`arduino:avr:uno`** est prévu. Le `.hex` doit être téléversé avec un outil compatible avec le bootloader AVR ; le téléchargement ne programme pas la carte USB.
+Les assets du compilateur (environ 55 Mo) sont copiés depuis `node_modules` vers `public/arduino-toolchain/` par `npm run prepare:compiler`, exécuté automatiquement avant `npm run dev` et `npm run build`. Leur poids n'est pas inclus dans Git. Le build les embarque dans `.output/public/`. Cette implémentation ne prend pas en charge toutes les cartes ou bibliothèques : seul **`arduino:avr:uno`** est prévu. Le `.hex` doit être téléversé avec un outil compatible avec le bootloader AVR ; le téléchargement ne programme pas la carte USB.
 
 Les erreurs du compilateur sont maintenant transmises par un **Worker de diagnostic** : étapes d'exécution, stderr GCC, erreurs de téléchargement de ressources et pile JavaScript lorsqu'elle est disponible. Les erreurs C++ comprenant une ligne de `HorangFirmware.cpp` montrent aussi le contexte dans le sketch généré ; un problème de chargement du Worker n'est plus présenté comme une erreur C++.
 
 **Attention à la distribution du moteur :** les composants GCC/binutils et certaines ressources relèvent de licences GPL/tiers. Vérifier les obligations de mise à disposition des sources correspondantes avant mise en production. Voir [SPEC-48](docs/specifications/48-compilation-arduino-wasm.md) et [ADR-0019](docs/adr/0019-compilateur-avr-wasm-local.md).
 
-### Préparation de GitHub Pages
+### Déploiement (branche SaaS)
 
-Sur chaque push vers `main`, le workflow [Tests et couverture V8](.github/workflows/coverage.yml) vérifie les instructions des agents, les types, les tests avec couverture V8 et le build Vite. **Uniquement si tout réussit**, il transfère le contenu de `dist/` à la racine de la branche dédiée `gh-pages` (sans publier le code source). Les pull requests effectuent les validations mais ne poussent jamais la branche.
-
-Vite utilise `base: '/arduino-block-studio/'`, adapté à l'adresse prévue `https://nicolachoquet06250.github.io/arduino-block-studio/`. Pour activer effectivement GitHub Pages, sélectionner **Settings → Pages → Build and deployment → Deploy from a branch → gh-pages → /(root)**. La création de la branche ne constitue pas, à elle seule, l'activation du service Pages. **Attention :** les pushes effectués avec `GITHUB_TOKEN` ne déclenchent pas les builds Pages. Pour automatiser ultérieurement le déploiement, prévoir un workflow GitHub Pages avec `actions/deploy-pages` (ou un jeton adapté aux événements `push`) plutôt que de supposer que la sélection de branche suffira. Le job de publication nécessite le droit `contents: write` du `GITHUB_TOKEN` et peut être limité par les permissions ou règles du dépôt.
-
-Voir la [procédure technique](docs/technique/exploitation.md) et [ADR-0011](docs/adr/0011-branche-build-github-pages.md).
+Sur la branche `feat/saas-nuxt4`, le build est Nuxt (`.output/`, dossier à la racine du déploiement Alwaysdata, démarrage `node .output/server/index.mjs`). Le workflow de branche prêt à copier est `ci/saas-nuxt4.yml` (à placer dans `.github/workflows/` par Nicolas, permission `workflows` requise) ; rien n'est publié sur `gh-pages` depuis cette branche et `main` est gelée. Voir [SPEC-78](docs/specifications/78-deploiement-alwaysdata.md) et la [procédure technique](docs/technique/exploitation.md) et [ADR-0011](docs/adr/0011-branche-build-github-pages.md).
 
 ### Éditeurs de valeurs typés
 
@@ -91,7 +87,7 @@ Les tests Vitest intègrent les cas unitaires de composables (déplacement tacti
 
 ### Couverture des tests
 
-`npm run test:coverage` génère des rapports V8 sous `coverage/` (notamment `index.html`, `lcov.info`, `coverage-summary.json`). Le répertoire est ignoré dans Git. `npm run test:coverage:watch` permet de recalculer la couverture en développement. Le périmètre inclut les fichiers TypeScript et Vue SFC de `src/`, y compris ceux sans tests ; aucun seuil chiffré n'est fixé avant une première mesure vérifiée. Voir la [stratégie de validation](docs/technique/tests-et-validation.md).
+`npm run test:coverage` génère des rapports V8 sous `coverage/` (notamment `index.html`, `lcov.info`, `coverage-summary.json`). Le répertoire est ignoré dans Git. `npm run test:coverage:watch` permet de recalculer la couverture en développement. Le périmètre inclut les fichiers TypeScript et Vue SFC de `app/`, y compris ceux sans tests ; aucun seuil chiffré n'est fixé avant une première mesure vérifiée. Voir la [stratégie de validation](docs/technique/tests-et-validation.md).
 
 ### Fonctions principales
 
@@ -114,7 +110,7 @@ npm run test:e2e
 npm run test:requirements:check
 ```
 
-Le pipeline GitHub Actions exécute Playwright sur **desktop, tablette et mobile** et ne publie `dist/` sur `gh-pages` que si la vérification Vitest/coverage, le build et les E2E passent. Le [registre des exigences de tests](docs/exigences-tests/README.md) lie individuellement chaque cas aux tests Vitest ou Playwright ; consulter les [spécifications responsive](docs/specifications/22-sidebar-gauche-responsive.md).
+Le pipeline GitHub Actions exécute Playwright sur **desktop, tablette et mobile** et ne publie que si la vérification Vitest/coverage, le build et les E2E passent. Le [registre des exigences de tests](docs/exigences-tests/README.md) lie individuellement chaque cas aux tests Vitest ou Playwright ; consulter les [spécifications responsive](docs/specifications/22-sidebar-gauche-responsive.md).
 
 
 Les assistants compatibles lisent [`AGENTS.md`](AGENTS.md), qui centralise les invariants applicatifs, le workflow et les responsabilités. Les adaptateurs natifs (Claude Code, Gemini CLI, Copilot, Cursor, Windsurf, Cline, Roo, Continue, Kiro, Junie, Aider) et agents spécialisés sont détaillés dans le [guide d’agentification](docs/agents/README.md) et le [routage](docs/agents/ROUTING.md).
@@ -145,4 +141,4 @@ Les scripts existent dans `package.json`. L’état des exécutions antérieures
 
 ## Références
 
-[package.json](package.json) · [Entrée Vue](src/main.ts) · [Vue racine](src/App.vue) · [Tests](tests/)
+[package.json](package.json) · [Entrée Vue](app/app.vue) · [Vue racine](app/pages/editor.vue) · [Tests](tests/)

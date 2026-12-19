@@ -45,4 +45,4 @@ E2E-D16, E2E-D17, E2E-T07, les tests composables `useDragTrash` et `useBlockDnD`
 
 ## Références
 
-[Composable](../../src/composables/useDragTrash.ts) · [En-tête](../../src/components/AppHeader.vue) · [DnD](../../src/composables/useBlockDnD.ts) · [Registre](../exigences-tests/README.md)
+[Composable](../../app/composables/useDragTrash.ts) · [En-tête](../../app/components/AppHeader.vue) · [DnD](../../app/composables/useBlockDnD.ts) · [Registre](../exigences-tests/README.md)

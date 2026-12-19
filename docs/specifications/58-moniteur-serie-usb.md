@@ -30,4 +30,4 @@ Tests unitaires du décodage fragmenté UTF-8, de la limitation mémoire et de l
 
 ## Références
 
-[Web Serial](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) · [USB existant](../../src/stores/usbUploader.ts)
+[Web Serial](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API) · [USB existant](../../app/stores/usbUploader.ts)

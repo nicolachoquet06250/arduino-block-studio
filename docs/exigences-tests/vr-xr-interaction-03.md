@@ -39,4 +39,4 @@ Les tests unitaires vérifient le routage et le contrat UV ; la validation physi
 
 ## Références
 
-[Gestion du raycast XR](../../vr/src/xrSurfacePointer.ts) · [Conversions UV](../../vr/src/xrSurfacePointerEvent.ts) · [Tests](../../tests/unit/vrXRSurfacePointer.test.ts)
+[Gestion du raycast XR](../../vr/app/xrSurfacePointer.ts) · [Conversions UV](../../vr/app/xrSurfacePointerEvent.ts) · [Tests](../../tests/unit/vrXRSurfacePointer.test.ts)

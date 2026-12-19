@@ -39,4 +39,4 @@ Le filtrage est effectué au chargement de la scène, **sans réécrire le FBX s
 
 ## Références
 
-[Code de chargement](../../vr/src/workshop/loadWorkshop.ts) · [Sélection des murs](../../vr/src/workshop/walls.ts) · [Tests de régression](../../tests/unit/vrChairMotion.test.ts)
+[Code de chargement](../../vr/app/workshop/loadWorkshop.ts) · [Sélection des murs](../../vr/app/workshop/walls.ts) · [Tests de régression](../../tests/unit/vrChairMotion.test.ts)

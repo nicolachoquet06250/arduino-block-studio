@@ -39,4 +39,4 @@ Le binaire doit être conservé dans `vr/public/models/Stream_Deck.fbx` lors des
 
 ## Références
 
-[Placement et import FBX](../../vr/src/workshop/streamDeck.ts) · [Chargement atelier](../../vr/src/workshop/loadWorkshop.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)
+[Placement et import FBX](../../vr/app/workshop/streamDeck.ts) · [Chargement atelier](../../vr/app/workshop/loadWorkshop.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)

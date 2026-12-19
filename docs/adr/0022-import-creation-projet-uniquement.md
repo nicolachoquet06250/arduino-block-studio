@@ -20,21 +20,21 @@ Consigner la contrainte « import uniquement à la création de projet », ses r
 
 ### Décision constatée
 
-Le choix d'importer un fichier `.ino` ou `.hex` se présente uniquement dans le flux de création de projet (modale « Mes projets », `src/components/ProjectsModal.vue`, à côté de « projet vide » et des exemples). L'import crée un projet neuf pré-rempli avec les blocs reconstruits. Il n'existe aucune action d'import dans un projet déjà ouvert ou contenant des blocs : pas de bouton dans l'éditeur, le panneau de code, l'en-tête ou le simulateur.
+Le choix d'importer un fichier `.ino` ou `.hex` se présente uniquement dans le flux de création de projet (modale « Mes projets », `app/components/ProjectsModal.vue`, à côté de « projet vide » et des exemples). L'import crée un projet neuf pré-rempli avec les blocs reconstruits. Il n'existe aucune action d'import dans un projet déjà ouvert ou contenant des blocs : pas de bouton dans l'éditeur, le panneau de code, l'en-tête ou le simulateur.
 
 ### Justification
 
 - **Pas d'écrasement ni de fusion avec un travail en cours** : un import dans un projet ouvert obligerait à choisir entre remplacer le contenu (destruction potentielle d'un travail non sauvegardé ailleurs que dans le stockage local) et fusionner (collisions de noms de variables, de constantes et de fonctions, conflits de types au sens de [SPEC-46](../specifications/46-validation-stricte-types-valeurs.md), broches déjà utilisées). La création d'un projet neuf élimine ces cas : l'arbre importé est le seul contenu du projet.
 - **Pas de conflit avec l'historique undo/redo** ([SPEC-57](../specifications/57-historique-undo-redo.md)) : un remplacement ou une fusion massive constituerait une entrée d'historique exceptionnelle (tout l'arbre en une fois), difficile à annuler proprement et à rejouer. Un projet neuf démarre avec un historique vide.
 - **Simplicité du modèle** : l'import n'a qu'un seul invariant à garantir — l'arbre reconstruit est valide à lui seul — au lieu de devoir garantir la validité d'un arbre composite. La validation (types, chaînes `if → else_if → else`, unicité des symboles) s'applique une fois, sur un arbre vide au départ.
-- **Cohérence avec l'import JSON existant** : `importProject` dans `src/stores/projects.ts` crée déjà un projet neuf avec un nouvel identifiant au lieu d'écraser le projet courant ([SPEC-56](../specifications/56-gestion-projets.md)). L'import `.ino` / `.hex` suit la même règle.
+- **Cohérence avec l'import JSON existant** : `importProject` dans `app/stores/projects.ts` crée déjà un projet neuf avec un nouvel identifiant au lieu d'écraser le projet courant ([SPEC-56](../specifications/56-gestion-projets.md)). L'import `.ino` / `.hex` suit la même règle.
 - **Réversibilité sans risque** : si l'import ne convient pas, l'utilisateur supprime simplement le projet créé ; son travail antérieur n'a jamais été touché.
 
 ### Conséquences
 
 - **Interface** : un seul point d'entrée, dans la modale de nouveau projet. Les choix « Importer un fichier `.ino` » et « Importer un fichier `.hex` » y sont présentés au même niveau que « projet vide » et les exemples, avec une prévisualisation (blocs reconstruits + rapport d'import) avant confirmation.
 - **Flux utilisateur** : pour reprendre un sketch dans un projet existant, l'utilisateur crée un projet importé puis y recopie manuellement ce qui lui manque, ou repart du projet importé. Cette friction est assumée : elle est le prix de l'absence de perte de données.
-- **Implémentation** : le store des projets expose une création à partir d'un import (`createProjectFromIno` / `createProjectFromHex`, noms de travail) ; aucune méthode de fusion ou de remplacement n'est ajoutée au store du workspace (`src/stores/workspace.ts`).
+- **Implémentation** : le store des projets expose une création à partir d'un import (`createProjectFromIno` / `createProjectFromHex`, noms de travail) ; aucune méthode de fusion ou de remplacement n'est ajoutée au store du workspace (`app/stores/workspace.ts`).
 - **Tests** : les tests d'import portent sur la création (modale, store des projets) et jamais sur la mutation d'un workspace existant.
 
 ### Autres options
@@ -53,4 +53,4 @@ Tests de composant dans `tests/components/projectsImport.test.ts` (voir `docs/ex
 
 ## Références
 
-[SPEC-66](../specifications/66-import-ino.md) · [SPEC-67](../specifications/67-import-hex.md) · [SPEC-56](../specifications/56-gestion-projets.md) · [SPEC-57](../specifications/57-historique-undo-redo.md) · [SPEC-46](../specifications/46-validation-stricte-types-valeurs.md) · [Modale projets](../../src/components/ProjectsModal.vue) · [Store projets](../../src/stores/projects.ts)
+[SPEC-66](../specifications/66-import-ino.md) · [SPEC-67](../specifications/67-import-hex.md) · [SPEC-56](../specifications/56-gestion-projets.md) · [SPEC-57](../specifications/57-historique-undo-redo.md) · [SPEC-46](../specifications/46-validation-stricte-types-valeurs.md) · [Modale projets](../../app/components/ProjectsModal.vue) · [Store projets](../../app/stores/projects.ts)

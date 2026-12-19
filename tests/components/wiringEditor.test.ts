@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import AppHeader from '@/components/AppHeader.vue'
-import WiringEditor from '@/components/WiringEditor.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useProjectsStore } from '@/stores/projects'
+import AppHeader from '~/components/AppHeader.vue'
+import WiringEditor from '~/components/WiringEditor.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useProjectsStore } from '~/stores/projects'
 
 beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
 describe('SPEC-64: éditeur graphique de câblage', () => {

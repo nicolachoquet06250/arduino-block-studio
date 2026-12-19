@@ -40,4 +40,4 @@ Vérifier l’envoi depuis les actions et l’affichage des trois niveaux dans `
 
 ## Références
 
-[useToast.ts](../../src/composables/useToast.ts) · [ui.ts](../../src/stores/ui.ts) · [ToastArea.vue](../../src/components/ToastArea.vue)
+[useToast.ts](../../app/composables/useToast.ts) · [ui.ts](../../app/stores/ui.ts) · [ToastArea.vue](../../app/components/ToastArea.vue)

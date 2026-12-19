@@ -39,4 +39,4 @@ La détection du clavier repose sur les noms `Clavier` ou `Keyboard` du FBX et r
 
 ## Références
 
-[Calcul d'alignement](../../vr/src/workshop/streamDeckLayout.ts) · [Chargement FBX](../../vr/src/workshop/streamDeck.ts) · [Tests](../../tests/unit/vrStreamDeckLayout.test.ts)
+[Calcul d'alignement](../../vr/app/workshop/streamDeckLayout.ts) · [Chargement FBX](../../vr/app/workshop/streamDeck.ts) · [Tests](../../tests/unit/vrStreamDeckLayout.test.ts)

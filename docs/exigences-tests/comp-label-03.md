@@ -37,4 +37,4 @@ Exécuter `npm run test:components` et `npm run test:e2e`.
 
 ## Références
 
-[`BlockFields.vue`](../../src/components/BlockFields.vue) · [`ExpressionValue.vue`](../../src/components/ExpressionValue.vue) · [`fieldCaptions.ts`](../../src/services/fieldCaptions.ts)
+[`BlockFields.vue`](../../app/components/BlockFields.vue) · [`ExpressionValue.vue`](../../app/components/ExpressionValue.vue) · [`fieldCaptions.ts`](../../app/services/fieldCaptions.ts)

@@ -40,4 +40,4 @@ Comparer ordre Blink et émission des fonctions Arduino (`arduinoCode.test.ts`).
 
 ## Références
 
-[workspace.ts](../../src/stores/workspace.ts) · [arduinoCode.ts](../../src/services/arduinoCode.ts) · [useSimulationClock.ts](../../src/composables/useSimulationClock.ts)
+[workspace.ts](../../app/stores/workspace.ts) · [arduinoCode.ts](../../app/services/arduinoCode.ts) · [useSimulationClock.ts](../../app/composables/useSimulationClock.ts)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createExample } from '@/data/examples'
-import { createWiringDevice, wiringDevicesFromBlocks } from '@/services/wiringEditor'
-import { validateProjectWiring } from '@/services/wiringValidation'
+import { createExample } from '#shared/data/examples'
+import { createWiringDevice, wiringDevicesFromBlocks } from '~/services/wiringEditor'
+import { validateProjectWiring } from '~/services/wiringValidation'
 
 describe('SPEC-64: cohérence blocs et câblage', () => {
   it.each(['blink', 'potentiometer', 'buzzer', 'matrix', 'serial', 'lcd_hello_world'] as const)(

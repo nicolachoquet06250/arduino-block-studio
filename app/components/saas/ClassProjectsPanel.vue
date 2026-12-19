@@ -1,0 +1,43 @@
+<script setup lang="ts">
+// Onglet enseignant « Projets par classe » (SPEC-81) : projets cloud
+// regroupés par classe, auteur élève, consultation en lecture seule.
+// L'ouverture dans l'éditeur se fait sur une copie locale : les
+// modifications de l'enseignant ne sont jamais renvoyées à l'élève.
+defineProps<{ groups: any[], consultation?: any | null }>()
+const emit = defineEmits<{ consult: [projectId: number] }>()
+const date = (value: string) => value ? new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+</script>
+<template>
+  <div :class="$style.wrap">
+    <p v-if="!groups.length">Aucune classe pour le moment. Créez une classe dans « Ma classe », générez un code de session, puis les projets créés par vos élèves pendant la session apparaîtront ici.</p>
+    <section v-for="group in groups" :key="group.class.id" :class="$style.group" :aria-label="`Projets de ${group.class.name}`">
+      <h3>{{ group.class.name }} <span>({{ group.projects.length }} projet(s))</span></h3>
+      <p v-if="!group.projects.length">Aucun projet de classe pour le moment.</p>
+      <ul v-else :class="$style.list">
+        <li v-for="p in group.projects" :key="p.id">
+          <strong>{{ p.name }}</strong>
+          <span>par {{ p.authorDisplayName }}</span>
+          <span>{{ p.blockCount }} bloc(s) · modifié le {{ date(p.updatedAt) }}</span>
+          <button type="button" @click="emit('consult', p.id)">Consulter</button>
+          <a :href="`/editor/?projetClasse=${p.id}`">Ouvrir dans l'éditeur</a>
+        </li>
+      </ul>
+    </section>
+    <section v-if="consultation" :class="$style.consult" aria-label="Consultation du projet">
+      <h3>{{ consultation.project.name }} — par {{ consultation.project.authorDisplayName }}</h3>
+      <p>Consultation en lecture seule ({{ consultation.project.className }}) : le projet de l'élève n'est pas modifié.</p>
+      <p>{{ consultation.content.blocks.length }} bloc(s) à la racine · créé le {{ date(consultation.project.createdAt) }} · modifié le {{ date(consultation.project.updatedAt) }}</p>
+      <a :href="`/editor/?projetClasse=${consultation.project.id}`" :class="$style.primary">Ouvrir une copie dans l'éditeur</a>
+    </section>
+  </div>
+</template>
+<style module>
+.wrap { display: grid; gap: 18px; }
+.group h3 span { color: var(--saas-muted, #94a3b8); font-weight: 500; }
+.list { display: grid; gap: 10px; list-style: none; margin-top: 10px; padding: 0; }
+.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border: 1px solid var(--saas-line, #1e293b); border-radius: 12px; background: var(--saas-card, #111a2e); padding: 13px 16px; }
+.list span { color: var(--saas-muted, #94a3b8); }
+.list button { border: 1px solid #334155; border-radius: 10px; padding: 9px 14px; color: var(--saas-label, #cbd5e1); background: transparent; cursor: pointer; margin-inline-start: auto; }
+.list a, .primary { color: var(--saas-link, #5eead4); font-weight: 700; }
+.consult { border: 1px solid #2dd4bf; border-radius: 12px; padding: 16px; display: grid; gap: 10px; justify-items: start; }
+</style>

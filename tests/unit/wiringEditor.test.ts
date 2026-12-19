@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { createAvailableWiringDevice, createWiringDevice, wiringCatalog, type WiringDevice, normalizeWiring, boardPinPoint, wiringIssues, wiringDevicesFromBlocks, planWiringImport, connectorPins } from '@/services/wiringEditor'
-import { useProjectsStore } from '@/stores/projects'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { parseProjectFile } from '@/services/projects'
+import { createAvailableWiringDevice, createWiringDevice, wiringCatalog, type WiringDevice, normalizeWiring, boardPinPoint, wiringIssues, wiringDevicesFromBlocks, planWiringImport, connectorPins } from '~/services/wiringEditor'
+import { useProjectsStore } from '~/stores/projects'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { parseProjectFile } from '~/services/projects'
 
 beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
 describe('SPEC-64: modèle de câblage Arduino Uno', () => {

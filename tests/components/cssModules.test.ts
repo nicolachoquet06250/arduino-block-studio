@@ -3,12 +3,12 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const root = resolve(process.cwd())
-const source = resolve(root, 'src')
+const source = resolve(root, 'app')
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
 
 describe('CSS Modules migration', () => {
   it('declares SFC CSS Modules for every Vue component', () => {
-    const components = [resolve(source, 'App.vue'), ...readdirSync(resolve(source, 'components'))
+    const components = [resolve(source, 'pages/editor.vue'), resolve(source, 'pages/index.vue'), resolve(source, 'pages/docs/[[...slug]].vue'), ...readdirSync(resolve(source, 'components'))
       .filter(filename => filename.endsWith('.vue'))
       .map(filename => resolve(source, 'components', filename))]
     expect(components.length).toBeGreaterThanOrEqual(12)
@@ -22,7 +22,7 @@ describe('CSS Modules migration', () => {
   })
 
   it('uses a shared semantic CSS Module for every Arduino block family', () => {
-    const colors = read('src/styles/blockColors.module.css')
+    const colors = read('app/assets/css/blockColors.module.css')
     for (const [name, background] of [
       ['setup', '#d97706'], ['loop', '#ea580c'], ['io', '#0d9488'],
       ['delay', '#dc2626'], ['serial', '#334155'],
@@ -31,7 +31,13 @@ describe('CSS Modules migration', () => {
       expect(colors).toContain(`.${name} { background-color: ${background}`)
     }
     for (const file of ['BlockPalette.vue', 'WorkspaceBlock.vue']) {
-      expect(read(`src/components/${file}`)).toContain('blockColors[')
+      expect(read(`app/components/${file}`)).toContain('blockColors[')
+    }
+    // Le redesign Studio Pro n'a pas été validé par Nicolas : le rendu des
+    // blocs reste celui d'origine tant qu'il n'a pas choisi entre A, B et C.
+    const workspaceBlock = read('app/components/WorkspaceBlock.vue')
+    for (const redesignMarker of ['Studio Pro', 'iconTile', 'titleWrap', 'typeBadge', '#16203a', 'border-left-width: 6px']) {
+      expect(workspaceBlock).not.toContain(redesignMarker)
     }
   })
 
@@ -43,7 +49,7 @@ describe('CSS Modules migration', () => {
       ['WorkspaceCanvas.vue', 'blockList', 12],
       ['WorkspaceBlock.vue', 'childrenDropZone', 8],
     ] as const) {
-      const source = read(`src/components/${component}`)
+      const source = read(`app/components/${component}`)
       const selectorStart = source.indexOf(`.${selector} {`)
       expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
       const declarations = source.slice(selectorStart, source.indexOf('\n}', selectorStart))
@@ -52,7 +58,7 @@ describe('CSS Modules migration', () => {
   })
 
   it('adds horizontal spacing between icons and labels in both right sidebar tabs', () => {
-    const sidebar = read('src/components/RightSidebar.vue')
+    const sidebar = read('app/components/RightSidebar.vue')
     for (const selector of ['simulatorTab', 'codeTab'] as const) {
       const start = sidebar.indexOf(`.${selector} {`)
       expect(start, `.${selector}`).toBeGreaterThan(-1)
@@ -63,7 +69,7 @@ describe('CSS Modules migration', () => {
   })
 
   it('spaces icons and labels within header buttons, and the two brand blocks', () => {
-    const header = read('src/components/AppHeader.vue')
+    const header = read('app/components/AppHeader.vue')
     for (const [selector, gap] of [
       ['brandSection', 12],
       ['brandLogo', 8],
@@ -71,7 +77,7 @@ describe('CSS Modules migration', () => {
       ['simulateButton', 8],
       ['clearButton', 6],
     ] as const) {
-      const source = selector === 'brandLogo' ? read('src/components/BrandMark.vue') : header
+      const source = selector === 'brandLogo' ? read('app/components/BrandMark.vue') : header
       const start = source.indexOf(`.${selector} {`)
       expect(start, `.${selector}`).toBeGreaterThan(-1)
       const declarations = source.slice(start, source.indexOf('\n}', start))
@@ -79,7 +85,7 @@ describe('CSS Modules migration', () => {
       expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
     }
     expect(header).toContain('<BrandMark suffix="Studio" />')
-    expect(read('src/components/DocsPage.vue')).toContain('<BrandMark suffix="Doc" show-mobile-text />')
+    expect(read('app/pages/docs/[[...slug]].vue')).toContain('<BrandMark suffix="Doc" show-mobile-text />')
     expect(header).toContain('gap: 12px;') // The navigation buttons keep their existing separation.
   })
 
@@ -100,16 +106,16 @@ describe('CSS Modules migration', () => {
       ['ArduinoSimulator.vue', 'peripheralCaption', 3],
       ['MatrixEditor.vue', 'div1', 8],
     ] as const) {
-      const source = read(`src/components/${component}`)
+      const source = read(`app/components/${component}`)
       const selectorStart = source.indexOf(`.${selector} {`)
       expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
       const declarations = source.slice(selectorStart, source.indexOf('\n}', selectorStart))
       expect(declarations).toContain(`gap: ${gap}px;`)
     }
-    expect(read('src/components/ArduinoSimulator.vue').match(/\$style\.peripheralCaption/g)).toHaveLength(3)
-    expect(read('src/components/WorkspaceBlock.vue')).toContain('column-gap: 8px;')
-    expect(read('src/components/WorkspaceBlock.vue')).toContain('row-gap: 6px;')
-    const simulator = read('src/components/ArduinoSimulator.vue')
+    expect(read('app/components/ArduinoSimulator.vue').match(/\$style\.peripheralCaption/g)).toHaveLength(3)
+    expect(read('app/components/WorkspaceBlock.vue')).toContain('column-gap: 8px;')
+    expect(read('app/components/WorkspaceBlock.vue')).toContain('row-gap: 6px;')
+    const simulator = read('app/components/ArduinoSimulator.vue')
     const rootContainer = simulator.slice(simulator.indexOf('.tabSim {'), simulator.indexOf('\n}', simulator.indexOf('.tabSim {')))
     expect(rootContainer).toContain('gap: 12px;')
     expect(rootContainer).not.toContain('margin-block-end:')
@@ -137,6 +143,6 @@ describe('CSS Modules migration', () => {
       expect(pkg.dependencies[name]).toBeUndefined()
       expect(pkg.devDependencies[name]).toBeUndefined()
     }
-    expect(read('src/main.ts')).toContain('styles/global.css')
+    expect(read('nuxt.config.ts')).toContain('~/assets/css/global.css')
   })
 })

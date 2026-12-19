@@ -50,4 +50,4 @@ Ce n’est pas un émulateur Arduino, ni une exécution du C++ produit. `pin_mod
 
 ## Références
 
-[Horloge](../../src/composables/useSimulationClock.ts) · [Store](../../src/stores/simulator.ts) · [Vue périphériques](../../src/components/ArduinoSimulator.vue)
+[Horloge](../../app/composables/useSimulationClock.ts) · [Store](../../app/stores/simulator.ts) · [Vue périphériques](../../app/components/ArduinoSimulator.vue)

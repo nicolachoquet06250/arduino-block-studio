@@ -1,8 +1,9 @@
+import './nuxtAutoImport'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import LandingPage from '@/components/LandingPage.vue'
+import LandingPage from '~/pages/index.vue'
 
-const editor = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'editor/'
+const editor = '/editor/?demo=1'
 const themeKey = 'arduino-block-studio.landing-theme'
 
 afterEach(() => {
@@ -20,29 +21,44 @@ describe('landing page', () => {
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-02: every call to action opens the editor on /editor', () => {
+  it('COMP-LANDING-02: header CTA goes to login when disconnected, page CTA opens the demo editor', () => {
     const wrapper = mount(LandingPage)
     try {
-      const ctas = wrapper.findAll('a').filter(link => /Essayer gratuitement|Éditeur gratuit/.test(link.text()))
-      expect(ctas).toHaveLength(3)
-      for (const cta of ctas) expect(cta.attributes('href')).toBe(editor)
+      const ctas = wrapper.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))
+      expect(ctas).toHaveLength(2)
+      // En-tête déconnecté -> connexion ; bouton dans la page -> démo.
+      const headerCta = wrapper.get('header').findAll('a[href="/connexion"]')
+        .find(link => /Essayer gratuitement/.test(link.text()))
+      expect(headerCta).toBeDefined()
+      expect(wrapper.get('main a[href="/editor/?demo=1"]').text()).toContain('Essayer gratuitement')
+      expect(wrapper.text()).not.toMatch(/sans compte/i)
+      // Bandeau « Éditeur gratuit … Abonnements » supprimé (demande
+      // Nicolas 2026-12-18) ; la section prix elle-même reste.
+      expect(wrapper.find('#landing-offer-title').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('Éditeur gratuit')
+      expect(wrapper.find('#tarifs').exists()).toBe(true)
       expect(wrapper.get('nav a[href="#fonctionnalites"]').text()).toBe('Fonctionnalités')
       expect(wrapper.get('#fonctionnalites h2').text()).toBe('Des blocs au circuit')
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-03: distinguishes the free editor from planned offers', () => {
+  it('COMP-LANDING-03: shows the SaaS pricing section from the mockup', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).toContain('Offres à venir')
-      expect(wrapper.text()).not.toMatch(/9 €|19 €|le plus choisi/)
+      expect(wrapper.text()).toContain('Commencez gratuitement, évoluez quand vous voulez')
+      expect(wrapper.text()).toContain('Recommandé')
+      expect(wrapper.text()).not.toContain('Maker — recommandé')
+      expect(wrapper.text()).toContain('9 €')
+      expect(wrapper.text()).toContain('19 €')
+      expect(wrapper.get('nav a[href="/abonnements"]').text()).toBe('Tarifs')
     } finally { wrapper.unmount() }
   })
 
   it('COMP-LANDING-04: presents the three benefits without claiming universal hardware support', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).toContain('Sans compte · Sans installation')
+      expect(wrapper.text()).not.toMatch(/sans compte/i)
+      expect(wrapper.text()).not.toContain('Sans installation')
       expect(wrapper.get('#fonctionnalites').text()).toContain('navigateur compatible')
       expect(wrapper.get('#fonctionnalites').findAll('li')).toHaveLength(3)
     } finally { wrapper.unmount() }
@@ -54,7 +70,13 @@ describe('landing page', () => {
       const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
       expect(section.get('h2').text()).toBe('Visualisez vos branchements')
       expect(section.get('img').attributes('src')).toContain('landing/wiring-screenshot.png')
-      expect(section.get('a').attributes('href')).toBe(editor + '?mode=wiring')
+      expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
+      const heroWiring = wrapper.findAll('a').find(link => link.text() === 'Voir le câblage')
+      expect(heroWiring?.attributes('href')).toBe(editor + '&mode=wiring')
+      // Déconnecté inchangé : pas de « Créer un projet », section
+      // branchements conservée.
+      expect(wrapper.findAll('a').filter(link => /Créer un projet/.test(link.text()))).toHaveLength(0)
+      expect(section.get('a').text()).toContain('Ouvrir l’éditeur de câblage')
     } finally { wrapper.unmount() }
   })
 
@@ -91,5 +113,93 @@ describe('landing page', () => {
       await wrapper.get<HTMLInputElement>('input[value=dark]').setValue(true)
       expect(wrapper.attributes('data-theme')).toBe('dark')
     } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-08: pricing FAQ is a native exclusive accordion with a right marker', () => {
+    const wrapper = mount(LandingPage)
+    try {
+      const items = wrapper.findAll('details[name="faq-prix"]')
+      expect(items).toHaveLength(5) // + FAQ changement de plan (ADR-0036)
+      for (const item of items) {
+        const summary = item.get('summary')
+        // Question à gauche, marker chevron à droite dans le summary.
+        expect(summary.element.children).toHaveLength(2)
+        expect(summary.element.lastElementChild?.querySelector('svg')).not.toBeNull()
+        expect(summary.element.lastElementChild?.getAttribute('aria-hidden')).toBe('true')
+      }
+    } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-09: home footer is the editor footer plus the documentation link', () => {
+    const wrapper = mount(LandingPage)
+    try {
+      const footer = wrapper.get('footer')
+      expect(footer.text()).toContain('By Nicolas Choquet | nicovers06.fr')
+      expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block ICARE Studio`)
+      // Documentation en dernier de la 2e ligne (nav), poussé à droite par
+      // margin-left:auto (demande Nicolas 2026-12-17).
+      expect(footer.findAll('a').map(link => link.attributes('href'))).toEqual([
+        'https://nicovers06.fr',
+        'https://www.linkedin.com/in/nicolas-choquet-23323993',
+        'https://github.com/nicolachoquet06250/arduino-block-studio',
+        'https://github.com/nicolachoquet06250',
+        // Pages légales brouillon (SPEC-80), Documentation toujours en dernier.
+        '/mentions-legales',
+        '/cgv',
+        '/confidentialite',
+        '/docs/',
+      ])
+      const navLinks = footer.get('nav').findAll('a')
+      expect(navLinks[navLinks.length - 1]?.attributes('href')).toBe('/docs/')
+      expect(footer.get('a[href="/docs/"]').text()).toContain('Documentation')
+    } finally { wrapper.unmount() }
+  })
+
+  it('COMP-LANDING-10: connected header shows the profile/logout chip instead of the CTA', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/session') return { user: { displayName: 'Marie Dupont' } }
+      return { loggedOut: true }
+    })
+    vi.stubGlobal('$fetch', fetchMock)
+    const navigateMock = vi.fn(async () => {})
+    vi.stubGlobal('navigateTo', navigateMock)
+    const wrapper = mount(LandingPage)
+    try {
+      await vi.waitFor(() => expect(wrapper.get('header').text()).toContain('Marie Dupont'))
+      const header = wrapper.get('header')
+      expect(header.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))).toHaveLength(0)
+      const chip = header.get('a[href="/dashboard?onglet=profil"]')
+      expect(chip.text()).toBe('Marie Dupont')
+      const logout = header.get('button[aria-label="Se déconnecter"]')
+      expect(logout.text()).toBe('')
+      expect(logout.find('svg').exists()).toBe(true)
+      await logout.trigger('click')
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
+      expect(navigateMock).toHaveBeenCalledWith('/connexion')
+    } finally { wrapper.unmount(); vi.unstubAllGlobals() }
+  })
+
+  it('COMP-LANDING-11: connected hero becomes Créer un projet and Voir le câblage disappears', async () => {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/session') return { user: { displayName: 'Marie Dupont' } }
+      return { loggedOut: true }
+    })
+    vi.stubGlobal('$fetch', fetchMock)
+    const wrapper = mount(LandingPage)
+    try {
+      const main = wrapper.get('main')
+      await vi.waitFor(() => expect(main.findAll('a').some(link => /Créer un projet/.test(link.text()))).toBe(true))
+      const create = main.findAll('a').find(link => /Créer un projet/.test(link.text()))
+      expect(create?.attributes('href')).toBe('/dashboard?onglet=projets')
+      // Connecté : plus d'« Essayer gratuitement » dans la page, plus de
+      // « Voir le câblage » ; en-tête vignette inchangée.
+      expect(main.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))).toHaveLength(0)
+      expect(wrapper.findAll('a').filter(link => link.text() === 'Voir le câblage')).toHaveLength(0)
+      expect(wrapper.get('header a[href="/dashboard?onglet=profil"]').text()).toBe('Marie Dupont')
+      // Section branchements conservée telle quelle (non mentionnée).
+      const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
+      expect(section.get('a').text()).toContain('Ouvrir l’éditeur de câblage')
+      expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
+    } finally { wrapper.unmount(); vi.unstubAllGlobals() }
   })
 })

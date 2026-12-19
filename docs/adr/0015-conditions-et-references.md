@@ -40,4 +40,4 @@ Tests unitaires de placement, de référence, de génération Arduino et de simu
 
 ## Références
 
-src/types/blocks.ts · src/stores/workspace.ts · src/services/arduinoCode.ts · src/composables/useSimulationClock.ts
+shared/types/blocks.ts · app/stores/workspace.ts · app/services/arduinoCode.ts · app/composables/useSimulationClock.ts

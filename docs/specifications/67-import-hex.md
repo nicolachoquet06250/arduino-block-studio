@@ -3,7 +3,7 @@ id: SPEC-67
 titre: "SPEC-67 — Import d'un firmware `.hex` vers les blocs"
 type: specification
 statut: en cours
-mise_a_jour: 2026-12-10
+mise_a_jour: 2026-12-18
 ---
 
 # SPEC-67 — Import d'un firmware `.hex` vers les blocs
@@ -30,13 +30,13 @@ Le flux d'entrée est contraint par [ADR-0022](../adr/0022-import-creation-proje
 
 #### Point d'entrée unique : la création de projet
 
-L'import est proposé uniquement dans la modale « Mes projets » (`src/components/ProjectsModal.vue`), dans la zone de création, à côté de « projet vide », des exemples et de « Importer un fichier `.ino` » ([SPEC-66](66-import-ino.md)). Le choix d'un fichier ouvre un sélecteur de fichier local (`.hex`, un seul fichier, 2 Mo maximum comme l'import JSON de [SPEC-56](56-gestion-projets.md)).
+L'import est proposé uniquement dans la modale « Mes projets » (`app/components/ProjectsModal.vue`), dans la zone de création, à côté de « projet vide » et des exemples : le même bouton unique « Importer .ino/.hex » et le même champ fichier que l'import sketch ([SPEC-66](66-import-ino.md), demande Nicolas 2026-12-18). L'extension `.hex` du fichier choisi déclenche l'import firmware décrit ici ; `.ino` déclenche l'import sketch ; toute autre extension est refusée avec une erreur claire. Un seul fichier, 2 Mo maximum comme l'import JSON de [SPEC-56](56-gestion-projets.md) ; réservé aux plans Maker et Classe & Pro (désactivé et gardé en démo et en Découverte).
 
 Le déroulement est le suivant :
 
 1. Lecture du fichier en local (`File.text()`), sans envoi réseau.
 2. Analyse Intel HEX et recherche des métadonnées embarquées (voir « Lecture du `.hex` »).
-3. Si des métadonnées valides sont trouvées : écran de prévisualisation (nom du projet d'origine, nombre de blocs, bibliothèques utilisées, date de compilation si présente), puis confirmation (« Créer le projet ») : un projet neuf est créé via `src/stores/projects.ts` (nouvel identifiant, nom repris des métadonnées ou dérivé du nom de fichier), pré-rempli avec les blocs décodés, puis ouvert.
+3. Si des métadonnées valides sont trouvées : écran de prévisualisation (nom du projet d'origine, nombre de blocs, bibliothèques utilisées, date de compilation si présente), puis confirmation (« Créer le projet ») : un projet neuf est créé via `app/stores/projects.ts` (nouvel identifiant, nom repris des métadonnées ou dérivé du nom de fichier), pré-rempli avec les blocs décodés, puis ouvert.
 4. Si aucune métadonnée n'est trouvée : message explicite dans la modale (voir « `.hex` externe : hors périmètre »), aucun projet créé, aucune tentative de décompilation.
 
 Il n'existe aucun bouton d'import dans l'éditeur, le panneau de code, l'en-tête, le simulateur ou la modale de compilation d'un projet déjà ouvert. Un projet existant n'est jamais modifié, fusionné ni écrasé par un import.
@@ -45,9 +45,9 @@ Il n'existe aucun bouton d'import dans l'éditeur, le panneau de code, l'en-têt
 
 Au moment de la compilation, le modèle de blocs du projet courant peut être embarqué dans le firmware, uniquement si l'utilisateur l'active explicitement :
 
-- La modale de compilation (`src/components/CompilationModal.vue`) propose une case à cocher « Inclure le modèle de blocs dans le firmware (pour réimporter ce `.hex` plus tard) », **décochée par défaut**.
-- Quand elle est cochée, le service de compilation (`src/services/firmwareCompiler.ts`, fonction `compileFirmware`) ajoute au sketch compilé une constante en section dédiée contenant le modèle sérialisé, avant de lancer la compilation. Quand elle est décochée, rien ne change : le sketch compilé et le firmware produit sont identiques à aujourd'hui.
-- Le modèle embarqué réutilise la sérialisation de projet existante (`serializeProject` / `parseProjectFile` dans `src/stores/projects.ts`) : un seul schéma de projet, pas de second format à maintenir. Il contient l'arbre de blocs, la fonction active et les bibliothèques utilisées (`src/services/arduinoLibraries.ts`).
+- La modale de compilation (`app/components/CompilationModal.vue`) propose une case à cocher « Inclure le modèle de blocs dans le firmware (pour réimporter ce `.hex` plus tard) », **décochée par défaut**.
+- Quand elle est cochée, le service de compilation (`app/services/firmwareCompiler.ts`, fonction `compileFirmware`) ajoute au sketch compilé une constante en section dédiée contenant le modèle sérialisé, avant de lancer la compilation. Quand elle est décochée, rien ne change : le sketch compilé et le firmware produit sont identiques à aujourd'hui.
+- Le modèle embarqué réutilise la sérialisation de projet existante (`serializeProject` / `parseProjectFile` dans `app/stores/projects.ts`) : un seul schéma de projet, pas de second format à maintenir. Il contient l'arbre de blocs, la fonction active et les bibliothèques utilisées (`app/services/arduinoLibraries.ts`).
 
 Format embarqué (forme de travail, à confirmer à l'implémentation selon les possibilités de la chaîne avr-gcc WASM) :
 
@@ -58,14 +58,14 @@ Format embarqué (forme de travail, à confirmer à l'implémentation selon les 
 
 Contraintes de l'embarquement :
 
-- **Taille** : le modèle embarqué consomme de la flash (ATmega328P : 32 Ko). La vérification existante `verifyFirmware` (`src/services/firmwareCompiler.ts`, budget `fitsTarget` / `flashLimitBytes`) s'applique avec le modèle inclus : si le firmware avec modèle dépasse le budget, la compilation est refusée avec un message explicite (« modèle de blocs trop volumineux pour être embarqué »), sans troncature du modèle et sans compilation partielle.
+- **Taille** : le modèle embarqué consomme de la flash (ATmega328P : 32 Ko). La vérification existante `verifyFirmware` (`app/services/firmwareCompiler.ts`, budget `fitsTarget` / `flashLimitBytes`) s'applique avec le modèle inclus : si le firmware avec modèle dépasse le budget, la compilation est refusée avec un message explicite (« modèle de blocs trop volumineux pour être embarqué »), sans troncature du modèle et sans compilation partielle.
 - **Aucun effet sur l'exécution** : la section ne contient que des données ; elle n'est jamais exécutée et ne modifie ni `setup()`, ni `loop()`, ni les broches, ni la temporisation du programme — à l'exception d'une écriture volatile d'un octet en première instruction de `setup()` (la référence opaque qui conserve la section, voir ci-dessus), sans effet observable.
 - **Aucun effet quand l'option est désactivée** : le sketch compilé, le firmware et sa taille sont identiques à une compilation sans l'option.
 - **Aucune donnée personnelle** : le modèle embarqué ne contient que le projet (blocs, noms de symboles) ; il ne contient ni identifiant de navigateur, ni horodatage personnel au-delà d'une éventuelle date de compilation.
 
 #### Lecture du `.hex`
 
-Le service à créer `src/services/hexImport.ts` expose des fonctions pures (noms de travail ; l'agent d'implémentation confirme les noms dans le code) :
+Le service à créer `app/services/hexImport.ts` expose des fonctions pures (noms de travail ; l'agent d'implémentation confirme les noms dans le code) :
 
 1. **Analyse Intel HEX** : lecture des enregistrements `:LLAAAATT[DD...]CC` avec vérification de la somme de contrôle de chaque ligne. Types supportés : `00` (données), `01` (fin de fichier), `04` (adresse linéaire étendue). Tout autre type d'enregistrement, toute somme de contrôle invalide, toute ligne mal formée ou tout fichier vide entraîne un rejet explicite avec motif, sans projet créé.
 2. **Reconstruction de l'image flash** : les données sont replacées à leurs adresses dans une image de 32 Ko initialisée à `0xFF`. Les octets hors de la plage flash de l'ATmega328P sont rejetés avec motif.
@@ -90,7 +90,7 @@ La phase 2 n'est donc **pas implémentée**. Quand un `.hex` sans métadonnées 
 - Formats acceptés : un seul fichier `.hex` (extension `.hex`, texte Intel HEX), 2 Mo maximum. Le format `.bin` (image mémoire contiguë, voir [SPEC-48](48-compilation-arduino-wasm.md)) n'est pas accepté en import dans cette version : il ne porte pas d'enregistrement structuré et son analyse n'est pas spécifiée.
 - Le nom du projet créé est repris des métadonnées embarquées quand il existe, sinon dérivé du nom du fichier sans extension (mêmes règles de troncature à 80 caractères que `createProject`).
 - Les métadonnées embarquées sont versionnées (version `1`) : une version future inconnue est rejetée avec motif, jamais interprétée comme la version 1.
-- L'option d'embarquement est un choix par compilation, pas un réglage persistant : elle est décochée à chaque ouverture de la modale de compilation. (Point ouvert pour l'agent d'implémentation : confirmer que le store du compilateur `src/stores/compiler.ts` ne persiste pas ce choix.)
+- L'option d'embarquement est un choix par compilation, pas un réglage persistant : elle est décochée à chaque ouverture de la modale de compilation. (Point ouvert pour l'agent d'implémentation : confirmer que le store du compilateur `app/stores/compiler.ts` ne persiste pas ce choix.)
 - L'import `.hex` ne modifie jamais le fichier source et ne déclenche ni téléversement ni simulation.
 
 ### Erreurs et cas limites
@@ -123,4 +123,4 @@ La phase 2 n'est donc **pas implémentée**. Quand un `.hex` sans métadonnées 
 
 ## Références
 
-[Compilation WASM](../../src/services/firmwareCompiler.ts) · [Store compilateur](../../src/stores/compiler.ts) · [Modale de compilation](../../src/components/CompilationModal.vue) · [Store projets](../../src/stores/projects.ts) · [Modale projets](../../src/components/ProjectsModal.vue) · [Bibliothèques](../../src/services/arduinoLibraries.ts) · [Générateur](../../src/services/arduinoCode.ts) · [SPEC-48](48-compilation-arduino-wasm.md) · [SPEC-56](56-gestion-projets.md) · [SPEC-66](66-import-ino.md) · [ADR-0019](../adr/0019-compilateur-avr-wasm-local.md) · [ADR-0022](../adr/0022-import-creation-projet-uniquement.md) · [Exigences](../exigences-tests/README.md)
+[Compilation WASM](../../app/services/firmwareCompiler.ts) · [Store compilateur](../../app/stores/compiler.ts) · [Modale de compilation](../../app/components/CompilationModal.vue) · [Store projets](../../app/stores/projects.ts) · [Modale projets](../../app/components/ProjectsModal.vue) · [Bibliothèques](../../app/services/arduinoLibraries.ts) · [Générateur](../../app/services/arduinoCode.ts) · [SPEC-48](48-compilation-arduino-wasm.md) · [SPEC-56](56-gestion-projets.md) · [SPEC-66](66-import-ino.md) · [ADR-0019](../adr/0019-compilateur-avr-wasm-local.md) · [ADR-0022](../adr/0022-import-creation-projet-uniquement.md) · [Exigences](../exigences-tests/README.md)

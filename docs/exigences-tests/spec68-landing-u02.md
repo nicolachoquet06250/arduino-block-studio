@@ -3,7 +3,7 @@ id: "SPEC68-LANDING-U02"
 titre: "Exigence de test — COMP-LANDING-02"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-11
+mise_a_jour: 2026-12-17
 ---
 
 # Exigence de test — COMP-LANDING-02
@@ -18,10 +18,10 @@ Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-Les CTA ouvrent l’éditeur ; Fonctionnalités pointe vers la section sur la même page.
+CTA d'en-tête déconnecté vers /connexion, bouton dans la page vers la démo /editor/?demo=1, aucune mention « sans compte » (demande Nicolas 2026-12-17) ; Fonctionnalités pointe vers la section sur la même page.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
-- Nom / identification : `COMP-LANDING-02: every call to action opens the editor on /editor`
+- Nom / identification : `COMP-LANDING-02: header CTA goes to login when disconnected, page CTA opens the demo editor`
 - Identifiant : `SPEC68-LANDING-U02`
 
 ## Contraintes et limites

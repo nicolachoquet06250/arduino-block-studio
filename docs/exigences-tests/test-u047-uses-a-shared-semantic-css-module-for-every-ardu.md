@@ -36,7 +36,7 @@ Les vérifications observables du test associé comprennent :
 
 ```typescript
 expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`src/components/${file}`)).toContain('blockColors[')
+expect(read(`app/components/${file}`)).toContain('blockColors[')
 expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
 expect(declarations).toContain(`gap: ${gap}px;`)
 expect(start, `.${selector}`).toBeGreaterThan(-1)

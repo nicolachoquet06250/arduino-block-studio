@@ -33,7 +33,7 @@ flowchart LR
   UI --> CSS[CSS Modules]
 ```
 
-`src/main.ts` crée l’application et installe Pinia. `src/App.vue` organise `AppHeader`, `BlockPalette`, `WorkspaceCanvas`, `RightSidebar`, `AddChildModal` et `ToastArea`. `onMounted` charge Blink seulement si la liste initiale de blocs est vide.
+`app/app.vue` crée l’application et installe Pinia. `app/pages/editor.vue` organise `AppHeader`, `BlockPalette`, `WorkspaceCanvas`, `RightSidebar`, `AddChildModal` et `ToastArea`. `onMounted` charge Blink seulement si la liste initiale de blocs est vide.
 
 Le store `workspace` possède l’arbre ; `simulator` contient les valeurs visibles ; `ui` contient les sélections, notices et identifiant de parent pour la modale. Les composants lisent les stores et appellent leurs actions. Les composables coordonnent les événements ou les effets de cycle de vie.
 
@@ -41,7 +41,7 @@ Le service `generateArduinoCode(blocks)` est une transformation déterministe de
 
 ## Contraintes et limites
 
-Pas de routeur, de backend, d’API HTTP propre à l’application ni de persistance déclarés dans `package.json` ou `src/`. Le rendu est pensé comme une interface desktop à panneaux fixes.
+Pas de routeur, de backend, d’API HTTP propre à l’application ni de persistance déclarés dans `package.json` ou `app/`. Le rendu est pensé comme une interface desktop à panneaux fixes.
 
 ## Validation
 
@@ -49,4 +49,4 @@ Les tests `components.test.ts`, `workspace.test.ts`, `simulator.test.ts`, `ardui
 
 ## Références
 
-[main.ts](../../src/main.ts) · [App.vue](../../src/App.vue) · [Stores](../../src/stores/) · [Services](../../src/services/) · [Tests](../../tests/)
+[main.ts](../../app/app.vue) · [App.vue](../../app/pages/editor.vue) · [Stores](../../app/stores/) · [Services](../../app/services/) · [Tests](../../tests/)

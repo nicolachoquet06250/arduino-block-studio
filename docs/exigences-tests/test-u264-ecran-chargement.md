@@ -32,4 +32,4 @@ Exécuter `npm run test:unit` et `npm run test:requirements:check`.
 
 ## Références
 
-[Implémentation](../../src/services/appLoading.ts) · [Spécification](../specifications/startup-loading-overlay.md)
+[Implémentation](../../app/services/appLoading.ts) · [Spécification](../specifications/startup-loading-overlay.md)

@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
-import { showPaletteBlock } from './helpers'
+import { loginDev, showPaletteBlock } from './helpers'
 
 // Real AVR WASM compilations consume significant worker memory; never run concurrently.
 test.describe.configure({ mode: 'serial' })
 
 test.beforeEach(async ({ page }, testInfo) => {
+  // Connecté Maker : déconnecté, l'éditeur est en mode démo sans compilation.
+  await loginDev(page)
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   if (testInfo.project.name === 'desktop-chromium') {

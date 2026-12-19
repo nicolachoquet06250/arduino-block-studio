@@ -40,4 +40,4 @@ Inspecter `simulator.test.ts` et comparer les cases `execute` à la définition 
 
 ## Références
 
-[Horloge](../../src/composables/useSimulationClock.ts) · [Store](../../src/stores/simulator.ts)
+[Horloge](../../app/composables/useSimulationClock.ts) · [Store](../../app/stores/simulator.ts)

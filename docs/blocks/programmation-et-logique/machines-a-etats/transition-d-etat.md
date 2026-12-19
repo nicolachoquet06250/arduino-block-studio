@@ -70,4 +70,4 @@ Vérifier la génération du sketch AVR, la simulation, les tests de compilation
 
 ## Références
 
-[Catalogue](../../../../src/data/blocks.ts) · [Générateur](../../../../src/services/arduinoCode.ts) · [Sommaire](../../README.md)
+[Catalogue](../../../../shared/data/blocks.ts) · [Générateur](../../../../app/services/arduinoCode.ts) · [Sommaire](../../README.md)

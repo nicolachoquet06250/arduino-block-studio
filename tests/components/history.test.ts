@@ -1,11 +1,12 @@
+import './nuxtAutoImport'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import App from '@/App.vue'
-import WorkspaceCanvas from '@/components/WorkspaceCanvas.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useHistoryStore } from '@/stores/history'
+import App from '~/pages/editor.vue'
+import WorkspaceCanvas from '~/components/WorkspaceCanvas.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useHistoryStore } from '~/stores/history'
 
 beforeEach(() => {
   localStorage.clear()

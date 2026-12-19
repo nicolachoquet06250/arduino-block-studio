@@ -20,7 +20,7 @@ Permettre une maintenance IA portable, responsable par domaine et documentée.
 
 ### Référentiel et extensions
 
-- **Source de vérité** : `AGENTS.md`. Consignes spécialisées : `src/**/AGENTS.md`, `tests/AGENTS.md`, `docs/AGENTS.md`.
+- **Source de vérité** : `AGENTS.md`. Consignes spécialisées : `app/**/AGENTS.md`, `tests/AGENTS.md`, `docs/AGENTS.md`.
 - **Routage** : [`ROUTING.md`](ROUTING.md).
 - **Agents sélectionnables** : `.claude/agents/*.md`, `.github/agents/*.agent.md`.
 - **Skills réutilisables** : `.agents/skills/*/SKILL.md`.

@@ -24,13 +24,13 @@ Ajouter un bouton **Compiler** à côté de **Simuler** sans refondre l'en-tête
 - `package.json` résout `cpp-compiler` avec `file:vendor/cpp-compiler`. Son backend externe est fixé à `@horang-corp/avr-gcc-wasm@0.2.0`.
 - `npm run prepare:compiler` copie les ressources `tools/` et `assets/` depuis le package npm installé dans `public/arduino-toolchain/`, exclu de Git.
 - `npm run dev` et `npm run build` déclenchent cette préparation ; le build Vite inclut ensuite `dist/arduino-toolchain/` (y compris son `manifest.json` et les modules `.wasm`).
-- `src/services/firmwareCompiler.ts` charge dynamiquement `cpp-compiler`, construit une URL absolue à partir de `import.meta.env.BASE_URL` et compile uniquement `arduino:avr:uno`.
+- `app/services/firmwareCompiler.ts` charge dynamiquement `cpp-compiler`, construit une URL absolue à partir de `import.meta.env.BASE_URL` et compile uniquement `arduino:avr:uno`.
 
 ### Interface
 
-- `src/components/AppHeader.vue` contient le bouton `#btn-compile` immédiatement après `#btn-run`; il est désactivé durant la compilation.
-- `src/stores/compiler.ts` capture le code généré, l'état, les messages et le résultat, en évitant toute exécution concurrente.
-- `src/components/CompilationModal.vue` montre les étapes, le résultat, les erreurs du backend et les boutons de téléchargement lorsque le firmware est valide.
+- `app/components/AppHeader.vue` contient le bouton `#btn-compile` immédiatement après `#btn-run`; il est désactivé durant la compilation.
+- `app/stores/compiler.ts` capture le code généré, l'état, les messages et le résultat, en évitant toute exécution concurrente.
+- `app/components/CompilationModal.vue` montre les étapes, le résultat, les erreurs du backend et les boutons de téléchargement lorsque le firmware est valide.
 - Après une erreur réseau réessayable (HTTP 429, HTTP 5xx, erreur fetch), la modale présente un bouton principal **↻ Réessayer**, qui relance explicitement la compilation du code courant. Il disparaît pendant la compilation et après succès. Les erreurs GCC et les ressources manquantes (HTTP 404) ne déclenchent pas ce bouton.
 - Une compilation réussie ne déclenche aucun téléchargement. Le dialogue propose les boutons de téléchargement manuel `arduino-uno-firmware.hex` et `arduino-uno-firmware.bin`.
 - Le téléchargement est une action explicite et indépendante du succès de la compilation ; une erreur de téléchargement n'invalide pas le firmware compilé.
@@ -72,4 +72,4 @@ Exécuter `npm install`, `npm run typecheck`, `npm run test:unit`, `npm run test
 
 ## Références
 
-[Package local](../../vendor/cpp-compiler/package.json) · [Service](../../src/services/firmwareCompiler.ts) · [Store](../../src/stores/compiler.ts) · [Modal](../../src/components/CompilationModal.vue) · [Upstream](https://github.com/horang-corp/avr-gcc-wasm) · [Exigences](../exigences-tests/README.md)
+[Package local](../../vendor/cpp-compiler/package.json) · [Service](../../app/services/firmwareCompiler.ts) · [Store](../../app/stores/compiler.ts) · [Modal](../../app/components/CompilationModal.vue) · [Upstream](https://github.com/horang-corp/avr-gcc-wasm) · [Exigences](../exigences-tests/README.md)

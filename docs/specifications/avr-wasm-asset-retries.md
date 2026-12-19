@@ -30,4 +30,4 @@ Tests unitaires des réponses HTTP transitoires et permanentes, de la limite de 
 
 ## Références
 
-`vendor/cpp-compiler/dist/worker.js` · `src/services/firmwareCompiler.ts` · `tests/e2e/compiler.spec.ts` · `scripts/copy-compiler-assets.mjs`
+`vendor/cpp-compiler/dist/worker.js` · `app/services/firmwareCompiler.ts` · `tests/e2e/compiler.spec.ts` · `scripts/copy-compiler-assets.mjs`

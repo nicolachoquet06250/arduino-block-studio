@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useHistoryStore } from '@/stores/history'
-import { useProjectsStore } from '@/stores/projects'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useHistoryStore } from '~/stores/history'
+import { useProjectsStore } from '~/stores/projects'
 
 beforeEach(() => {
   localStorage.clear()

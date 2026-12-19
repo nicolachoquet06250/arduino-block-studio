@@ -3,7 +3,7 @@ id: "SPEC-68"
 titre: "Landing page commerciale, page d'accueil du site"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-11"
+mise_a_jour: "2026-12-18"
 ---
 
 # Landing page commerciale, page d'accueil du site
@@ -33,12 +33,31 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   la programmation de la carte. Il combine une capture réelle de l’éditeur et une
   illustration décorative de carte Arduino et de LED.
 - « Fonctionnalités » pointe vers la section « Des blocs au circuit » de la même page.
-  « Documentation » ouvre `/docs/`. « Essayer gratuitement » et « Éditeur gratuit »
-  ouvrent `/editor/`. Les boutons « Essayer gratuitement » sont compacts, avec
+  « Documentation » ouvre `/docs/`. Aucune mention « sans compte » sur la home
+  (demande Nicolas 2026-12-17, hero et FAQ tarifs compris).
+- « Essayer gratuitement » d'en-tête : déconnecté, il pointe vers `/connexion` ;
+  connecté, il se transforme en vignette profil/déconnexion identique aux autres
+  pages (display name vers Mon profil, icône SVG déconnexion à droite).
+  Le bouton « Essayer gratuitement » dans la page ouvre la démo de l'éditeur
+  `/editor/?demo=1` (blocs et câblage utilisables, compilation et
+  téléversement désactivés, aucun cloud). Connecté (demande Nicolas
+  2026-12-18, « Mais pas en mode déconnecté »), ce bouton devient
+  « Créer un projet » et mène au formulaire de création existant du
+  dashboard, `/dashboard?onglet=projets` (onglet Mes projets, même flux
+  que « + Nouveau projet » de la Vue d'ensemble), et le lien hero
+  « Voir le câblage » disparaît. L'état connecté vient de
+  `/api/auth/session` après montage, comme la vignette d'en-tête et le
+  plan actuel des tarifs : rendu SSR déconnecté, bascule client sans
+  erreur d'hydratation. Les boutons sont compacts, avec
   une zone interactive d’au moins 44 px de haut.
 - La section « Visualisez vos branchements » montre la capture réelle du câblage, en relief
-  avec une légère inclinaison inverse à celle du hero. Les deux liens de câblage ouvrent
-  `/editor/?mode=wiring` directement dans le mode correspondant. La disposition sur tablette
+  avec une légère inclinaison inverse à celle du hero. Les deux liens de câblage
+  (« Voir le câblage » déconnecté uniquement, « Ouvrir l’éditeur de
+  câblage » dans les deux modes — non mentionné par Nicolas, conservé
+  tel quel) ouvrent
+  `/editor/?demo=1&mode=wiring`, entrée directe dans la partie câblage de la démo.
+  Déconnecté, tout accès éditeur est la démo ; connecté, les droits du plan
+  s'appliquent ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)). La disposition sur tablette
   et mobile est verticale ; sur mobile, un menu repliable donne accès aux mêmes liens.
 - Le sélecteur de thème a trois crans illustrés en SVG : Clair (soleil) à gauche,
   Système (écran, choix par défaut) au centre et Sombre (lune) à droite. Les trois
@@ -49,13 +68,14 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   Clair et Sombre sont mémorisés localement pour la landing uniquement.
   Revenir à Système supprime cette préférence. Si le navigateur refuse le stockage,
   le choix fonctionne pour la visite en cours. Aucun compte n’est requis.
-- La dernière section distingue l’éditeur gratuit des « Offres à venir ». Elle ne présente
-  ni tarif contractuel, ni abonnement disponible, ni bouton de paiement.
+- Le bandeau « Éditeur gratuit … Abonnements » entre la section
+  branchements et les tarifs est supprimé (demande Nicolas
+  2026-12-18) ; la section prix elle-même est inchangée.
 - Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
-  `editorHref` (`src/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
+  `editorHref` (`app/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
   les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton
   « Éditeur 2D complet » du panneau VR vise aussi `/editor/` à côté de la base VR
-  (`vr/src/editorUrl.ts`, `VITE_EDITOR_URL` prioritaire si définie).
+  (`vr/app/editorUrl.ts`, `VITE_EDITOR_URL` prioritaire si définie).
 - Les métadonnées sociales suivent le déménagement : la racine porte les métadonnées de
   la landing (`landingSocialMetadata`), `/editor/` celles de l'éditeur
   (`editorSocialMetadata`, URL canonique `…/arduino-block-studio/editor/`).
@@ -78,7 +98,7 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
 
 ## Contraintes et limites
 
-Le routage reste par `pathname` dans `src/main.ts`, sans vue-router, en suivant le
+Le routage reste par `pathname` dans `app/app.vue`, sans vue-router, en suivant le
 pattern `/docs`. Le plugin Vite `staticDocsRoutes` émet en plus `dist/editor/index.html`
 pour que `/editor/` fonctionne en accès direct sur GitHub Pages. La branche `gh-pages`
 publie `dist/` tel que construit ; aucune réécriture serveur n'est disponible.
@@ -94,4 +114,4 @@ vers `editor/` au lieu de `/`. Commandes : `test:requirements:check`, `typecheck
 
 ## Références
 
-[`LandingPage.vue`](../../src/components/LandingPage.vue) · [`main.ts`](../../src/main.ts) · [`docsCatalog.ts`](../../src/services/docsCatalog.ts) · [`socialMetadata.ts`](../../src/services/socialMetadata.ts) · [`vite.config.ts`](../../vite.config.ts) · [ADR-0023](../adr/0023-landing-page-accueil-editor.md) · [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts) · [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
+[`LandingPage.vue`](../../app/pages/index.vue) · [`main.ts`](../../app/app.vue) · [`docsCatalog.ts`](../../app/services/docsCatalog.ts) · [`socialMetadata.ts`](../../shared/services/socialMetadata.ts) · [`vite.config.ts`](../../vite.config.ts) · [ADR-0023](../adr/0023-landing-page-accueil-editor.md) · [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts) · [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)

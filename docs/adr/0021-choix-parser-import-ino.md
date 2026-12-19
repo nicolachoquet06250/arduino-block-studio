@@ -10,7 +10,7 @@ mise_a_jour: 2026-12-10
 
 ## Contexte
 
-L'import `.ino` ([SPEC-66](../specifications/66-import-ino.md)) doit analyser du C++ Arduino pour reconstruire des blocs. Deux approches étaient envisageables : réutiliser un parseur C++ généraliste exposé en WebAssembly (`web-tree-sitter` + grammaire C++), ou écrire un parser récursif-descent dédié au sous-ensemble Arduino supporté. Le dépôt ne contient aucune dépendance `tree-sitter` : `package.json` ne liste ni `web-tree-sitter` ni grammaire, et aucune recherche dans `src/`, `scripts/` et `vendor/` n'en trouve trace.
+L'import `.ino` ([SPEC-66](../specifications/66-import-ino.md)) doit analyser du C++ Arduino pour reconstruire des blocs. Deux approches étaient envisageables : réutiliser un parseur C++ généraliste exposé en WebAssembly (`web-tree-sitter` + grammaire C++), ou écrire un parser récursif-descent dédié au sous-ensemble Arduino supporté. Le dépôt ne contient aucune dépendance `tree-sitter` : `package.json` ne liste ni `web-tree-sitter` ni grammaire, et aucune recherche dans `app/`, `scripts/` et `vendor/` n'en trouve trace.
 
 ## Objectifs
 
@@ -20,7 +20,7 @@ Choisir le parser de l'import `.ino` en pesant le poids embarqué, la maintenanc
 
 ### Décision constatée
 
-Écrire un parser récursif-descent en TypeScript, dédié au sous-ensemble Arduino défini par [SPEC-66](../specifications/66-import-ino.md) (tokeniseur + parser d'expressions de type Pratt + parser d'instructions), dans le service d'import `src/services/inoImport.ts`. Aucune nouvelle dépendance n'est ajoutée.
+Écrire un parser récursif-descent en TypeScript, dédié au sous-ensemble Arduino défini par [SPEC-66](../specifications/66-import-ino.md) (tokeniseur + parser d'expressions de type Pratt + parser d'instructions), dans le service d'import `app/services/inoImport.ts`. Aucune nouvelle dépendance n'est ajoutée.
 
 ### Conséquences
 

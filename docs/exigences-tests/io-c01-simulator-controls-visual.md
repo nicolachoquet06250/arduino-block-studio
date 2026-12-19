@@ -45,4 +45,4 @@ Exécuter `npm run test:components`, `npm run test:requirements:check` et Playwr
 
 ## Références
 
-[Simulateur](../../src/components/ArduinoSimulator.vue) · [Test](../../tests/components/interactions.test.ts) · [Spécification](../specifications/50-blocs-avances-arduino.md) · [Registre](README.md)
+[Simulateur](../../app/components/ArduinoSimulator.vue) · [Test](../../tests/components/interactions.test.ts) · [Spécification](../specifications/50-blocs-avances-arduino.md) · [Registre](README.md)

@@ -50,4 +50,4 @@ Tests `tests/unit/valueEditors.test.ts`, `tests/components/valueEditors.test.ts`
 
 ## Références
 
-[SPEC-46](46-validation-stricte-types-valeurs.md) · [Store](../../src/stores/workspace.ts) · [Service de contrôles](../../src/services/valueEditors.ts) · [BlockFields](../../src/components/BlockFields.vue) · [ExpressionValue](../../src/components/ExpressionValue.vue)
+[SPEC-46](46-validation-stricte-types-valeurs.md) · [Store](../../app/stores/workspace.ts) · [Service de contrôles](../../app/services/valueEditors.ts) · [BlockFields](../../app/components/BlockFields.vue) · [ExpressionValue](../../app/components/ExpressionValue.vue)

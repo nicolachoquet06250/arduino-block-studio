@@ -40,4 +40,4 @@ Valider la présence de `analogWrite` dans le code et vérifier la LED 9 pour di
 
 ## Références
 
-[blocs](../../src/data/blocks.ts) · [générateur](../../src/services/arduinoCode.ts) · [simulateur](../../src/stores/simulator.ts)
+[blocs](../../shared/data/blocks.ts) · [générateur](../../app/services/arduinoCode.ts) · [simulateur](../../app/stores/simulator.ts)

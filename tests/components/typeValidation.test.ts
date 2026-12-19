@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import BlockFields from '@/components/BlockFields.vue'
-import { parameterTypes } from '@/types/blocks'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { generateArduinoCode } from '@/services/arduinoCode'
+import BlockFields from '~/components/BlockFields.vue'
+import { parameterTypes } from '#shared/types/blocks'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { generateArduinoCode } from '~/services/arduinoCode'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('typed editor selectors', () => {

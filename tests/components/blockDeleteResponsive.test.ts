@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import WorkspaceBlock from '@/components/WorkspaceBlock.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
+import WorkspaceBlock from '~/components/WorkspaceBlock.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
 
 beforeEach(() => setActivePinia(createPinia()))
 

@@ -37,7 +37,7 @@ Les vérifications observables du test associé comprennent :
 ```typescript
 expect(pkg.dependencies[name]).toBeUndefined()
 expect(pkg.devDependencies[name]).toBeUndefined()
-expect(read('src/main.ts')).toContain('styles/global.css')
+expect(read('app/app.vue')).toContain('styles/global.css')
 ```
 
 ### Traçabilité

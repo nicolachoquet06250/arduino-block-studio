@@ -46,4 +46,4 @@ Tests unitaires dans `tests/unit/functionExpressions.test.ts`, tests Vue dans `t
 
 ## Références
 
-[Types](../../src/types/blocks.ts) · [Store](../../src/stores/workspace.ts) · [ExpressionValue](../../src/components/ExpressionValue.vue) · [Arduino C++](../../src/services/arduinoCode.ts) · [Simulateur](../../src/stores/simulator.ts)
+[Types](../../shared/types/blocks.ts) · [Store](../../app/stores/workspace.ts) · [ExpressionValue](../../app/components/ExpressionValue.vue) · [Arduino C++](../../app/services/arduinoCode.ts) · [Simulateur](../../app/stores/simulator.ts)

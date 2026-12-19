@@ -40,7 +40,7 @@ describe('loader de l’atelier VR et du FBX', () => {
     expect(html).toContain('class="app-loading__studio">Studio VR</div>')
     expect(html).toContain("Chargement d'Arduino Block - ICARE Studio VR")
     expect(html).not.toContain('<svg class="app-loading__icon"')
-    const editorHtml = readFileSync(resolve('index.html'), 'utf8')
+    const editorHtml = readFileSync(resolve('app/spa-loading-template.html'), 'utf8')
     expect(editorHtml).toContain('class="app-loading__studio">Studio</div>')
     expect(editorHtml).not.toContain('class="app-loading__studio">Studio VR</div>')
     expect(readFileSync(resolve('vr/public/brand/pictogramme.webp')).byteLength).toBeGreaterThan(0)

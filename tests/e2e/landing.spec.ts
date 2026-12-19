@@ -8,10 +8,13 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   const editorHtml = await editorResponse.text()
   expect(landingHtml).toContain('property="og:type" content="website"')
   expect(landingHtml).toContain('property="og:title" content="ArduinoBlock Studio — Programmez un Arduino sans écrire une ligne de code"')
-  expect(landingHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/"')
-  expect(landingHtml).toContain('name="twitter:card" content="summary"')
-  expect(editorHtml).toContain('property="og:title" content="Arduino Block Studio — Programmation Visuelle Arduino"')
-  expect(editorHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/editor/"')
+  // Lot 1 SaaS : l'origine publique définitive (Alwaysdata) n'est pas encore
+  // figée, les URL absolues Open Graph seront branchées sur APP_ORIGIN.
+  expect(landingHtml).toContain('property="og:image" content="/icons/icon-512.png"')
+  expect(landingHtml).toContain('name="twitter:card" content="summary_large_image"')
+  // Éditeur client-only : titre posé par useSeoMeta côté client, splash SPA côté serveur.
+  expect(editorHtml).toContain('id="app-loading"')
+  expect(editorHtml).toContain('property="og:type" content="website"')
 
   await page.goto('./')
   await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
@@ -26,11 +29,16 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   await expect(wiringSection.locator('img[src$="/wiring-screenshot.png"]'))
     .toHaveAttribute('src', /landing\/wiring-screenshot\.png$/)
   await expect(wiringSection.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
-    .toHaveAttribute('href', /\/editor\/\?mode=wiring$/)
-  const editorLinks = page.getByRole('link', { name: /Essayer gratuitement|Lancer l'éditeur/ })
-  await expect(editorLinks.first()).toHaveAttribute('href', /\/editor\/$/)
-  await editorLinks.first().click()
-  await expect(page).toHaveURL(/\/editor\/$/)
+    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+  // En-tête déconnecté : « Essayer gratuitement » -> connexion.
+  const headerCta = page.locator('header').getByRole('link', { name: /Essayer gratuitement/ })
+  await expect(headerCta).toHaveAttribute('href', /\/connexion$/)
+  // Bouton dans la page : démo de l'éditeur.
+  const pageCta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
+  await expect(pageCta).toHaveAttribute('href', /\/editor\/\?demo=1$/)
+  await expect(page.locator('body')).not.toContainText(/sans compte/i)
+  await pageCta.click()
+  await expect(page).toHaveURL(/\/editor\/\?demo=1$/)
   await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toBeVisible()
 })
 
@@ -85,12 +93,17 @@ test('E2E-LAND-04: the wiring call to action opens the editor with wiring mode p
   await page.goto('./')
   const wiringSection = page.locator('section[aria-labelledby="landing-wiring-title"]')
   await wiringSection.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }).click()
-  await expect(page).toHaveURL(/\/editor\/\?mode=wiring$/)
+  await expect(page).toHaveURL(/\/editor\/\?demo=1&mode=wiring$/)
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   // Mode câblage déjà sélectionné : commutateur coché, vue câblage visible,
   // sans aucun clic supplémentaire.
   await expect(page.locator('#editor-mode-switch')).toBeChecked()
   await expect(page.locator('#wiring-editor')).toBeVisible()
+  // Entrée démo déconnectée : bandeau démo, compilation désactivée.
+  await expect(page.locator('[data-editor-access="demo"]')).toBeVisible()
+  await expect(page.getByText(/Compilation et téléversement désactivés/)).toBeVisible()
+  await expect(page.locator('#btn-compile')).toBeDisabled()
+  await expect(page.locator('#btn-usb')).toBeDisabled()
   // Non-régression : sans paramètre, l'éditeur s'ouvre en mode Blocs.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })

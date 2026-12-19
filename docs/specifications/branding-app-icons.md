@@ -27,13 +27,13 @@ Utiliser une identité cohérente dans l'en-tête, les onglets navigateur et les
 - `public/apple-touch-icon.png` : raccourci iOS 180 × 180.
 - `public/icons/icon-{192,512}.png` et `public/icons/icon-maskable-512.png` : icônes du manifeste web, dont une version avec zone de sécurité pour les masques.
 
-Le composant partagé `src/components/BrandMark.vue` affiche la marque dans l’en-tête de l’éditeur (suffixe « Studio ») et celui de la documentation (suffixe « Doc »), en conservant le même pictogramme, la même typographie et les mêmes règles responsive.
+Le composant partagé `app/components/BrandMark.vue` affiche la marque dans l’en-tête de l’éditeur (suffixe « Studio ») et celui de la documentation (suffixe « Doc »), en conservant le même pictogramme, la même typographie et les mêmes règles responsive.
 
-Le manifeste `public/manifest.webmanifest` fournit des chemins relatifs ; `index.html` utilise `%BASE_URL%` pour les assets référencés directement par le navigateur. `src/components/BrandMark.vue` utilise `import.meta.env.BASE_URL` pour l'icône du composant.
+Le manifeste `public/manifest.webmanifest` fournit des chemins relatifs ; `index.html` utilise `%BASE_URL%` pour les assets référencés directement par le navigateur. `app/components/BrandMark.vue` utilise `import.meta.env.BASE_URL` pour l'icône du composant.
 
 ### Aperçus de partage
 
-Le PNG officiel `public/icons/icon-512.png` fournit l’image des aperçus Open Graph/X, au format carré `summary`. Les URLs absolues HTTPS, titres et descriptions sont configurés pour l’éditeur et chaque document par `src/services/socialMetadata.ts` lors du build : voir [la spécification des aperçus sociaux](opengraph-social-sharing.md).
+Le PNG officiel `public/icons/icon-512.png` fournit l’image des aperçus Open Graph/X, au format carré `summary`. Les URLs absolues HTTPS, titres et descriptions sont configurés pour l’éditeur et chaque document par `shared/services/socialMetadata.ts` lors du build : voir [la spécification des aperçus sociaux](opengraph-social-sharing.md).
 
 ### Rendu adaptatif
 
@@ -49,4 +49,4 @@ Vérifier le rendu des deux en-têtes en test Vue et la distinction Studio / Doc
 
 ## Références
 
-`index.html` · `src/components/AppHeader.vue` · `public/manifest.webmanifest` · `tests/components/components.test.ts` · `docs/exigences-tests/test-u039-mounts-the-complete-application-and-loads-blink-.md`
+`index.html` · `app/components/AppHeader.vue` · `public/manifest.webmanifest` · `tests/components/components.test.ts` · `docs/exigences-tests/test-u039-mounts-the-complete-application-and-loads-blink-.md`

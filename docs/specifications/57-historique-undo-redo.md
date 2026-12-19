@@ -30,4 +30,4 @@ Vitest : ajout et édition, regroupement des mutations, Undo/Redo, branche alter
 
 ## Références
 
-[Store](../../src/stores/workspace.ts) · [Projets](../../src/stores/projects.ts) · [Éditeur](../../src/components/WorkspaceCanvas.vue)
+[Store](../../app/stores/workspace.ts) · [Projets](../../app/stores/projects.ts) · [Éditeur](../../app/components/WorkspaceCanvas.vue)

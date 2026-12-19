@@ -1,0 +1,128 @@
+---
+id: "ADR-0027"
+titre: "ADR-0027 — Stripe Billing encaisse, Abby émet les factures légales"
+type: "adr"
+statut: "adopté"
+mise_a_jour: "2026-12-16"
+---
+
+# ADR-0027 — Stripe Billing encaisse, Abby émet les factures légales
+
+## Contexte
+
+Les plans payants ([SPEC-73](../specifications/73-saas-vue-ensemble-plans.md))
+doivent être encaissés par abonnement et facturés légalement en France. Nicolas a
+décidé le 2026-12-16 : **Stripe Billing dès le départ, en mode test**, pour
+l'encaissement ; **API REST Abby** pour les factures légales. Le comportement
+détaillé est en [SPEC-77](../specifications/77-abonnements-stripe-facturation-abby.md) ;
+rien n'est branché au lot 1.
+
+## Objectifs
+
+Ne jamais manipuler de carte, déléguer abonnements/relances/portail à Stripe, et
+produire des factures légales françaises via l'outil de facturation de Nicolas
+(Abby), sans double émission.
+
+## Description
+
+### Décision constatée
+
+- **Stripe Billing, mode test d'abord** : Checkout hébergé pour souscrire/upgrader,
+  portail client hébergé pour moyen de paiement, changement de plan et annulation,
+  **webhooks signés** vérifiés côté serveur pour synchroniser abonnements et
+  paiements en MySQL. **Aucune carte chez nous.**
+- **Stripe encaisse, Abby facture** : les factures Stripe sont **désactivées comme
+  documents légaux** ; la facture légale est la facture Abby.
+- **API REST Abby** : `https://api.abby.fr`, clé Bearer créée dans Abby,
+  Paramètres > Intégrations. **Pas de clé de test séparée** : les essais utilisent
+  une **entreprise Abby en mode test**. L'accès API dépend de l'offre Abby ;
+  sinon l'API répond **402**, cas à détecter et remonter en administration.
+- **Idempotence** : correspondance `stripe_invoice_id` → `abby_invoice_id` en base
+  (table `invoices`, [ADR-0026](0026-mysql-alwaysdata-drizzle.md)) ; un webhook
+  rejoué ne réémet rien.
+- **Remboursement Stripe → avoir Abby** lié à la facture d'origine.
+
+### Flux Stripe → Abby (cible, lot ultérieur)
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant Nuxt as Serveur Nuxt
+    participant Stripe
+    participant Abby
+    participant DB as MySQL (Drizzle)
+
+    Client->>Nuxt: Upgrade depuis le dashboard
+    Nuxt->>Stripe: Créer une session Checkout hébergée
+    Stripe-->>Client: Page de paiement hébergée (aucune carte chez nous)
+    Client->>Stripe: Paie (carte de test en mode test)
+    Stripe-->>Nuxt: Webhook signé invoice.paid
+    Nuxt->>Nuxt: Vérifier la signature du webhook
+    Nuxt->>DB: Chercher stripe_invoice_id (idempotence)
+    alt Facture déjà traitée
+        DB-->>Nuxt: abby_invoice_id existant
+        Nuxt-->>Stripe: 200, rien à réémettre
+    else Première réception
+        Nuxt->>Abby: Créer ou réutiliser le contact client
+        Abby-->>Nuxt: abby_contact_id
+        Nuxt->>Abby: Créer la facture brouillon et ses lignes (code TVA selon régime)
+        Nuxt->>Abby: Finaliser la facture
+        Abby-->>Nuxt: abby_invoice_id et PDF
+        Nuxt->>Abby: Envoyer la facture par email au client
+        Nuxt->>Abby: Rapprocher le paiement Stripe de la facture
+        Nuxt->>DB: Enregistrer stripe_invoice_id vers abby_invoice_id, statut, PDF
+        Nuxt-->>Stripe: 200
+    end
+    Client->>Nuxt: Ouvre Factures dans le dashboard
+    Nuxt-->>Client: PDF de la facture Abby
+    Note over Stripe,Abby: Remboursement Stripe → avoir Abby lié à la facture, même idempotence
+```
+
+### Conséquences
+
+- Deux systèmes à synchroniser, mais chacun dans son rôle : Stripe pour
+  l'encaissement et le cycle d'abonnement, Abby pour le document légal, la
+  numérotation et la comptabilité de Nicolas.
+- Le passage Stripe test → réel et Abby test → réel sont des bascules explicites
+  ultérieures (produits/prix, webhook et clé à re-créer côté réel), jamais un
+  simple changement de variable fait en silence.
+- Si Abby est indisponible ou répond 402 après un `invoice.paid`, l'encaissement
+  reste valide et l'émission est reprise en file (état en base, alerte admin,
+  « facture en cours d'émission » côté client) ; voir
+  [SPEC-77](../specifications/77-abonnements-stripe-facturation-abby.md).
+- Les clés Stripe, le secret de webhook et la clé Abby vivent en secrets GitHub
+  Actions, générées par le pipeline dans `.env` chargé au démarrage
+  (runtime, jamais un `.env` manuel déposé sur le serveur) (noms en
+  [SPEC-78](../specifications/78-deploiement-alwaysdata.md)), jamais dans le dépôt.
+
+### Autres options
+
+- Factures Stripe comme documents légaux : écarté par Nicolas — la facturation
+  légale passe par Abby, son outil comptable ; Stripe reste l'encaisseur.
+- Facturation maison (PDF générés par Nuxt) : écarté — numérotation, mentions
+  légales, avoirs et archivage à porter seuls, alors qu'Abby les fournit par API.
+- Encaissement par un autre prestataire : écarté — Stripe Billing couvre Checkout,
+  portail, relances et webhooks signés dès le mode test.
+
+## Contraintes et limites
+
+Décision adoptée le 2026-12-16, implémentation en lot ultérieur : aucun produit
+Stripe, aucun webhook, aucun appel Abby n'existent au lot 1. Le code TVA des lignes
+Abby dépend du régime de Nicolas, à confirmer avant le lot facturation ; aucun taux
+n'est figé ici.
+
+## Validation
+
+Lot abonnements, en mode test Stripe et entreprise Abby de test : signature de
+webhook, idempotence sur rejeu, 402 Abby, file de reprise, remboursement → avoir,
+PDF visible dans le dashboard — tests Vitest et Playwright. Aucune validation de ce
+type au lot 1.
+
+## Références
+
+[SPEC-77 — Abonnements Stripe et facturation Abby](../specifications/77-abonnements-stripe-facturation-abby.md) ·
+[SPEC-73 — Vue d'ensemble SaaS et plans](../specifications/73-saas-vue-ensemble-plans.md) ·
+[SPEC-75 — Dashboard client](../specifications/75-dashboard-client.md) ·
+[SPEC-76 — Administration super admin](../specifications/76-administration-super-admin.md) ·
+[ADR-0026 — MySQL Alwaysdata + Drizzle (modèle de données)](0026-mysql-alwaysdata-drizzle.md) ·
+[ADR-0028 — Déploiement Alwaysdata](0028-deploiement-alwaysdata-output-racine.md)

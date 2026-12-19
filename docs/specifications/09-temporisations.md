@@ -40,4 +40,4 @@ Vérifier la présence des délais ordonnés dans le sketch Blink ; vérifier la
 
 ## Références
 
-[blocks.ts](../../src/data/blocks.ts) · [arduinoCode.ts](../../src/services/arduinoCode.ts) · [useSimulationClock.ts](../../src/composables/useSimulationClock.ts)
+[blocks.ts](../../shared/data/blocks.ts) · [arduinoCode.ts](../../app/services/arduinoCode.ts) · [useSimulationClock.ts](../../app/composables/useSimulationClock.ts)

@@ -22,7 +22,7 @@ Vérifier « component: import preview shows the report before creating the proj
 - Nom / identification : `component: import preview shows the report before creating the project`
 - Identifiant : `SPEC66-C02`
 - Niveau : Vitest composant
-- Préconditions : modale « Mes projets » montée (`src/components/ProjectsModal.vue`) ; fichier `.ino` sélectionné avec au moins une ligne non traduisible
+- Préconditions : modale « Mes projets » montée (`app/components/ProjectsModal.vue`) ; fichier `.ino` sélectionné avec au moins une ligne non traduisible
 - Résultat attendu : toutes les assertions réussissent
 
 ## Contraintes et limites

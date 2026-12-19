@@ -39,4 +39,4 @@ Les vérifications automatiques ne remplacent pas une comparaison visuelle sur l
 
 ## Références
 
-[Texture et interactions](../../vr/src/workshop/streamDeckScreen.ts) · [Hitboxes](../../vr/src/workshop/streamDeckScreenLayout.ts) · [Tests](../../tests/unit/vrStreamDeckScreen.test.ts)
+[Texture et interactions](../../vr/app/workshop/streamDeckScreen.ts) · [Hitboxes](../../vr/app/workshop/streamDeckScreenLayout.ts) · [Tests](../../tests/unit/vrStreamDeckScreen.test.ts)

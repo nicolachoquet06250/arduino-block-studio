@@ -57,7 +57,7 @@ Contrôler les correspondances avec le catalogue, la présence des captures PNG 
 
 ## Références
 
-- [Catalogue des blocs](../../../../src/data/blocks.ts)
-- [Vue palette](../../../../src/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../../../src/components/WorkspaceBlock.vue)
+- [Catalogue des blocs](../../../../shared/data/blocks.ts)
+- [Vue palette](../../../../app/components/BlockPalette.vue) et [vue bloc dans l'espace de travail](../../../../app/components/WorkspaceBlock.vue)
 - [Spécifications ArduinoBlock Studio](../../../README.md)
 - [Index des blocs](../../README.md)

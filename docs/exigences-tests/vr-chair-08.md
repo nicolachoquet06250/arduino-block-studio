@@ -39,4 +39,4 @@ Le test automatisé vérifie la sélection des murs et l'absence de volumes fixe
 
 ## Références
 
-[Chargeur FBX](../../vr/src/workshop/loadWorkshop.ts) · [Sélection des murs](../../vr/src/workshop/walls.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)
+[Chargeur FBX](../../vr/app/workshop/loadWorkshop.ts) · [Sélection des murs](../../vr/app/workshop/walls.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)

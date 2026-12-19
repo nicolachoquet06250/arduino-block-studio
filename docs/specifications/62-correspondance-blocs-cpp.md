@@ -30,4 +30,4 @@ Tests unitaires de non-régression du C++ généré, des plages de lignes et des
 
 ## Références
 
-[Générateur](../../src/services/arduinoCode.ts) · [Code](../../src/components/CodePanel.vue)
+[Générateur](../../app/services/arduinoCode.ts) · [Code](../../app/components/CodePanel.vue)

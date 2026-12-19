@@ -39,4 +39,4 @@ Le pipeline lance ce test VR en priorité dans un processus Playwright dédié s
 
 ## Références
 
-[Navigation navigateur](../../vr/src/browserNavigation.ts) · [Entrée VR](../../vr/index.html) · [Test E2E](../../tests/e2e/vr-browser-navigation.spec.ts)
+[Navigation navigateur](../../vr/app/browserNavigation.ts) · [Entrée VR](../../vr/index.html) · [Test E2E](../../tests/e2e/vr-browser-navigation.spec.ts)

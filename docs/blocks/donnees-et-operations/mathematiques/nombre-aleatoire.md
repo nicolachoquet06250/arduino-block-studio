@@ -72,6 +72,6 @@ Vérifier les modes de bloc, la génération de sketch, la simulation pédagogiq
 
 ## Références
 
-- [Catalogue de blocs](../../../../src/data/blocks.ts)
-- [Générateur Arduino C++](../../../../src/services/arduinoCode.ts)
+- [Catalogue de blocs](../../../../shared/data/blocks.ts)
+- [Générateur Arduino C++](../../../../app/services/arduinoCode.ts)
 - [Index de la documentation](../../README.md)

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { parameterTypes } from '@/types/blocks'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { applyReferenceDrop } from '@/services/fieldReferences'
-import { generateArduinoCode } from '@/services/arduinoCode'
+import { parameterTypes } from '#shared/types/blocks'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { applyReferenceDrop } from '~/services/fieldReferences'
+import { generateArduinoCode } from '~/services/arduinoCode'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('strict Arduino value type validation', () => {

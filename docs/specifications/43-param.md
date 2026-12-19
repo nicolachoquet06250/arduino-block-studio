@@ -46,4 +46,4 @@ Tests Vitest (unités, composants), Playwright E2E, couverture V8 et build dans 
 
 ## Références
 
-[Store](../../src/stores/workspace.ts) · [Onglets](../../src/components/WorkspaceCanvas.vue) · [Éditeur](../../src/components/BlockFields.vue) · [C++](../../src/services/arduinoCode.ts) · [Simulation](../../src/composables/useSimulationClock.ts)
+[Store](../../app/stores/workspace.ts) · [Onglets](../../app/components/WorkspaceCanvas.vue) · [Éditeur](../../app/components/BlockFields.vue) · [C++](../../app/services/arduinoCode.ts) · [Simulation](../../app/composables/useSimulationClock.ts)

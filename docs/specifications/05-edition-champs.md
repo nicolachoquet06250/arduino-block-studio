@@ -44,4 +44,4 @@ Tester la mise à jour d’un champ et le recalcul du code ; vérifier les contr
 
 ## Références
 
-[BlockFields.vue](../../src/components/BlockFields.vue) · [blocks.ts](../../src/data/blocks.ts) · [workspace.ts](../../src/stores/workspace.ts)
+[BlockFields.vue](../../app/components/BlockFields.vue) · [blocks.ts](../../shared/data/blocks.ts) · [workspace.ts](../../app/stores/workspace.ts)

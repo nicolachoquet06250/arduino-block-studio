@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { initialEditorMode } from '@/services/editorMode'
+import { initialEditorMode } from '~/services/editorMode'
 
 describe('SPEC-68/SPEC-64: mode initial de l’éditeur depuis l’URL', () => {
   it('editor mode: ?mode=wiring opens the wiring editor, anything else keeps blocks', () => {

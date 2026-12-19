@@ -3,7 +3,7 @@ id: GUIDE-DOCS
 titre: "Documentation ArduinoBlock Studio"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-14
+mise_a_jour: 2026-12-16
 ---
 
 # Documentation ArduinoBlock Studio
@@ -260,7 +260,7 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 
 ## Références
 
-[Sources](../src/) · [Tests](../tests/) · [README racine](../README.md)
+[Sources](../app/) · [Tests](../tests/) · [README racine](../README.md)
 
 - [SPEC-46 — Validation stricte des types de valeurs](specifications/46-validation-stricte-types-valeurs.md)
 
@@ -284,3 +284,43 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 
 - [SPEC-68 — Landing page commerciale, page d'accueil du site](specifications/68-landing-page.md)
 - [ADR-0023 — Landing page en racine, éditeur sur /editor, routage par pathname](adr/0023-landing-page-accueil-editor.md)
+
+### SaaS (branche feat/saas-nuxt4, en cours)
+
+Monétisation en SaaS décidée le 2026-12-16, sur la branche parallèle
+`feat/saas-nuxt4` (`main` gelée, rien sur `gh-pages`). Lot 1 = specs/ADR ci-dessous
++ squelette Nuxt 4 ; Cognito, Stripe, Abby, MySQL et déploiement réels sont des
+lots ultérieurs, marqués « proposé / à implémenter » dans chaque document.
+
+- [SPEC-73 — SaaS, vue d'ensemble, plans et cœur gratuit](specifications/73-saas-vue-ensemble-plans.md)
+- [SPEC-74 — Comptes Cognito eu-west-3, interface maison et MFA TOTP](specifications/74-comptes-cognito-mfa.md)
+- [SPEC-75 — Dashboard client, espace personnel de chaque inscrit](specifications/75-dashboard-client.md)
+- [SPEC-76 — Administration super admin, pilotage de la plateforme](specifications/76-administration-super-admin.md)
+- [SPEC-77 — Abonnements Stripe Billing et facturation légale Abby](specifications/77-abonnements-stripe-facturation-abby.md)
+- [SPEC-78 — Déploiement Alwaysdata du SaaS Nuxt 4](specifications/78-deploiement-alwaysdata.md)
+- [SPEC-79 — Éditeur branché au cloud : projets synchronisés, limites de plan, import local](specifications/79-editeur-cloud-synchronisation.md)
+- [SPEC-80 — Pages légales brouillon et parcours de vente vérifié de bout en bout](specifications/80-pages-legales-parcours-vente.md)
+- [SPEC-81 — Sessions de classe à plusieurs : code enseignant, projets de classe, préférences et aide](specifications/81-sessions-classe-plusieurs.md)
+- [SPEC-82 — Canal vocal de classe optionnel : fenêtre séparée, carrés initiales couleurs des blocs, parole entourée en blanc](specifications/82-canal-vocal-classe.md)
+- [SPEC-83 — Recherche par IA locale Chrome LanguageModel : téléchargement du modèle et toggle en Préférences, RAG Aide/Support, recherche paramètres et documentation](specifications/83-recherche-ia-locale-languagemodel.md)
+- [SPEC-84 — Pages légales éditables en markdown WYSIWYG, propriétaire uniquement, aperçu interprété côte à côte](specifications/84-pages-legales-editables-markdown.md)
+- [SPEC-85 — IA Gemini côté serveur : API Interactions, modèle gemini-3.5-flash-lite, streaming, RAG aide, paramètres, documentation et blocs](specifications/85-ia-gemini-serveur-interactions-streaming.md)
+- [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
+- [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
+- [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)
+- [ADR-0027 — Stripe Billing encaisse, Abby émet les factures légales](adr/0027-stripe-billing-facturation-abby.md)
+- [ADR-0028 — Déploiement Alwaysdata, dossier .output à la racine](adr/0028-deploiement-alwaysdata-output-racine.md)
+- [ADR-0029 — Séparation stricte dashboard client et administration super admin](adr/0029-separation-dashboard-client-super-admin.md)
+- [ADR-0030 — Synchronisation cloud local-first des projets éditeur, enveloppe versionnée sans migration](adr/0030-synchronisation-cloud-local-first.md)
+- [ADR-0031 — Prix TTC et essai paramétrés par le propriétaire en base](adr/0031-prix-ttc-essai-proprietaire-base.md)
+- [ADR-0032 — Éditeur déconnecté en mode démo, droits selon le plan](adr/0032-editeur-demo-deconnecte-droits-plan.md)
+- [ADR-0033 — Prix Stripe sélectionnés en dropdowns admin](adr/0033-prix-stripe-selection-dropdown-admin.md)
+- [ADR-0034 — Déploiement staging/production](adr/0034-deploiement-staging-tag-production-sans-tag.md)
+- [ADR-0035 — Essai gratuit unique par compte et comparatif fusionné dans les cartes prix](adr/0035-essai-unique-comparatif-fusionne.md)
+- [ADR-0036 — Changement de plan payant immédiat avec prorata, sans double abonnement](adr/0036-changement-plan-prorata-immediat.md)
+- [ADR-0037 — Sessions de classe : code temporaire haché, projets hors quota personnel, jamais de cartes imbriquées](adr/0037-sessions-classe-code-temporaire.md)
+- [ADR-0038 — Codes promo globaux/assignés synchronisés Stripe, feature flags supprimables](adr/0038-codes-promo-assignes-flags.md)
+- [ADR-0039 — Canal vocal de classe : WebRTC maillage, signalisation SSE/POST par le serveur, TURN configurable, strictement optionnel](adr/0039-canal-vocal-webrtc-signalisation-serveur-turn.md)
+- [ADR-0040 — IA locale Chrome LanguageModel : modèle dans le navigateur, préférence locale, RAG sur catalogues réels, repli mots-clés, aucun serveur](adr/0040-ia-locale-chrome-languagemodel-sans-serveur.md)
+- [ADR-0041 — Éditeur markdown des pages légales : marked + DOMPurify déjà dans le stack, WYSIWYG maison, images en base](adr/0041-editeur-markdown-pages-legales-marked-dompurify.md)
+- [ADR-0042 — IA Gemini côté serveur via API Interactions et streaming SSE, clé en secret GitHub retranscrite dans .env, repli uniquement si IA locale indisponible et toggle activé](adr/0042-ia-gemini-serveur-interactions-streaming.md)

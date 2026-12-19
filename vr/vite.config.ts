@@ -18,7 +18,7 @@ export default defineConfig(({ command }) => ({
   // Match the 2D GitHub Pages project base; keep relative paths in the dev server.
   base: command === 'build' ? '/arduino-block-studio/vr/' : './',
   resolve: {
-    alias: { '@': resolve(root, '../src') },
+    alias: { '~': resolve(root, '../app'), '#shared': resolve(root, '../shared') },
     dedupe: ['vue', 'pinia', 'three'],
   },
   server: {

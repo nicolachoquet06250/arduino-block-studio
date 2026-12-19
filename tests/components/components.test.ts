@@ -1,11 +1,12 @@
+import './nuxtAutoImport'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import App from '@/App.vue'
-import MatrixEditor from '@/components/MatrixEditor.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useUiStore } from '@/stores/ui'
-import { blockDefinitions, categories, categoryFamilies } from '@/data/blocks'
+import App from '~/pages/editor.vue'
+import MatrixEditor from '~/components/MatrixEditor.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useUiStore } from '~/stores/ui'
+import { blockDefinitions, categories, categoryFamilies } from '#shared/data/blocks'
 
 describe('Vue components with @vue/test-utils and jsdom', () => {
   beforeEach(() => setActivePinia(createPinia()))
@@ -27,6 +28,10 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
       'https://www.linkedin.com/in/nicolas-choquet-23323993',
       'https://github.com/nicolachoquet06250/arduino-block-studio',
       'https://github.com/nicolachoquet06250',
+      // Pages légales brouillon (SPEC-80) dans le footer unique.
+      '/mentions-legales',
+      '/cgv',
+      '/confidentialite',
     ])
     expect(footer.get('a[href="https://github.com/nicolachoquet06250"]').text()).toBe('nicolachoquet06250')
     expect(wrapper.text()).toContain('Simulateur Arduino')
@@ -85,7 +90,7 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     expect(wrapper.find('[data-palette-key="servo_write"]').exists()).toBe(true)
     expect(wrapper.find('[data-palette-key="dc_motor"]').exists()).toBe(true)
     await search.setValue('inexistant-abc')
-    expect(wrapper.find('[role="status"]').text()).toContain('Aucun bloc')
+    expect(wrapper.findAll('[role="status"]').some(el => el.text().includes('Aucun bloc'))).toBe(true)
     await wrapper.find('button[aria-label="Effacer la recherche"]').trigger('click')
     expect(ui.paletteSearch).toBe('')
     expect(wrapper.find('[data-palette-key="matrix_draw"]').exists()).toBe(true)

@@ -40,4 +40,4 @@ Vérifier ajout, compte récursif, effacement et suppression (`workspace.test.ts
 
 ## Références
 
-[workspace.ts](../../src/stores/workspace.ts) · [AppHeader.vue](../../src/components/AppHeader.vue) · [WorkspaceBlock.vue](../../src/components/WorkspaceBlock.vue)
+[workspace.ts](../../app/stores/workspace.ts) · [AppHeader.vue](../../app/components/AppHeader.vue) · [WorkspaceBlock.vue](../../app/components/WorkspaceBlock.vue)
