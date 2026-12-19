@@ -60,7 +60,8 @@ export function buildGeminiRequestBody(
     input: user,
     store: false,
     ...(stream ? { stream: true } : {}),
-    // SPEC-87 : seule l'aide peut générer SVG/Mermaid (artefacts),
+    // SPEC-87 : seule l'aide peut générer câblage/Mermaid (artefacts),
+    // le câblage en artefact structuré rendu comme l'éditeur,
     // avec un budget de sortie adapté ; les autres usages restent
     // bridés à {answer, sources} texte, schéma sans artefacts.
     generation_config: { max_output_tokens: useCase === 'help' ? 4000 : 700 },
@@ -78,9 +79,26 @@ export function buildGeminiRequestBody(
               items: {
                 type: 'object',
                 properties: {
-                  kind: { type: 'string', enum: ['svg', 'mermaid'] },
+                  kind: { type: 'string', enum: ['wiring', 'mermaid'] },
                   title: { type: 'string' },
-                  svg: { type: 'string' },
+                  devices: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: {
+                        type: {
+                          type: 'string',
+                          enum: ['led', 'button', 'servo', 'buzzer', 'potentiometer', 'ultrasonic', 'matrix', 'lcd'],
+                        },
+                        label: { type: 'string' },
+                        pins: {
+                          type: 'object',
+                          additionalProperties: { type: 'string' },
+                        },
+                      },
+                      required: ['type', 'pins'],
+                    },
+                  },
                   code: { type: 'string' },
                 },
                 required: ['kind', 'title'],

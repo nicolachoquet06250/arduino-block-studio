@@ -46,7 +46,7 @@ flowchart LR
   HELP["Recherche Aide / Support<br/>HelpSupportPanel.vue"] -->|corpus aide + blocs + câblage<br/>helpAiKnowledge.ts| ENGINE{"IA locale disponible ?"}
   ENGINE -->|oui, prioritaire| LOCAL["LanguageModel Chrome<br/>rien envoyé"]
   ENGINE -->|non + toggle activé| GEM["Gemini serveur repli<br/>/api/ai/search useCase=help"]
-  LOCAL --> ART["Réponse + sources + artefacts<br/>svg / mermaid (aide seulement)"]
+  LOCAL --> ART["Réponse + sources + artefacts<br/>wiring structuré / mermaid (aide seulement)"]
   GEM --> ART
   ART --> RENDER["HelpAiArtifacts.vue<br/>sanitisation stricte, repli code"]
   SETTINGS["Paramètres"] -.->|rôle bridé : réglage, texte| ENGINE
@@ -76,9 +76,12 @@ client) :
 Socle `shared/saas/aiSearch.ts` :
 
 - Prompt `help` : compte/projets/abonnement/classes **et** blocs/
-  câblage depuis les extraits ; SVG seulement sur demande explicite
-  (Arduino Uno + composant des extraits, fils étiquetés D0–D13,
-  A0–A5, 5V, GND, aucun script/événement/URL) ; Mermaid seulement sur
+  câblage depuis les extraits ; câblage seulement sur demande
+  explicite, en artefact structuré `{"kind":"wiring","devices":[…]}`
+  (type de composant des extraits, exactement ses connecteurs,
+  broches compatibles D0–D13, A0–A5, 5V, GND) — consigne explicite
+  « ne dessine jamais de SVG libre », l'application rend le SVG
+  avec le visuel exact de l'éditeur ; Mermaid seulement sur
   demande explicite (sans directive `%%{init}`, sans `click`, sans
   lien) ; sinon `artifacts: []`.
 - Prompts `settings`/`documentation`/`blocks` : mention explicite
@@ -91,21 +94,36 @@ Socle `shared/saas/aiSearch.ts` :
   schéma JSON Gemini (`server/utils/gemini.ts` : `artifacts` et
   budget 4000 tokens pour `help` seulement, 700 et schéma inchangé
   pour les autres usages).
-- Validation des artefacts : au plus 2, SVG borné à 20 000
-  caractères avec racine `<svg>`, Mermaid borné à 6 000 caractères
-  sans directive/`click`/`javascript:`/`<script>`/`href=`, broches
-  hors Arduino Uno (D14+, A6+) refusées. Tout artefact invalide
-  devient un repli `code` affiché en texte échappé, jamais rendu.
+- Validation des artefacts : au plus 2. Câblage : 1 à 6 composants
+  du catalogue réel, exactement leurs connecteurs, broche
+  compatible avec chaque type de signal (`connectorPins`, même
+  règle que l'éditeur : analogique sur A0–A5, SDA A4, SCL A5, 5V,
+  GND) ; composant/connecteur/broche inventés ou incompatibles
+  refusés. Un SVG libre renvoyé malgré la consigne n'est jamais
+  rendu (générique, pas le rendu de l'éditeur) : repli code.
+  Mermaid borné à 6 000 caractères sans
+  directive/`click`/`javascript:`/`<script>`/`href=`, broches hors
+  Arduino Uno (D14+, A6+) refusées. Tout artefact invalide devient
+  un repli `code` affiché en texte échappé, jamais rendu.
+- Schéma JSON Gemini `help` : `kind` ∈ `wiring`/`mermaid`,
+  `devices[].type` énuméré sur les 8 composants réels, `pins`
+  objet de chaînes ; aucun champ `svg` libre.
 
 ### Rendu sécurisé
 
 `app/components/saas/HelpAiArtifacts.vue` (monté uniquement par le
 panneau d'aide) et `app/services/helpAiArtifacts.ts` :
 
-- SVG du modèle : DOMPurify, liste blanche d'éléments/attributs de
-  dessin ; aucun script, événement `on*`, lien, image,
-  `foreignObject`, style ou URL externe ne subsiste ; refus si plus
-  rien de dessinable ou si une référence externe/exécutable demeure.
+- Câblage : rendu par `shared/data/wiringVisual.ts`, source visuelle
+  unique partagée avec `WiringEditor.vue` (constantes canvas
+  850×480, fond `#0b1220` à grille pointillée, carte Uno R3
+  `#125569` verticale, broches D à gauche/A à droite, boîtes
+  composants 174×82 `#111e32`, fils courbes colorés par signal,
+  placement alterné gauche/droite de l'éditeur) — ressemblance par
+  construction, pas par imitation du modèle. Le SVG ainsi produit
+  passe ensuite DOMPurify en liste blanche (grille `pattern`
+  incluse) ; aucun script, événement `on*`, lien, image,
+  `foreignObject`, style ou URL externe ne subsiste.
 - Mermaid : `securityLevel: 'strict'`, `htmlLabels: false` (même
   configuration que la documentation), SVG produit sanitisé de même
   (le `<style>` de Mermaid lui-même est seul toléré, jamais celui du
@@ -128,28 +146,32 @@ validée.
 
 ## Contraintes et limites
 
-- La qualité graphique dépend du modèle (locale ou Gemini) : le
-  schéma est un exemple fondé sur les extraits, pas une certification
-  électrique ; la vérification des broches reste demandée à
-  l'utilisateur. Aucun vrai modèle ni vraie clé dans les tests :
-  IA simulée, comportement réel à valider par Nicolas après
+- Le dessin ne dépend plus du modèle : seul le choix composant/
+  broches vient de l'IA (locale ou Gemini), borné au catalogue réel
+  et aux broches compatibles. Le schéma reste un exemple, pas une
+  certification électrique ; la vérification des broches reste
+  demandée à l'utilisateur. Aucun vrai modèle ni vraie clé dans les
+  tests : IA simulée, comportement réel à valider par Nicolas après
   déploiement manuel (aucun déploiement par ce lot).
-- Un SVG valide mais faux (broche réelle mais inadaptée) ne peut pas
-  être détecté automatiquement : sources citées et mention de
-  vérification sont le garde-fou, avec le refus des broches hors Uno.
+- Un choix valide mais inadapté (broche compatible mais pas celle
+  du programme) ne peut pas être détecté automatiquement : sources
+  citées et mention de vérification sont le garde-fou.
 - Jamais de cartes imbriquées ; aucun `.github/workflows/*` touché.
 
 ## Validation
 
 Tests unitaires `tests/unit/saasHelpAi.test.ts` (corpus réel,
 présélection variable/LED, prompts bridés, artefacts acceptés pour
-`help` et ignorés ailleurs, repli code, sanitisation, schéma Gemini,
-client Gemini/locale), composants `tests/components/saasHelpAi.test.ts`
-(câblage SVG rendu sanitisé, Mermaid rendu, bloc variable sourcé,
-repli invalide, paramètres bridés), e2e `E2E-SAAS-45` dans
-`tests/e2e/saasSmoke.spec.ts` (vrai rendu Mermaid navigateur, trois
-demandes, paramètres bridés). Validations complètes et CI de la
-PR #112 ; captures des trois réponses.
+`help` et ignorés ailleurs, repli code dont SVG libre et broches
+incompatibles, sanitisation, schéma Gemini, client Gemini/locale,
+`UNIT-SAAS-AIDE-08` équivalence trait pour trait avec les constantes
+de l'éditeur), composants `tests/components/saasHelpAi.test.ts`
+(câblage rendu comme l'éditeur et sanitisé, Mermaid rendu, bloc
+variable sourcé, repli invalide, paramètres bridés), e2e
+`E2E-SAAS-45` dans `tests/e2e/saasSmoke.spec.ts` (vrai rendu
+Mermaid navigateur, trois demandes, marqueurs visuels éditeur,
+paramètres bridés). Validations complètes et CI de la PR #112 ;
+captures comparées éditeur vs aide.
 
 ## Références
 

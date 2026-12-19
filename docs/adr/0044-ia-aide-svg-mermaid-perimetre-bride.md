@@ -52,12 +52,20 @@ flowchart TD
   (`shared/data/wiringCatalog.ts`, l'éditeur SPEC-64 le réexporte).
   Présélection serveur pour Gemini, jamais d'extraits fournis par le
   client pour l'aide.
-- **Rendu sanitisé strict** : DOMPurify en liste blanche pour le SVG
-  du modèle (aucun script/événement/lien/image/style/URL),
-  Mermaid `securityLevel: 'strict'` sans labels HTML puis même
+- **Rendu sanitisé strict** : DOMPurify en liste blanche (aucun
+  script/événement/lien/image/style/URL), Mermaid
+  `securityLevel: 'strict'` sans labels HTML puis même
   sanitisation, repli code échappé si invalide, broches hors Arduino
   Uno refusées en repli. Aucune dépendance ajoutée (`dompurify` et
   `mermaid` déjà dans le stack documentation).
+- **Correction 2026-12-19, « Le câblage svg doit ressembler à celui
+  qui est dans l'éditeur »** : le modèle ne dessine plus de SVG
+  libre (générique, rejeté). Il renvoie un artefact `wiring`
+  structuré (composant + broches du catalogue réel, validés par
+  `connectorPins` comme dans l'éditeur) et l'application rend le
+  SVG via `shared/data/wiringVisual.ts`, source visuelle unique
+  partagée avec `WiringEditor.vue`, puis sanitise. Un SVG libre
+  renvoyé malgré la consigne tombe en repli code, jamais rendu.
 - **Moteurs inchangés** : locale prioritaire, Gemini repli
   conditionnel au toggle, documentation connecté + activé sinon
   classique.
@@ -70,8 +78,9 @@ flowchart TD
   interface, e2e).
 - Le budget de sortie Gemini de l'aide passe à 4000 tokens (SVG),
   les autres usages restent à 700.
-- La qualité du dessin reste celle du modèle ; sources citées,
-  mention de vérification des broches et repli code bornent le
+- Le dessin est celui de l'éditeur par construction ; seul le
+  choix composant/broches vient du modèle, borné au catalogue.
+  Sources citées, mention de vérification et repli code bornent le
   risque sans prétendre certifier le câblage.
 
 ### Autres options
@@ -81,9 +90,11 @@ flowchart TD
   leur rôle bridé »).
 - **SVG rendu tel quel en `v-html`** : écartée, injection directe du
   modèle dans la page.
-- **Dessin déterministe maison sans modèle** : écartée, la demande
-  est que l'IA génère l'exemple ; le catalogue réel borne ses
-  entrées et la sanitisation borne sa sortie.
+- **Dessin déterministe maison sans modèle** : d'abord écartée,
+  puis retenue pour le seul rendu après la correction de Nicolas :
+  l'IA génère le choix composant/broches, le dessin est celui de
+  l'éditeur, partagé par constantes — ni SVG libre du modèle, ni
+  imitation approximative.
 - **Artefacts dans le texte `answer` (markdown)** : écartée, format
   structuré séparé plus sûr à valider, brider et replier.
 

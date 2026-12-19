@@ -3,30 +3,24 @@ import {
   ANALOG_PINS,
   DIGITAL_PINS,
   WIRING_PINS,
+  connectorPins,
   wiringCatalog,
   type WiringConnector,
   type WiringSignalKind,
   type WiringType,
 } from '#shared/data/wiringCatalog'
+import { boardPinPoint, wiringDevicePosition } from '#shared/data/wiringVisual'
 import { physicalPin, pinLabel } from '~/services/pinDiagnostics'
 import type { Block } from '#shared/types/blocks'
 
 // Catalogue partagé client/serveur (shared/data/wiringCatalog.ts,
 // SPEC-64 + SPEC-87) : réexporté pour les consommateurs existants.
-export { ANALOG_PINS, DIGITAL_PINS, WIRING_PINS, wiringCatalog }
+export { ANALOG_PINS, DIGITAL_PINS, WIRING_PINS, boardPinPoint, connectorPins, wiringCatalog }
 export type { WiringConnector, WiringSignalKind, WiringType }
 export interface WiringDevice { id: string; type: WiringType; label: string; x: number; y: number; pins: Record<string, string>; linkedBlockId?: string }
 export interface WiringWarning { id: string; severity: 'warning' | 'error'; title: string; message: string; deviceIds: string[] }
 
 const types = new Set(wiringCatalog.map(item => item.type))
-export function connectorPins(kind: WiringSignalKind): string[] {
-  if (kind === 'ground') return ['GND']
-  if (kind === 'power') return ['5V']
-  if (kind === 'analog') return ANALOG_PINS
-  if (kind === 'sda') return ['A4']
-  if (kind === 'scl') return ['A5']
-  return [...DIGITAL_PINS,...ANALOG_PINS]
-}
 export function isWiringType(value: unknown): value is WiringType {
   return typeof value === 'string' && types.has(value as WiringType)
 }
@@ -37,7 +31,7 @@ export function createWiringDevice(type: WiringType, id: string, index: number):
   const definition = wiringDefinition(type)
   return {
     id, type, label: definition.title,
-    x: index % 2 === 0 ? 45 : 635, y: Math.min(380, 55 + Math.floor(index / 2) * 86),
+    ...wiringDevicePosition(index),
     pins: Object.fromEntries(definition.connectors.map(c => [c.name, c.defaultPin])),
   }
 }
@@ -67,13 +61,6 @@ export function normalizeWiring(value: unknown): WiringDevice[] {
       pins: Object.fromEntries(def.connectors.map(c => [c.name, pinValues[c.name] as string])),
       ...(raw.linkedBlockId ? { linkedBlockId: raw.linkedBlockId as string } : {}) }
   })
-}
-export function boardPinPoint(pin: string): { x: number; y: number } | null {
-  if (pin === '5V') return { x: 385, y: 78 }
-  if (pin === 'GND') return { x: 454, y: 78 }
-  if (/^D(?:[0-9]|1[0-3])$/.test(pin)) return { x: 332, y: 139 + Number(pin.slice(1)) * 16 }
-  if (/^A[0-5]$/.test(pin)) return { x: 522, y: 154 + Number(pin.slice(1)) * 28 }
-  return null
 }
 export function wiringIssues(devices: readonly WiringDevice[]): WiringWarning[] {
   const issues: WiringWarning[] = []

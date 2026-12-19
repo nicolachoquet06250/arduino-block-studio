@@ -1,6 +1,10 @@
 // Rendu sécurisé des artefacts IA de l'Aide / Support (SPEC-87) :
-// uniquement dans la recherche d'aide. Le SVG généré par le modèle
-// (locale ou Gemini) est sanitisé strictement avant tout v-html :
+// uniquement dans la recherche d'aide. Le câblage n'est plus un SVG
+// libre du modèle : l'IA choisit composant et broches du catalogue,
+// l'application rend le SVG avec le visuel exact de l'éditeur
+// (shared/data/wiringVisual.ts, demande Nicolas 2026-12-19), puis
+// ce SVG est sanitisé strictement avant tout v-html, comme celui de
+// Mermaid :
 // liste blanche d'éléments/attributs de dessin, aucun script, aucun
 // gestionnaire d'événement, aucun lien ni URL externe, aucune image,
 // aucun foreignObject. Le Mermaid est rendu par mermaid en mode
@@ -8,10 +12,13 @@
 // sanitisé de la même façon. Toute génération invalide lève une
 // erreur et l'interface retombe sur le code source en texte échappé.
 import DOMPurify from 'dompurify'
+import { renderWiringDiagramSvg, type WiringDiagramDevice } from '#shared/data/wiringVisual'
 
 const SVG_TAGS = [
   'svg', 'g', 'defs', 'title', 'desc', 'rect', 'circle', 'ellipse',
   'line', 'polyline', 'polygon', 'path', 'text', 'tspan', 'marker',
+  // Grille pointillée de l'éditeur de câblage (wiringVisual.ts).
+  'pattern',
 ]
 const SVG_ATTRS = [
   'viewBox', 'xmlns', 'width', 'height', 'x', 'y', 'x1', 'y1', 'x2', 'y2',
@@ -21,6 +28,7 @@ const SVG_ATTRS = [
   'font-size', 'font-weight', 'text-anchor', 'dominant-baseline',
   'id', 'class', 'marker-end', 'marker-start', 'markerWidth',
   'markerHeight', 'refX', 'refY', 'orient', 'role', 'aria-label',
+  'patternUnits', 'data-wiring-wire', 'data-wiring-node',
 ]
 
 /**
@@ -90,4 +98,17 @@ export async function renderHelpMermaid(code: string): Promise<string> {
   const id = 'help-mermaid-' + (++mermaidSequence)
   const { svg } = await mermaid.render(id, code)
   return sanitizeHelpSvg(svg, { allowStyleTag: true })
+}
+
+/**
+ * Exemple de câblage de l'Aide : rendu trait pour trait comme
+ * l'éditeur de câblage (même module visuel), puis sanitisation
+ * stricte en défense en profondeur. Lève si le rendu est invalide
+ * (repli code côté interface).
+ */
+export function renderHelpWiringSvg(devices: readonly WiringDiagramDevice[], title: string): string {
+  return sanitizeHelpSvg(renderWiringDiagramSvg(devices, {
+    gridId: 'help-wiring-grid',
+    title,
+  }))
 }

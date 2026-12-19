@@ -74,7 +74,7 @@ export const HELP_WIRING_ENTRIES: HelpAiEntry[] = wiringCatalog.map(item => ({
   sourcePath: 'Éditeur de câblage Arduino Uno',
   href: '/editor/?mode=wiring',
   content: [
-    `Exemple de câblage, schéma SVG, brancher ${item.title} sur Arduino Uno.`,
+    `Exemple de câblage, schéma SVG, brancher ${item.title} sur Arduino Uno (type ${item.type}).`,
     'Connexions réelles du catalogue de câblage : '
       + item.connectors.map(connector =>
         `${connector.name} (${connector.kind}) vers la broche ${connector.defaultPin} par défaut`).join(' ; ')
@@ -91,7 +91,9 @@ export const HELP_DIAGRAM_ENTRY: HelpAiEntry = {
   href: '',
   content: [
     'Dans la recherche Aide et support uniquement, demandez un exemple de câblage en SVG',
-    '(schéma des connexions Arduino Uno fondé sur le catalogue de câblage réel)',
+    '(schéma des connexions Arduino Uno fondé sur le catalogue de câblage réel,',
+    'rendu exactement comme dans l’éditeur de câblage : carte Uno R3, fond sombre',
+    'à grille pointillée, boîtes composants et fils colorés par signal)',
     'ou un diagramme Mermaid (par exemple flowchart du programme : Initialisation (Setup),',
     'Boucle Infinie (Loop), conditions et actions des blocs réels du catalogue).',
     'Vous pouvez aussi demander quel bloc utiliser, par exemple pour déclarer une variable :',

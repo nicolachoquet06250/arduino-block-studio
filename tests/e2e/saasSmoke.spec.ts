@@ -1540,7 +1540,7 @@ test('E2E-SAAS-45: aide IA câblage SVG, Mermaid et bloc variable, paramètres b
             return JSON.stringify({
               answer: 'Branchez la LED + résistance 220 Ω : SIG sur D13, autre patte sur GND.',
               sources: [0],
-              artifacts: [{ kind: 'svg', title: 'LED sur D13', svg: ledSvg }],
+              artifacts: [{ kind: 'wiring', title: 'LED sur D13', devices: [{ type: 'led', label: 'LED + résistance 220 Ω', pins: { SIG: 'D13', GND: 'GND' } }] }],
             })
           if (question.includes('mermaid'))
             return JSON.stringify({
@@ -1579,11 +1579,21 @@ test('E2E-SAAS-45: aide IA câblage SVG, Mermaid et bloc variable, paramètres b
   await page.getByRole('button', { name: 'Aide / Support' }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('exemple de câblage en SVG pour brancher une LED')
   await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
-  const svgArtifact = page.locator('[data-help-ai-artifact="svg"]')
+  const svgArtifact = page.locator('[data-help-ai-artifact="wiring"]')
   await expect(svgArtifact).toBeVisible()
   await expect(svgArtifact.locator('[data-help-ai-artifact-svg] svg')).toBeVisible()
-  await expect(svgArtifact).toContainText('Arduino Uno')
-  await expect(svgArtifact).toContainText('D13')
+  await expect(svgArtifact).toContainText('même rendu que l’éditeur de câblage')
+  await expect(svgArtifact).toContainText('ARDUINO')
+  await expect(svgArtifact).toContainText('UNO R3')
+  await expect(svgArtifact).toContainText('ATmega328P')
+  await expect(svgArtifact).toContainText('SIG : D13')
+  await expect(svgArtifact).toContainText('GND : GND')
+  const wiringHtml = await svgArtifact.locator('[data-help-ai-artifact-svg]').innerHTML()
+  expect(wiringHtml).toContain('#0b1220')
+  expect(wiringHtml).toContain('#125569')
+  expect(wiringHtml).toContain('#111e32')
+  expect(wiringHtml).toContain('viewBox="0 0 850 480"')
+
   await expect(svgArtifact.locator('script')).toHaveCount(0)
   await expect(page.locator('[data-help-ai-result]')).toContainText('LED + résistance 220 Ω')
   // Aide : diagramme Mermaid rendu par le vrai mermaid.

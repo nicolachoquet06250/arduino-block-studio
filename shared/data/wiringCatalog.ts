@@ -20,3 +20,13 @@ export const wiringCatalog: { type: WiringType; title: string; icon: string; con
   { type:'matrix', title:'Matrice LED MAX7219', icon:'fa-border-all', connectors:[{name:'DIN',kind:'digital',defaultPin:'D12'},{name:'CLK',kind:'digital',defaultPin:'D11'},{name:'CS',kind:'digital',defaultPin:'D10'},{name:'5V',kind:'power',defaultPin:'5V'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
   { type:'lcd', title:'Afficheur LCD I²C', icon:'fa-display', connectors:[{name:'SDA',kind:'sda',defaultPin:'A4'},{name:'SCL',kind:'scl',defaultPin:'A5'},{name:'5V',kind:'power',defaultPin:'5V'},{name:'GND',kind:'ground',defaultPin:'GND'}] },
 ]
+
+/** Broches compatibles avec un type de signal (éditeur + validation IA Aide). */
+export function connectorPins(kind: WiringSignalKind): string[] {
+  if (kind === 'ground') return ['GND']
+  if (kind === 'power') return ['5V']
+  if (kind === 'analog') return ANALOG_PINS
+  if (kind === 'sda') return ['A4']
+  if (kind === 'scl') return ['A5']
+  return [...DIGITAL_PINS, ...ANALOG_PINS]
+}

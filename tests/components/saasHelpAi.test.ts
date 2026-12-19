@@ -42,7 +42,7 @@ function mockLocalAi() {
       return JSON.stringify({
         answer: 'Branchez la LED + résistance 220 Ω : SIG sur D13, autre patte sur GND.',
         sources: [0],
-        artifacts: [{ kind: 'svg', title: 'LED sur D13', svg: LED_SVG }],
+        artifacts: [{ kind: 'wiring', title: 'LED sur D13', devices: [{ type: 'led', label: 'LED + résistance 220 Ω', pins: { SIG: 'D13', GND: 'GND' } }] }],
       })
     if (question.includes('mermaid'))
       return JSON.stringify({
@@ -90,12 +90,19 @@ describe('IA Aide / Support enrichie (SPEC-87, modèle local simulé)', () => {
     await askHelp(wrapper, 'exemple de câblage en SVG pour brancher une LED')
     const result = wrapper.get('[data-help-ai-result]')
     expect(result.text()).toContain('SIG sur D13')
-    const artifact = result.get('[data-help-ai-artifact="svg"]')
-    expect(artifact.text()).toContain('Exemple de câblage SVG généré par l’IA')
+    const artifact = result.get('[data-help-ai-artifact="wiring"]')
+    expect(artifact.text()).toContain('Exemple de câblage SVG généré par l’IA — même rendu que l’éditeur de câblage')
     const svg = artifact.get('[data-help-ai-artifact-svg] svg')
-    expect(svg.text()).toContain('Arduino Uno')
-    expect(svg.text()).toContain('D13')
-    expect(svg.text()).toContain('GND')
+    // Rendu de l'éditeur : carte Uno R3, fond sombre, boîte composant.
+    expect(svg.attributes('viewBox')).toBe('0 0 850 480')
+    expect(svg.text()).toContain('ARDUINO')
+    expect(svg.text()).toContain('UNO R3')
+    expect(svg.text()).toContain('ATmega328P')
+    expect(svg.text()).toContain('SIG : D13')
+    expect(svg.text()).toContain('GND : GND')
+    expect(artifact.html()).toContain('#0b1220')
+    expect(artifact.html()).toContain('#125569')
+    expect(artifact.html()).toContain('#111e32')
     // Sanitisation réelle : ni script ni événement ne subsistent.
     expect(artifact.html()).not.toMatch(/<script|onload|alert\(/i)
     expect(result.text()).toContain('Sources citées')
@@ -140,8 +147,8 @@ describe('IA Aide / Support enrichie (SPEC-87, modèle local simulé)', () => {
           answer: 'Tentative de câblage.',
           sources: [0],
           artifacts: [{
-            kind: 'svg', title: 'Broche inventée',
-            svg: '<svg viewBox="0 0 10 10"><text x="1" y="5">D99</text></svg>',
+            kind: 'wiring', title: 'Broche inventée',
+            devices: [{ type: 'led', pins: { SIG: 'D99', GND: 'GND' } }],
           }],
         }),
         destroy: () => {},

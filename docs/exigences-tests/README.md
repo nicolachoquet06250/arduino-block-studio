@@ -616,6 +616,7 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [UNIT-SAAS-AIDE-05 — sanitisation SVG stricte, script événements URL externes supprimés](unit-saas-aide-05.md) — [`tests/unit/saasHelpAi.test.ts`](../../tests/unit/saasHelpAi.test.ts)
 - [UNIT-SAAS-AIDE-06 — schéma Gemini artefacts pour help seulement, autres usages inchangés](unit-saas-aide-06.md) — [`tests/unit/saasHelpAi.test.ts`](../../tests/unit/saasHelpAi.test.ts)
 - [UNIT-SAAS-AIDE-07 — IA locale aide renvoie artefacts, client Gemini les ignore hors aide](unit-saas-aide-07.md) — [`tests/unit/saasHelpAi.test.ts`](../../tests/unit/saasHelpAi.test.ts)
+- [UNIT-SAAS-AIDE-08 — câblage Aide rendu trait pour trait comme l’éditeur, mêmes constantes](unit-saas-aide-08.md) — [`tests/unit/saasHelpAi.test.ts`](../../tests/unit/saasHelpAi.test.ts)
 - [COMP-SAAS-AIDE-01 — demande câblage SVG rendue sanitisée dans l’aide, source catalogue citée](comp-saas-aide-01.md) — [`tests/components/saasHelpAi.test.ts`](../../tests/components/saasHelpAi.test.ts)
 - [COMP-SAAS-AIDE-02 — demande Mermaid rendue en diagramme dans l’aide](comp-saas-aide-02.md) — [`tests/components/saasHelpAi.test.ts`](../../tests/components/saasHelpAi.test.ts)
 - [COMP-SAAS-AIDE-03 — quel bloc pour déclarer une variable, réponse catalogue avec source](comp-saas-aide-03.md) — [`tests/components/saasHelpAi.test.ts`](../../tests/components/saasHelpAi.test.ts)

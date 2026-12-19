@@ -3,7 +3,8 @@ import { buildAiMessages, parseAiAnswer, selectAiCandidates } from '#shared/saas
 import { HELP_AI_ENTRIES, HELP_BLOCK_ENTRIES, HELP_WIRING_ENTRIES } from '#shared/saas/helpAiKnowledge'
 import { blockDefinitions } from '#shared/data/blocks'
 import { wiringCatalog } from '#shared/data/wiringCatalog'
-import { sanitizeHelpSvg } from '~/services/helpAiArtifacts'
+import { renderHelpWiringSvg, sanitizeHelpSvg } from '~/services/helpAiArtifacts'
+import { renderWiringDiagramSvg, WIRING_BOARD, WIRING_CANVAS, WIRING_DEVICE_BOX } from '#shared/data/wiringVisual'
 import { searchWithGeminiComplete } from '~/services/geminiSearch'
 import { searchWithLocalAi } from '~/services/localAiSearch'
 import { buildGeminiRequestBody } from '../../server/utils/gemini'
@@ -21,6 +22,7 @@ const LED_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160">'
   + '<text x="260" y="95" text-anchor="middle">LED + 220 Ω</text>'
   + '<line x1="260" y1="74" x2="260" y2="120" stroke="#111827" stroke-width="3"/>'
   + '<text x="260" y="140" text-anchor="middle">GND</text></svg>'
+const LED_WIRING = [{ type: 'led', label: 'LED + résistance 220 Ω', pins: { SIG: 'D13', GND: 'GND' } }]
 const MERMAID = 'flowchart TD\n  A["Initialisation (Setup)"] --> B["Boucle Infinie (Loop)"]\n  B --> C{"Si (if)"}'
 
 describe('corpus IA Aide / Support (SPEC-87)', () => {
@@ -51,6 +53,9 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
     const candidates = selectAiCandidates(HELP_AI_ENTRIES, 'déclarer une variable', 4)
     const help = buildAiMessages('help', 'déclarer une variable ?', candidates)
     expect(help.system).toContain('exemple de câblage en SVG')
+    expect(help.system).toContain('ne dessine jamais de SVG libre')
+    expect(help.system).toContain('"kind":"wiring"')
+    expect(help.system).toContain('visuel exact de l’éditeur de câblage')
     expect(help.system).toContain('diagramme Mermaid')
     expect(help.system).toContain('déclarer une variable')
     expect(help.system).toContain('"artifacts"')
@@ -72,14 +77,14 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
       answer: 'Voici le câblage.',
       sources: [0],
       artifacts: [
-        { kind: 'svg', title: 'LED sur D13', svg: LED_SVG },
+        { kind: 'wiring', title: 'LED sur D13', devices: LED_WIRING },
         { kind: 'mermaid', title: 'Programme', code: MERMAID },
-        { kind: 'svg', title: 'Troisième ignoré', svg: LED_SVG },
+        { kind: 'wiring', title: 'Troisième ignoré', devices: LED_WIRING },
       ],
     })
     const help = parseAiAnswer(raw, candidates, 'help')
     expect(help.artifacts).toHaveLength(2)
-    expect(help.artifacts?.[0]).toMatchObject({ kind: 'svg', title: 'LED sur D13' })
+    expect(help.artifacts?.[0]).toMatchObject({ kind: 'wiring', title: 'LED sur D13', devices: LED_WIRING })
     expect(help.artifacts?.[1]).toMatchObject({ kind: 'mermaid', code: MERMAID })
     for (const useCase of ['settings', 'documentation', 'blocks'] as const)
       expect(parseAiAnswer(raw, candidates, useCase).artifacts).toBeUndefined()
@@ -92,7 +97,7 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
       answer: 'Tentative.',
       sources: [0],
       artifacts: [
-        { kind: 'svg', title: 'Broche inventée', svg: LED_SVG.replace('D13', 'D99') },
+        { kind: 'wiring', title: 'Broche inventée', devices: [{ type: 'led', pins: { SIG: 'D99', GND: 'GND' } }] },
         { kind: 'mermaid', title: 'Directive', code: '%%{init: {"theme":"dark"}}%%\nflowchart TD\n A-->B' },
       ],
     })
@@ -104,6 +109,26 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
       artifacts: [{ kind: 'svg', title: 'Pas un SVG', svg: '<div>bonjour</div>' }],
     }), candidates, 'help')
     expect(notSvg.artifacts?.[0]).toMatchObject({ kind: 'code', language: 'svg' })
+    // SVG libre même valide : générique, jamais rendu (repli code),
+    // seul le câblage structuré rendu comme l'éditeur s'affiche.
+    const freeSvg = parseAiAnswer(JSON.stringify({
+      answer: 'x', sources: [],
+      artifacts: [{ kind: 'svg', title: 'SVG libre', svg: LED_SVG }],
+    }), candidates, 'help')
+    expect(freeSvg.artifacts?.[0]).toMatchObject({ kind: 'code', language: 'svg' })
+    // Composant hors catalogue, connecteur manquant, broche
+    // incompatible avec le signal : repli code.
+    for (const devices of [
+      [{ type: 'moteur-invente', pins: { SIG: 'D13' } }],
+      [{ type: 'led', pins: { SIG: 'D13' } }],
+      [{ type: 'potentiometer', pins: { OUT: 'D13', '5V': '5V', GND: 'GND' } }],
+      [{ type: 'lcd', pins: { SDA: 'D4', SCL: 'A5', '5V': '5V', GND: 'GND' } }],
+    ]) {
+      const invalid = parseAiAnswer(JSON.stringify({
+        answer: 'x', sources: [], artifacts: [{ kind: 'wiring', title: 'Invalide', devices }],
+      }), candidates, 'help')
+      expect(invalid.artifacts?.[0]).toMatchObject({ kind: 'code', language: 'svg' })
+    }
     const click = parseAiAnswer(JSON.stringify({
       answer: 'x', sources: [],
       artifacts: [{ kind: 'mermaid', title: 'Clic', code: 'flowchart TD\n A-->B\n click A "https://exemple.fr"' }],
@@ -133,6 +158,10 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
     expect(help.generation_config.max_output_tokens).toBe(4000)
     expect(help.response_format.schema.required).toEqual(['answer', 'sources', 'artifacts'])
     expect(help.response_format.schema.properties).toHaveProperty('artifacts')
+    const item = (help.response_format.schema.properties.artifacts as any).items
+    expect(item.properties.kind.enum).toEqual(['wiring', 'mermaid'])
+    expect(item.properties).not.toHaveProperty('svg')
+    expect(item.properties.devices.items.properties.type.enum).toContain('led')
     for (const useCase of ['settings', 'documentation', 'blocks'] as const) {
       const body = buildGeminiRequestBody(useCase, 'génère un SVG', candidates)
       expect(body.generation_config.max_output_tokens).toBe(700)
@@ -148,13 +177,13 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
       create: async () => ({
         prompt: async () => JSON.stringify({
           answer: 'LED sur D13.', sources: [0],
-          artifacts: [{ kind: 'svg', title: 'LED', svg: LED_SVG }],
+          artifacts: [{ kind: 'wiring', title: 'LED', devices: LED_WIRING }],
         }),
         destroy: () => {},
       }),
     }
     const local = await searchWithLocalAi('câblage LED en SVG ?', candidates, api, 'help')
-    expect(local.artifacts?.[0]?.kind).toBe('svg')
+    expect(local.artifacts?.[0]?.kind).toBe('wiring')
     const localSettings = await searchWithLocalAi('réglage ?', candidates, api, 'settings')
     expect(localSettings.artifacts).toBeUndefined()
 
@@ -172,5 +201,44 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
       const bridled = await searchWithGeminiComplete(useCase, 'diagramme ?', undefined, fetchFn)
       expect(bridled.artifacts).toBeUndefined()
     }
+  })
+  it('UNIT-SAAS-AIDE-08: câblage Aide rendu trait pour trait comme l’éditeur, mêmes constantes', () => {
+    const svg = renderHelpWiringSvg(
+      [{ type: 'led', label: 'LED + résistance 220 Ω', pins: { SIG: 'D13', GND: 'GND' } }],
+      'LED sur D13',
+    )
+    // Même canvas, fond, grille, carte, boîte et fils que l'éditeur.
+    expect(svg).toContain(`viewBox="0 0 ${WIRING_CANVAS.width} ${WIRING_CANVAS.height}"`)
+    expect(svg).toContain(`fill="${WIRING_CANVAS.background}"`)
+    expect(svg).toContain('id="help-wiring-grid"')
+    expect(svg).toContain('fill="url(#help-wiring-grid)"')
+    expect(svg).toContain(`x="${WIRING_BOARD.x}" y="${WIRING_BOARD.y}" width="${WIRING_BOARD.width}" height="${WIRING_BOARD.height}"`)
+    expect(svg).toContain(`fill="${WIRING_BOARD.fill}"`)
+    expect(svg).toContain('ARDUINO')
+    expect(svg).toContain('UNO R3')
+    expect(svg).toContain('ATmega328P')
+    expect(svg).toContain('USB / ALIMENTATION')
+    expect(svg).toContain(`width="${WIRING_DEVICE_BOX.width}" height="${WIRING_DEVICE_BOX.height}"`)
+    expect(svg).toContain(`fill="${WIRING_DEVICE_BOX.fill}"`)
+    expect(svg).toContain('transform="translate(45,55)"')
+    expect(svg).toContain('SIG : D13')
+    expect(svg).toContain('GND : GND')
+    // Fils courbes de l'éditeur : SIG D13 bleu, GND gris, 2.4, .92.
+    expect(svg).toContain('d="M332,347 C275.5,347 275.5,79 219,79"')
+    expect(svg).toContain('stroke="#38bdf8"')
+    expect(svg).toContain('stroke="#94a3b8"')
+    expect(svg).toContain('stroke-width="2.4"')
+    expect(svg).toContain('opacity="0.92"')
+    // Broches D/A toutes étiquetées comme dans l'éditeur.
+    for (const pin of ['D0', 'D13', 'A0', 'A5', '5V', 'GND'])
+      expect(svg).toContain(`>${pin}</text>`)
+    // Le rendu brut partagé et le rendu Aide sanitisé coïncident sur
+    // les marqueurs visuels (seul l'id de grille diffère).
+    const raw = renderWiringDiagramSvg(
+      [{ type: 'led', label: 'LED + résistance 220 Ω', pins: { SIG: 'D13', GND: 'GND' } }])
+    for (const marker of ['#0b1220', '#125569', '#111e32', 'ARDUINO', 'SIG : D13'])
+      expect(raw).toContain(marker)
+    expect(svg.replaceAll('http://www.w3.org/2000/svg', ''))
+      .not.toMatch(/<script|onload|onclick|javascript:|https?:/i)
   })
 })
