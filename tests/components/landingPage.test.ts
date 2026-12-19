@@ -175,7 +175,7 @@ describe('landing page', () => {
       expect(logout.find('svg').exists()).toBe(true)
       await logout.trigger('click')
       expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
-      expect(navigateMock).toHaveBeenCalledWith('/connexion')
+      expect(navigateMock).toHaveBeenCalledWith('/connexion?deconnecte=1')
     } finally { wrapper.unmount(); vi.unstubAllGlobals() }
   })
 
