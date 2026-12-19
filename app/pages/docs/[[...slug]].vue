@@ -51,12 +51,14 @@ const sections = tabs.map(tab => {
 const activeTab = ref<(typeof tabs)[number]['id']>(isBlockRoute(activeRoute) ? 'blocks' : 'documentation')
 const sidebarOpen = ref(false)
 
-// Recherche IA (SPEC-83 + SPEC-85, règle Nicolas 2026-12-19) : IA
+// Recherche IA documentation (SPEC-83 + SPEC-85, règles Nicolas
+// 2026-12-19) : uniquement si utilisateur CONNECTÉ et toggle activé
+// dans les Préférences — sinon recherche classique seule, aucun
+// bouton ni promesse IA, aucun appel Gemini. Connecté + activé : IA
 // locale prioritaire si disponible ; Gemini serveur uniquement en
-// repli si IA locale indisponible ET toggle activé (question +
-// extraits envoyés à notre serveur, streaming) ; toggle désactivé =
-// mots-clés, aucun appel Gemini. Réponse en texte brut (jamais en
-// HTML), sources = pages réelles du catalogue uniquement.
+// repli si IA locale indisponible (question + extraits envoyés à
+// notre serveur, streaming ; garde session aussi côté serveur).
+// Réponse en texte brut, sources = pages réelles du catalogue.
 const localAiEnabled = ref(false)
 const localAiState = ref<LocalAiState>('checking')
 const localAiLoading = ref(false)
@@ -66,9 +68,19 @@ const localAiSources = ref<LocalAiCandidate[]>([])
 const localAiFor = ref('')
 const aiEngine = ref<'gemini' | 'local' | ''>('')
 const aiEngineChoice = computed(() => resolveAiEngine(localAiEnabled.value, localAiState.value))
+// Connecté ? Vérifié via la session serveur ; tant que ce n'est pas
+// confirmé (ou si déconnecté), aucune UI IA dans la documentation.
+const connected = ref(false)
+const docsAiVisible = computed(() => connected.value && localAiEnabled.value)
 async function refreshLocalAi() {
   localAiEnabled.value = readLocalAiEnabled(window.localStorage)
   localAiState.value = localAiEnabled.value ? await checkLocalAiState() : 'checking'
+}
+async function refreshConnected() {
+  try {
+    const response = await fetch('/api/auth/session')
+    connected.value = response.ok
+  } catch { connected.value = false }
 }
 async function runGeminiSearch(section: (typeof sections)[number]) {
   const query = section.query.value.trim()
@@ -124,6 +136,7 @@ async function runLocalAiSearch(section: (typeof sections)[number]) {
   } finally { localAiLoading.value = false }
 }
 onMounted(() => {
+  void refreshConnected()
   void refreshLocalAi()
   window.addEventListener(LOCAL_AI_CHANGE_EVENT, refreshLocalAi)
   window.addEventListener('storage', refreshLocalAi)
@@ -209,7 +222,7 @@ const breadcrumbs = computed(() => {
               <i class="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </label>
-          <div v-if="section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
+          <div v-if="docsAiVisible && section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
             <button v-if="aiEngineChoice === 'local'" type="button" :class="$style.localAiButton"
               :disabled="localAiLoading" data-local-ai-run @click="runLocalAiSearch(section)">
               <i class="fa-solid fa-laptop" aria-hidden="true" />
@@ -221,8 +234,7 @@ const breadcrumbs = computed(() => {
               {{ localAiLoading ? 'Gemini répond…' : 'Rechercher avec Gemini (repli)' }}
             </button>
             <p :class="$style.localAiNote" data-ai-engine-note>
-              <template v-if="aiEngineChoice === 'off'">Recherche par IA désactivée dans les Préférences : résultats par mots-clés ci-dessous, aucun envoi.</template>
-              <template v-else-if="aiEngineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
+              <template v-if="aiEngineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
               <template v-else-if="aiEngineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur.</template>
               <template v-else>IA locale indisponible : Gemini prend le relais (toggle activé), question et extraits pertinents envoyés à notre serveur, puis à Google Gemini.</template>
             </p>

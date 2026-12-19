@@ -169,6 +169,11 @@ describe('recherche Gemini serveur (Interactions, simulée)', () => {
       'app/components/saas/DashboardSettingsSearch.vue', 'app/pages/docs/[[...slug]].vue'])
       expect(read(path)).not.toContain('NUXT_GEMINI_API_KEY')
     expect(read('.env.example')).toContain('NUXT_GEMINI_API_KEY=\n')
+    // Garde serveur : session requise, aucun appel Gemini déconnecté.
+    const endpoint = read('server/api/ai/search.post.ts')
+    expect(endpoint).toContain('await requireSession(event)')
+    expect(endpoint.indexOf('await requireSession(event)'))
+      .toBeLessThan(endpoint.indexOf('callGeminiSearch(options)'))
   })
 })
 

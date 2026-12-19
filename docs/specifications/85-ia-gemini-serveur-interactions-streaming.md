@@ -133,6 +133,17 @@ activé le toggle dans les préférences ! » Matrice appliquée partout
 | activé | indisponible / non téléchargée / incompatible / erreur | **Gemini en repli** (serveur, streaming) |
 | activé | vérification en cours | aucun moteur choisi, pas de Gemini prématuré |
 
+**Documentation** (précision Nicolas 2026-12-19 : « Dans la
+documentation, n'active la recherche par api ia que si je suis
+connecté et qu'elle est activée sinon reste en recherche
+classique ! ») : la recherche IA (locale comme Gemini) n'y est
+proposée que si l'utilisateur est **connecté** et le toggle activé ;
+déconnecté ou toggle désactivé = recherche classique seule, aucun
+bouton ni promesse IA. Garde côté client (session vérifiée via
+`/api/auth/session`, aucune UI IA tant qu'elle n'est pas confirmée)
+**et côté serveur** (`requireSession` sur `/api/ai/search`, tous
+usages : aucun appel Gemini déconnecté, 401).
+
 Le toggle des Préférences est **toujours activable**, y compris avant
 le téléchargement du modèle local et sur navigateur incompatible :
 il commande la recherche IA entière. Le bouton de téléchargement et

@@ -25,6 +25,7 @@ function mockLanguageModel(availability: string, options: {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   delete (globalThis as any).LanguageModel
   for (const key of ['userAgent', 'deviceMemory', 'hardwareConcurrency', 'userAgentData'])
     delete (window.navigator as any)[key]
@@ -115,6 +116,7 @@ describe('préférence recherche par IA locale', () => {
   it('COMP-SAAS-IA-06: recherche documentation branchée sur le modèle local, sources réelles du catalogue', async () => {
     window.localStorage.setItem(LOCAL_AI_STORAGE_KEY, 'true')
     mockLanguageModel('available')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
     window.history.replaceState(null, '', docsHomeHref)
     const wrapper = mount(DocsPage, { attachTo: document.body })
     try {
@@ -134,6 +136,7 @@ describe('préférence recherche par IA locale', () => {
 
   it('COMP-SAAS-IA-07: toggle désactivé, repli propre sur la recherche par mots-clés existante', async () => {
     mockLanguageModel('available')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
     window.history.replaceState(null, '', docsHomeHref)
     const wrapper = mount(DocsPage, { attachTo: document.body })
     try {

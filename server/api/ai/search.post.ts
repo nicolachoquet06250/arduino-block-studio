@@ -7,7 +7,9 @@
 // error), réponse JSON complète sinon ou en repli. Sans clé, erreur
 // 503 explicite et repli mots-clés côté client. Le client n'appelle
 // cet endpoint que si l'IA locale est indisponible et le toggle
-// activé. Limite de débit par IP (quota de la clé).
+// activé. Session requise côté serveur pour tous les usages
+// (documentation incluse, précision Nicolas 2026-12-19 : aucun appel
+// Gemini déconnecté). Limite de débit par IP (quota de la clé).
 import { HELP_ENTRIES } from '#shared/saas/helpContent'
 import { SETTINGS_CATALOG } from '#shared/saas/settingsCatalog'
 import {
@@ -25,6 +27,7 @@ import {
   streamGeminiSearch,
 } from '../../utils/gemini'
 import { saasConfig } from '../../utils/saasConfig'
+import { requireSession } from '../../utils/session'
 
 const rateLimiter = createRateLimiter(20, 10 * 60_000)
 
@@ -65,6 +68,8 @@ function clientCandidates(value: unknown): AiCandidate[] | null {
 
 export default defineEventHandler(async (event) => {
   setHeader(event, 'cache-control', 'no-store')
+  // Garde serveur : connecté uniquement, documentation incluse.
+  await requireSession(event)
   const body = await readBody(event).catch(() => null) as Record<string, unknown> | null
   const useCase = body?.useCase
   const query = typeof body?.query === 'string' ? body.query.trim() : ''

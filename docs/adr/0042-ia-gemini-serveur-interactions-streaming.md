@@ -71,6 +71,11 @@ sequenceDiagram
   indisponible ET toggle activé ; toggle désactivé = aucune IA,
   aucun appel Gemini. Toggle **toujours activable**, même sans modèle
   local téléchargé. L'en-tête de réponse nomme le moteur.
+- **Documentation : connecté + activé, sinon classique** (précision
+  Nicolas 2026-12-19) : aucune UI IA dans la documentation pour un
+  visiteur déconnecté ou toggle désactivé ; garde client (session
+  `/api/auth/session`) et serveur (`requireSession` sur
+  `/api/ai/search`, tous usages, 401 déconnecté).
 - **Contexte borné et sources non inventables** : socle partagé
   `shared/saas/aiSearch.ts` (présélection, prompts par usage,
   réponse JSON `{answer, sources: [indices]}` validée) réutilisé par
@@ -92,8 +97,8 @@ sequenceDiagram
 - Sans secret posé (ou avant copie des workflows par Nicolas), le
   repli Gemini répond 503 proprement et les mots-clés prennent le
   relais : aucun faux fonctionnement.
-- L'endpoint est public (documentation ouverte) : la limite par IP
-  est par instance, pas un compteur partagé ; à durcir si abus réel.
+- L'endpoint exige une session (documentation incluse) ; la limite
+  par IP reste par instance, pas un compteur partagé.
 
 ### Autres options
 

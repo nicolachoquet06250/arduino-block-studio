@@ -5,6 +5,8 @@ import { nextTick } from 'vue'
 import HelpSupportPanel from '~/components/saas/HelpSupportPanel.vue'
 import DashboardSettingsSearch from '~/components/saas/DashboardSettingsSearch.vue'
 import LocalAiSearchPreference from '~/components/saas/LocalAiSearchPreference.vue'
+import DocsPage from '~/pages/docs/[[...slug]].vue'
+import { docsHomeHref } from '~/services/docsCatalog'
 import { LOCAL_AI_STORAGE_KEY } from '#shared/saas/localAiSearch'
 
 /** Toggle activé + IA locale indisponible : Gemini en repli. */
@@ -161,4 +163,54 @@ describe('recherche Gemini dans l’interface (serveur simulé)', () => {
     expect(fallback.get('[data-help-ai-result]').text()).toContain('Gemini en repli')
     fallback.unmount()
   })
+
+  it('COMP-SAAS-GEMINI-05: documentation IA uniquement connecté et activé, sinon recherche classique sans bouton ni appel', async () => {
+    window.history.replaceState(null, '', docsHomeHref)
+    const mountDocs = async () => {
+      const wrapper = mount(DocsPage, { attachTo: document.body })
+      await flushPromises(); await nextTick()
+      const panel = wrapper.get('#docs-panel-documentation')
+      await panel.get<HTMLInputElement>('input[type="search"]').setValue('architecture')
+      await flushPromises(); await nextTick()
+      return { wrapper, panel }
+    }
+    // Déconnecté, toggle activé, locale disponible : classique seule.
+    window.localStorage.setItem(LOCAL_AI_STORAGE_KEY, 'true')
+    ;(globalThis as any).LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({ prompt: async () => '{"answer":"x","sources":[0]}', destroy: () => {} }),
+    }
+    const disconnectedFetch = vi.fn(async () => new Response('{}', { status: 401 }))
+    vi.stubGlobal('fetch', disconnectedFetch)
+    const disconnected = await mountDocs()
+    expect(disconnected.panel.find('[data-local-ai-search]').exists()).toBe(false)
+    expect(disconnected.panel.find('[data-gemini-run]').exists()).toBe(false)
+    expect(disconnected.panel.findAll('nav a').length).toBeGreaterThan(0)
+    expect(disconnectedFetch.mock.calls.every(([url]) => String(url).includes('/api/auth/session'))).toBe(true)
+    disconnected.wrapper.unmount()
+    // Connecté, toggle désactivé : classique seule, aucun bouton IA.
+    window.localStorage.clear()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+    const disabled = await mountDocs()
+    expect(disabled.panel.find('[data-local-ai-search]').exists()).toBe(false)
+    expect(disabled.panel.findAll('nav a').length).toBeGreaterThan(0)
+    disabled.wrapper.unmount()
+    // Connecté, toggle activé, locale indisponible : Gemini en repli.
+    enableToggleLocalUnavailable()
+    const aiFetch = vi.fn(async (url: string, init?: { body: string }) => {
+      if (String(url).includes('/api/auth/session')) return new Response('{}', { status: 200 })
+      const body = JSON.parse(init!.body) as { candidates: unknown[] }
+      const done = { engine: 'gemini', model: 'gemini-3.5-flash-lite', answer: 'Réponse docs Gemini.', sources: [body.candidates[0]] }
+      return new Response(`event: done\ndata: ${JSON.stringify(done)}\n\n`,
+        { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    })
+    vi.stubGlobal('fetch', aiFetch)
+    const connected = await mountDocs()
+    expect(connected.panel.find('[data-local-ai-run]').exists()).toBe(false)
+    await connected.panel.get('[data-gemini-run]').trigger('click')
+    await flushPromises(); await nextTick()
+    expect(connected.panel.get('[data-local-ai-result]').text()).toContain('Réponse docs Gemini.')
+    expect(connected.panel.get('[data-local-ai-result]').text()).toContain('Gemini en repli')
+    connected.wrapper.unmount()
+  }, 30_000)
 })

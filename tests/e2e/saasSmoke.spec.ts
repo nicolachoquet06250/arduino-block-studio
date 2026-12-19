@@ -1435,6 +1435,13 @@ test('E2E-SAAS-42: Gemini streaming paramètres aide et documentation, sources r
         + `event: done\ndata: ${JSON.stringify(done)}\n\n`,
     })
   })
+  // Déconnecté : documentation en recherche classique seule, aucun
+  // bouton IA malgré le toggle activé dans ce navigateur.
+  await page.goto('docs/')
+  await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
+  await expect(page.getByRole('button', { name: 'Rechercher avec Gemini (repli)' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: 'Pages de documentation' }).getByRole('link').first()).toBeVisible()
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.getByLabel('Rechercher un réglage').fill('activer la double authentification')
   await expect(page.getByText(/IA locale indisponible dans ce navigateur : Gemini prend le relais/)).toBeVisible()
