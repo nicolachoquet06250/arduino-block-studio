@@ -84,6 +84,10 @@ export default defineEventHandler(async (event) => {
     if (!decision.allowed && decision.reason === 'CLASS_SESSION_LIMIT')
       throw createError({ statusCode: 403, statusMessage: `Limite de session atteinte (${CLASS_SESSION_MAX_PROJECTS_PER_STUDENT} projets par élève et par session) : vos projets de classe existants sont conservés.`, data: { code: 'CLASS_SESSION_LIMIT' } })
     if (!decision.allowed) throw limitError()
+    // Import .ino/.hex depuis le dashboard (2026-12-18) : réservé Maker,
+    // Classe & Pro et propriétaire, revérifié serveur — Découverte refusé.
+    if (body.importSketch === true && !editorRightsFor(plan.code, isOwner).importSketch)
+      throw createError({ statusCode: 403, statusMessage: `L'import .ino/.hex est réservé aux plans Maker et Classe & Pro (plan actuel : ${plan.name}).`, data: { code: 'PLAN_IMPORT' } })
     const name = String(body.name ?? '').trim().slice(0, 160)
     if (!name) throw createError({ statusCode: 400, statusMessage: 'Nom de projet requis.' })
     let blocks: unknown = []

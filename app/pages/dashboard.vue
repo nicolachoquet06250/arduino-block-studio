@@ -21,6 +21,19 @@ const profile = ref<any>({})
 const totp = ref<any>(null); const totpCode = ref('')
 const acceptTerms = ref(false)
 const promoCode = ref(''); const promoInfo = ref(''); const promoError = ref('')
+// Modale d'import .ino / .hex (demande Nicolas 2026-12-18) : le bouton
+// ouvre la modale, il ne renvoie plus vers l'éditeur. Droits depuis la
+// session serveur (Maker / Classe & Pro / propriétaire uniquement).
+const importOpen = ref(false)
+const canImportSketch = computed(() => session.value?.editor?.importSketch
+  ?? (session.value?.isOwner || ['maker', 'classe_pro'].includes(session.value?.plan?.code)))
+async function onSketchImported(result: { name: string, blockCount: number, warnings: string[], scope?: string }) {
+  importOpen.value = false
+  error.value = ''
+  info.value = `Projet « ${result.name} » importé (${result.blockCount} blocs reconstitués)${result.scope === 'classe' ? ' dans la classe de la session active' : ''} : retrouvez-le dans « Mes projets ».${result.warnings.length ? ` Avertissements : ${result.warnings.join(' ; ')}` : ''}`
+  await load()
+  tab.value = 'projects'
+}
 async function validatePromo() {
   promoInfo.value = ''; promoError.value = ''
   try {
@@ -216,9 +229,10 @@ async function openPortal() {
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
 <template>
-  <!-- Dashboard : pas de lien « Éditeur » dans la navigation (demande
-       Nicolas 2026-12-18) et footer du site comme les autres pages. -->
-  <SaasShell title="Mon espace client" hide-editor-link site-footer :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
+  <!-- Dashboard : pas de lien « Éditeur » ni « Documentation » dans la
+       navigation (demandes Nicolas 2026-12-18 ; Documentation reste
+       dans le footer) et footer du site comme les autres pages. -->
+  <SaasShell title="Mon espace client" hide-editor-link hide-documentation-link site-footer :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <div :class="$style.layout">
@@ -243,7 +257,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <p :class="$style.muted">Votre espace personnel — uniquement vos projets, votre usage et votre compte.</p>
             <div :class="$style.inline" style="margin-top:16px">
               <button type="button" :class="$style.primary" @click="tab = 'projects'">+ Nouveau projet</button>
-              <a href="/editor/" :class="$style.ghostBtn">Importer .ino / .hex</a>
+              <button type="button" :class="$style.ghostBtn" @click="importOpen = true">Importer .ino / .hex</button>
               <!-- Boutons « Éditeur de câblage » et « Ouvrir l’éditeur »
                    retirés de la Vue d’ensemble (demande Nicolas
                    2026-12-18 ; la home, elle, garde ses boutons câblage). -->
@@ -266,7 +280,10 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <SaasCard title="Votre usage">
             <div :class="$style.gauge">
               <div :class="$style.gaugeHead"><b>Projets cloud</b><span>{{ overview.projectCount }} / {{ overview.plan.maxCloudProjects ?? 'illimités' }}</span></div>
-              <div :class="$style.gaugeBar"><i :style="{ width: overview.plan.maxCloudProjects ? Math.min(100, overview.projectCount / overview.plan.maxCloudProjects * 100) + '%' : '8%' }" /></div>
+              <!-- Barre de progression uniquement quand le maximum est
+                   fini : en illimité (projets ou historique) elle n'a
+                   aucun sens (demande Nicolas 2026-12-18). -->
+              <div v-if="overview.plan.maxCloudProjects" :class="$style.gaugeBar" role="progressbar" aria-label="Projets cloud utilisés" :aria-valuenow="overview.projectCount" aria-valuemin="0" :aria-valuemax="overview.plan.maxCloudProjects"><i :style="{ width: Math.min(100, overview.projectCount / overview.plan.maxCloudProjects * 100) + '%' }" /></div>
             </div>
             <p v-if="overview.classProjectCount" :class="$style.muted">{{ overview.classProjectCount }} projet(s) de classe, hors quota personnel.</p>
             <p :class="$style.muted">Historique de versions : {{ overview.plan.maxHistoryVersions ? overview.plan.maxHistoryVersions + ' versions' : 'illimité' }} · Sièges classe : {{ overview.plan.classesEnabled ? 'inclus dans Classe & Pro' : 'non inclus dans ' + overview.plan.name }}</p>
@@ -388,6 +405,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         <HelpSupportPanel v-else-if="tab === 'help'" @navigate="tab = $event" />
       </div>
     </div>
+    <ImportSketchModal v-if="importOpen" :can-import="canImportSketch" :plan-name="session?.plan?.name" @close="importOpen = false" @imported="onSketchImported" />
   </SaasShell>
 </template>
 <style module>
@@ -414,7 +432,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .linkBtn { color: var(--saas-link); background: transparent; border: 0; cursor: pointer; text-decoration: underline; padding: 6px 0; }
 .planHot { border: 2px solid #2dd4bf !important; box-shadow: 0 0 0 3px #2dd4bf33; }
 .plan { border: 1px solid #1d5a55; border-radius: 14px; padding: 18px; display: grid; gap: 8px; }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .side button { width: 100%; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: #00979d; }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .side button { width: 100%; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { background: transparent; cursor: pointer; font: inherit; border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: #00979d; }
 .muted { color: var(--saas-muted); margin-top: 14px; } .muted a, .content a { color: var(--saas-link); }
 .error { color: var(--saas-error); margin-top: 16px; } .info { color: var(--saas-link); margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } }

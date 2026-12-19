@@ -530,3 +530,13 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [E2E-C13 — retry button recompiles after a persistent AVR manifest 503](e2e-c13.md) — [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
 
 - [Thème : préférences et stockage indisponible](spec68-landing-u09.md) · [Stockage bloqué](spec68-landing-u10.md) · [Thème système et persistance en navigateur](spec68-landing-e05.md) · [Glissement et animations réduites](spec68-landing-e06.md)
+- [UNIT-SAAS-IMPORT-01 — un .ino valide est reconstitué en blocs prêts pour le cloud](unit-saas-import-01.md) — [`tests/unit/sketchImport.test.ts`](../../tests/unit/sketchImport.test.ts)
+- [UNIT-SAAS-IMPORT-02 — code .ino non reconstitué intégralement, erreur claire sans contenu partiel](unit-saas-import-02.md) — [`tests/unit/sketchImport.test.ts`](../../tests/unit/sketchImport.test.ts)
+- [UNIT-SAAS-IMPORT-03 — .hex sans modèle, décompilation impossible explicite sans contenu](unit-saas-import-03.md) — [`tests/unit/sketchImport.test.ts`](../../tests/unit/sketchImport.test.ts)
+- [UNIT-SAAS-IMPORT-04 — extension non supportée et sketch invalide refusés clairement](unit-saas-import-04.md) — [`tests/unit/sketchImport.test.ts`](../../tests/unit/sketchImport.test.ts)
+- [COMP-SAAS-DASH-01 — navigation dashboard sans Documentation ni Éditeur, footer avec Documentation](comp-saas-dash-01.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
+- [COMP-SAAS-DASH-02 — footer, liens légaux du côté de Documentation avec orthographe correcte](comp-saas-dash-02.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
+- [COMP-SAAS-DASH-03 — barre de progression uniquement quand le maximum est fini](comp-saas-dash-03.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
+- [COMP-SAAS-DASH-04 — modale import, champ fichier unique stylisé et erreur de décompilation sans création](comp-saas-dash-04.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
+- [COMP-SAAS-DASH-05 — modale import, .ino valide crée le projet cloud et émet imported](comp-saas-dash-05.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
+- [COMP-SAAS-DASH-06 — modale import refusée en Découverte, champ désactivé et message clair](comp-saas-dash-06.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)

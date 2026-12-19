@@ -8,11 +8,13 @@ import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePrefere
 // en-tête landing (logo deux lignes, Fonctionnalités, Documentation,
 // Se connecter, sélecteur de thème, CTA) et même thème persisté. Jamais de
 // « Se déconnecter » ni de « Mon espace » pour un visiteur non connecté.
-// `hideEditorLink` / `siteFooter` : dashboard client uniquement (demande
-// Nicolas 2026-12-18) — pas de lien « Éditeur » dans sa navigation, et le
-// footer du site (même LandingFooter que home / abonnements) en bas de
-// page. L'administration garde son lien Éditeur et n'a pas ce footer.
-const props = defineProps<{ title: string, subtitle?: string, admin?: boolean, displayName?: string, public?: boolean, hideEditorLink?: boolean, siteFooter?: boolean }>()
+// `hideEditorLink` / `hideDocumentationLink` / `siteFooter` : dashboard
+// client uniquement (demandes Nicolas 2026-12-18) — pas de lien
+// « Éditeur » ni « Documentation » dans sa navigation (la Documentation
+// reste dans le footer du site, même LandingFooter que home /
+// abonnements, en bas de page). L'administration garde ses liens
+// Éditeur et Documentation et n'a pas ce footer.
+const props = defineProps<{ title: string, subtitle?: string, admin?: boolean, displayName?: string, public?: boolean, hideEditorLink?: boolean, hideDocumentationLink?: boolean, siteFooter?: boolean }>()
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
   await navigateTo('/connexion')
@@ -60,7 +62,7 @@ onUnmounted(() => {
       </a>
       <nav :class="$style.topNav">
         <a v-if="!hideEditorLink" href="/editor/">Éditeur</a>
-        <a href="/docs/">Documentation</a>
+        <a v-if="!hideDocumentationLink" href="/docs/">Documentation</a>
         <!-- Pas de « Mon espace » : doublon avec la vignette pseudo ci-contre (2026-12-18). -->
         <!-- Vignette compacte (demande Nicolas 2026-12-17) : display name
              cliquable vers Mon profil, déconnexion en icône SVG seule

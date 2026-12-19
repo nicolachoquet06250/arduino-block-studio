@@ -41,10 +41,26 @@ Sections du dashboard client (proposées, routes à fixer dans le lot dashboard)
   câblage » et « Ouvrir l'éditeur » en ont été retirés le 2026-12-18 (la home,
   elle, conserve ses boutons câblage, voir [SPEC-68](68-landing-page.md)).
 - **Navigation et footer du dashboard** (2026-12-18) : l'en-tête du dashboard
-  ne porte pas de lien « Éditeur » (Documentation et vignette profil
-  seulement ; l'administration, elle, conserve ce lien) et le bas de page
+  ne porte ni lien « Éditeur » ni lien « Documentation » (vignette profil
+  seulement ; l'administration, elle, conserve ces liens) et le bas de page
   affiche le footer du site, le même que la home et `/abonnements`
-  (`LandingFooter` / `AppFooter`, lien Documentation compris).
+  (`LandingFooter` / `AppFooter`), où Documentation reste présente :
+  aucun doublon dans la navigation. Dans ce footer, « Mentions légales »,
+  « CGV / CGU » et « Confidentialité » sont placés du côté du lien
+  Documentation, à droite (orthographe correcte à l'écran).
+- **Jauges d'usage** (2026-12-18) : quand le nombre de projets maximum ou
+  l'historique est illimité, aucune barre de progression n'est affichée
+  pour cette limite — uniquement dans ce cas ; une limite finie conserve
+  sa barre (projets cloud utilisés / maximum).
+- **Import .ino / .hex** (2026-12-18) : le bouton « Importer .ino / .hex »
+  de la Vue d'ensemble ouvre une modale avec un champ `input file`
+  stylisé dans l'UI, `accept=".ino,.hex"`, un seul fichier, routage par
+  extension, réservé aux plans Maker, Classe & Pro et au propriétaire
+  (Découverte refusé, revérifié côté serveur). Erreur claire et visible
+  dans la modale si la décompilation (.hex) échoue, si le code (.ino)
+  n'est pas reconstitué intégralement, si le fichier est illisible ou
+  si l'extension n'est pas supportée — sans aucun projet partiel créé ;
+  la création du projet cloud n'a lieu qu'après reconstruction complète.
 - **Projets** : liste des projets cloud de l'utilisateur, création, ouverture dans
   l'éditeur, renommage, duplication, suppression, historique des versions selon le
   plan, partage selon le plan ([SPEC-73](73-saas-vue-ensemble-plans.md)).

@@ -71,6 +71,16 @@ test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page 
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
   await login(page, email, devPassword('Eleve'))
   await expect(page.getByText('Plan Découverte')).toBeVisible()
+  // Limite finie (Découverte, 3 projets) : la barre de progression est
+  // conservée ; import .ino/.hex refusé en Découverte dans la modale.
+  await expect(page.getByRole('progressbar', { name: 'Projets cloud utilisés' })).toBeVisible()
+  await page.getByRole('button', { name: 'Importer .ino / .hex', exact: true }).click()
+  const modal = page.getByRole('dialog', { name: 'Importer .ino / .hex' })
+  await expect(modal).toBeVisible()
+  await expect(modal.getByText(/réservé aux plans Maker et Classe & Pro/)).toBeVisible()
+  await expect(modal.locator('input[accept=".ino,.hex"]')).toBeDisabled()
+  await modal.getByRole('button', { name: 'Annuler' }).click()
+  await expect(modal).toHaveCount(0)
 })
 
 test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async ({ page }) => {
@@ -82,13 +92,50 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
   // du site présent comme sur les autres pages.
   await expect(page.getByRole('link', { name: 'Éditeur de câblage', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Ouvrir l’éditeur →', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Importer .ino / .hex', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Importer .ino / .hex', exact: true })).toBeVisible()
   await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
-  await expect(page.locator('header').getByRole('link', { name: 'Documentation', exact: true })).toBeVisible()
+  // Documentation déjà dans le footer : pas de doublon dans la navigation
+  // du dashboard (demande Nicolas 2026-12-18).
+  await expect(page.locator('header').getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
   const footer = page.locator('footer')
   await expect(footer).toContainText('By Nicolas Choquet')
   await expect(footer.getByRole('link', { name: 'Mentions légales' })).toBeVisible()
+  await expect(footer.getByRole('link', { name: 'CGV / CGU' })).toBeVisible()
+  await expect(footer.getByRole('link', { name: 'Confidentialité' })).toBeVisible()
   await expect(footer.getByRole('link', { name: /Documentation/ })).toBeVisible()
+  // Liens légaux du côté de Documentation (à droite) : même ligne, à
+  // droite des liens sociaux.
+  const mentionsBox = await footer.getByRole('link', { name: 'Mentions légales' }).boundingBox()
+  const docBox = await footer.getByRole('link', { name: /Documentation/ }).boundingBox()
+  const githubBox = await footer.getByRole('link', { name: 'Dépôt GitHub du projet' }).boundingBox()
+  expect(mentionsBox).not.toBeNull(); expect(docBox).not.toBeNull(); expect(githubBox).not.toBeNull()
+  expect(Math.abs(mentionsBox!.y - docBox!.y)).toBeLessThan(4)
+  expect(mentionsBox!.x).toBeGreaterThan(githubBox!.x + 200)
+  // Maker illimité : aucune barre de progression (projets et historique).
+  await expect(page.getByRole('progressbar')).toHaveCount(0)
+  await expect(page.getByText(/Historique de versions : illimité/)).toBeVisible()
+  // Modale d'import : champ unique .ino/.hex, erreur de décompilation
+  // claire sans projet créé, puis import .ino valide.
+  await page.getByRole('button', { name: 'Importer .ino / .hex', exact: true }).click()
+  const importModal = page.getByRole('dialog', { name: 'Importer .ino / .hex' })
+  await expect(importModal).toBeVisible()
+  await expect(importModal.locator('input[accept=".ino,.hex"]')).toHaveCount(1)
+  await importModal.locator('input[accept=".ino,.hex"]').setInputFiles({
+    name: 'firmware-sans-modele.hex', mimeType: 'text/plain',
+    buffer: Buffer.from(':040000000C94340028\n:00000001FF\n'),
+  })
+  await importModal.getByRole('button', { name: 'Importer le fichier' }).click()
+  await expect(importModal.getByRole('alert')).toContainText('Décompilation impossible')
+  await expect(importModal.getByRole('alert')).toContainText('Aucun projet n\'a été créé')
+  const importedName = `clignotant-import-${Date.now()}`
+  await importModal.locator('input[accept=".ino,.hex"]').setInputFiles({
+    name: `${importedName}.ino`, mimeType: 'text/plain',
+    buffer: Buffer.from('void setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, HIGH); delay(500); }\n'),
+  })
+  await importModal.getByRole('button', { name: 'Importer le fichier' }).click()
+  await expect(importModal).toHaveCount(0)
+  await expect(page.getByText(new RegExp(`Projet « ${importedName} » importé`))).toBeVisible()
+  await expect(page.getByText(importedName, { exact: true })).toBeVisible()
   // Maker : pas d'onglet « Ma classe » (réservé Classe & Pro).
   await expect(page.getByRole('button', { name: 'Ma classe' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Mes projets' }).click()
