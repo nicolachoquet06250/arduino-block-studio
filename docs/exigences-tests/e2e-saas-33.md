@@ -31,9 +31,9 @@ mobiles 360, 412 et 430 px puis desktop 1440 px.
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-33: footer mobile, liens légaux et Documentation restent à droite après retour à la ligne`
 - Résultat attendu : en mobile, chaque ligne du groupe a son bord droit
-  aligné sur le bord intérieur droit du footer (à 430 px, composition
-  de la capture : Mentions légales + CGV / CGU sur la ligne des liens
-  sociaux, Confidentialité + Documentation en dessous à droite),
+  aligné sur le bord intérieur droit du footer (composition exacte des
+  lignes wrappées selon les métriques de police, alignement à droite
+  invariant), Mentions légales reste sur la ligne des liens sociaux,
   Confidentialité reste dans la moitié droite ; en desktop, le groupe
   tient sur une seule ligne à droite, inchangé.
 
