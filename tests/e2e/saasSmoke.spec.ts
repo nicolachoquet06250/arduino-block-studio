@@ -1640,6 +1640,9 @@ test('E2E-SAAS-46: sidebar documentation bornée au viewport, résultat IA long 
   const result = page.locator('[data-local-ai-result]')
   await expect(result).toBeVisible()
   await expect(result).toContainText('Ligne 1')
+  // Géométrie stabilisée (chargement des polices) avant mesure.
+  await expect.poll(async () => page.evaluate(() =>
+    document.body.scrollHeight <= window.innerHeight + 1), { timeout: 10_000 }).toBe(true)
   const geometry = await page.evaluate(() => {
     const box = (selector: string) => {
       const el = document.querySelector(selector)!
@@ -1681,6 +1684,44 @@ test('E2E-SAAS-46: sidebar documentation bornée au viewport, résultat IA long 
   expect(sourceBox).not.toBeNull()
   expect(sourceBox!.y + sourceBox!.height).toBeLessThanOrEqual(geometry.innerHeight + 1)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+// Exemples de câblage sans le mot SVG (retour Nicolas 2026-12-19 :
+// « J'ai essayé de lui demander des exemples de câblage et il m'a
+// juste donner les liens vers l'éditeur de câblage »). Le modèle
+// simulé reproduit le cas réel : aucun artefact, réponse en liens
+// seuls — l'artefact wiring style éditeur doit quand même s'afficher.
+test('E2E-SAAS-47: aide IA exemples de câblage sans SVG, artefact wiring garanti malgré un modèle en liens seuls', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('arduino-block-studio.local-ai-search-enabled', 'true')
+    ;(window as any).LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async () => JSON.stringify({
+          answer: 'Ouvrez l’éditeur de câblage pour voir des exemples de branchements.',
+          sources: [0], artifacts: [],
+        }),
+        destroy: () => {},
+      }),
+    }
+  })
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.getByRole('button', { name: 'Aide / Support' }).click()
+  await page.getByLabel('Rechercher dans l’aide').fill('des exemples de câblage')
+  await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
+  const artifacts = page.locator('[data-help-ai-artifact="wiring"]')
+  await expect(artifacts).toHaveCount(2)
+  await expect(artifacts.first().locator('[data-help-ai-artifact-svg] svg')).toBeVisible()
+  await expect(artifacts.first()).toContainText('ARDUINO')
+  await expect(artifacts.first()).toContainText('SIG : D13')
+  await expect(artifacts.nth(1)).toContainText('SIG : D2')
+  await expect(page.locator('[data-help-ai-result]')).toContainText('Câblage — LED + résistance 220 Ω')
+  // Formulation composant nommé, toujours sans le mot SVG.
+  await page.getByLabel('Rechercher dans l’aide').fill('comment brancher un servomoteur ?')
+  await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
+  await expect(artifacts).toHaveCount(1)
+  await expect(artifacts.first()).toContainText('SIG : D9')
+  await expect(artifacts.first().locator('[data-help-ai-artifact-svg] svg')).toBeVisible()
 })
 
 test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historique, réactivation', async ({ page }) => {

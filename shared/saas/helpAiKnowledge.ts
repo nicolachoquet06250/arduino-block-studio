@@ -86,11 +86,11 @@ export const HELP_WIRING_ENTRIES: HelpAiEntry[] = wiringCatalog.map(item => ({
 
 /** Entrée d'orientation : ce que l'aide peut générer, et où. */
 export const HELP_DIAGRAM_ENTRY: HelpAiEntry = {
-  title: 'Exemples SVG et diagrammes Mermaid dans l’aide',
+  title: 'Exemples de câblage et diagrammes Mermaid dans l’aide',
   sourcePath: 'Aide / Support — recherche IA',
   href: '',
   content: [
-    'Dans la recherche Aide et support uniquement, demandez un exemple de câblage en SVG',
+    'Dans la recherche Aide et support uniquement, demandez un exemple de câblage (avec ou sans le mot SVG : « exemples de câblage », « comment brancher une LED »),',
     '(schéma des connexions Arduino Uno fondé sur le catalogue de câblage réel,',
     'rendu exactement comme dans l’éditeur de câblage : carte Uno R3, fond sombre',
     'à grille pointillée, boîtes composants et fils colorés par signal)',

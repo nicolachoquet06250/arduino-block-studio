@@ -85,6 +85,8 @@ describe('documentation web Vue', () => {
     expect(rule('sidebar')).toContain('max-height:100%')
     expect(rule('sidebar')).toContain('min-height:0')
     expect(rule('sidebar')).toContain('overflow:hidden')
+    expect(rule('shell')).toContain('max-height:100dvh')
+    expect(rule('shell')).toContain('overflow:hidden')
     expect(rule('panel')).toContain('min-height:0')
     expect(rule('panel')).toContain('overflow:hidden')
     // Section IA : peut rétrécir, son résultat défile à l'intérieur.

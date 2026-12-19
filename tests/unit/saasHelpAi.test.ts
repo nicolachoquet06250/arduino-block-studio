@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildAiMessages, parseAiAnswer, selectAiCandidates } from '#shared/saas/aiSearch'
+import { buildAiMessages, detectWiringIntent, parseAiAnswer, selectAiCandidates } from '#shared/saas/aiSearch'
 import { HELP_AI_ENTRIES, HELP_BLOCK_ENTRIES, HELP_WIRING_ENTRIES } from '#shared/saas/helpAiKnowledge'
 import { blockDefinitions } from '#shared/data/blocks'
 import { wiringCatalog } from '#shared/data/wiringCatalog'
@@ -46,14 +46,14 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
     const diagram = selectAiCandidates(HELP_AI_ENTRIES,
       'diagramme mermaid du programme', 8)
     expect(diagram.map(candidate => candidate.title))
-      .toContain('Exemples SVG et diagrammes Mermaid dans l’aide')
+      .toContain('Exemples de câblage et diagrammes Mermaid dans l’aide')
   })
 
   it('UNIT-SAAS-AIDE-02: prompt aide seul autorise SVG/Mermaid/blocs, autres usages bridés explicites', () => {
     const candidates = selectAiCandidates(HELP_AI_ENTRIES, 'déclarer une variable', 4)
     const help = buildAiMessages('help', 'déclarer une variable ?', candidates)
-    expect(help.system).toContain('exemple de câblage en SVG')
-    expect(help.system).toContain('ne dessine jamais de SVG libre')
+    expect(help.system).toContain('exemple de câblage, un schéma, un branchement ou un montage (avec ou sans le mot SVG')
+    expect(help.system).toContain('Ne dessine jamais de SVG libre')
     expect(help.system).toContain('"kind":"wiring"')
     expect(help.system).toContain('visuel exact de l’éditeur de câblage')
     expect(help.system).toContain('diagramme Mermaid')
@@ -201,6 +201,69 @@ describe('corpus IA Aide / Support (SPEC-87)', () => {
       const bridled = await searchWithGeminiComplete(useCase, 'diagramme ?', undefined, fetchFn)
       expect(bridled.artifacts).toBeUndefined()
     }
+  })
+
+  it('UNIT-SAAS-AIDE-09: exemples de câblage sans le mot SVG déclenchent l’artefact, même si le modèle ne renvoie que des liens', () => {
+    // Retour Nicolas 2026-12-19 : « des exemples de câblage » ne
+    // donnait que les liens vers l'éditeur de câblage.
+    const formulations: [string, string[] | null][] = [
+      ['des exemples de câblage', ['led', 'button']],
+      ['un exemple de câblage', ['led']],
+      ['montre-moi un câblage', ['led']],
+      ['comment brancher une LED ?', ['led']],
+      ['où brancher le servomoteur ?', ['servo']],
+      ['schéma de branchement pour un bouton poussoir', ['button']],
+      ['un montage avec un buzzer et un potentiomètre', ['buzzer', 'potentiometer']],
+      ['exemple de câblage en SVG pour une LED', ['led']],
+      ['comment ouvrir l’éditeur de câblage ?', null],
+      ['quel bloc utiliser pour déclarer une variable ?', null],
+      ['mes élèves doivent-ils payer ?', null],
+    ]
+    for (const [question, expected] of formulations)
+      expect(detectWiringIntent(question), question).toEqual(expected)
+
+    // Modèle qui ne renvoie que des liens (artifacts vides) :
+    // l'exemple du catalogue est ajouté d'office, sources citées.
+    const candidates = selectAiCandidates(HELP_AI_ENTRIES, 'des exemples de câblage', 8)
+    const linksOnly = JSON.stringify({
+      answer: 'Ouvrez l’éditeur de câblage pour voir des exemples.',
+      sources: [0], artifacts: [],
+    })
+    const result = parseAiAnswer(linksOnly, candidates, 'help', 'des exemples de câblage')
+    expect(result.artifacts).toHaveLength(2)
+    expect(result.artifacts?.[0]).toMatchObject({
+      kind: 'wiring', devices: [{ type: 'led', pins: { SIG: 'D13', GND: 'GND' } }],
+    })
+    expect(result.artifacts?.[1]).toMatchObject({
+      kind: 'wiring', devices: [{ type: 'button', pins: { SIG: 'D2', GND: 'GND' } }],
+    })
+    expect(result.sources.map(source => source.title))
+      .toContain('Câblage — LED + résistance 220 Ω')
+    // Composant nommé, artefact invalide du modèle : repli catalogue.
+    const servo = parseAiAnswer(JSON.stringify({
+      answer: 'Voici.', sources: [],
+      artifacts: [{ kind: 'wiring', title: 'Invalide', devices: [{ type: 'servo', pins: { SIG: 'D99' } }] }],
+    }), candidates, 'help', 'comment brancher un servo ?')
+    expect(servo.artifacts).toHaveLength(1)
+    expect(servo.artifacts?.[0]).toMatchObject({
+      kind: 'wiring', devices: [{ type: 'servo', pins: { SIG: 'D9', '5V': '5V', GND: 'GND' } }],
+    })
+    // Artefact valide du modèle conservé, pas de doublon.
+    const model = parseAiAnswer(JSON.stringify({
+      answer: 'LED sur D5.', sources: [],
+      artifacts: [{ kind: 'wiring', title: 'LED sur D5', devices: [{ type: 'led', pins: { SIG: 'D5', GND: 'GND' } }] }],
+    }), candidates, 'help', 'exemple de câblage LED')
+    expect(model.artifacts).toHaveLength(1)
+    expect(model.artifacts?.[0]).toMatchObject({ title: 'LED sur D5' })
+    // Prompt renforcé dès l'intention détectée, bridage hors aide.
+    const prompt = buildAiMessages('help', 'des exemples de câblage', candidates)
+    expect(prompt.system).toContain('Demande de câblage détectée')
+    expect(prompt.system).toContain('jamais seulement des liens vers l’éditeur de câblage')
+    expect(buildAiMessages('documentation', 'des exemples de câblage', candidates).system)
+      .not.toContain('Demande de câblage détectée')
+    // Hors aide, aucun artefact même avec intention câblage.
+    expect(parseAiAnswer(linksOnly, candidates, 'documentation', 'des exemples de câblage')
+      .artifacts).toBeUndefined()
   })
   it('UNIT-SAAS-AIDE-08: câblage Aide rendu trait pour trait comme l’éditeur, mêmes constantes', () => {
     const svg = renderHelpWiringSvg(

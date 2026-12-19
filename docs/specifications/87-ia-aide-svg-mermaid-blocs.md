@@ -24,8 +24,9 @@ repli si IA locale indisponible et toggle activé (SPEC-85).
 
 - Dans la **recherche Aide et support uniquement**, les deux moteurs
   (locale prioritaire, Gemini en repli selon les règles existantes)
-  peuvent, à la demande explicite de l'utilisateur :
-  générer un **exemple de câblage en SVG** rendu dans l'interface,
+  peuvent, à la demande de l'utilisateur :
+  générer un **exemple de câblage rendu en SVG** dans l'interface
+  (avec ou sans le mot SVG — voir déclenchement ci-dessous),
   générer un **diagramme Mermaid** rendu, et répondre sur les
   **blocs/documentation** (par exemple quel bloc utiliser pour
   déclarer une variable) à partir du catalogue réel, sources citées.
@@ -76,8 +77,8 @@ client) :
 Socle `shared/saas/aiSearch.ts` :
 
 - Prompt `help` : compte/projets/abonnement/classes **et** blocs/
-  câblage depuis les extraits ; câblage seulement sur demande
-  explicite, en artefact structuré `{"kind":"wiring","devices":[…]}`
+  câblage depuis les extraits ; câblage dès qu'un exemple, schéma,
+  branchement ou montage est demandé, en artefact structuré `{"kind":"wiring","devices":[…]}`
   (type de composant des extraits, exactement ses connecteurs,
   broches compatibles D0–D13, A0–A5, 5V, GND) — consigne explicite
   « ne dessine jamais de SVG libre », l'application rend le SVG
@@ -105,6 +106,27 @@ Socle `shared/saas/aiSearch.ts` :
   directive/`click`/`javascript:`/`<script>`/`href=`, broches hors
   Arduino Uno (D14+, A6+) refusées. Tout artefact invalide devient
   un repli `code` affiché en texte échappé, jamais rendu.
+- **Déclenchement câblage sans le mot SVG** (retour Nicolas
+  2026-12-19 : « J'ai essayé de lui demander des exemples de câblage
+  et il m'a juste donner les liens vers l'éditeur de câblage »).
+  Cause : le prompt n'autorisait l'artefact que sur demande
+  explicite « en SVG » ; sans ce mot, le modèle répondait par les
+  liens des extraits de câblage (href éditeur), la présélection
+  étant pourtant correcte. Correction en trois couches :
+  détection d'intention déterministe partagée
+  (`detectWiringIntent`, `shared/saas/aiSearch.ts` : câblage,
+  branchement, brancher, montage, schéma de connexions, composant
+  nommé ou générique ; simple navigation vers l'éditeur exclue),
+  prompt renforcé dès l'intention détectée (« jamais seulement des
+  liens »), et garantie d'artefact (`ensureWiringArtifacts`) : si le
+  modèle ne renvoie aucun artefact `wiring` valide, l'exemple du
+  catalogue réel (broches par défaut de l'éditeur, source citée)
+  est ajouté d'office — « des exemples de câblage » donne LED
+  (SIG D13) + bouton poussoir (SIG D2), un composant nommé donne
+  son exemple. Appliqué aux deux moteurs (locale et Gemini, client
+  et serveur) ; hors aide, aucun artefact. Vérifié par
+  UNIT-SAAS-AIDE-09, COMP-SAAS-AIDE-06 et E2E-SAAS-47 (modèle
+  simulé en liens seuls, comme le cas réel).
 - Schéma JSON Gemini `help` : `kind` ∈ `wiring`/`mermaid`,
   `devices[].type` énuméré sur les 8 composants réels, `pins`
   objet de chaînes ; aucun champ `svg` libre.

@@ -138,7 +138,7 @@ describe('IA Aide / Support enrichie (SPEC-87, modèle local simulé)', () => {
     wrapper.unmount()
   })
 
-  it('COMP-SAAS-AIDE-04: génération invalide en repli code échappé, jamais rendue', async () => {
+  it('COMP-SAAS-AIDE-04: génération câblage invalide remplacée par l’exemple du catalogue, jamais rendue telle quelle', async () => {
     window.localStorage.setItem(LOCAL_AI_STORAGE_KEY, 'true')
     ;(globalThis as any).LanguageModel = {
       availability: async () => 'available',
@@ -157,13 +157,37 @@ describe('IA Aide / Support enrichie (SPEC-87, modèle local simulé)', () => {
     const wrapper = mount(HelpSupportPanel)
     await flushPromises(); await nextTick()
     await askHelp(wrapper, 'exemple de câblage en SVG pour une LED')
-    const artifact = wrapper.get('[data-help-ai-artifact="code"]')
-    expect(artifact.text()).toContain('n’a pas pu être rendu en sécurité')
-    expect(artifact.get('[data-help-ai-artifact-code]').text()).toContain('D99')
-    expect(artifact.find('[data-help-ai-artifact-svg]').exists()).toBe(false)
+    // Broche inventée D99 : jamais rendue ; l'exemple valide du
+    // catalogue (LED sur D13) prend le relais.
+    const artifact = wrapper.get('[data-help-ai-artifact="wiring"]')
+    expect(artifact.get('[data-help-ai-artifact-svg] svg').text()).toContain('SIG : D13')
+    expect(wrapper.get('[data-help-ai-result]').text()).not.toContain('D99')
+    expect(wrapper.find('[data-help-ai-artifact="code"]').exists()).toBe(false)
     wrapper.unmount()
   })
 
+
+  it('COMP-SAAS-AIDE-06: « des exemples de câblage » sans SVG rend les artefacts, même si le modèle ne renvoie que des liens', async () => {
+    // Retour Nicolas 2026-12-19 : le modèle simulé ne génère un
+    // artefact que si la question contient « SVG » (mockLocalAi),
+    // sinon il répond sans artefact — le cas réel constaté.
+    mockLocalAi()
+    const wrapper = mount(HelpSupportPanel)
+    await flushPromises(); await nextTick()
+    await askHelp(wrapper, 'des exemples de câblage')
+    const result = wrapper.get('[data-help-ai-result]')
+    const artifacts = result.findAll('[data-help-ai-artifact="wiring"]')
+    expect(artifacts).toHaveLength(2)
+    expect(artifacts[0]!.get('[data-help-ai-artifact-svg] svg').text()).toContain('SIG : D13')
+    expect(artifacts[1]!.get('[data-help-ai-artifact-svg] svg').text()).toContain('SIG : D2')
+    expect(result.text()).toContain('Sources citées')
+    expect(result.text()).toContain('Câblage — LED + résistance 220 Ω')
+    // Formulation composant nommé, toujours sans le mot SVG.
+    await askHelp(wrapper, 'comment brancher un servomoteur ?')
+    const servo = wrapper.get('[data-help-ai-artifact="wiring"]')
+    expect(servo.get('[data-help-ai-artifact-svg] svg').text()).toContain('SIG : D9')
+    wrapper.unmount()
+  })
   it('COMP-SAAS-AIDE-05: paramètres bridés, artefact Gemini ignoré et jamais rendu', async () => {
     window.localStorage.setItem(LOCAL_AI_STORAGE_KEY, 'true')
     ;(globalThis as any).LanguageModel = {

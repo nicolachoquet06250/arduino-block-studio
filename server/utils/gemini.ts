@@ -183,9 +183,9 @@ async function postInteraction(options: GeminiOptions, stream: boolean) {
   }
 }
 
-function parseResult(raw: string, candidates: readonly AiCandidate[], useCase: AiUseCase): AiSearchResult {
+function parseResult(raw: string, candidates: readonly AiCandidate[], useCase: AiUseCase, query = ''): AiSearchResult {
   try {
-    return parseAiAnswer(raw, candidates, useCase)
+    return parseAiAnswer(raw, candidates, useCase, query)
   } catch {
     throw new GeminiError('invalid_response', 'Réponse Gemini illisible.')
   }
@@ -198,7 +198,7 @@ export async function callGeminiSearch(options: GeminiOptions): Promise<AiSearch
     let payload: unknown
     try { payload = await response.json() }
     catch { throw new GeminiError('invalid_response', 'Réponse Gemini illisible.') }
-    return parseResult(extractInteractionText(payload), options.candidates, options.useCase)
+    return parseResult(extractInteractionText(payload), options.candidates, options.useCase, options.query)
   } finally {
     clearTimeout(timer)
   }
@@ -245,7 +245,7 @@ export async function streamGeminiSearch(
     consume(decoder.decode())
     if (buffer.trim()) consume('\n\n')
     if (!raw.trim()) throw new GeminiError('invalid_response', 'Streaming Gemini sans texte.')
-    return parseResult(raw, options.candidates, options.useCase)
+    return parseResult(raw, options.candidates, options.useCase, options.query)
   } catch (error) {
     if (error instanceof GeminiError) throw error
     if (controller.signal.aborted) throw new GeminiError('timeout', 'Gemini n’a pas répondu à temps.')

@@ -121,7 +121,7 @@ export async function searchWithLocalAi(
     const timeout = setTimeout(() => controller.abort(), 60_000)
     try {
       const raw = await session.prompt(buildLocalAiPrompt(query, candidates, useCase), { signal: controller.signal })
-      return parseAiAnswer(raw, candidates, useCase)
+      return parseAiAnswer(raw, candidates, useCase, query)
     } finally { clearTimeout(timeout) }
   } finally { session.destroy() }
 }

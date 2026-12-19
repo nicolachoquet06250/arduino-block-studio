@@ -1,12 +1,12 @@
 ---
 id: "COMP-SAAS-AIDE-04"
-titre: "Exigence de test — génération invalide en repli code échappé, jamais rendue"
+titre: "Exigence de test — génération câblage invalide remplacée par l’exemple du catalogue, jamais rendue telle quelle"
 type: specification
 statut: implémenté
 mise_a_jour: "2026-12-19"
 ---
 
-# Exigence de test — génération invalide en repli code échappé, jamais rendue
+# Exigence de test — génération câblage invalide remplacée par l’exemple du catalogue, jamais rendue telle quelle
 
 ## Contexte
 
@@ -19,17 +19,17 @@ IA locale et Gemini simulées : aucun vrai modèle ni vraie clé.
 
 ## Objectifs
 
-Valider automatiquement : génération invalide en repli code échappé, jamais rendue.
+Valider automatiquement : génération câblage invalide remplacée par l’exemple du catalogue, jamais rendue telle quelle.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/components/saasHelpAi.test.ts`](../../tests/components/saasHelpAi.test.ts)
-- Nom / identification : `COMP-SAAS-AIDE-04: génération invalide en repli code échappé, jamais rendue`
+- Nom / identification : `COMP-SAAS-AIDE-04: génération câblage invalide remplacée par l’exemple du catalogue, jamais rendue telle quelle`
 - Résultat attendu : comportement décrit par le titre, vérifié par le
   test associé (catalogues réels, artefacts uniquement dans l'aide,
-  sanitisation stricte, repli code si génération invalide).
+  sanitisation stricte, exemple du catalogue si génération câblage invalide).
 
 ## Contraintes et limites
 

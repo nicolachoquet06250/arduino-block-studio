@@ -3,7 +3,7 @@
 // côté serveur. Streaming SSE progressif quand le navigateur sait lire
 // un flux ; repli automatique sur la réponse JSON complète si le
 // streaming est indisponible ou échoue avant le premier fragment.
-import { parseAiArtifacts, type AiCandidate, type AiSearchResult, type AiUseCase } from '#shared/saas/aiSearch'
+import { ensureWiringArtifacts, parseAiArtifacts, type AiCandidate, type AiSearchResult, type AiUseCase } from '#shared/saas/aiSearch'
 
 export interface GeminiSearchResult extends AiSearchResult {
   engine: 'gemini' | 'none'
@@ -20,7 +20,7 @@ export class GeminiSearchError extends Error {
 
 type FetchFn = typeof fetch
 
-function validateResult(payload: unknown, useCase: AiUseCase): GeminiSearchResult {
+function validateResult(payload: unknown, useCase: AiUseCase, query = ''): GeminiSearchResult {
   const record = payload as Record<string, unknown>
   if (!record || typeof record.answer !== 'string' || !Array.isArray(record.sources))
     throw new GeminiSearchError('invalid_response', 'Réponse du serveur illisible.')
@@ -42,6 +42,9 @@ function validateResult(payload: unknown, useCase: AiUseCase): GeminiSearchResul
   if (useCase === 'help') {
     const artifacts = parseAiArtifacts(record.artifacts)
     if (artifacts.length) result.artifacts = artifacts
+    // Demande de câblage : artefact garanti même si le serveur ou
+    // le modèle n'a renvoyé que des liens vers l'éditeur.
+    if (query && result.engine === 'gemini') ensureWiringArtifacts(result, query, sources)
   }
   return result
 }
@@ -78,7 +81,7 @@ export async function searchWithGeminiComplete(
   fetchFn: FetchFn = fetch,
 ): Promise<GeminiSearchResult> {
   const response = await postSearch(fetchFn, { useCase, query, candidates, stream: false })
-  return validateResult(await response.json().catch(() => null), useCase)
+  return validateResult(await response.json().catch(() => null), useCase, query)
 }
 
 /**
@@ -105,7 +108,7 @@ export async function searchWithGemini(
   }
   const contentType = response.headers.get('content-type') || ''
   if (!response.body || !contentType.includes('text/event-stream'))
-    return validateResult(await response.json().catch(() => null), useCase)
+    return validateResult(await response.json().catch(() => null), useCase, query)
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -132,7 +135,7 @@ export async function searchWithGemini(
           receivedDelta = true
           onDelta?.(parsed.text)
         } else if (type === 'done' && parsed) {
-          final = validateResult(parsed, useCase)
+          final = validateResult(parsed, useCase, query)
         } else if (type === 'error') {
           failure = new GeminiSearchError(
             typeof parsed?.code === 'string' ? parsed.code : 'upstream',

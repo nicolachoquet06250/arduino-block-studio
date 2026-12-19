@@ -307,7 +307,7 @@ const breadcrumbs = computed(() => {
 </template>
 
 <style module>
-.shell { display:flex; flex-direction:column; height:100vh; height:100dvh; min-width:0; background:var(--color-slate-950); color:var(--color-slate-100); }
+.shell { display:flex; flex-direction:column; height:100vh; height:100dvh; max-height:100dvh; overflow:hidden; min-width:0; background:var(--color-slate-950); color:var(--color-slate-100); }
 .header { height:56px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 22px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
 .brand { display:flex; align-items:center; text-decoration:none; min-width:0; }
 .brand:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:3px; }

@@ -103,7 +103,7 @@ async function runLocalAiSearch() {
       <label :class="$style.searchField">
         <span>Rechercher dans l’aide</span>
         <input v-model="query" type="search" autocomplete="off"
-          placeholder="Ex. : quel bloc pour déclarer une variable ? un câblage LED en SVG ?"
+          placeholder="Ex. : quel bloc pour déclarer une variable ? des exemples de câblage ?"
           data-help-search-input
           @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
       </label>
