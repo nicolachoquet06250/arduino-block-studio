@@ -26,6 +26,12 @@ export const users = mysqlTable('users', {
   trialConsumedAt: datetime('trial_consumed_at'),
   trialPlanCode: varchar('trial_plan_code', { length: 32 }),
   status: varchar('status', { length: 16 }).notNull().default('actif'),
+  // Modération avancée (2026-12-19, SPEC-76) : motif et échéance de la
+  // suspension en cours ; suspended_until NULL = sans date de fin.
+  // L'historique complet vit dans audit_log (user.suspend/user.reactivate).
+  suspensionReason: varchar('suspension_reason', { length: 500 }),
+  suspendedAt: datetime('suspended_at'),
+  suspendedUntil: datetime('suspended_until'),
   createdAt: createdAt(), updatedAt: updatedAt(), deletedAt: datetime('deleted_at'),
 })
 export const plans = mysqlTable('plans', {

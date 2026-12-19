@@ -8,6 +8,7 @@ import { getPricing } from '../../utils/pricing'
 import { saasConfig, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, createStripePromotion, ensureStripeCustomer, listStripePrices, setStripePromotionActive } from '../../utils/stripe'
 import { KNOWN_FEATURE_FLAGS, promoStatus, validatePromoInput } from '#shared/saas/promoCode'
+import { moderationRefusal, moderationUntil, validateModerationInput } from '#shared/saas/moderation'
 import { requireAdmin } from '../../utils/session'
 import { audit, createPromo, deleteFlag, designateAdmin, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
@@ -26,11 +27,43 @@ export default defineEventHandler(async (event) => {
     const [users, subs, plans, admins] = await Promise.all([listUsers(c), listSubscriptions(c), listPlans(c), listAdmins(c)])
     return { users: users.map(u => { const admin = admins.find(a => sameId(a.userId, u.id)); return { ...u, planCode: admin?.isOwner ? 'classe_pro' : plans.find(p => sameId(p.id, subs.find(s => sameId(s.userId, u.id))?.planId))?.code ?? 'decouverte', adminRole: admin?.role ?? null } }) }
   }
+  // Modération avancée (SPEC-76) : suspension motivée à durée bornée ou
+  // sans date de fin, réactivation motivée, historique dans audit_log.
+  // Droits serveur : capacité suspend (support/super admin/propriétaire),
+  // propriétaire jamais suspendable, pas d'auto-modération, modérer un
+  // administrateur réservé au propriétaire.
   const suspend = path.match(/^users\/(\d+)\/(suspend|reactivate)$/)
   if (suspend && method === 'POST') {
     const ctx = await guard('suspend')
-    const user = await updateUser(c, Number(suspend[1]), { status: suspend[2] === 'suspend' ? 'suspendu' : 'actif' })
-    await log(ctx, `user.${suspend[2]}`, 'user', suspend[1])
+    const suspending = suspend[2] === 'suspend'
+    const invalid = validateModerationInput(body, suspending)
+    if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+    const targetId = Number(suspend[1])
+    const [target, admins] = await Promise.all([getUserById(c, targetId), listAdmins(c)])
+    if (!target) throw createError({ statusCode: 404, statusMessage: 'Compte introuvable.' })
+    const targetAdmin = admins.find(a => sameId(a.userId, targetId) && !a.revokedAt)
+    const refusal = moderationRefusal({
+      actorId: ctx.user.id, actorRole: ctx.adminRole,
+      target: { id: targetId, adminRole: targetAdmin?.role ?? null, isOwner: !!targetAdmin?.isOwner },
+    })
+    if (refusal) throw createError({ statusCode: 403, statusMessage: refusal })
+    if (target.status === 'supprime')
+      throw createError({ statusCode: 409, statusMessage: 'Ce compte est supprimé : modération sans objet.' })
+    if (suspending && target.status === 'suspendu')
+      throw createError({ statusCode: 409, statusMessage: 'Ce compte est déjà suspendu : réactivez-le avant une nouvelle suspension.' })
+    if (!suspending && target.status !== 'suspendu')
+      throw createError({ statusCode: 409, statusMessage: 'Ce compte n’est pas suspendu.' })
+    const reason = String(body.reason).trim()
+    const durationDays = suspending
+      ? (body.durationDays === undefined ? null : body.durationDays) : null
+    const suspendedUntil = suspending ? moderationUntil(durationDays) : null
+    const user = await updateUser(c, targetId, suspending
+      ? { status: 'suspendu', suspensionReason: reason, suspendedAt: new Date(), suspendedUntil }
+      : { status: 'actif', suspensionReason: null, suspendedAt: null, suspendedUntil: null })
+    await log(ctx, `user.${suspend[2]}`, 'user', suspend[1], {
+      reason, targetEmail: target.email,
+      ...(suspending ? { durationDays, suspendedUntil: suspendedUntil?.toISOString() ?? null } : {}),
+    })
     return { user }
   }
   if (path === 'subscriptions' && method === 'GET') {
@@ -257,8 +290,41 @@ export default defineEventHandler(async (event) => {
   }
   if (path === 'support' && method === 'GET') {
     await guard('support')
-    const users = await listUsers(c)
-    return { suspended: users.filter(u => u.status === 'suspendu'), totalUsers: users.length }
+    const [users, subs, plans, admins, entries] = await Promise.all(
+      [listUsers(c), listSubscriptions(c), listPlans(c), listAdmins(c), listAudit(c, 500)])
+    const enriched = users.map((u) => {
+      const admin = admins.find(a => sameId(a.userId, u.id) && !a.revokedAt)
+      return {
+        id: u.id, displayName: u.displayName, email: u.email, status: u.status,
+        planCode: admin?.isOwner ? 'classe_pro'
+          : plans.find(pl => sameId(pl.id, subs.find(x => sameId(x.userId, u.id))?.planId))?.code ?? 'decouverte',
+        adminRole: admin?.role ?? null, isOwner: !!admin?.isOwner,
+        suspensionReason: u.suspensionReason ?? null,
+        suspendedAt: u.suspendedAt ?? null, suspendedUntil: u.suspendedUntil ?? null,
+        createdAt: u.createdAt ?? null,
+      }
+    })
+    // Historique de modération : les entrées d'audit user.suspend /
+    // user.reactivate, acteur et cible résolus, motif et durée du détail.
+    const history = entries
+      .filter(e => e.action === 'user.suspend' || e.action === 'user.reactivate')
+      .map(e => ({
+        id: e.id, action: e.action, createdAt: e.createdAt,
+        actorEmail: users.find(u => sameId(u.id, e.actorUserId))?.email ?? null,
+        actorRole: e.actorRole,
+        targetId: e.targetId,
+        targetEmail: e.detail?.targetEmail
+          ?? users.find(u => String(u.id) === String(e.targetId))?.email ?? null,
+        reason: e.detail?.reason ?? null,
+        durationDays: e.detail?.durationDays ?? null,
+        suspendedUntil: e.detail?.suspendedUntil ?? null,
+      }))
+    return {
+      users: enriched,
+      history,
+      suspended: enriched.filter(u => u.status === 'suspendu'),
+      totalUsers: enriched.length,
+    }
   }
   if (path === 'admins' && method === 'GET') {
     await guard()

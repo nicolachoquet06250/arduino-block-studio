@@ -3,7 +3,7 @@ id: "SPEC-76"
 titre: "Administration super admin — pilotage de la plateforme"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-17"
+mise_a_jour: "2026-12-19"
 ---
 
 # Administration super admin — pilotage de la plateforme
@@ -137,3 +137,46 @@ Aucun de ces tests n'existe au lot 1.
 - Feature flags activables, désactivables et supprimables
   (super admin + propriétaire). `classes_beta` et `partage_public`
   ont un effet réel ; les autres sont signalés sans effet branché.
+
+## Support & modération avancée (2026-12-19)
+
+Demande Nicolas : « dans Support & modération, met moi des vrais
+options de modération avancées au lieux de m'afficher juste les
+comptes total contre les comptes suspendus ». L'écran ne montre plus
+de compteur décoratif : il liste les comptes réels avec **recherche**
+(nom, email, plan, état, rôle, insensible aux accents) et **filtre**
+(tous / actifs / suspendus / administrateurs), le nombre de résultats
+du filtre courant, et pour chaque compte une action réelle :
+
+- **Suspendre** : motif obligatoire (journalisé), durée 1, 7, 30 ou
+  90 jours ou sans date de fin, case de confirmation explicite nommant
+  le compte et la durée avant envoi. Motif, date et échéance sont
+  persistés sur le compte (`users.suspension_reason`,
+  `suspended_at`, `suspended_until`, migration
+  `0007_moderation-comptes`) et affichés tant que la suspension court.
+  À l'échéance, la première requête du compte le réactive
+  automatiquement et nettoie ces champs ; sans date de fin, seule une
+  réactivation manuelle rouvre le compte. Un compte suspendu est
+  refusé à la connexion et sur chaque requête, avec l'échéance dans
+  le message quand il y en a une.
+- **Réactiver** : motif obligatoire et confirmation explicite, champs
+  de suspension nettoyés.
+- **Historique des actions de modération** : entrées `user.suspend` /
+  `user.reactivate` du journal d'audit (acteur, rôle, cible, motif,
+  durée, date), filtrables par texte. C'est l'audit qui fait foi,
+  pas un état recalculé.
+- **Droits serveur** (capacité `suspend` : support, super admin,
+  propriétaire ; TOTP obligatoire comme toute l'administration) : le
+  propriétaire n'est jamais suspendable, l'auto-modération est
+  refusée, modérer un administrateur est réservé au propriétaire,
+  compte déjà suspendu / non suspendu / supprimé : refus 409 explicite,
+  motif absent ou durée invalide : refus 400. L'onglet Utilisateurs
+  renvoie vers cet écran (« Modérer… ») au lieu d'une suspension sans
+  motif. Section plate, aucune carte imbriquée.
+
+Validation : `UNIT-SAAS-MOD-01..02` (validation motif/durée,
+échéance/expiration, recherche/filtres, refus selon droits),
+`COMP-SAAS-MOD-01` (recherche, filtre, confirmation, historique),
+`E2E-SAAS-38` (parcours propriétaire complet sur compte créé pour le
+test, refus serveur 400/403), capture de l'écran vérifiée
+visuellement, suites complètes et CI de la PR #112.

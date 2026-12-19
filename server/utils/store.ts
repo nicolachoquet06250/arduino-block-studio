@@ -45,7 +45,7 @@ class MemoryStore {
     this.audit.push({ id: 1, actorUserId: nicolas.id, actorRole: 'proprietaire', action: 'admin.designate', targetType: 'user', targetId: String(nicolas.id), detail: { role: 'proprietaire' }, createdAt: now() })
   }
   addUser(sub: string, email: string, name: string): Row {
-    const u = { id: Math.max(0, ...this.users.map(x => Number(x.id) || 0)) + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingVatNumber: null, themePreference: 'systeme', trialConsumedAt: null, trialPlanCode: null, status: 'actif', createdAt: now(), updatedAt: now(), deletedAt: null }
+    const u = { id: Math.max(0, ...this.users.map(x => Number(x.id) || 0)) + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingVatNumber: null, themePreference: 'systeme', trialConsumedAt: null, trialPlanCode: null, status: 'actif', suspensionReason: null, suspendedAt: null, suspendedUntil: null, createdAt: now(), updatedAt: now(), deletedAt: null }
     this.users.push(u); return u
   }
 }

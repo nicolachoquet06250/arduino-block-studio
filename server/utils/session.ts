@@ -3,7 +3,8 @@
 import { roleFromGroups, type AdminRole } from '#shared/saas/permissions'
 import { authRefresh, verifyIdentity, type AuthIdentity, type AuthTokens } from './cognito'
 import { saasConfig, type SaasConfig } from './saasConfig'
-import { ensureUserWithStatus, getAdmin, isOwnerAdminRow, isOwnerEmail, type Row } from './store'
+import { isSuspensionActive } from '#shared/saas/moderation'
+import { ensureUserWithStatus, getAdmin, isOwnerAdminRow, isOwnerEmail, updateUser, type Row } from './store'
 
 const COOKIE = { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: process.env.NODE_ENV === 'production' }
 export function setSessionCookies(event: any, tokens: AuthTokens) {
@@ -25,11 +26,27 @@ export interface SessionContext {
 // côté serveur (verifyIdentity) AVANT toute création en base ; identité non
 // vérifiée ou compte suspendu -> aucune création, aucun cookie posé par
 // l'appelant. Création à la volée idempotente via ensureUserWithStatus.
+// Suspension à durée bornée échue : réactivation automatique à la
+// première requête, champs de modération nettoyés (l'historique reste
+// dans audit_log). Sans date de fin, seule une réactivation manuelle
+// dans Support & modération rouvre le compte.
+async function refuseIfSuspended(c: SaasConfig, user: Row): Promise<Row> {
+  if (user.status !== 'suspendu') return user
+  if (!isSuspensionActive(user)) {
+    const reactivated = await updateUser(c, user.id,
+      { status: 'actif', suspensionReason: null, suspendedAt: null, suspendedUntil: null })
+    return reactivated ?? { ...user, status: 'actif' }
+  }
+  const until = user.suspendedUntil
+    ? ` jusqu’au ${new Date(user.suspendedUntil).toLocaleDateString('fr-FR')}` : ''
+  throw createError({ statusCode: 403, statusMessage: `Compte suspendu${until} : contactez le support.` })
+}
 export async function provisionVerifiedSession(c: SaasConfig, tokens: AuthTokens) {
   const identity = await verifyIdentity(c, tokens.idToken, tokens.accessToken)
   if (!identity) throw createError({ statusCode: 401, statusMessage: 'Session expirée ou absente : reconnectez-vous.' })
-  const { user, created } = await ensureUserWithStatus(c, identity.sub, identity.email, identity.name)
-  if (user.status === 'suspendu') throw createError({ statusCode: 403, statusMessage: 'Compte suspendu : contactez le support.' })
+  const provisioned = await ensureUserWithStatus(c, identity.sub, identity.email, identity.name)
+  const { created } = provisioned
+  const user = await refuseIfSuspended(c, provisioned.user)
   const admin = await getAdmin(c, user.id)
   const isOwner = isOwnerAdminRow(admin) || isOwnerEmail(c, user.email) || isOwnerEmail(c, identity.email)
   return { identity, user, created, isOwner }
@@ -53,8 +70,8 @@ export async function requireSession(event: any): Promise<SessionContext> {
     }
   }
   if (!identity) throw createError({ statusCode: 401, statusMessage: 'Session expirée ou absente : reconnectez-vous.' })
-  const { user } = await ensureUserWithStatus(c, identity.sub, identity.email, identity.name)
-  if (user.status === 'suspendu') throw createError({ statusCode: 403, statusMessage: 'Compte suspendu : contactez le support.' })
+  const provisioned = await ensureUserWithStatus(c, identity.sub, identity.email, identity.name)
+  const user = await refuseIfSuspended(c, provisioned.user)
   const admin = await getAdmin(c, user.id)
   const groupRole = roleFromGroups(identity.groups)
   // Divergence groupe/base : on refuse plutôt qu'accorder le droit le plus large (SPEC-76),

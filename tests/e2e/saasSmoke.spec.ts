@@ -1400,3 +1400,67 @@ test('E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et n
   await expect(page.getByText('Sources citées')).toBeVisible()
   await expect(page.locator('[data-help-ai-result]')).toContainText('Questions fréquentes')
 })
+
+test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historique, réactivation', async ({ page }) => {
+  // Compte cible créé pour ce test : aucun compte partagé n'est suspendu.
+  const email = `modere-${Date.now()}@exemple.fr`
+  await page.goto('inscription')
+  await page.getByLabel('Nom affiché').fill('Compte À Modérer')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Mot de passe').fill(devPassword('Modere'))
+  await page.getByRole('button', { name: 'Créer mon compte' }).click()
+  await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
+  await page.getByLabel('Code', { exact: true }).fill('123456')
+  await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
+  await login(page, email, devPassword('Modere'))
+  await page.getByRole('button', { name: 'Se déconnecter' }).click()
+
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  await page.goto('admin')
+  await page.getByRole('button', { name: 'Support & modération' }).click()
+  await expect(page.locator('[data-moderation-panel]')).toBeVisible()
+  // Le propriétaire n'est pas suspendable.
+  await expect(page.locator('[data-moderation-refusal="nicolas@exemple.fr"]'))
+    .toContainText('ne peut pas être suspendu')
+  // Recherche du compte cible.
+  await page.getByLabel('Rechercher un compte à modérer').fill(email)
+  const row = page.locator(`[data-moderation-user="${email}"]`)
+  await expect(row).toBeVisible()
+  await expect(page.locator('[data-moderation-count]')).toContainText('1 compte affiché')
+  // Suspension : motif + durée + confirmation explicite.
+  await page.locator(`[data-moderation-toggle="${email}"]`).click()
+  const submit = page.locator('[data-moderation-submit]')
+  await expect(submit).toBeDisabled()
+  await page.locator('[data-moderation-reason]').fill('Contenu partagé contraire aux règles (test e2e)')
+  await page.locator('[data-moderation-duration]').selectOption('7')
+  await expect(submit).toBeDisabled()
+  await page.locator('[data-moderation-confirm]').check()
+  await expect(submit).toBeEnabled()
+  await submit.click()
+  await expect(page.getByText('Compte suspendu, motif et durée journalisés.')).toBeVisible()
+  await expect(row).toContainText('suspendu')
+  await expect(row).toContainText('réactivation automatique')
+  // Historique d'audit : suspension avec motif et durée.
+  const history = page.locator('[data-moderation-history]')
+  await expect(history).toContainText('Suspension')
+  await expect(history).toContainText(email)
+  await expect(history).toContainText('Contenu partagé contraire aux règles (test e2e)')
+  // Filtre suspendus, puis réactivation motivée.
+  await page.getByLabel('Filtrer les comptes par état').selectOption('suspendus')
+  await expect(row).toBeVisible()
+  await page.locator(`[data-moderation-toggle="${email}"]`).click()
+  await page.locator('[data-moderation-reason]').fill('Recours accepté (test e2e)')
+  await page.locator('[data-moderation-confirm]').check()
+  await page.locator('[data-moderation-submit]').click()
+  await expect(page.getByText('Compte réactivé, motif journalisé.')).toBeVisible()
+  await expect(history).toContainText('Réactivation')
+  await expect(history).toContainText('Recours accepté (test e2e)')
+  // Refus serveur : suspension sans motif et auto-modération du propriétaire.
+  const users = (await (await page.request.get('api/admin/users')).json()).users
+  const owner = users.find((u: any) => u.email === 'nicolas@exemple.fr')
+  const noReason = await page.request.post(`api/admin/users/${owner.id}/suspend`, { data: {} })
+  expect(noReason.status()).toBe(400)
+  const selfSuspend = await page.request.post(`api/admin/users/${owner.id}/suspend`,
+    { data: { reason: 'Tentative interdite', durationDays: 7 } })
+  expect(selfSuspend.status()).toBe(403)
+})

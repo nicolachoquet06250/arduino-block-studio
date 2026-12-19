@@ -570,3 +570,7 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [COMP-SAAS-IA-12 — incompatible, barres vertes si critère OK, rouges sinon, grise si non mesurable](comp-saas-ia-12.md) — [`tests/components/saasLocalAiSearch.test.ts`](../../tests/components/saasLocalAiSearch.test.ts)
 - [E2E-SAAS-36 — IA locale incompatible, bouton désactivé, barres rouge/verte par critère, repli mots-clés](e2e-saas-36.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-37 — RAG aide et recherche paramètres par IA locale, sources et navigation](e2e-saas-37.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [UNIT-SAAS-MOD-01 — motif et durée validés, échéance et expiration calculées](unit-saas-mod-01.md) — [`tests/unit/saasModeration.test.ts`](../../tests/unit/saasModeration.test.ts)
+- [UNIT-SAAS-MOD-02 — recherche et filtres de comptes, refus de modération selon les droits](unit-saas-mod-02.md) — [`tests/unit/saasModeration.test.ts`](../../tests/unit/saasModeration.test.ts)
+- [COMP-SAAS-MOD-01 — recherche, filtre, suspension motivée confirmée et historique affiché](comp-saas-mod-01.md) — [`tests/components/saasModeration.test.ts`](../../tests/components/saasModeration.test.ts)
+- [E2E-SAAS-38 — modération avancée, suspension motivée à durée, historique, réactivation](e2e-saas-38.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)

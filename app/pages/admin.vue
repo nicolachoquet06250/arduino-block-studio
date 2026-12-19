@@ -94,8 +94,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </div>
         <section v-else-if="tab === 'users'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Utilisateurs & clients</h2>
           <input v-model="search" :class="$style.search" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur" /><ul :class="$style.list"><li v-for="u in filteredUsers()" :key="u.id"><strong>{{ u.displayName }}</strong><span>{{ u.email }} · {{ u.planCode }} · {{ u.status }}{{ u.adminRole ? ` · ${u.adminRole}` : '' }}</span>
-            <button v-if="u.status !== 'suspendu'" type="button" @click="confirmAct(`Suspendre ${u.email} ? Cette action est journalisée.`, () => $fetch(`/api/admin/users/${u.id}/suspend`, { method: 'POST' }), 'Compte suspendu.')">Suspendre</button>
-            <button v-else type="button" @click="act(() => $fetch(`/api/admin/users/${u.id}/reactivate`, { method: 'POST' }), 'Compte réactivé.')">Réactiver</button></li></ul>
+            <button type="button" @click="tab = 'support'">Modérer…</button></li></ul>
         </section>
         <section v-else-if="tab === 'subscriptions'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Abonnements & paiements</h2>
           <ul :class="$style.list"><li v-for="s in subs?.subscriptions" :key="s.id"><strong>{{ s.email }}</strong><span>{{ s.planCode }} · {{ s.status }} · {{ s.billingPeriod }}</span></li></ul>
@@ -153,8 +152,10 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <p v-if="!projects.length">Aucun projet cloud pour le moment.</p>
         </section>
         <section v-else-if="tab === 'support'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Support & modération</h2>
-          <p>{{ support?.totalUsers ?? 0 }} comptes, {{ support?.suspended?.length ?? 0 }} suspendus.</p>
-          <ul :class="$style.list"><li v-for="u in support?.suspended" :key="u.id"><strong>{{ u.email }}</strong><span>suspendu</span></li></ul>
+          <ModerationPanel :users="support?.users ?? []" :history="support?.history ?? []"
+            :actor-id="session.user.id" :actor-role="session.adminRole"
+            @suspend="act(() => $fetch(`/api/admin/users/${$event.userId}/suspend`, { method: 'POST', body: { reason: $event.reason, durationDays: $event.durationDays } }), 'Compte suspendu, motif et durée journalisés.')"
+            @reactivate="act(() => $fetch(`/api/admin/users/${$event.userId}/reactivate`, { method: 'POST', body: { reason: $event.reason } }), 'Compte réactivé, motif journalisé.')" />
         </section>
         <section v-else-if="tab === 'admins'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Super admins & rôles</h2>
           <ul :class="$style.list"><li v-for="a in admins" :key="a.id"><strong>{{ a.displayName }}</strong><span>{{ a.email }} · {{ a.role }}{{ a.isOwner ? ' · non révocable' : '' }}</span>
