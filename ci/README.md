@@ -3,7 +3,7 @@ id: "CI-SAAS-README"
 titre: "Pipelines SaaS — copie des workflows, déploiements manuels staging/production"
 type: "technique"
 statut: "implémenté"
-mise_a_jour: "2026-12-18"
+mise_a_jour: "2026-12-19"
 ---
 
 # Pipelines SaaS — copie des workflows et déploiements manuels
@@ -76,15 +76,17 @@ déploiement sautés, jobs verts, aucun déploiement.
 > Le workflow ne peut pas distinguer la source d'un secret : sans cette
 > suppression, le « aucun repli » n'est pas garanti.
 
-**Secrets posés par Nicolas dans chaque environnement** (2026-12-18,
-liste exacte, identique en `staging` et en `production` — chaque pipeline
-manuel n'en référence aucun autre, vérifié par test unitaire) :
+**Secrets à poser par Nicolas dans chaque environnement** (liste du
+2026-12-18 + `NUXT_GEMINI_API_KEY` du 2026-12-19, à créer dans les deux
+environnements ; liste exacte, identique en `staging` et en
+`production` — chaque pipeline manuel n'en référence aucun autre,
+vérifié par test unitaire) :
 
 `ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
 `NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
 `NUXT_COGNITO_CLIENT_SECRET`, `NUXT_COGNITO_REGION`,
 `NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`,
-`NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
+`NUXT_GEMINI_API_KEY`, `NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
 `NUXT_STRIPE_SECRET_KEY`, `NUXT_STRIPE_TRIAL_DAYS`,
 `NUXT_STRIPE_WEBHOOK_SECRET`, `SSH_HOST`, `SSH_PASSWORD`, `SSH_PORT`,
 `SSH_TARGET_DIR`, `SSH_USER`.

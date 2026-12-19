@@ -73,6 +73,8 @@ export default defineNuxtConfig({
     stripeTrialDays: '',
     abbyVatCode: '',
     abbyBaseUrl: '',
+    // Gemini (SPEC-85) : clé serveur uniquement, jamais dans public.
+    geminiApiKey: '',
     // Canal vocal (SPEC-82) : STUN par défaut côté code, TURN à héberger
     // par Nicolas si relais complet voulu (ADR-0039). Jamais de valeur ici.
     voiceStunUrls: '',

@@ -21,6 +21,12 @@ Get started with built-in AI) : `availability()` en 4 états,
 Nano sur activation utilisateur, Chrome 148+ pour le web, matériel
 et espace disque exigeants, français pris en charge.
 
+> **Articulation 2026-12-19** : Gemini côté serveur devient le moteur
+> IA principal ([SPEC-85](../specifications/85-ia-gemini-serveur-interactions-streaming.md)
+> / [ADR-0042](0042-ia-gemini-serveur-interactions-streaming.md)) ;
+> l'IA locale décrite ici devient le repli explicite « sans serveur »,
+> préférences inchangées.
+
 ## Objectifs
 
 IA réellement locale (aucune donnée de recherche envoyée à un

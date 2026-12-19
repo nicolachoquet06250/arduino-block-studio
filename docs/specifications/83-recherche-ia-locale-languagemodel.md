@@ -38,6 +38,12 @@ libérer. Prompt API disponible pour le web depuis Chrome 148
 (extensions : Chrome 138), français pris en charge en entrée/sortie
 texte (`expectedInputs`/`expectedOutputs`).
 
+> **Articulation 2026-12-19** : Gemini côté serveur devient le moteur
+> IA principal ([SPEC-85](85-ia-gemini-serveur-interactions-streaming.md)
+> / [ADR-0042](../adr/0042-ia-gemini-serveur-interactions-streaming.md)) ;
+> l'IA locale décrite ici devient le repli explicite « sans serveur »,
+> préférences (téléchargement, toggle, indicateurs) inchangées.
+
 ## Objectifs
 
 - Préférences du dashboard : section plate « Recherche par IA

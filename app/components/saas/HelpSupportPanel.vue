@@ -13,15 +13,17 @@ import {
   selectLocalAiCandidates,
   type LocalAiCandidate,
 } from '~/services/localAiSearch'
+import { searchWithGemini } from '~/services/geminiSearch'
 const emit = defineEmits<{ navigate: [tab: string] }>()
 const faqs = HELP_FAQS
 
-// Recherche RAG Aide / Support par IA locale (demande Nicolas
-// 2026-12-19, SPEC-83) : réponses fondées uniquement sur le contenu
-// réel ci-dessus (HELP_ENTRIES), sources citées par section, rien
-// envoyé à un serveur. IA seulement si modèle téléchargé ET toggle
-// activé ; repli mots-clés sur le même contenu sinon. Si le contenu
-// d'aide ne couvre pas la question, on le dit au lieu d'inventer.
+// Recherche RAG Aide / Support (SPEC-83 puis SPEC-85, demandes
+// Nicolas 2026-12-19) : Gemini côté serveur en moteur principal
+// (question envoyée à notre serveur, extraits d'aide présélectionnés
+// côté serveur, réponse progressive en streaming), IA locale Chrome
+// en repli explicite si modèle téléchargé ET toggle activé (rien
+// envoyé), mots-clés sinon. Réponses fondées uniquement sur le
+// contenu réel ci-dessus, sources citées ; hors contenu = dit.
 const { enabled, state, ready } = useLocalAiReady()
 const query = ref('')
 const loading = ref(false)
@@ -29,13 +31,15 @@ const answer = ref('')
 const error = ref('')
 const aiSources = ref<LocalAiCandidate[]>([])
 const searchedFor = ref('')
+const engine = ref<'gemini' | 'local' | ''>('')
 const helpCandidates = HELP_ENTRIES.map(entry => ({
   title: entry.title, sourcePath: entry.section, href: entry.href ?? '',
   content: entry.content, tab: entry.tab,
 }))
 const keywordResults = computed(() =>
   query.value.trim() ? selectLocalAiCandidates(helpCandidates, query.value, 5) : [])
-async function runAiSearch() {
+const noContext = 'Le contenu d’aide ne couvre pas cette question : aucune réponse inventée. Essayez la documentation ou reformulez.'
+async function runGeminiSearch() {
   const text = query.value.trim()
   if (!text || loading.value) return
   loading.value = true
@@ -43,14 +47,33 @@ async function runAiSearch() {
   answer.value = ''
   aiSources.value = []
   searchedFor.value = text
+  engine.value = 'gemini'
+  try {
+    const result = await searchWithGemini('help', text, undefined,
+      fragment => { answer.value += fragment })
+    if (result.engine === 'none') { answer.value = ''; error.value = noContext; return }
+    answer.value = result.answer
+    aiSources.value = result.sources
+  } catch (e) {
+    error.value = 'Recherche Gemini impossible : '
+      + (e instanceof Error ? e.message : 'erreur du serveur.')
+      + (ready.value ? ' Vous pouvez utiliser l’IA locale ci-dessus.' : '')
+      + ' Les résultats par mots-clés ci-dessous restent utilisables.'
+  } finally { loading.value = false }
+}
+async function runLocalAiSearch() {
+  const text = query.value.trim()
+  if (!text || loading.value) return
+  loading.value = true
+  error.value = ''
+  answer.value = ''
+  aiSources.value = []
+  searchedFor.value = text
+  engine.value = 'local'
   try {
     const candidates = selectLocalAiCandidates(helpCandidates, text, 6)
-    if (!candidates.length) {
-      error.value = 'Le contenu d’aide ne couvre pas cette question : aucune réponse inventée. Essayez la documentation ou reformulez.'
-      return
-    }
-    const result = await searchWithLocalAi(text, candidates, undefined,
-      'le contenu Aide / Support d’ArduinoBlock Studio')
+    if (!candidates.length) { error.value = noContext; return }
+    const result = await searchWithLocalAi(text, candidates, undefined, 'help')
     answer.value = result.answer
     aiSources.value = result.sources
   } catch (e) {
@@ -74,18 +97,26 @@ async function runAiSearch() {
         <input v-model="query" type="search" autocomplete="off"
           placeholder="Ex. : mes élèves doivent-ils payer ?"
           data-help-search-input
-          @keydown.enter.prevent="ready && runAiSearch()" />
+          @keydown.enter.prevent="runGeminiSearch()" />
       </label>
-      <button v-if="ready && query.trim()" type="button" :class="$style.aiButton"
-        :disabled="loading" data-help-ai-run @click="runAiSearch">
-        {{ loading ? 'Recherche par IA locale en cours…' : 'Demander à l’IA locale' }}
-      </button>
-      <p v-else-if="enabled && state !== 'checking' && query.trim()" :class="$style.note" role="status">
-        IA locale activée dans les Préférences, mais modèle non prêt dans ce navigateur :
-        recherche par mots-clés ci-dessous.
+      <div v-if="query.trim()" :class="$style.aiActions">
+        <button type="button" :class="$style.aiButton"
+          :disabled="loading" data-help-gemini-run @click="runGeminiSearch">
+          {{ loading && engine === 'gemini' ? 'Gemini répond…' : 'Demander à Gemini' }}
+        </button>
+        <button v-if="ready" type="button" :class="$style.aiButton"
+          :disabled="loading" data-help-ai-run @click="runLocalAiSearch">
+          {{ loading && engine === 'local' ? 'Recherche par IA locale en cours…' : 'Demander à l’IA locale (sans serveur)' }}
+        </button>
+      </div>
+      <p v-if="query.trim()" :class="$style.note">
+        Gemini : votre question est envoyée à notre serveur, qui la transmet à Google Gemini
+        avec les extraits d’aide pertinents ; la réponse s’affiche progressivement.
+        <template v-if="ready">L’IA locale, elle, reste entièrement dans votre navigateur.</template>
+        <template v-else-if="enabled && state !== 'checking'">IA locale activée dans les Préférences, mais modèle non prêt dans ce navigateur.</template>
       </p>
       <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-help-ai-result>
-        <p :class="$style.caption">Réponse du modèle local, fondée sur le contenu d’aide ci-dessous</p>
+        <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini (serveur), fondée sur le contenu d’aide ci-dessous' : 'Réponse du modèle local, fondée sur le contenu d’aide ci-dessous' }}</p>
         <p v-if="answer" :class="$style.answer">{{ answer }}</p>
         <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
         <template v-if="aiSources.length">
@@ -203,6 +234,7 @@ async function runAiSearch() {
 .searchField { display: grid; gap: 7px; font-weight: 800; color: var(--saas-fg, #f1f5f9); }
 .searchField input { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 12px 15px; color: var(--saas-fg, #f1f5f9); min-height: 48px; font: inherit; font-weight: 400; }
 .searchField input:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
+.aiActions { display: flex; gap: 10px; flex-wrap: wrap; }
 .aiButton { justify-self: start; background: transparent; border: 1px solid #2dd4bf; color: var(--saas-link, #5eead4); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
 .aiButton:disabled { opacity: .65; cursor: wait; }
 .note { color: var(--saas-muted, #94a3b8); line-height: 1.6; }

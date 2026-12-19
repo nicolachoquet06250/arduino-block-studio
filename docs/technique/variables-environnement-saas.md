@@ -3,7 +3,7 @@ id: "TECH-SAAS-ENV"
 titre: "Variables d'environnement SaaS — Cognito, MySQL, Stripe, Abby, déploiement"
 type: "technique"
 statut: "implémenté"
-mise_a_jour: "2026-12-18"
+mise_a_jour: "2026-12-19"
 ---
 
 # Variables d'environnement SaaS — Cognito, MySQL, déploiement
@@ -83,14 +83,16 @@ de dépôt homonymes doivent être **supprimés** : GitHub fait retomber un
 secret absent de l'environnement sur le secret de dépôt homonyme, ce
 qui réintroduirait un repli staging → production.
 
-**Liste exacte posée par Nicolas dans chaque environnement** (le
-workflow n'en référence aucun autre, vérifié par test unitaire) :
+**Liste exacte à poser par Nicolas dans chaque environnement** (le
+workflow n'en référence aucun autre, vérifié par test unitaire ;
+`NUXT_GEMINI_API_KEY` ajouté le 2026-12-19, à créer dans les deux
+environnements) :
 
 `ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
 `NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
 `NUXT_COGNITO_CLIENT_SECRET`, `NUXT_COGNITO_REGION`,
 `NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`,
-`NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
+`NUXT_GEMINI_API_KEY`, `NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
 `NUXT_STRIPE_SECRET_KEY`, `NUXT_STRIPE_TRIAL_DAYS`,
 `NUXT_STRIPE_WEBHOOK_SECRET`, `SSH_HOST`, `SSH_PASSWORD`, `SSH_PORT`,
 `SSH_TARGET_DIR`, `SSH_USER`.
@@ -233,6 +235,18 @@ runtime (`server/utils/runtimeEnv.ts` et
 mappent pas depuis les secrets, elles sont simplement absentes du
 `.env` généré et le vocal fonctionne en direct STUN.
 
+
+### IA Gemini (SPEC-85)
+
+Même règle : secret GitHub d'environnement, `.env` généré par le
+pipeline, clé côté serveur uniquement (jamais exposée au navigateur,
+jamais journalisée). Sans cette variable, la recherche Gemini répond
+503 proprement et l'interface retombe sur l'IA locale si prête, sinon
+les mots-clés ; le déploiement n'est pas bloqué.
+
+| Variable | Rôle | Où l'obtenir |
+|---|---|---|
+| `NUXT_GEMINI_API_KEY` | Clé API Gemini (Google AI Studio), modèle `gemini-3.5-flash-lite` en dur dans le code, API Interactions en streaming | Google AI Studio → API keys ; **à créer en secret d'environnement GitHub du même nom dans `staging` et dans `production`** (même clé ou deux clés distinctes), puis copier les workflows `ci/deploy-*.yml` à jour dans `.github/workflows/` et relancer le pipeline manuel de l'environnement |
 
 ### Mode développement local
 

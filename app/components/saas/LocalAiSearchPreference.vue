@@ -108,11 +108,13 @@ onMounted(async () => {
   <section :class="$style.section" aria-labelledby="local-ai-title" data-local-ai-preference>
     <h3 id="local-ai-title" :class="$style.title">Recherche par IA locale</h3>
     <p :class="$style.text">
-      Quand elle est activée, la recherche dans la documentation et les blocs, les réponses
-      fondées sur le contenu Aide / Support et la recherche d’un réglage du dashboard peuvent
-      utiliser le modèle Gemini Nano intégré à Chrome (API <code>LanguageModel</code>) : la
-      question et les extraits restent sur votre appareil, rien n’est envoyé à un serveur pour
-      ces recherches. La recherche par mots-clés reste disponible dans tous les cas.
+      La recherche IA principale est <strong>Gemini côté serveur</strong> (bouton « Gemini »
+      dans la documentation, l’aide et les paramètres) : votre question et les extraits
+      pertinents sont envoyés à notre serveur, qui les transmet à Google Gemini ; la clé API
+      reste côté serveur. L’IA locale ci-dessous est une alternative sans serveur : quand elle
+      est activée, ces mêmes recherches peuvent utiliser le modèle Gemini Nano intégré à
+      Chrome (API <code>LanguageModel</code>), la question et les extraits restent alors sur
+      votre appareil. La recherche par mots-clés reste disponible dans tous les cas.
     </p>
     <p :class="$style.status" role="status" data-local-ai-status>{{ statusText }}</p>
     <div v-if="incompatible" :class="$style.criteria" data-local-ai-constraints>

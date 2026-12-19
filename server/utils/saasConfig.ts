@@ -21,6 +21,8 @@ export interface SaasConfig {
   abbyApiKey: string
   abbyVatCode: string
   abbyBaseUrl: string
+  // Gemini (SPEC-85) : clé API serveur, jamais exposée au client.
+  geminiApiKey: string
   // Canal vocal de classe (SPEC-82) : STUN par défaut, TURN optionnel.
   voiceStunUrls: string
   voiceTurnUrls: string
@@ -57,6 +59,7 @@ export function saasConfig(event?: any): SaasConfig {
     abbyApiKey: pick('abbyApiKey', 'NUXT_ABBY_API_KEY', 'ABBY_API_KEY'),
     abbyVatCode: pick('abbyVatCode', 'NUXT_ABBY_VAT_CODE', 'ABBY_VAT_CODE'),
     abbyBaseUrl: pick('abbyBaseUrl', 'NUXT_ABBY_BASE_URL', 'ABBY_BASE_URL') || 'https://api.abby.fr',
+    geminiApiKey: pick('geminiApiKey', 'NUXT_GEMINI_API_KEY'),
     voiceStunUrls: pick('voiceStunUrls', 'NUXT_VOICE_STUN_URLS', 'VOICE_STUN_URLS'),
     voiceTurnUrls: pick('voiceTurnUrls', 'NUXT_VOICE_TURN_URLS', 'VOICE_TURN_URLS'),
     voiceTurnUsername: pick('voiceTurnUsername', 'NUXT_VOICE_TURN_USERNAME', 'VOICE_TURN_USERNAME'),
@@ -69,6 +72,7 @@ export const cognitoConfigured = (c: SaasConfig) => !!(c.cognitoUserPoolId && c.
 // initial (base vide) et le mapping webhook des anciens abonnements.
 export const stripeConfigured = (c: SaasConfig) => !!c.stripeSecretKey
 export const abbyConfigured = (c: SaasConfig) => !!c.abbyApiKey
+export const geminiConfigured = (c: SaasConfig) => !!c.geminiApiKey
 export const dbConfigured = (c: SaasConfig) => !!c.databaseUrl
 export function saasUnavailable(what: string) {
   return createError({ statusCode: 503, statusMessage: `${what} non configuré : variables d'environnement manquantes (voir docs/technique/variables-environnement-saas.md).` })

@@ -1,5 +1,5 @@
 // Contenu réel Aide / Support (SPEC-83) : source unique du panneau
-// d'aide et de la recherche RAG par IA locale. Aucun contenu inventé :
+// d'aide et de la recherche RAG (Gemini serveur, SPEC-85, et IA locale). Aucun contenu inventé :
 // seuls ces textes existent dans l'app, les réponses IA doivent s'y
 // limiter et citer la section d'origine.
 export interface HelpEntry {

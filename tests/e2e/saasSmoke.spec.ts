@@ -1321,7 +1321,7 @@ test('E2E-SAAS-35: IA locale téléchargeable, progression, toggle, recherche do
   await page.goto('docs/')
   const docsSearch = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
   await docsSearch.fill('architecture')
-  await page.getByRole('button', { name: 'Rechercher avec l’IA locale' }).click()
+  await page.getByRole('button', { name: 'Rechercher avec l’IA locale (sans serveur)' }).click()
   await expect(page.getByText('Réponse du modèle local simulé.')).toBeVisible()
   await expect(page.getByText('Sources du catalogue utilisées')).toBeVisible()
 })
@@ -1368,7 +1368,8 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/vert
   await expect.poll(() => fillColor('ram')).toBe('rgb(239, 68, 68)')
   await page.goto('docs/')
   await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
-  await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale (sans serveur)' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Rechercher avec Gemini' })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Pages de documentation' }).getByRole('link').first()).toBeVisible()
 })
 
@@ -1378,7 +1379,7 @@ test('E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et n
     ;(window as any).LanguageModel = {
       availability: async () => 'available',
       create: async () => ({
-        prompt: async (input: string) => input.includes('paramètres du dashboard')
+        prompt: async (input: string) => input.includes('retrouver un réglage')
           ? '{"answer":"La double authentification se gère dans Sécurité.","sources":[0]}'
           : '{"answer":"Non, vos élèves ne paient pas.","sources":[0]}',
         destroy: () => {},
@@ -1388,17 +1389,58 @@ test('E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et n
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   // Recherche dans les paramètres : langage naturel -> réglage Sécurité.
   await page.getByLabel('Rechercher un réglage').fill('activer la double authentification')
-  await page.getByRole('button', { name: 'Rechercher avec l’IA locale' }).click()
+  await page.getByRole('button', { name: 'Rechercher avec l’IA locale (sans serveur)' }).click()
   await expect(page.getByText('La double authentification se gère dans Sécurité.')).toBeVisible()
   await page.getByRole('button', { name: /Ouvrir « Sécurité »/ }).click()
   await expect(page.getByRole('heading', { name: 'Sécurité' })).toBeVisible()
   // RAG Aide / Support : réponse fondée sur la FAQ réelle, source citée.
   await page.getByRole('button', { name: 'Aide / Support' }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('mes élèves doivent-ils payer ?')
-  await page.getByRole('button', { name: 'Demander à l’IA locale' }).click()
+  await page.getByRole('button', { name: 'Demander à l’IA locale (sans serveur)' }).click()
   await expect(page.getByText('Non, vos élèves ne paient pas.')).toBeVisible()
   await expect(page.getByText('Sources citées')).toBeVisible()
   await expect(page.locator('[data-help-ai-result]')).toContainText('Questions fréquentes')
+})
+
+
+// IA Gemini serveur (SPEC-85, Nicolas 2026-12-19) : /api/ai/search
+// simulé par interception (SSE progressif), aucune vraie clé. Gemini
+// est le moteur principal, sans IA locale ni toggle.
+test('E2E-SAAS-42: Gemini streaming paramètres aide et documentation, sources réelles, sans IA locale', async ({ page }) => {
+  await page.route('**/api/ai/search', async (route) => {
+    const body = route.request().postDataJSON() as any
+    const source = body.useCase === 'settings'
+      ? { title: 'Sécurité', sourcePath: 'Mon compte', href: '', excerpt: 'Double authentification TOTP.', tab: 'security' }
+      : body.useCase === 'help'
+        ? { title: 'Mes élèves doivent-ils payer ?', sourcePath: 'Questions fréquentes', href: '', excerpt: 'Non.', tab: 'classes' }
+        : body.candidates[0]
+    const done = { engine: 'gemini', model: 'gemini-3.5-flash-lite', answer: 'Réponse Gemini simulée en streaming.', sources: [source] }
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: 'event: delta\ndata: {"text":"Réponse Gemini simulée "}\n\n'
+        + 'event: delta\ndata: {"text":"en streaming."}\n\n'
+        + `event: done\ndata: ${JSON.stringify(done)}\n\n`,
+    })
+  })
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.getByLabel('Rechercher un réglage').fill('activer la double authentification')
+  await expect(page.getByText(/envoyée à notre serveur/)).toBeVisible()
+  await page.getByRole('button', { name: 'Rechercher avec Gemini' }).click()
+  await expect(page.getByText('Réponse de Gemini (serveur)')).toBeVisible()
+  await expect(page.getByText('Réponse Gemini simulée en streaming.')).toBeVisible()
+  await page.getByRole('button', { name: /Ouvrir « Sécurité »/ }).click()
+  await expect(page.getByRole('heading', { name: 'Sécurité' })).toBeVisible()
+  await page.getByRole('button', { name: 'Aide / Support' }).click()
+  await page.getByLabel('Rechercher dans l’aide').fill('mes élèves doivent-ils payer ?')
+  await page.getByRole('button', { name: 'Demander à Gemini' }).click()
+  await expect(page.locator('[data-help-ai-result]')).toContainText('Réponse Gemini simulée en streaming.')
+  await expect(page.locator('[data-help-ai-result]')).toContainText('Questions fréquentes')
+  await page.goto('docs/')
+  await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
+  await page.getByRole('button', { name: 'Rechercher avec Gemini' }).click()
+  await expect(page.getByText('Réponse Gemini simulée en streaming.')).toBeVisible()
+  await expect(page.getByText('Sources du catalogue utilisées')).toBeVisible()
 })
 
 test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historique, réactivation', async ({ page }) => {

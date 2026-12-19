@@ -5,6 +5,7 @@ import { docsEntries, docsHomeHref, editorHref, findDocsPage, makeDocsTree } fro
 import { renderDocsMarkdown } from '~/services/docsMarkdown'
 import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, type LocalAiState } from '#shared/saas/localAiSearch'
 import { checkLocalAiState, searchWithLocalAi, selectLocalAiCandidates, type LocalAiCandidate } from '~/services/localAiSearch'
+import { searchWithGemini } from '~/services/geminiSearch'
 
 const article = ref<HTMLElement | null>(null)
 const enhancementController = new AbortController()
@@ -50,11 +51,12 @@ const sections = tabs.map(tab => {
 const activeTab = ref<(typeof tabs)[number]['id']>(isBlockRoute(activeRoute) ? 'blocks' : 'documentation')
 const sidebarOpen = ref(false)
 
-// Recherche par IA locale (SPEC-83) : uniquement si le modèle Chrome
-// est téléchargé ET le toggle des Préférences activé dans ce
-// navigateur. Sinon, la recherche par mots-clés ci-dessus reste seule.
-// La réponse est affichée en texte brut (jamais en HTML) et les seules
-// sources liées sont des pages réelles du catalogue.
+// Recherche IA (SPEC-83 puis SPEC-85) : Gemini côté serveur en moteur
+// principal (question + extraits pertinents du catalogue envoyés à
+// notre serveur, réponse progressive en streaming), IA locale Chrome
+// en repli explicite si modèle téléchargé ET toggle activé (rien
+// envoyé), mots-clés toujours disponibles. Réponse en texte brut
+// (jamais en HTML), sources = pages réelles du catalogue uniquement.
 const localAiEnabled = ref(false)
 const localAiState = ref<LocalAiState>('checking')
 const localAiLoading = ref(false)
@@ -62,10 +64,44 @@ const localAiError = ref('')
 const localAiAnswer = ref('')
 const localAiSources = ref<LocalAiCandidate[]>([])
 const localAiFor = ref('')
+const aiEngine = ref<'gemini' | 'local' | ''>('')
 const localAiReady = computed(() => localAiEnabled.value && localAiState.value === 'available')
 async function refreshLocalAi() {
   localAiEnabled.value = readLocalAiEnabled(window.localStorage)
   localAiState.value = localAiEnabled.value ? await checkLocalAiState() : 'checking'
+}
+async function runGeminiSearch(section: (typeof sections)[number]) {
+  const query = section.query.value.trim()
+  if (!query || localAiLoading.value) return
+  localAiLoading.value = true
+  localAiError.value = ''
+  localAiAnswer.value = ''
+  localAiSources.value = []
+  localAiFor.value = section.id + ':' + query
+  aiEngine.value = 'gemini'
+  try {
+    const candidates = selectLocalAiCandidates(section.entries, query)
+    if (!candidates.length) {
+      localAiError.value = 'Aucun extrait du catalogue ne correspond à cette recherche : aucune réponse inventée.'
+      return
+    }
+    const result = await searchWithGemini(section.id === 'blocks' ? 'blocks' : 'documentation',
+      query, candidates, fragment => { localAiAnswer.value += fragment })
+    if (result.engine === 'none') {
+      localAiAnswer.value = ''
+      localAiError.value = 'Aucun extrait du catalogue ne correspond à cette recherche : aucune réponse inventée.'
+      return
+    }
+    localAiAnswer.value = result.answer
+    // Sources revalidées contre le catalogue réel de cette section.
+    localAiSources.value = result.sources.filter(source =>
+      candidates.some(candidate => candidate.sourcePath === source.sourcePath))
+  } catch (e) {
+    localAiError.value = 'Recherche Gemini impossible : '
+      + (e instanceof Error ? e.message : 'erreur du serveur.')
+      + (localAiReady.value ? ' Vous pouvez utiliser l’IA locale ci-dessus.' : '')
+      + ' Les résultats par mots-clés ci-dessous restent utilisables.'
+  } finally { localAiLoading.value = false }
 }
 async function runLocalAiSearch(section: (typeof sections)[number]) {
   const query = section.query.value.trim()
@@ -75,9 +111,11 @@ async function runLocalAiSearch(section: (typeof sections)[number]) {
   localAiAnswer.value = ''
   localAiSources.value = []
   localAiFor.value = section.id + ':' + query
+  aiEngine.value = 'local'
   try {
     const candidates = selectLocalAiCandidates(section.entries, query)
-    const result = await searchWithLocalAi(query, candidates)
+    const result = await searchWithLocalAi(query, candidates, undefined,
+      section.id === 'blocks' ? 'blocks' : 'documentation')
     localAiAnswer.value = result.answer
     localAiSources.value = result.sources
   } catch (e) {
@@ -172,19 +210,25 @@ const breadcrumbs = computed(() => {
               <i class="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </label>
-          <div v-if="localAiEnabled && section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
+          <div v-if="section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
+            <button type="button" :class="$style.localAiButton"
+              :disabled="localAiLoading" data-gemini-run @click="runGeminiSearch(section)">
+              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
+              {{ localAiLoading && aiEngine === 'gemini' ? 'Gemini répond…' : 'Rechercher avec Gemini' }}
+            </button>
             <button v-if="localAiReady" type="button" :class="$style.localAiButton"
               :disabled="localAiLoading" data-local-ai-run @click="runLocalAiSearch(section)">
-              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
-              {{ localAiLoading ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale' }}
+              <i class="fa-solid fa-laptop" aria-hidden="true" />
+              {{ localAiLoading && aiEngine === 'local' ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale (sans serveur)' }}
             </button>
-            <p v-else-if="localAiState !== 'checking'" :class="$style.localAiNote" role="status">
-              IA locale activée dans les Préférences, mais modèle non prêt dans ce navigateur :
-              recherche par mots-clés ci-dessous.
+            <p :class="$style.localAiNote">
+              Gemini : question et extraits pertinents envoyés à notre serveur, puis à Google Gemini.
+              <template v-if="localAiReady">L’IA locale reste entièrement dans votre navigateur.</template>
+              <template v-else-if="localAiEnabled && localAiState !== 'checking'">IA locale activée dans les Préférences, mais modèle non prêt dans ce navigateur.</template>
             </p>
             <div v-if="localAiFor === section.id + ':' + section.query.value.trim() && (localAiAnswer || localAiError)"
               :class="$style.localAiResult" data-local-ai-result>
-              <p :class="$style.localAiCaption">Réponse du modèle local (Gemini Nano, dans votre navigateur)</p>
+              <p :class="$style.localAiCaption">{{ aiEngine === 'gemini' ? 'Réponse de Gemini (serveur)' : 'Réponse du modèle local (Gemini Nano, dans votre navigateur)' }}</p>
               <p v-if="localAiAnswer" :class="$style.localAiAnswer">{{ localAiAnswer }}</p>
               <p v-if="localAiError" :class="$style.localAiError" role="alert">{{ localAiError }}</p>
               <template v-if="localAiSources.length">

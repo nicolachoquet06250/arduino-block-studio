@@ -21,15 +21,17 @@ const manuals = [
   { env: 'production', workflow: production },
 ]
 
-// Exactement les secrets posés par Nicolas dans chaque environnement
-// (liste du 2026-12-18, identique staging/production) : ni DATABASE_URL
+// Exactement les secrets à poser par Nicolas dans chaque environnement
+// (liste du 2026-12-18 + NUXT_GEMINI_API_KEY du 2026-12-19, identique
+// staging/production) : ni DATABASE_URL
 // sans préfixe NUXT_, ni Price ID Stripe, ni NUXT_AWS_*.
 const EXPECTED_SECRETS = [
   'ALWAYSDATA_API_TOKEN', 'ALWAYSDATA_SITE_ID',
   'NUXT_ABBY_API_KEY', 'NUXT_ABBY_BASE_URL', 'NUXT_ABBY_VAT_CODE',
   'NUXT_COGNITO_CLIENT_ID', 'NUXT_COGNITO_CLIENT_SECRET',
   'NUXT_COGNITO_REGION', 'NUXT_COGNITO_USER_POOL_ID',
-  'NUXT_DATABASE_URL', 'NUXT_PUBLIC_APP_ORIGIN', 'NUXT_SAAS_OWNER_EMAIL',
+  'NUXT_DATABASE_URL', 'NUXT_GEMINI_API_KEY', 'NUXT_PUBLIC_APP_ORIGIN',
+  'NUXT_SAAS_OWNER_EMAIL',
   'NUXT_STRIPE_SECRET_KEY', 'NUXT_STRIPE_TRIAL_DAYS', 'NUXT_STRIPE_WEBHOOK_SECRET',
   'SSH_HOST', 'SSH_PASSWORD', 'SSH_PORT', 'SSH_TARGET_DIR', 'SSH_USER',
 ]
@@ -93,7 +95,7 @@ describe('pipelines de déploiement manuels staging / production', () => {
       expect(workflow).not.toContain('NUXT_AWS_')
       expect(workflow).not.toContain('SAAS_STAGING_DEPLOY_ENABLED')
     }
-    expect(EXPECTED_SECRETS).toHaveLength(20)
+    expect(EXPECTED_SECRETS).toHaveLength(21)
   })
 
   it('gate SAAS_DEPLOY_ENABLED lue comme variable de environnement', () => {
