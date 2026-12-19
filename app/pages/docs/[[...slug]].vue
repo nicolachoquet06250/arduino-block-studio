@@ -220,7 +220,7 @@ const breadcrumbs = computed(() => {
               <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
               {{ localAiLoading ? 'Gemini répond…' : 'Rechercher avec Gemini (repli)' }}
             </button>
-            <p :class="$style.localAiNote" role="status">
+            <p :class="$style.localAiNote" data-ai-engine-note>
               <template v-if="aiEngineChoice === 'off'">Recherche par IA désactivée dans les Préférences : résultats par mots-clés ci-dessous, aucun envoi.</template>
               <template v-else-if="aiEngineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
               <template v-else-if="aiEngineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur.</template>
