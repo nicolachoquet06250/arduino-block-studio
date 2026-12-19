@@ -176,12 +176,15 @@ describe('recherche par IA locale (service)', () => {
     // Appareil conforme sur les critères mesurables : vert partout sauf GPU.
     const ok = byId({
       browserName: 'Chrome', chromeVersion: 150, osLabel: 'Windows 11', osSupported: true,
-      storageAvailableEstimateBytes: 40e9, deviceMemoryGb: 16, hardwareConcurrency: 8,
+      deviceMemoryGb: 16, hardwareConcurrency: 8,
       gpuName: 'GPU simulé',
     })
     expect(ok.browser).toMatchObject({ status: 'ok', kind: 'measured', ratio: 1 })
-    expect(ok.storage).toMatchObject({ status: 'ok', kind: 'estimate', ratio: 1 })
-    expect(ok.storage.valueLabel).toContain('Estimation navigateur')
+    // Disque jamais calculé depuis storage.estimate() (quota artificiel
+    // Chrome 148) : non mesurable, aucun verdict même si tout le reste est vert.
+    expect(ok.storage).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
+    expect(ok.storage.valueLabel).toContain('Non mesurable')
+    expect(ok.storage.detail).toContain('explorateur de fichiers')
     expect(ok.ram).toMatchObject({ status: 'ok', kind: 'estimate' })
     expect(ok.cores).toMatchObject({ status: 'ok', kind: 'measured', ratio: 1 })
     // VRAM jamais exposée : aucun verdict, aucune barre quantifiée.
@@ -191,11 +194,11 @@ describe('recherche par IA locale (service)', () => {
     // Appareil insuffisant : rouge sur chaque critère mesurable/estimé.
     const ko = byId({
       browserName: 'Chrome', chromeVersion: 120, osLabel: 'Windows 10', osSupported: true,
-      storageAvailableEstimateBytes: 11e9, deviceMemoryGb: 4, hardwareConcurrency: 2,
+      deviceMemoryGb: 4, hardwareConcurrency: 2,
     })
     expect(ko.browser.status).toBe('ko')
     expect(ko.browser.ratio).toBeCloseTo(120 / 148)
-    expect(ko.storage).toMatchObject({ status: 'ko', ratio: 0.5 })
+    expect(ko.storage).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
     expect(ko.ram).toMatchObject({ status: 'ko', ratio: 0.25 })
     expect(ko.cores).toMatchObject({ status: 'ko', ratio: 0.5 })
     expect(ko.gpu.status).toBe('unknown')
@@ -206,10 +209,10 @@ describe('recherche par IA locale (service)', () => {
     expect(unknown.storage).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
     expect(unknown.ram).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
     expect(unknown.cores).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
-    // deviceMemory plafonné à 8 par Chrome : 8 ne prouve ni 16 ni moins.
-    const capped = byId({ deviceMemoryGb: 8 })
-    expect(capped.ram).toMatchObject({ status: 'unknown', kind: 'estimate', ratio: 0.5 })
-    expect(capped.ram.detail).toContain('plafonne')
+    // Palier deviceMemory 8 (machine 12 Go par exemple) : rouge, sous 16.
+    const tier8 = byId({ deviceMemoryGb: 8 })
+    expect(tier8.ram).toMatchObject({ status: 'ko', kind: 'estimate', ratio: 0.5 })
+    expect(tier8.ram.valueLabel).toContain('Palier navigateur')
     // Mobile et autre navigateur : rouge même avec un Chrome récent.
     expect(byId({ browserName: 'Chrome', chromeVersion: 150, mobile: true, osSupported: false })
       .browser.status).toBe('ko')
@@ -247,13 +250,12 @@ describe('recherche par IA locale (service)', () => {
     const signals = await collectLocalAiDeviceSignals(fakeNavigator)
     expect(signals).toMatchObject({
       browserName: 'Chrome', chromeVersion: 150, osLabel: 'macOS 14.2.1', osSupported: true,
-      deviceMemoryGb: 8, hardwareConcurrency: 10, storageAvailableEstimateBytes: 25e9,
+      deviceMemoryGb: 8, hardwareConcurrency: 10,
     })
     // API absentes ou en échec : signaux absents, aucun chiffre inventé.
     const bare = await collectLocalAiDeviceSignals({
-      userAgent: '', storage: { estimate: async () => { throw new Error('refusé') } },
+      userAgent: '',
     } as unknown as Navigator)
-    expect(bare.storageAvailableEstimateBytes).toBeUndefined()
     expect(bare.deviceMemoryGb).toBeUndefined()
     expect(bare.hardwareConcurrency).toBeUndefined()
   })

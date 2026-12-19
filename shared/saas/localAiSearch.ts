@@ -85,12 +85,10 @@ export interface LocalAiDeviceSignals {
   /** undefined = système non identifiable de façon fiable. */
   osSupported?: boolean
   mobile?: boolean
-  /** navigator.deviceMemory : estimation approximative, plafonnée à 8 par Chrome. */
+  /** navigator.deviceMemory : palier approximatif (puissance de 2). */
   deviceMemoryGb?: number
   /** navigator.hardwareConcurrency : cœurs logiques déclarés. */
   hardwareConcurrency?: number
-  /** navigator.storage.estimate() : quota navigateur moins usage, pas le disque libre. */
-  storageAvailableEstimateBytes?: number
   /** Nom du GPU via WebGL si exposé ; la VRAM, elle, ne l'est jamais. */
   gpuName?: string
 }
@@ -99,8 +97,6 @@ export const LOCAL_AI_REQUIRED_CHROME = 148
 export const LOCAL_AI_REQUIRED_STORAGE_GB = 22
 export const LOCAL_AI_REQUIRED_RAM_GB = 16
 export const LOCAL_AI_REQUIRED_CORES = 4
-/** Plafond de navigator.deviceMemory dans Chrome (anti-empreinte). */
-export const LOCAL_AI_DEVICE_MEMORY_CAP_GB = 8
 
 const formatGb = (value: number) =>
   `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
@@ -190,23 +186,22 @@ function browserCriterion(signals: LocalAiDeviceSignals): LocalAiCriterion {
     detail: 'Navigateur et système dans les versions exigées par Chrome.' }
 }
 
-function storageCriterion(signals: LocalAiDeviceSignals): LocalAiCriterion {
-  const base = {
-    id: 'storage' as const,
+function storageCriterion(): LocalAiCriterion {
+  // Jamais de barre disque depuis storage.estimate() : depuis Chrome 148
+  // le quota rapporté est artificiel (usage + 10 Gio au plus), donc
+  // quota moins usage vaudrait presque toujours ~10 Go, sous les 22 Go
+  // requis : barre rouge en permanence même avec 500 Go libres. Le
+  // critère est non mesurable depuis la page, sans verdict.
+  return {
+    id: 'storage',
     label: 'Espace de stockage',
+    status: 'unknown',
+    kind: 'unmeasurable',
+    ratio: null,
+    valueLabel: 'Non mesurable dans le navigateur',
     requirementLabel: `${LOCAL_AI_REQUIRED_STORAGE_GB} Go d’espace libre sur le volume du profil Chrome`,
+    detail: 'Aucune API web n’expose l’espace disque libre réel (le quota de storage.estimate() est artificiel depuis Chrome 148, environ 10 Gio, et ne le reflète pas) : vérifiez l’espace libre dans votre explorateur de fichiers.',
   }
-  if (signals.storageAvailableEstimateBytes === undefined) {
-    return { ...base, status: 'unknown', kind: 'unmeasurable', ratio: null,
-      valueLabel: 'Non mesurable dans ce navigateur',
-      detail: 'Ni LanguageModel ni ce navigateur n’exposent l’espace disque libre réel.' }
-  }
-  const estimateGb = signals.storageAvailableEstimateBytes / 1e9
-  const ok = estimateGb >= LOCAL_AI_REQUIRED_STORAGE_GB
-  return { ...base, status: ok ? 'ok' : 'ko', kind: 'estimate',
-    ratio: clampRatio(estimateGb / LOCAL_AI_REQUIRED_STORAGE_GB),
-    valueLabel: `Estimation navigateur : ${formatGb(estimateGb)} disponibles pour ce site`,
-    detail: 'Estimation du quota de stockage accordé à ce site par le navigateur (storage.estimate), pas l’espace disque libre réel du volume du profil Chrome.' }
 }
 
 function ramCriterion(signals: LocalAiDeviceSignals): LocalAiCriterion {
@@ -223,20 +218,13 @@ function ramCriterion(signals: LocalAiDeviceSignals): LocalAiCriterion {
   }
   if (memory >= LOCAL_AI_REQUIRED_RAM_GB) {
     return { ...base, status: 'ok', kind: 'estimate', ratio: 1,
-      valueLabel: `Estimation navigateur : ${formatGb(memory)} de RAM`,
-      detail: 'Estimation approximative déclarée par le navigateur (navigator.deviceMemory).' }
-  }
-  if (memory >= LOCAL_AI_DEVICE_MEMORY_CAP_GB) {
-    // Chrome plafonne deviceMemory à 8 Go : 8 peut cacher 16 Go ou plus.
-    return { ...base, status: 'unknown', kind: 'estimate',
-      ratio: clampRatio(memory / LOCAL_AI_REQUIRED_RAM_GB),
-      valueLabel: `Estimation navigateur plafonnée : ${formatGb(memory)} de RAM`,
-      detail: `Chrome plafonne cette estimation à ${LOCAL_AI_DEVICE_MEMORY_CAP_GB} Go : impossible de confirmer ou d’infirmer les ${LOCAL_AI_REQUIRED_RAM_GB} Go exigés, donc aucun verdict.` }
+      valueLabel: `Palier navigateur : environ ${formatGb(memory)} de RAM`,
+      detail: 'Palier approximatif déclaré par le navigateur (navigator.deviceMemory, arrondi en puissance de 2).' }
   }
   return { ...base, status: 'ko', kind: 'estimate',
     ratio: clampRatio(memory / LOCAL_AI_REQUIRED_RAM_GB),
-    valueLabel: `Estimation navigateur : ${formatGb(memory)} de RAM`,
-    detail: 'Estimation approximative déclarée par le navigateur (navigator.deviceMemory), sous le seuil de la voie CPU ; la voie GPU reste possible.' }
+    valueLabel: `Palier navigateur : environ ${formatGb(memory)} de RAM`,
+    detail: 'Palier approximatif déclaré par le navigateur (navigator.deviceMemory, arrondi en puissance de 2), sous le seuil de la voie CPU ; la voie GPU reste possible, c’est un OU.' }
 }
 
 function coresCriterion(signals: LocalAiDeviceSignals): LocalAiCriterion {
@@ -277,7 +265,7 @@ function gpuCriterion(signals: LocalAiDeviceSignals): LocalAiCriterion {
 export function buildLocalAiCriteria(signals: LocalAiDeviceSignals): LocalAiCriterion[] {
   return [
     browserCriterion(signals),
-    storageCriterion(signals),
+    storageCriterion(),
     ramCriterion(signals),
     coresCriterion(signals),
     gpuCriterion(signals),

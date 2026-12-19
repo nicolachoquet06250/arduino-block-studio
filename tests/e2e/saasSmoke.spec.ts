@@ -1333,8 +1333,8 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/vert
       create: async () => { throw new Error('ne doit pas être appelé') },
     }
     // Signaux d'appareil simulés : Chrome 150/Windows et 8 cœurs OK (vert),
-    // estimation stockage 10 Go et RAM 4 Go insuffisantes (rouge),
-    // VRAM non mesurable (gris, sans verdict).
+    // palier RAM 4 Go insuffisant (rouge), disque et VRAM non mesurables
+    // (gris, sans verdict ; jamais de barre disque depuis storage.estimate).
     Object.defineProperty(navigator, 'userAgent', {
       configurable: true,
       value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36',
@@ -1342,10 +1342,6 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/vert
     Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: undefined })
     Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: 4 })
     Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, value: 8 })
-    Object.defineProperty(navigator, 'storage', {
-      configurable: true,
-      value: { estimate: async () => ({ quota: 12e9, usage: 2e9 }) },
-    })
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.getByRole('button', { name: 'Préférences' }).click()
@@ -1358,9 +1354,9 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/vert
   const criterion = (id: string) => page.locator(`[data-local-ai-criterion="${id}"]`)
   await expect(criterion('browser')).toHaveAttribute('data-status', 'ok')
   await expect(criterion('cores')).toHaveAttribute('data-status', 'ok')
-  await expect(criterion('storage')).toHaveAttribute('data-status', 'ko')
-  await expect(criterion('storage')).toHaveAttribute('data-kind', 'estimate')
-  await expect(criterion('storage')).toContainText('Estimation navigateur : 10 Go')
+  await expect(criterion('storage')).toHaveAttribute('data-status', 'unknown')
+  await expect(criterion('storage')).toHaveAttribute('data-kind', 'unmeasurable')
+  await expect(criterion('storage')).toContainText('Non mesurable dans le navigateur')
   await expect(criterion('ram')).toHaveAttribute('data-status', 'ko')
   await expect(criterion('gpu')).toHaveAttribute('data-status', 'unknown')
   await expect(criterion('gpu')).toContainText('Non mesurable')
@@ -1369,7 +1365,6 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/vert
     .evaluate(element => getComputedStyle(element).backgroundColor)
   await expect.poll(() => fillColor('browser')).toBe('rgb(34, 197, 94)')
   await expect.poll(() => fillColor('cores')).toBe('rgb(34, 197, 94)')
-  await expect.poll(() => fillColor('storage')).toBe('rgb(239, 68, 68)')
   await expect.poll(() => fillColor('ram')).toBe('rgb(239, 68, 68)')
   await page.goto('docs/')
   await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')

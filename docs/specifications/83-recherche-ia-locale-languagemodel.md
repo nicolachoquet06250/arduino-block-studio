@@ -100,17 +100,18 @@ stateDiagram-v2
      sur Chromebook Plus ; Android, iOS et ChromeOS hors Chromebook
      Plus exclus). La version macOS du user-agent réduit étant figée
      à 10.15.7, elle est non concluante sans `userAgentData`.
-  2. **Espace de stockage** (estimation) — 22 Go libres exigés sur le
-     volume du profil Chrome (modèle retiré sous 10 Go libres) face à
-     l'estimation navigateur `storage.estimate()` (quota accordé au
-     site moins usage), affichée comme estimation : ce n'est pas
-     l'espace disque libre réel, que ni LanguageModel ni le web
-     n'exposent.
-  3. **Mémoire vive, voie CPU** (estimation) — 16 Go de RAM face à
-     `navigator.deviceMemory`, estimation approximative **plafonnée à
-     8 Go par Chrome** : une valeur de 8 Go est donc non concluante
-     (grise), jamais un faux rouge ; sous 8 Go, rouge ; absent
-     (autres navigateurs), non mesurable.
+  2. **Espace de stockage** (non mesurable) — 22 Go libres exigés sur
+     le volume du profil Chrome (modèle retiré sous 10 Go libres),
+     barre grise « non mesurable dans le navigateur » avec renvoi à
+     l'explorateur de fichiers. Jamais de barre calculée depuis
+     `storage.estimate()` : depuis Chrome 148 son quota rapporté est
+     artificiel (usage + 10 Gio au plus), donc quota moins usage
+     vaudrait presque toujours ~10 Go, sous les 22 Go requis — rouge
+     en permanence même avec 500 Go libres.
+  3. **Mémoire vive, voie CPU** (estimation) — 16 Go de RAM face au
+     palier `navigator.deviceMemory` (arrondi en puissance de 2,
+     libellé « palier navigateur, environ ») : vert si palier ≥ 16,
+     rouge si palier ≤ 8, absent (hors Chromium) non mesurable.
   4. **Cœurs, voie CPU** (mesuré) — 4 cœurs face à
      `navigator.hardwareConcurrency` (cœurs logiques déclarés).
   5. **Carte graphique, voie GPU** (non mesurable) — GPU strictement
@@ -118,7 +119,11 @@ stateDiagram-v2
      (WebGL donne au mieux le nom du GPU, affiché quand disponible),
      donc barre grise hachurée sans verdict ni remplissage.
   La connexion illimitée/non mesurée exigée pour le téléchargement
-  initial est citée comme non mesurable. **Honnêteté** : l'API ne dit
+  initial est citée comme non mesurable. Aucun verdict global ne se
+  déduit des barres (GPU ou CPU est un OU, seul
+  `LanguageModel.availability()` tranche) ; si tout le mesurable est
+  vert et que Chrome bloque, l'interface dit que le blocage vient
+  d'un critère non mesurable (disque ou VRAM), sans désigner lequel. **Honnêteté** : l'API ne dit
   pas quelle contrainte bloque (`unavailable` sans détail) ;
   l'interface le dit, les indicateurs sont mesurés/estimés localement
   sans aucun envoi réseau, jamais présentés comme un diagnostic de

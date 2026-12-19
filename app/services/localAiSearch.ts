@@ -240,7 +240,7 @@ function webglGpuName(): string | undefined {
 /**
  * Signaux d'appareil pour les indicateurs d'incompatibilité : uniquement
  * des API navigateur locales (userAgentData, deviceMemory,
- * hardwareConcurrency, storage.estimate, WebGL), aucun envoi réseau.
+ * hardwareConcurrency, WebGL), aucun envoi réseau.
  * Chaque signal absent reste absent : le critère correspondant sera
  * affiché non mesurable plutôt qu'inventé.
  */
@@ -252,11 +252,9 @@ export async function collectLocalAiDeviceSignals(
   if (typeof deviceMemory === 'number' && deviceMemory > 0) signals.deviceMemoryGb = deviceMemory
   if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0)
     signals.hardwareConcurrency = nav.hardwareConcurrency
-  try {
-    const estimate = await nav.storage?.estimate?.()
-    if (estimate && typeof estimate.quota === 'number')
-      signals.storageAvailableEstimateBytes = Math.max(0, estimate.quota - (estimate.usage ?? 0))
-  } catch { /* estimation indisponible : critère non mesurable */ }
+  // Volontairement aucun storage.estimate() : son quota artificiel
+  // (Chrome 148) ne mesure pas l'espace disque libre, le critère disque
+  // reste non mesurable plutôt que rouge en permanence.
   signals.gpuName = webglGpuName()
 
   const uaData = (nav as Navigator & { userAgentData?: UserAgentDataLike }).userAgentData

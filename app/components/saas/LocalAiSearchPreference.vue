@@ -40,6 +40,13 @@ const canToggle = computed(() => localAiCanToggle(state.value) && !downloading.v
 const incompatible = computed(() =>
   state.value === 'unsupported' || state.value === 'unavailable' || state.value === 'error')
 const criteria = computed(() => buildLocalAiCriteria(signals.value))
+// Aucun verdict global déduit des barres : GPU ou CPU est un OU, seul
+// LanguageModel.availability() tranche. Si tout le mesurable est vert
+// et que Chrome bloque quand même, le blocage vient d'un critère non
+// mesurable (disque ou VRAM), sans qu'on puisse désigner lequel.
+const measurableAllOk = computed(() => criteria.value
+  .filter(criterion => criterion.kind !== 'unmeasurable')
+  .every(criterion => criterion.status === 'ok'))
 const criterionVerdict = (criterion: LocalAiCriterion) =>
   criterion.status === 'ok' ? 'Critère OK'
     : criterion.status === 'ko' ? 'Critère non rempli'
@@ -116,6 +123,14 @@ onMounted(async () => {
         grise sans verdict quand le navigateur ne permet pas de le mesurer.
         Chrome ne dit pas quelle contrainte bloque : ces indicateurs sont
         mesurés ou estimés localement, ce n’est pas un diagnostic de Chrome.
+        La voie GPU et la voie CPU (RAM + cœurs) sont des alternatives :
+        aucun verdict global ne se déduit de ces barres, seul
+        <code>LanguageModel.availability()</code> tranche.
+      </p>
+      <p v-if="measurableAllOk" :class="$style.criteriaIntro" data-local-ai-measurable-ok>
+        Tous les critères mesurables sont au vert : le blocage vient donc
+        d’un critère non mesurable dans le navigateur (espace disque libre
+        ou VRAM), sans qu’il soit possible de désigner lequel.
       </p>
       <ul :class="$style.criteriaList">
         <li v-for="criterion in criteria" :key="criterion.id" :class="$style.criterion"
