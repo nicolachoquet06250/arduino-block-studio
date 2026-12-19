@@ -1,5 +1,5 @@
 import './nuxtAutoImport'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import LegalMarkdownEditor from '~/components/saas/LegalMarkdownEditor.vue'
@@ -105,5 +105,83 @@ describe('éditeur markdown pages légales (SPEC-84)', () => {
     await apercu.trigger('click')
     await nextTick()
     expect(wrapper.get('article.legal-article').html()).toContain('Paragraphe.')
+  })
+})
+
+describe('éditeur markdown — couverture des outils', () => {
+  it('COMP-SAAS-LEGAL-05: chaque outil markdown et visuel, panneaux lien et image URL', async () => {
+    const exec = vi.fn(() => true)
+    ;(document as any).execCommand = exec
+    const wrapper = mount(LegalMarkdownEditor, {
+      props: { modelValue: 'Bonjour le monde', images, label: 'CGV / CGU' },
+    })
+    await nextTick()
+    const labels = ['Gras', 'Italique', 'Barré', 'Souligné', 'Surligné', 'Code en ligne',
+      'Liste à puces', 'Liste numérotée', 'Liste de tâches', 'Citation', 'Bloc de code', 'Tableau',
+      'Séparateur horizontal', 'Aligner à gauche', 'Centrer', 'Aligner à droite', 'Justifier',
+      'Effacer la mise en forme', 'Annuler', 'Rétablir']
+    for (const label of labels) {
+      await wrapper.setProps({ modelValue: 'Bonjour le monde' })
+      ;(wrapper.get('textarea').element as HTMLTextAreaElement).setSelectionRange(0, 7)
+      await wrapper.get(`button[aria-label="${label}"]`).trigger('click')
+      await nextTick()
+    }
+    // Style titre via le sélecteur.
+    await wrapper.setProps({ modelValue: 'Titre' })
+    await wrapper.get('select[aria-label="Style de paragraphe"]').setValue('titre-2')
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['## Titre'])
+    await wrapper.setProps({ modelValue: '## Titre' })
+    await wrapper.get('select[aria-label="Style de paragraphe"]').setValue('paragraphe')
+    await nextTick()
+    // Panneau lien.
+    await wrapper.setProps({ modelValue: 'Voir ici' })
+    ;(wrapper.get('textarea').element as HTMLTextAreaElement).setSelectionRange(5, 8)
+    await wrapper.get('button[aria-label="Insérer un lien"]').trigger('click')
+    await nextTick()
+    const linkInputs = wrapper.findAll('form input')
+    await linkInputs[0]!.setValue('https://exemple.fr')
+    await wrapper.get('form').trigger('submit')
+    await nextTick()
+    expect(String(wrapper.emitted('update:modelValue')?.at(-1)?.[0])).toContain('[ici](https://exemple.fr)')
+    // Panneau image par URL avec largeur et placement.
+    await wrapper.setProps({ modelValue: 'Texte' })
+    await wrapper.get('button[aria-label="Image par URL"]').trigger('click')
+    await nextTick()
+    const imgInputs = wrapper.findAll('form input')
+    await imgInputs[0]!.setValue('https://exemple.fr/logo.png')
+    await imgInputs[1]!.setValue('Logo')
+    const selects = wrapper.findAll('form select')
+    await selects[0]!.setValue('50')
+    await selects[1]!.setValue('flottant-gauche')
+    await wrapper.get('form').trigger('submit')
+    await nextTick()
+    expect(String(wrapper.emitted('update:modelValue')?.at(-1)?.[0]))
+      .toContain('![Logo](https://exemple.fr/logo.png "largeur:50% placement:flottant-gauche")')
+    // Mode visuel : chaque outil passe par execCommand (mock jsdom).
+    const visuel = wrapper.findAll('button[role="tab"]').find(b => b.text().includes('Visuel'))!
+    await visuel.trigger('click')
+    await nextTick()
+    for (const label of labels) {
+      await wrapper.get(`button[aria-label="${label}"]`).trigger('click')
+      await nextTick()
+    }
+    await wrapper.get('select[aria-label="Style de paragraphe"]').setValue('titre-3')
+    await nextTick()
+    expect(exec).toHaveBeenCalledWith('bold', false, undefined)
+    expect(exec).toHaveBeenCalledWith('formatBlock', false, 'h3')
+    // Lien et image en mode visuel.
+    await wrapper.get('button[aria-label="Insérer un lien"]').trigger('click')
+    await nextTick()
+    await wrapper.findAll('form input')[0]!.setValue('https://exemple.fr')
+    await wrapper.findAll('form input')[1]!.setValue('Exemple')
+    await wrapper.get('form').trigger('submit')
+    await nextTick()
+    await wrapper.get('button[aria-label="Images locales"]').trigger('click')
+    await nextTick()
+    const placer = wrapper.findAll('button').find(b => b.text() === 'Placer')!
+    await placer.trigger('click')
+    await nextTick()
+    expect(exec.mock.calls.some(c => c[0] === 'insertHTML')).toBe(true)
   })
 })
