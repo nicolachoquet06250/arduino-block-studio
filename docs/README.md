@@ -323,4 +323,4 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0039 — Canal vocal de classe : WebRTC maillage, signalisation SSE/POST par le serveur, TURN configurable, strictement optionnel](adr/0039-canal-vocal-webrtc-signalisation-serveur-turn.md)
 - [ADR-0040 — IA locale Chrome LanguageModel : modèle dans le navigateur, préférence locale, RAG sur catalogues réels, repli mots-clés, aucun serveur](adr/0040-ia-locale-chrome-languagemodel-sans-serveur.md)
 - [ADR-0041 — Éditeur markdown des pages légales : marked + DOMPurify déjà dans le stack, WYSIWYG maison, images en base](adr/0041-editeur-markdown-pages-legales-marked-dompurify.md)
-- [ADR-0042 — IA Gemini côté serveur via API Interactions et streaming SSE, clé en secret GitHub retranscrite dans .env, IA locale en repli explicite](adr/0042-ia-gemini-serveur-interactions-streaming.md)
+- [ADR-0042 — IA Gemini côté serveur via API Interactions et streaming SSE, clé en secret GitHub retranscrite dans .env, repli uniquement si IA locale indisponible et toggle activé](adr/0042-ia-gemini-serveur-interactions-streaming.md)

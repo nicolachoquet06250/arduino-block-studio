@@ -1,7 +1,7 @@
 // Socle commun des recherches IA (SPEC-85) : présélection des extraits
 // réels, prompts par usage et validation de la réponse, partagés entre
-// Gemini côté serveur (moteur principal) et l'IA locale Chrome
-// (LanguageModel, repli explicite, SPEC-83). Le modèle ne reçoit que
+// l'IA locale Chrome (prioritaire, SPEC-83) et Gemini côté serveur
+// (repli si locale indisponible et toggle activé). Le modèle ne reçoit que
 // des extraits bornés et ne peut citer que leurs indices : aucune
 // source inventée ne peut être affichée.
 export type AiUseCase = 'help' | 'settings' | 'documentation' | 'blocks'

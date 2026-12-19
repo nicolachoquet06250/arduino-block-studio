@@ -19,6 +19,6 @@ export const SETTINGS_CATALOG: SettingsEntry[] = [
   { tab: 'subscription', group: 'Mon compte', title: 'Mon abonnement', content: 'Plan actuel Découverte Maker Classe & Pro, changer de plan, essai gratuit, code promo, période mensuelle ou annuelle, annulation.' },
   { tab: 'invoices', group: 'Mon compte', title: 'Factures', content: 'Factures Abby émises pour vos paiements, téléchargement des factures.' },
   { tab: 'security', group: 'Mon compte', title: 'Sécurité', content: 'Double authentification TOTP, activer ou désactiver le code à 6 chiffres, export de vos données en JSON, suppression du compte sur demande pendant la bêta.' },
-  { tab: 'preferences', group: 'Mon compte', title: 'Préférences', content: 'Thème de l’interface clair système sombre, recherche IA Gemini côté serveur, recherche par IA locale, téléchargement du modèle Gemini Nano dans Chrome, activer ou désactiver l’IA locale.' },
+  { tab: 'preferences', group: 'Mon compte', title: 'Préférences', content: 'Thème de l’interface clair système sombre, recherche par IA, IA locale prioritaire, Gemini en repli si IA locale indisponible, téléchargement du modèle Gemini Nano dans Chrome, activer ou désactiver la recherche par IA, toggle toujours activable.' },
   { tab: 'help', group: 'Aide', title: 'Aide / Support', content: 'Guides de démarrage, questions fréquentes, import de sketch, élèves et sessions, annulation, données et suppression de compte.' },
 ]

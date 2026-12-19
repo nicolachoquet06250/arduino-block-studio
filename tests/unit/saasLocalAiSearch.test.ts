@@ -6,6 +6,7 @@ import {
   localAiCanDownload,
   localAiCanToggle,
   localAiCompatible,
+  resolveAiEngine,
   parseLocalAiEnabled,
   readLocalAiEnabled,
   writeLocalAiEnabled,
@@ -70,9 +71,17 @@ describe('recherche par IA locale (service)', () => {
     expect(localAiCanDownload('downloading')).toBe(true)
     expect(localAiCanDownload('available')).toBe(false)
     expect(localAiCanDownload('unavailable')).toBe(false)
-    expect(localAiCanToggle('available')).toBe(true)
-    for (const state of ['checking', 'unsupported', 'unavailable', 'downloadable', 'downloading', 'error'] as const)
-      expect(localAiCanToggle(state)).toBe(false)
+    // Toggle toujours activable, même sans modèle local téléchargé.
+    for (const state of ['checking', 'unsupported', 'unavailable', 'downloadable', 'downloading', 'available', 'error'] as const)
+      expect(localAiCanToggle(state)).toBe(true)
+    // Matrice moteur : locale prioritaire, Gemini repli si locale
+    // indisponible + toggle activé, aucune IA si toggle désactivé.
+    expect(resolveAiEngine(true, 'available')).toBe('local')
+    for (const state of ['unsupported', 'unavailable', 'downloadable', 'downloading', 'error'] as const)
+      expect(resolveAiEngine(true, state)).toBe('gemini')
+    expect(resolveAiEngine(true, 'checking')).toBe('checking')
+    for (const state of ['available', 'unavailable', 'checking'] as const)
+      expect(resolveAiEngine(false, state)).toBe('off')
     const constraints = LOCAL_AI_CONSTRAINTS.join(' ')
     expect(constraints).toContain('Chrome 148')
     expect(constraints).toContain('22 Go')

@@ -33,12 +33,12 @@ afterEach(() => {
 })
 
 describe('préférence recherche par IA locale', () => {
-  it('COMP-SAAS-IA-01: navigateur sans API, bouton désactivé, contraintes expliquées, toggle désactivé', async () => {
+  it('COMP-SAAS-IA-01: navigateur sans API, bouton désactivé, contraintes expliquées, toggle toujours activable', async () => {
     const wrapper = mount(LocalAiSearchPreference)
     await flushPromises(); await nextTick()
     expect(wrapper.get('[data-local-ai-status]').text()).toContain('ne propose pas l’API LanguageModel')
     expect(wrapper.get<HTMLButtonElement>('[data-local-ai-download]').element.disabled).toBe(true)
-    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(false)
     const constraints = wrapper.get('[data-local-ai-constraints]').text()
     expect(constraints).toContain('Chrome 148')
     expect(constraints).toContain('22 Go')
@@ -52,7 +52,7 @@ describe('préférence recherche par IA locale', () => {
     await flushPromises(); await nextTick()
     expect(wrapper.get('[data-local-ai-status]').text()).toContain('Chrome ne précise pas quelle contrainte bloque')
     expect(wrapper.get<HTMLButtonElement>('[data-local-ai-download]').element.disabled).toBe(true)
-    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(false)
     expect(wrapper.find('[data-local-ai-constraints]').exists()).toBe(true)
     wrapper.unmount()
   })
@@ -73,7 +73,7 @@ describe('préférence recherche par IA locale', () => {
     const button = wrapper.get<HTMLButtonElement>('[data-local-ai-download]')
     expect(button.element.disabled).toBe(false)
     expect(create).not.toHaveBeenCalled()
-    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(false)
     await button.trigger('click')
     await flushPromises(); await nextTick()
     expect(wrapper.get('[data-local-ai-progress]').attributes('value')).toBe('42')
@@ -99,7 +99,7 @@ describe('préférence recherche par IA locale', () => {
     wrapper.unmount()
   })
 
-  it('COMP-SAAS-IA-05: échec de téléchargement affiché clairement, toggle toujours désactivé', async () => {
+  it('COMP-SAAS-IA-05: échec de téléchargement affiché clairement, toggle toujours activable', async () => {
     mockLanguageModel('downloadable', {
       createImpl: async () => { throw new Error('NotAllowedError simulée') },
     })
@@ -108,7 +108,7 @@ describe('préférence recherche par IA locale', () => {
     await wrapper.get('[data-local-ai-download]').trigger('click')
     await flushPromises(); await nextTick()
     expect(wrapper.get('[data-local-ai-error]').text()).toContain('Téléchargement du modèle impossible')
-    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(false)
     wrapper.unmount()
   })
 

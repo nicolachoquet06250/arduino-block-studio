@@ -1,6 +1,6 @@
 ---
 id: "ADR-0042"
-titre: "IA Gemini côté serveur via API Interactions et streaming SSE, clé en secret GitHub retranscrite dans .env, IA locale en repli explicite"
+titre: "IA Gemini côté serveur via API Interactions et streaming SSE, clé en secret GitHub retranscrite dans .env, repli uniquement si IA locale indisponible et toggle activé"
 type: adr
 statut: adopté
 mise_a_jour: "2026-12-19"
@@ -51,7 +51,7 @@ sequenceDiagram
   S-->>C: SSE delta (texte de la réponse)
   G-->>S: interaction.completed
   S-->>C: SSE done (réponse validée + sources réelles)
-  Note over C: échec avant fragment = repli réponse complète,<br/>puis IA locale si prête, puis mots-clés
+  Note over C: échec avant fragment = repli réponse complète,<br/>puis mots-clés
 ```
 
 - **API Interactions, pas generateContent** : c'est l'API testée par
@@ -63,12 +63,14 @@ sequenceDiagram
   généré dans `.env`, liste blanche runtime, jamais
   `runtimeConfig.public`, jamais journalisée, en-tête
   `x-goog-api-key` (jamais dans l'URL).
-- **Gemini moteur principal, IA locale repli explicite** : bouton
-  Gemini toujours proposé (clic = envoi assumé, libellé honnêtement),
-  bouton « IA locale (sans serveur) » quand modèle téléchargé et
-  toggle activé ; préférences SPEC-83 inchangées. Pas de bascule
-  silencieuse : l'utilisateur choisit, l'en-tête de réponse nomme le
-  moteur.
+- **IA locale prioritaire, Gemini repli conditionnel** (précision
+  Nicolas 2026-12-19 : « Gemini tu l'utilise que [si] l'ia local n'est
+  pas disponible et que le toggle est activé dans les préférences !
+  Et laisse tout le temps activé le toggle ») : un seul bouton, celui
+  du moteur réellement utilisé ; Gemini uniquement si IA locale
+  indisponible ET toggle activé ; toggle désactivé = aucune IA,
+  aucun appel Gemini. Toggle **toujours activable**, même sans modèle
+  local téléchargé. L'en-tête de réponse nomme le moteur.
 - **Contexte borné et sources non inventables** : socle partagé
   `shared/saas/aiSearch.ts` (présélection, prompts par usage,
   réponse JSON `{answer, sources: [indices]}` validée) réutilisé par
@@ -87,9 +89,9 @@ sequenceDiagram
 - Chaque recherche Gemini consomme le quota Google de Nicolas et
   envoie question + extraits à Google (dit dans l'interface) ;
   `store: false` limite la conservation côté Google.
-- Sans secret posé (ou avant copie des workflows par Nicolas),
-  Gemini répond 503 proprement et les replis prennent le relais :
-  aucun faux fonctionnement.
+- Sans secret posé (ou avant copie des workflows par Nicolas), le
+  repli Gemini répond 503 proprement et les mots-clés prennent le
+  relais : aucun faux fonctionnement.
 - L'endpoint est public (documentation ouverte) : la limite par IP
   est par instance, pas un compteur partagé ; à durcir si abus réel.
 
@@ -99,11 +101,11 @@ sequenceDiagram
   Interactions et Google la recommande pour le nouveau code.
 - **SDK `@google/genai`** : écarté, REST direct suffit et évite une
   dépendance ; les formats sont testés avec API simulée.
-- **Remplacer l'IA locale** : écarté, elle vient d'être livrée et
-  reste l'alternative sans serveur ; ses préférences ne sont pas
-  cassées.
-- **Bascule automatique Gemini → local sans le dire** : écartée,
-  l'envoi au serveur doit rester un choix visible.
+- **Remplacer l'IA locale / Gemini principal** : écarté par Nicolas
+  le 2026-12-19, l'IA locale reste prioritaire quand elle est
+  disponible ; Gemini ne sert qu'en repli conditionnel.
+- **Bascule silencieuse entre moteurs** : écartée, le bouton et
+  l'en-tête de réponse nomment toujours le moteur réellement utilisé.
 
 ## Contraintes et limites
 

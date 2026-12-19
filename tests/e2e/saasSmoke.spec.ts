@@ -1307,21 +1307,22 @@ test('E2E-SAAS-35: IA locale téléchargeable, progression, toggle, recherche do
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.getByRole('button', { name: 'Préférences' }).click()
-  await expect(page.getByRole('heading', { name: 'Recherche par IA locale' })).toBeVisible()
-  const toggle = page.getByRole('switch', { name: 'Activer la recherche par IA locale' })
-  await expect(toggle).toBeDisabled()
-  await page.getByRole('button', { name: 'Télécharger le modèle' }).click()
-  await expect(page.getByText('Modèle prêt', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recherche par IA', exact: true })).toBeVisible()
+  const toggle = page.getByRole('switch', { name: 'Activer la recherche par IA' })
+  // Toggle toujours activable, même avant le téléchargement du modèle.
   await expect(toggle).toBeEnabled()
   await toggle.check()
   await expect(toggle).toBeChecked()
+  await page.getByRole('button', { name: 'Télécharger le modèle' }).click()
+  await expect(page.getByText('Modèle prêt', { exact: true })).toBeVisible()
+  await expect(toggle).toBeChecked()
   await page.reload()
   await page.getByRole('button', { name: 'Préférences' }).click()
-  await expect(page.getByRole('switch', { name: 'Activer la recherche par IA locale' })).toBeChecked()
+  await expect(page.getByRole('switch', { name: 'Activer la recherche par IA' })).toBeChecked()
   await page.goto('docs/')
   const docsSearch = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
   await docsSearch.fill('architecture')
-  await page.getByRole('button', { name: 'Rechercher avec l’IA locale (sans serveur)' }).click()
+  await page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true }).click()
   await expect(page.getByText('Réponse du modèle local simulé.')).toBeVisible()
   await expect(page.getByText('Sources du catalogue utilisées')).toBeVisible()
 })
@@ -1345,9 +1346,10 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/vert
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.getByRole('button', { name: 'Préférences' }).click()
-  await expect(page.getByRole('heading', { name: 'Recherche par IA locale' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recherche par IA', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Télécharger le modèle' })).toBeDisabled()
-  await expect(page.getByRole('switch', { name: 'Activer la recherche par IA locale' })).toBeDisabled()
+  await expect(page.getByRole('switch', { name: 'Activer la recherche par IA' })).toBeEnabled()
+  await page.getByRole('switch', { name: 'Activer la recherche par IA' }).check()
   await expect(page.getByText(/Chrome 148 ou plus récent/)).toBeVisible()
   await expect(page.getByText(/22 Go d’espace libre/)).toBeVisible()
   await expect(page.getByText(/16 Go de RAM/).first()).toBeVisible()
@@ -1368,8 +1370,9 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/vert
   await expect.poll(() => fillColor('ram')).toBe('rgb(239, 68, 68)')
   await page.goto('docs/')
   await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
-  await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale (sans serveur)' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Rechercher avec Gemini' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Rechercher avec Gemini (repli)' })).toBeVisible()
+  await expect(page.getByText(/IA locale indisponible : Gemini prend le relais/)).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Pages de documentation' }).getByRole('link').first()).toBeVisible()
 })
 
@@ -1389,14 +1392,14 @@ test('E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et n
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   // Recherche dans les paramètres : langage naturel -> réglage Sécurité.
   await page.getByLabel('Rechercher un réglage').fill('activer la double authentification')
-  await page.getByRole('button', { name: 'Rechercher avec l’IA locale (sans serveur)' }).click()
+  await page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true }).click()
   await expect(page.getByText('La double authentification se gère dans Sécurité.')).toBeVisible()
   await page.getByRole('button', { name: /Ouvrir « Sécurité »/ }).click()
   await expect(page.getByRole('heading', { name: 'Sécurité' })).toBeVisible()
   // RAG Aide / Support : réponse fondée sur la FAQ réelle, source citée.
   await page.getByRole('button', { name: 'Aide / Support' }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('mes élèves doivent-ils payer ?')
-  await page.getByRole('button', { name: 'Demander à l’IA locale (sans serveur)' }).click()
+  await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
   await expect(page.getByText('Non, vos élèves ne paient pas.')).toBeVisible()
   await expect(page.getByText('Sources citées')).toBeVisible()
   await expect(page.locator('[data-help-ai-result]')).toContainText('Questions fréquentes')
@@ -1407,6 +1410,15 @@ test('E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et n
 // simulé par interception (SSE progressif), aucune vraie clé. Gemini
 // est le moteur principal, sans IA locale ni toggle.
 test('E2E-SAAS-42: Gemini streaming paramètres aide et documentation, sources réelles, sans IA locale', async ({ page }) => {
+  // Règle Nicolas : Gemini uniquement en repli, IA locale
+  // indisponible ET toggle des Préférences activé.
+  await page.addInitScript(() => {
+    localStorage.setItem('arduino-block-studio.local-ai-search-enabled', 'true')
+    ;(window as any).LanguageModel = {
+      availability: async () => 'unavailable',
+      create: async () => { throw new Error('modèle local indisponible') },
+    }
+  })
   await page.route('**/api/ai/search', async (route) => {
     const body = route.request().postDataJSON() as any
     const source = body.useCase === 'settings'
@@ -1425,20 +1437,20 @@ test('E2E-SAAS-42: Gemini streaming paramètres aide et documentation, sources r
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.getByLabel('Rechercher un réglage').fill('activer la double authentification')
-  await expect(page.getByText(/envoyée à notre serveur/)).toBeVisible()
-  await page.getByRole('button', { name: 'Rechercher avec Gemini' }).click()
-  await expect(page.getByText('Réponse de Gemini (serveur)')).toBeVisible()
+  await expect(page.getByText(/IA locale indisponible dans ce navigateur : Gemini prend le relais/)).toBeVisible()
+  await page.getByRole('button', { name: 'Rechercher avec Gemini (repli)' }).click()
+  await expect(page.getByText('Réponse de Gemini en repli (IA locale indisponible)')).toBeVisible()
   await expect(page.getByText('Réponse Gemini simulée en streaming.')).toBeVisible()
   await page.getByRole('button', { name: /Ouvrir « Sécurité »/ }).click()
   await expect(page.getByRole('heading', { name: 'Sécurité' })).toBeVisible()
   await page.getByRole('button', { name: 'Aide / Support' }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('mes élèves doivent-ils payer ?')
-  await page.getByRole('button', { name: 'Demander à Gemini' }).click()
+  await page.getByRole('button', { name: 'Demander à Gemini (repli)' }).click()
   await expect(page.locator('[data-help-ai-result]')).toContainText('Réponse Gemini simulée en streaming.')
   await expect(page.locator('[data-help-ai-result]')).toContainText('Questions fréquentes')
   await page.goto('docs/')
   await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
-  await page.getByRole('button', { name: 'Rechercher avec Gemini' }).click()
+  await page.getByRole('button', { name: 'Rechercher avec Gemini (repli)' }).click()
   await expect(page.getByText('Réponse Gemini simulée en streaming.')).toBeVisible()
   await expect(page.getByText('Sources du catalogue utilisées')).toBeVisible()
 })

@@ -1,12 +1,13 @@
-// Recherche IA Gemini (SPEC-85) : moteur principal, clé serveur
+// Recherche IA Gemini (SPEC-85) : repli serveur, clé serveur
 // uniquement (NUXT_GEMINI_API_KEY). Usages : RAG Aide/Support et
 // recherche de paramètres (extraits présélectionnés ici, côté serveur,
 // depuis les catalogues partagés — jamais fournis par le client),
 // documentation et blocs (extraits du catalogue navigateur, validés et
 // bornés ici). Streaming SSE relayé si demandé (événements delta/done/
 // error), réponse JSON complète sinon ou en repli. Sans clé, erreur
-// 503 explicite : le client retombe sur l'IA locale si prête, sinon
-// mots-clés. Limite de débit par IP (quota de la clé).
+// 503 explicite et repli mots-clés côté client. Le client n'appelle
+// cet endpoint que si l'IA locale est indisponible et le toggle
+// activé. Limite de débit par IP (quota de la clé).
 import { HELP_ENTRIES } from '#shared/saas/helpContent'
 import { SETTINGS_CATALOG } from '#shared/saas/settingsCatalog'
 import {

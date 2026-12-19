@@ -1,5 +1,5 @@
 // Service client de la recherche par IA locale (SPEC-83, ADR-0040) :
-// repli explicite de Gemini serveur (SPEC-85). API Chrome
+// prioritaire quand disponible ; Gemini serveur en repli (SPEC-85). API Chrome
 // LanguageModel (Prompt API) : tout se passe dans le navigateur,
 // aucune requête serveur pour cette recherche-ci. Le
 // téléchargement du modèle n'est déclenché que par downloadLocalAiModel,

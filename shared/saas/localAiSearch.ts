@@ -24,7 +24,22 @@ export const localAiCompatible = (state: LocalAiState): boolean =>
 export const localAiCanDownload = (state: LocalAiState): boolean =>
   state === 'downloadable' || state === 'downloading'
 /** Le toggle reste désactivé tant que le modèle n'est pas téléchargé. */
-export const localAiCanToggle = (state: LocalAiState): boolean => state === 'available'
+/** Toggle toujours activable (précision Nicolas 2026-12-19), même sans modèle local téléchargé : il commande aussi le repli Gemini. */
+export const localAiCanToggle = (_state: LocalAiState): boolean => true
+
+/**
+ * Moteur IA selon la règle Nicolas 2026-12-19 : IA locale prioritaire
+ * quand elle est disponible et utilisable ; Gemini uniquement en
+ * repli si l'IA locale n'est pas disponible ET toggle activé ; toggle
+ * désactivé = aucune IA (mots-clés). Pendant la vérification, aucun
+ * moteur n'est choisi (pas de Gemini prématuré).
+ */
+export type AiEngineChoice = 'off' | 'checking' | 'local' | 'gemini'
+export function resolveAiEngine(enabled: boolean, state: LocalAiState): AiEngineChoice {
+  if (!enabled) return 'off'
+  if (state === 'checking') return 'checking'
+  return state === 'available' ? 'local' : 'gemini'
+}
 
 export const parseLocalAiEnabled = (value: string | null | undefined): boolean => value === 'true'
 

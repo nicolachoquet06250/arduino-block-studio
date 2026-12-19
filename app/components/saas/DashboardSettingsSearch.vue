@@ -1,10 +1,9 @@
 <script setup lang="ts">
-// Recherche dans les paramètres (SPEC-83 puis SPEC-85, demandes
-// Nicolas 2026-12-19) : Gemini côté serveur en moteur principal
-// (extraits du catalogue présélectionnés côté serveur, réponse
-// progressive), IA locale Chrome en repli explicite si modèle
-// téléchargé ET toggle activé, mots-clés toujours disponibles.
-// Section plate, jamais de carte imbriquée.
+// Recherche dans les paramètres (SPEC-83 + SPEC-85, règle Nicolas
+// 2026-12-19) : IA locale prioritaire si disponible ; Gemini serveur
+// uniquement en repli si IA locale indisponible ET toggle activé ;
+// toggle désactivé = mots-clés, aucun appel Gemini. Section plate,
+// jamais de carte imbriquée.
 import { computed, ref } from 'vue'
 import { SETTINGS_CATALOG } from '#shared/saas/settingsCatalog'
 import { useLocalAiReady } from '~/composables/useLocalAiReady'
@@ -17,7 +16,7 @@ import { searchWithGemini } from '~/services/geminiSearch'
 
 const props = defineProps<{ availableTabs?: string[] }>()
 const emit = defineEmits<{ navigate: [tab: string] }>()
-const { enabled, state, ready } = useLocalAiReady()
+const { engineChoice } = useLocalAiReady()
 const query = ref('')
 const loading = ref(false)
 const answer = ref('')
@@ -55,7 +54,6 @@ async function runGeminiSearch() {
   } catch (e) {
     error.value = 'Recherche Gemini impossible : '
       + (e instanceof Error ? e.message : 'erreur du serveur.')
-      + (ready.value ? ' Vous pouvez utiliser l’IA locale ci-dessus.' : '')
       + ' Les réglages trouvés par mots-clés ci-dessous restent utilisables.'
   } finally { loading.value = false }
 }
@@ -88,26 +86,26 @@ async function runLocalAiSearch() {
       <input v-model="query" type="search" autocomplete="off"
         placeholder="Ex. : activer la double authentification, changer mon thème…"
         data-settings-search-input
-        @keydown.enter.prevent="runGeminiSearch()" />
+        @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
     </label>
-    <div v-if="query.trim()" :class="$style.aiActions">
-      <button type="button" :class="$style.aiButton"
-        :disabled="loading" data-settings-gemini-run @click="runGeminiSearch">
-        {{ loading && engine === 'gemini' ? 'Gemini répond…' : 'Rechercher avec Gemini' }}
-      </button>
-      <button v-if="ready" type="button" :class="$style.aiButton"
+    <div v-if="query.trim() && (engineChoice === 'local' || engineChoice === 'gemini')" :class="$style.aiActions">
+      <button v-if="engineChoice === 'local'" type="button" :class="$style.aiButton"
         :disabled="loading" data-settings-ai-run @click="runLocalAiSearch">
-        {{ loading && engine === 'local' ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale (sans serveur)' }}
+        {{ loading ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale' }}
+      </button>
+      <button v-else type="button" :class="$style.aiButton"
+        :disabled="loading" data-settings-gemini-run @click="runGeminiSearch">
+        {{ loading ? 'Gemini répond…' : 'Rechercher avec Gemini (repli)' }}
       </button>
     </div>
-    <p v-if="query.trim()" :class="$style.note">
-      Gemini : votre demande est envoyée à notre serveur, qui la transmet à Google Gemini
-      avec les extraits de réglages pertinents ; la réponse s’affiche progressivement.
-      <template v-if="ready">L’IA locale, elle, reste entièrement dans votre navigateur.</template>
-      <template v-else-if="enabled && state !== 'checking'">IA locale activée dans les Préférences, mais modèle non prêt dans ce navigateur.</template>
+    <p v-if="query.trim()" :class="$style.note" role="status">
+      <template v-if="engineChoice === 'off'">Recherche par IA désactivée dans les Préférences : réglages par mots-clés ci-dessous, aucun envoi.</template>
+      <template v-else-if="engineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
+      <template v-else-if="engineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur, rien n’est envoyé.</template>
+      <template v-else>IA locale indisponible dans ce navigateur : Gemini prend le relais (toggle activé) — votre demande est envoyée à notre serveur, qui la transmet à Google Gemini avec les extraits de réglages pertinents ; la réponse s’affiche progressivement.</template>
     </p>
     <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-settings-ai-result>
-      <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini (serveur)' : 'Réponse du modèle local (Gemini Nano, dans votre navigateur)' }}</p>
+      <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible)' : 'Réponse de l’IA locale (Gemini Nano, dans votre navigateur)' }}</p>
       <p v-if="answer" :class="$style.answer">{{ answer }}</p>
       <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
       <div v-if="aiResults.length" :class="$style.links">

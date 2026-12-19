@@ -5,6 +5,16 @@ import { nextTick } from 'vue'
 import HelpSupportPanel from '~/components/saas/HelpSupportPanel.vue'
 import DashboardSettingsSearch from '~/components/saas/DashboardSettingsSearch.vue'
 import LocalAiSearchPreference from '~/components/saas/LocalAiSearchPreference.vue'
+import { LOCAL_AI_STORAGE_KEY } from '#shared/saas/localAiSearch'
+
+/** Toggle activé + IA locale indisponible : Gemini en repli. */
+function enableToggleLocalUnavailable() {
+  window.localStorage.setItem(LOCAL_AI_STORAGE_KEY, 'true')
+  ;(globalThis as any).LanguageModel = {
+    availability: async () => 'unavailable',
+    create: async () => { throw new Error('modèle local indisponible') },
+  }
+}
 
 // SPEC-85 : serveur /api/ai/search simulé (SSE), aucune vraie clé.
 function mockGeminiServer() {
@@ -30,6 +40,7 @@ function mockGeminiServer() {
 }
 
 afterEach(() => {
+  delete (globalThis as any).LanguageModel
   vi.unstubAllGlobals()
   window.localStorage.clear()
   vi.restoreAllMocks()
@@ -37,17 +48,19 @@ afterEach(() => {
 
 describe('recherche Gemini dans l’interface (serveur simulé)', () => {
   it('COMP-SAAS-GEMINI-01: aide RAG Gemini en streaming, sources citées, honnêteté serveur, sans IA locale', async () => {
+    enableToggleLocalUnavailable()
     const fetchMock = mockGeminiServer()
     const wrapper = mount(HelpSupportPanel)
     await flushPromises(); await nextTick()
     await wrapper.get('[data-help-search-input]').setValue('mes élèves doivent-ils payer ?')
     await flushPromises(); await nextTick()
+    expect(wrapper.text()).toContain('IA locale indisponible')
     expect(wrapper.text()).toContain('envoyée à notre serveur')
     expect(wrapper.find('[data-help-ai-run]').exists()).toBe(false)
     await wrapper.get('[data-help-gemini-run]').trigger('click')
     await flushPromises(); await nextTick()
     const result = wrapper.get('[data-help-ai-result]')
-    expect(result.text()).toContain('Réponse de Gemini (serveur)')
+    expect(result.text()).toContain('Réponse de Gemini en repli (IA locale indisponible)')
     expect(result.text()).toContain('Réponse Gemini progressive.')
     expect(result.text()).toContain('Sources citées')
     const body = JSON.parse(fetchMock.mock.calls[0]![1].body)
@@ -57,6 +70,7 @@ describe('recherche Gemini dans l’interface (serveur simulé)', () => {
   })
 
   it('COMP-SAAS-GEMINI-02: paramètres Gemini, navigation vers le réglage, erreur serveur avec repli mots-clés', async () => {
+    enableToggleLocalUnavailable()
     mockGeminiServer()
     const wrapper = mount(DashboardSettingsSearch)
     await flushPromises(); await nextTick()
@@ -65,7 +79,7 @@ describe('recherche Gemini dans l’interface (serveur simulé)', () => {
     await wrapper.get('[data-settings-gemini-run]').trigger('click')
     await flushPromises(); await nextTick()
     const result = wrapper.get('[data-settings-ai-result]')
-    expect(result.text()).toContain('Réponse de Gemini (serveur)')
+    expect(result.text()).toContain('Réponse de Gemini en repli (IA locale indisponible)')
     await result.get('button').trigger('click')
     expect(wrapper.emitted('navigate')).toEqual([['security']])
     wrapper.unmount()
@@ -89,10 +103,62 @@ describe('recherche Gemini dans l’interface (serveur simulé)', () => {
     const wrapper = mount(LocalAiSearchPreference)
     await flushPromises(); await nextTick()
     const text = wrapper.get('[data-local-ai-preference]').text()
-    expect(text).toContain('Gemini côté serveur')
-    expect(text).toContain('clé API reste côté serveur')
-    expect(text).toContain('alternative sans serveur')
+    expect(text).toContain('d’abord l’IA locale')
+    expect(text).toContain('Gemini côté serveur prend le relais')
+    expect(text).toContain('toggle reste toujours activable')
     expect(wrapper.get<HTMLButtonElement>('[data-local-ai-download]').element.disabled).toBe(true)
+    // Toggle activable sans modèle local téléchargé, et il persiste.
+    const toggle = wrapper.get<HTMLInputElement>('[data-local-ai-toggle]')
+    expect(toggle.element.disabled).toBe(false)
+    await toggle.setValue(true)
+    expect(window.localStorage.getItem(LOCAL_AI_STORAGE_KEY)).toBe('true')
     wrapper.unmount()
+  })
+
+  it('COMP-SAAS-GEMINI-04: matrice moteurs, locale prioritaire, Gemini repli si indisponible et toggle activé, aucun appel si toggle désactivé', async () => {
+    const fetchMock = mockGeminiServer()
+    // Locale disponible + toggle activé : locale seule, aucun appel Gemini.
+    window.localStorage.setItem(LOCAL_AI_STORAGE_KEY, 'true')
+    ;(globalThis as any).LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async () => '{"answer":"Réponse locale prioritaire.","sources":[0]}',
+        destroy: () => {},
+      }),
+    }
+    const local = mount(HelpSupportPanel)
+    await flushPromises(); await nextTick()
+    await local.get('[data-help-search-input]').setValue('mes élèves doivent-ils payer ?')
+    await flushPromises(); await nextTick()
+    expect(local.find('[data-help-gemini-run]').exists()).toBe(false)
+    await local.get('[data-help-ai-run]').trigger('click')
+    await flushPromises(); await nextTick()
+    expect(local.get('[data-help-ai-result]').text()).toContain('Réponse de l’IA locale')
+    expect(fetchMock).not.toHaveBeenCalled()
+    local.unmount()
+    // Toggle désactivé : aucun bouton IA, aucun appel Gemini, mots-clés.
+    window.localStorage.clear()
+    const off = mount(HelpSupportPanel)
+    await flushPromises(); await nextTick()
+    await off.get('[data-help-search-input]').setValue('mes élèves doivent-ils payer ?')
+    await flushPromises(); await nextTick()
+    expect(off.find('[data-help-ai-run]').exists()).toBe(false)
+    expect(off.find('[data-help-gemini-run]').exists()).toBe(false)
+    expect(off.text()).toContain('désactivée dans les Préférences')
+    expect(off.get('[data-help-keyword-results]').text()).toContain('Mes élèves doivent-ils payer ?')
+    expect(fetchMock).not.toHaveBeenCalled()
+    off.unmount()
+    // Locale indisponible + toggle activé : Gemini en repli (appel serveur).
+    enableToggleLocalUnavailable()
+    const fallback = mount(HelpSupportPanel)
+    await flushPromises(); await nextTick()
+    await fallback.get('[data-help-search-input]').setValue('mes élèves doivent-ils payer ?')
+    await flushPromises(); await nextTick()
+    expect(fallback.find('[data-help-ai-run]').exists()).toBe(false)
+    await fallback.get('[data-help-gemini-run]').trigger('click')
+    await flushPromises(); await nextTick()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fallback.get('[data-help-ai-result]').text()).toContain('Gemini en repli')
+    fallback.unmount()
   })
 })

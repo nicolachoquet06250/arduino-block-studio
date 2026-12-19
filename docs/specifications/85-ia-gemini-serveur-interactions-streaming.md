@@ -32,20 +32,22 @@ en-tête `Api-Revision: 2026-05-20`). Décision : [ADR-0042](../adr/0042-ia-gemi
 
 ## Objectifs
 
-- Gemini **côté serveur uniquement**, moteur IA principal des quatre
-  usages : RAG Aide / Support, recherche de paramètres, recherche
-  documentation, recherche blocs. Prompt et contexte adaptés à chaque
-  usage, extraits pertinents bornés, sources réelles citées, aucune
-  source inventée.
+- Gemini **côté serveur uniquement**, en **repli** des quatre usages
+  (RAG Aide / Support, recherche de paramètres, recherche
+  documentation, recherche blocs) quand l'IA locale n'est pas
+  disponible et que le toggle des Préférences est activé (précision
+  Nicolas 2026-12-19). Prompt et contexte adaptés à chaque usage,
+  extraits pertinents bornés, sources réelles citées, aucune source
+  inventée.
 - Clé par `NUXT_GEMINI_API_KEY`, secret GitHub d'environnement du même
   nom (`staging` et `production`), retranscrite dans `.env` par le
   pipeline ; jamais exposée au client, jamais journalisée.
-- Réponse progressive en streaming, repli propre : réponse complète,
-  puis IA locale Chrome si prête (SPEC-83, préférences inchangées),
-  puis mots-clés.
-- Articulation honnête dans l'interface : bouton « Gemini » explicite
-  (question envoyée au serveur puis à Google), bouton « IA locale
-  (sans serveur) » quand le modèle local est prêt et activé.
+- Réponse progressive en streaming, repli propre : réponse complète
+  si le streaming échoue, puis mots-clés.
+- Articulation honnête dans l'interface : un seul bouton, celui du
+  moteur réellement utilisé — « IA locale » si elle est disponible,
+  « Gemini (repli) » si elle ne l'est pas et que le toggle est
+  activé, aucun bouton IA si le toggle est désactivé.
 
 ## Description
 
@@ -58,7 +60,7 @@ flowchart LR
   API -->|"POST /v1beta/interactions?alt=sse<br/>x-goog-api-key (serveur)<br/>model gemini-3.5-flash-lite, store false"| GEM["Google Gemini<br/>Interactions API"]
   GEM -->|"SSE step.delta"| API
   API -->|"SSE delta / done / error<br/>réponse progressive + sources"| UI
-  UI -.->|"repli explicite"| LOC["IA locale Chrome<br/>LanguageModel (SPEC-83)"]
+  UI -.->|"prioritaire si disponible"| LOC["IA locale Chrome<br/>LanguageModel (SPEC-83)"]
   UI -.->|"repli"| KW["Recherche par mots-clés"]
 ```
 
@@ -98,7 +100,7 @@ jamais en HTML.
   `stream: false`). Échec après fragments : texte partiel conservé,
   erreur affichée, jamais présenté comme complet.
 - Clé absente : 503 explicite `not_configured`, aucun second appel ;
-  l'interface propose l'IA locale si prête et les mots-clés.
+  l'interface affiche l'erreur et les mots-clés restent utilisables.
 - Limite de débit par IP (20 recherches / 10 minutes, mémoire
   serveur) pour protéger le quota de la clé sur un endpoint public ;
   question bornée à 500 caractères, timeout 60 s.
@@ -114,20 +116,30 @@ absente côté Muse), généré dans `.env` par
 runtime-env (liste blanche `server/utils/runtimeEnv.ts`), lu par
 `server/utils/saasConfig.ts`, jamais dans `runtimeConfig.public`.
 Détail : [variables d'environnement](../technique/variables-environnement-saas.md).
-Secret absent = variable omise, déploiement non bloqué, IA Gemini en
-503 propre et replis actifs.
+Secret absent = variable omise, déploiement non bloqué, repli Gemini
+en 503 propre et mots-clés actifs.
 
-### Articulation avec l'IA locale (SPEC-83)
+### Articulation avec l'IA locale (SPEC-83, règle Nicolas 2026-12-19)
 
-Gemini devient le moteur principal, accessible sans téléchargement ni
-toggle. Les préférences IA locale (bouton de téléchargement, toggle
-désactivé tant que le modèle n'est pas téléchargé, indicateurs par
-critère) sont **inchangées** : l'IA locale devient l'alternative
-explicite « sans serveur », proposée à côté du bouton Gemini quand
-elle est prête et activée. Les Préférences annoncent cette
-articulation. Aucune recherche n'est envoyée au serveur sans clic
-explicite sur le bouton Gemini (ou Entrée dans le champ, qui vaut
-demande Gemini et est libellée comme telle par la note sous le champ).
+« Gemini tu l'utilise que [si] l'ia local n'est pas disponible et que
+le toggle est activé dans les préférences ! Et laisse tout le temps
+activé le toggle dans les préférences ! » Matrice appliquée partout
+(aide, paramètres, documentation, blocs), via `resolveAiEngine` :
+
+| Toggle | IA locale | Moteur |
+|---|---|---|
+| désactivé | indifférent | aucune IA, mots-clés, **aucun appel Gemini** |
+| activé | disponible (`available`) | **IA locale**, rien envoyé |
+| activé | indisponible / non téléchargée / incompatible / erreur | **Gemini en repli** (serveur, streaming) |
+| activé | vérification en cours | aucun moteur choisi, pas de Gemini prématuré |
+
+Le toggle des Préférences est **toujours activable**, y compris avant
+le téléchargement du modèle local et sur navigateur incompatible :
+il commande la recherche IA entière. Le bouton de téléchargement et
+les indicateurs par critère sont inchangés. L'en-tête de chaque
+réponse nomme le moteur réellement utilisé (« Réponse de l'IA
+locale » / « Réponse de Gemini en repli (IA locale indisponible) »),
+et la note sous le champ annonce le moteur avant le clic.
 
 ## Contraintes et limites
 

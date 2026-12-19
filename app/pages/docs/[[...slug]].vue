@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { docsEntries, docsHomeHref, editorHref, findDocsPage, makeDocsTree } from '~/services/docsCatalog'
 import { renderDocsMarkdown } from '~/services/docsMarkdown'
-import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, type LocalAiState } from '#shared/saas/localAiSearch'
+import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, resolveAiEngine, type LocalAiState } from '#shared/saas/localAiSearch'
 import { checkLocalAiState, searchWithLocalAi, selectLocalAiCandidates, type LocalAiCandidate } from '~/services/localAiSearch'
 import { searchWithGemini } from '~/services/geminiSearch'
 
@@ -51,12 +51,12 @@ const sections = tabs.map(tab => {
 const activeTab = ref<(typeof tabs)[number]['id']>(isBlockRoute(activeRoute) ? 'blocks' : 'documentation')
 const sidebarOpen = ref(false)
 
-// Recherche IA (SPEC-83 puis SPEC-85) : Gemini côté serveur en moteur
-// principal (question + extraits pertinents du catalogue envoyés à
-// notre serveur, réponse progressive en streaming), IA locale Chrome
-// en repli explicite si modèle téléchargé ET toggle activé (rien
-// envoyé), mots-clés toujours disponibles. Réponse en texte brut
-// (jamais en HTML), sources = pages réelles du catalogue uniquement.
+// Recherche IA (SPEC-83 + SPEC-85, règle Nicolas 2026-12-19) : IA
+// locale prioritaire si disponible ; Gemini serveur uniquement en
+// repli si IA locale indisponible ET toggle activé (question +
+// extraits envoyés à notre serveur, streaming) ; toggle désactivé =
+// mots-clés, aucun appel Gemini. Réponse en texte brut (jamais en
+// HTML), sources = pages réelles du catalogue uniquement.
 const localAiEnabled = ref(false)
 const localAiState = ref<LocalAiState>('checking')
 const localAiLoading = ref(false)
@@ -65,7 +65,7 @@ const localAiAnswer = ref('')
 const localAiSources = ref<LocalAiCandidate[]>([])
 const localAiFor = ref('')
 const aiEngine = ref<'gemini' | 'local' | ''>('')
-const localAiReady = computed(() => localAiEnabled.value && localAiState.value === 'available')
+const aiEngineChoice = computed(() => resolveAiEngine(localAiEnabled.value, localAiState.value))
 async function refreshLocalAi() {
   localAiEnabled.value = readLocalAiEnabled(window.localStorage)
   localAiState.value = localAiEnabled.value ? await checkLocalAiState() : 'checking'
@@ -99,7 +99,6 @@ async function runGeminiSearch(section: (typeof sections)[number]) {
   } catch (e) {
     localAiError.value = 'Recherche Gemini impossible : '
       + (e instanceof Error ? e.message : 'erreur du serveur.')
-      + (localAiReady.value ? ' Vous pouvez utiliser l’IA locale ci-dessus.' : '')
       + ' Les résultats par mots-clés ci-dessous restent utilisables.'
   } finally { localAiLoading.value = false }
 }
@@ -211,24 +210,25 @@ const breadcrumbs = computed(() => {
             </button>
           </label>
           <div v-if="section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
-            <button type="button" :class="$style.localAiButton"
-              :disabled="localAiLoading" data-gemini-run @click="runGeminiSearch(section)">
-              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
-              {{ localAiLoading && aiEngine === 'gemini' ? 'Gemini répond…' : 'Rechercher avec Gemini' }}
-            </button>
-            <button v-if="localAiReady" type="button" :class="$style.localAiButton"
+            <button v-if="aiEngineChoice === 'local'" type="button" :class="$style.localAiButton"
               :disabled="localAiLoading" data-local-ai-run @click="runLocalAiSearch(section)">
               <i class="fa-solid fa-laptop" aria-hidden="true" />
-              {{ localAiLoading && aiEngine === 'local' ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale (sans serveur)' }}
+              {{ localAiLoading ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale' }}
             </button>
-            <p :class="$style.localAiNote">
-              Gemini : question et extraits pertinents envoyés à notre serveur, puis à Google Gemini.
-              <template v-if="localAiReady">L’IA locale reste entièrement dans votre navigateur.</template>
-              <template v-else-if="localAiEnabled && localAiState !== 'checking'">IA locale activée dans les Préférences, mais modèle non prêt dans ce navigateur.</template>
+            <button v-else-if="aiEngineChoice === 'gemini'" type="button" :class="$style.localAiButton"
+              :disabled="localAiLoading" data-gemini-run @click="runGeminiSearch(section)">
+              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
+              {{ localAiLoading ? 'Gemini répond…' : 'Rechercher avec Gemini (repli)' }}
+            </button>
+            <p :class="$style.localAiNote" role="status">
+              <template v-if="aiEngineChoice === 'off'">Recherche par IA désactivée dans les Préférences : résultats par mots-clés ci-dessous, aucun envoi.</template>
+              <template v-else-if="aiEngineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
+              <template v-else-if="aiEngineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur.</template>
+              <template v-else>IA locale indisponible : Gemini prend le relais (toggle activé), question et extraits pertinents envoyés à notre serveur, puis à Google Gemini.</template>
             </p>
             <div v-if="localAiFor === section.id + ':' + section.query.value.trim() && (localAiAnswer || localAiError)"
               :class="$style.localAiResult" data-local-ai-result>
-              <p :class="$style.localAiCaption">{{ aiEngine === 'gemini' ? 'Réponse de Gemini (serveur)' : 'Réponse du modèle local (Gemini Nano, dans votre navigateur)' }}</p>
+              <p :class="$style.localAiCaption">{{ aiEngine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible)' : 'Réponse de l’IA locale (Gemini Nano, dans votre navigateur)' }}</p>
               <p v-if="localAiAnswer" :class="$style.localAiAnswer">{{ localAiAnswer }}</p>
               <p v-if="localAiError" :class="$style.localAiError" role="alert">{{ localAiError }}</p>
               <template v-if="localAiSources.length">

@@ -1,12 +1,12 @@
 ---
 id: "COMP-SAAS-IA-05"
-titre: "Exigence de test — échec de téléchargement affiché clairement, toggle toujours désactivé"
+titre: "Exigence de test — échec de téléchargement affiché clairement, toggle toujours activable"
 type: specification
 statut: implémenté
 mise_a_jour: "2026-12-19"
 ---
 
-# Exigence de test — échec de téléchargement affiché clairement, toggle toujours désactivé
+# Exigence de test — échec de téléchargement affiché clairement, toggle toujours activable
 
 ## Contexte
 
@@ -18,14 +18,14 @@ l'environnement de test.
 
 ## Objectifs
 
-Valider automatiquement : échec de téléchargement affiché clairement, toggle toujours désactivé.
+Valider automatiquement : échec de téléchargement affiché clairement, toggle toujours activable.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/components/saasLocalAiSearch.test.ts`](../../tests/components/saasLocalAiSearch.test.ts)
-- Nom / identification : `COMP-SAAS-IA-05: échec de téléchargement affiché clairement, toggle toujours désactivé`
+- Nom / identification : `COMP-SAAS-IA-05: échec de téléchargement affiché clairement, toggle toujours activable`
 - Résultat attendu : comportement décrit par le titre, vérifié par le test associé (états simulés de l'API, repli mots-clés, aucune source inventée).
 
 ## Contraintes et limites

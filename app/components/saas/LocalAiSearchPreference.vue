@@ -1,15 +1,13 @@
 <script setup lang="ts">
-// Préférences > Recherche par IA locale (demande Nicolas 2026-12-19,
-// SPEC-83) : section plate sous les cartes de thème (jamais de carte
-// dans une carte). Bouton de téléchargement du modèle Chrome
+// Préférences > Recherche par IA (demandes Nicolas 2026-12-19,
+// SPEC-83 + SPEC-85) : section plate sous les cartes de thème (jamais
+// de carte dans une carte). Bouton de téléchargement du modèle Chrome
 // (LanguageModel / Gemini Nano) actif si le navigateur est compatible,
-// désactivé sinon, avec un indicateur par critère (barre rouge si le
-// critère n'est pas OK, verte s'il est OK, grise sans verdict si le
-// navigateur ne permet pas de le mesurer — demande Nicolas 2026-12-19) ;
-// en dessous, toggle
-// d'activation désactivé tant que le modèle n'est pas téléchargé.
-// Aucun téléchargement sans clic explicite : au montage, seule
-// availability() est appelée.
+// désactivé sinon, avec un indicateur par critère (barre rouge/verte/
+// grise). En dessous, toggle TOUJOURS activable (même sans modèle
+// local téléchargé) : il commande la recherche IA — locale
+// prioritaire si disponible, Gemini serveur en repli sinon, aucune
+// IA si désactivé. Aucun téléchargement sans clic explicite.
 import { computed, onMounted, ref } from 'vue'
 import {
   LOCAL_AI_CHANGE_EVENT,
@@ -36,7 +34,7 @@ const error = ref('')
 const signals = ref<LocalAiDeviceSignals>({})
 
 const canDownload = computed(() => localAiCanDownload(state.value) && !downloading.value)
-const canToggle = computed(() => localAiCanToggle(state.value) && !downloading.value)
+const canToggle = computed(() => localAiCanToggle(state.value))
 const incompatible = computed(() =>
   state.value === 'unsupported' || state.value === 'unavailable' || state.value === 'error')
 const criteria = computed(() => buildLocalAiCriteria(signals.value))
@@ -106,15 +104,18 @@ onMounted(async () => {
 </script>
 <template>
   <section :class="$style.section" aria-labelledby="local-ai-title" data-local-ai-preference>
-    <h3 id="local-ai-title" :class="$style.title">Recherche par IA locale</h3>
+    <h3 id="local-ai-title" :class="$style.title">Recherche par IA</h3>
     <p :class="$style.text">
-      La recherche IA principale est <strong>Gemini côté serveur</strong> (bouton « Gemini »
-      dans la documentation, l’aide et les paramètres) : votre question et les extraits
-      pertinents sont envoyés à notre serveur, qui les transmet à Google Gemini ; la clé API
-      reste côté serveur. L’IA locale ci-dessous est une alternative sans serveur : quand elle
-      est activée, ces mêmes recherches peuvent utiliser le modèle Gemini Nano intégré à
-      Chrome (API <code>LanguageModel</code>), la question et les extraits restent alors sur
-      votre appareil. La recherche par mots-clés reste disponible dans tous les cas.
+      Quand le toggle ci-dessous est activé, la recherche dans la documentation et les blocs,
+      les réponses fondées sur le contenu Aide / Support et la recherche d’un réglage utilisent
+      <strong>d’abord l’IA locale</strong> (modèle Gemini Nano intégré à Chrome, API
+      <code>LanguageModel</code>) quand elle est disponible dans ce navigateur : la question et
+      les extraits restent alors sur votre appareil. <strong>Si l’IA locale n’est pas
+      disponible, Gemini côté serveur prend le relais</strong> : votre question et les extraits
+      pertinents sont envoyés à notre serveur, qui les transmet à Google Gemini (clé API côté
+      serveur uniquement). Toggle désactivé : aucune IA, recherche par mots-clés uniquement,
+      disponible dans tous les cas. Le toggle reste toujours activable, même sans modèle local
+      téléchargé.
     </p>
     <p :class="$style.status" role="status" data-local-ai-status>{{ statusText }}</p>
     <div v-if="incompatible" :class="$style.criteria" data-local-ai-constraints>
@@ -180,14 +181,13 @@ onMounted(async () => {
       <span>{{ progress ?? 0 }} %</span>
     </div>
     <p v-if="error" :class="$style.error" role="alert" data-local-ai-error>{{ error }}</p>
-    <label :class="[$style.toggleRow, !canToggle && $style.toggleDisabled]">
+    <label :class="$style.toggleRow">
       <span :class="$style.toggleText">
-        <strong>Activer la recherche par IA locale</strong>
-        <small v-if="!canToggle">Disponible une fois le modèle téléchargé dans ce navigateur.</small>
-        <small v-else>Préférence enregistrée dans ce navigateur uniquement.</small>
+        <strong>Activer la recherche par IA</strong>
+        <small>IA locale prioritaire si disponible, Gemini en repli sinon. Préférence enregistrée dans ce navigateur uniquement.</small>
       </span>
-      <input type="checkbox" role="switch" :class="$style.switch" :checked="enabled && canToggle"
-        :disabled="!canToggle" aria-label="Activer la recherche par IA locale"
+      <input type="checkbox" role="switch" :class="$style.switch" :checked="enabled"
+        :disabled="!canToggle" aria-label="Activer la recherche par IA"
         data-local-ai-toggle @change="setEnabled(($event.target as HTMLInputElement).checked)" />
     </label>
   </section>
