@@ -77,13 +77,15 @@ déploiement sautés, jobs verts, aucun déploiement.
 > suppression, le « aucun repli » n'est pas garanti.
 
 **Secrets à poser par Nicolas dans chaque environnement** (liste du
-2026-12-18 + `NUXT_GEMINI_API_KEY` du 2026-12-19, à créer dans les deux
-environnements ; liste exacte, identique en `staging` et en
-`production` — chaque pipeline manuel n'en référence aucun autre,
-vérifié par test unitaire) :
+2026-12-18 + `NUXT_GEMINI_API_KEY` du 2026-12-19 +
+`NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` du 2026-12-19
+SPEC-86, à créer dans les deux environnements ; liste exacte,
+identique en `staging` et en `production` — chaque pipeline manuel
+n'en référence aucun autre, vérifié par test unitaire) :
 
 `ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
-`NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
+`NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_AWS_ACCESS_KEY_ID`,
+`NUXT_AWS_SECRET_ACCESS_KEY`, `NUXT_COGNITO_CLIENT_ID`,
 `NUXT_COGNITO_CLIENT_SECRET`, `NUXT_COGNITO_REGION`,
 `NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`,
 `NUXT_GEMINI_API_KEY`, `NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
@@ -95,8 +97,7 @@ Variable d'environnement (les deux environnements) :
 `SAAS_DEPLOY_ENABLED=true`.
 
 Aucun Price ID Stripe en secret : les prix se sélectionnent en
-administration et sont persistés en base (ADR-0033). Aucun `NUXT_AWS_*` :
-aucun code ne l'utilise.
+administration et sont persistés en base (ADR-0033). `NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` (SPEC-86, synchronisation rôle ↔ groupe Cognito, IAM limité aux groupes du pool).
 
 Indispensables — absents, le déploiement de l'environnement cible
 échoue en les nommant, avant tout transfert : `SSH_HOST`, `SSH_USER`,

@@ -201,7 +201,11 @@ jobs:
       # Secret runtime absent = variable omise et dégradation propre,
       # déploiement non bloqué. Aucun Price ID Stripe en secret (prix
       # sélectionnés en administration et persistés en base, ADR-0033),
-      # aucun NUXT_AWS_* (aucun code ne l'utilise).
+      # NUXT_AWS_* (SPEC-86) : identifiants IAM admin Cognito limités
+      # aux groupes du pool (CreateGroup/AdminAddUserToGroup/
+      # AdminRemoveUserFromGroup), synchronisation rôle <-> groupe.
+      # Absents = désignation/révocation refusées proprement (503),
+      # déploiement non bloqué.
       - name: Générer .env depuis les secrets de l'environnement staging
         if: steps.gate.outputs.enabled == 'true'
         env:
@@ -220,6 +224,8 @@ jobs:
           NUXT_ABBY_VAT_CODE: ${{ secrets.NUXT_ABBY_VAT_CODE }}
           NUXT_ABBY_BASE_URL: ${{ secrets.NUXT_ABBY_BASE_URL }}
           NUXT_GEMINI_API_KEY: ${{ secrets.NUXT_GEMINI_API_KEY }}
+          NUXT_AWS_ACCESS_KEY_ID: ${{ secrets.NUXT_AWS_ACCESS_KEY_ID }}
+          NUXT_AWS_SECRET_ACCESS_KEY: ${{ secrets.NUXT_AWS_SECRET_ACCESS_KEY }}
         run: node scripts/generate-runtime-env.mjs .env
       - name: Copier .output/ et .env à la racine du déploiement Alwaysdata staging
         if: steps.gate.outputs.enabled == 'true'

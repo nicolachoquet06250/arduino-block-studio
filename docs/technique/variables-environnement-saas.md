@@ -85,11 +85,13 @@ qui réintroduirait un repli staging → production.
 
 **Liste exacte à poser par Nicolas dans chaque environnement** (le
 workflow n'en référence aucun autre, vérifié par test unitaire ;
-`NUXT_GEMINI_API_KEY` ajouté le 2026-12-19, à créer dans les deux
-environnements) :
+`NUXT_GEMINI_API_KEY` ajouté le 2026-12-19, `NUXT_AWS_ACCESS_KEY_ID` /
+`NUXT_AWS_SECRET_ACCESS_KEY` ajoutés le 2026-12-19 SPEC-86, à créer
+dans les deux environnements) :
 
 `ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
 `NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
+`NUXT_AWS_ACCESS_KEY_ID`, `NUXT_AWS_SECRET_ACCESS_KEY`,
 `NUXT_COGNITO_CLIENT_SECRET`, `NUXT_COGNITO_REGION`,
 `NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`,
 `NUXT_GEMINI_API_KEY`, `NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
@@ -109,8 +111,8 @@ migrate/deploy de l'environnement cible.
 - Les autres secrets posés alimentent le `.env` runtime ; absents,
   routes concernées en dégradation propre.
 - Aucun Price ID Stripe en secret : prix sélectionnés en administration
-  et persistés en base (ADR-0033). Aucun `NUXT_AWS_*` : aucun code ne
-  l'utilise. `NUXT_AUTH_DEV_MODE` n'est jamais généré hors local.
+  et persistés en base (ADR-0033). `NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` (SPEC-86, synchronisation rôle ↔ groupe Cognito, IAM limité aux groupes du pool).
+  `NUXT_AUTH_DEV_MODE` n'est jamais généré hors local.
 
 Les workflows à jour sont préparés dans `ci/` (`ci/saas-nuxt4.yml`
 automatique checks-only, `ci/deploy-staging.yml` et
@@ -247,6 +249,8 @@ les mots-clés ; le déploiement n'est pas bloqué.
 | Variable | Rôle | Où l'obtenir |
 |---|---|---|
 | `NUXT_GEMINI_API_KEY` | Clé API Gemini (Google AI Studio), modèle `gemini-3.5-flash-lite` en dur dans le code, API Interactions en streaming | Google AI Studio → API keys ; **à créer en secret d'environnement GitHub du même nom dans `staging` et dans `production`** (même clé ou deux clés distinctes), puis copier les workflows `ci/deploy-*.yml` à jour dans `.github/workflows/` et relancer le pipeline manuel de l'environnement |
+| `NUXT_AWS_ACCESS_KEY_ID` | Clé d'accès de l'utilisateur IAM admin Cognito (SPEC-86 : groupes de rôles, API signée SigV4 côté serveur) | Console AWS → IAM → utilisateur dédié par environnement, politique minimale `cognito-idp:CreateGroup`/`AdminAddUserToGroup`/`AdminRemoveUserFromGroup` sur l'ARN du pool de l'environnement, région = préfixe de l'identifiant du pool (production `eu-north-1`, SPEC-86) ; **secret d'environnement GitHub du même nom dans `staging` et `production`** |
+| `NUXT_AWS_SECRET_ACCESS_KEY` | Secret de la même clé IAM, jamais journalisé ni exposé au navigateur | Même utilisateur IAM ; sans ces deux variables, désignation/révocation de rôle répondent 503 explicite, déploiement non bloqué |
 
 ### Mode développement local
 

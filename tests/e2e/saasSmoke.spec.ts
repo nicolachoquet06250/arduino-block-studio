@@ -1768,3 +1768,57 @@ test('E2E-SAAS-41: historique immuable des versions légales, restauration en br
     await page.request.post('api/admin/legal-pages/cgv/publish')
   }
 })
+
+// SPEC-86 : attribuer/retirer un rôle synchronise le groupe Cognito du
+// même nom (mode dev : magasin local, même contrat que l'API admin
+// SigV4 réelle prouvée en unitaire avec Cognito simulé).
+test('E2E-SAAS-43: désignation, changement et révocation de rôle synchronisent le groupe Cognito du même nom', async ({ page, browser }, testInfo) => {
+  test.setTimeout(120_000)
+  const email = `roles-sync-${Date.now()}-${testInfo.project.name}@exemple.fr`
+  const password = devPassword('Roles')
+  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+  const fresh = await ctx.newPage()
+  expect((await fresh.request.post('api/auth/register', { data: { email, password, name: 'Rôles Sync' } })).ok()).toBeTruthy()
+  expect((await fresh.request.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
+  await login(fresh, email, password)
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  const users = (await (await page.request.get('api/admin/users')).json()).users
+  const target = users.find((u: any) => u.email === email)
+  expect(target).toBeTruthy()
+  // Désignation support : groupe « support » synchronisé, note explicite.
+  const designated = await page.request.post('api/admin/admins', { data: { userId: target.id, role: 'support' } })
+  expect(designated.status()).toBe(200)
+  const designatedBody = await designated.json()
+  expect(designatedBody.cognito).toMatchObject({ group: 'support', warnings: [] })
+  expect(designatedBody.note).toContain('groupe Cognito « support » synchronisé')
+  // Liste des rôles : groupe du même nom exposé.
+  let admins = (await (await page.request.get('api/admin/admins')).json()).admins
+  expect(admins.find((a: any) => a.userId === target.id)).toMatchObject({ role: 'support', cognitoGroup: 'support' })
+  // UI administration rôles + capture jointe au rapport Playwright.
+  await page.goto('admin?tab=admins')
+  await expect(page.getByText('groupe Cognito « support »').first()).toBeVisible()
+  await expect(page.getByText(/attribuer un rôle ajoute la personne au groupe Cognito du même nom/)).toBeVisible()
+  await testInfo.attach('administration-roles-groupes-cognito', {
+    body: await page.screenshot({ fullPage: true }), contentType: 'image/png',
+  })
+  // Changement de rôle : ajout finance, retrait support.
+  const changed = await page.request.post('api/admin/admins', { data: { userId: target.id, role: 'finance' } })
+  expect(changed.status()).toBe(200)
+  const changedBody = await changed.json()
+  expect(changedBody.cognito.group).toBe('finance')
+  expect(changedBody.cognito.removedGroups).toContain('support')
+  admins = (await (await page.request.get('api/admin/admins')).json()).admins
+  expect(admins.find((a: any) => a.userId === target.id)).toMatchObject({ role: 'finance', cognitoGroup: 'finance' })
+  // Révocation : retrait du groupe, rôle disparu, audit complet.
+  const revoked = await page.request.delete(`api/admin/admins/${target.id}`)
+  expect(revoked.status()).toBe(200)
+  expect((await revoked.json()).note).toContain('retiré du groupe Cognito « finance »')
+  admins = (await (await page.request.get('api/admin/admins')).json()).admins
+  expect(admins.find((a: any) => a.userId === target.id)).toBeFalsy()
+  const audit = (await (await page.request.get('api/admin/audit')).json()).entries
+  const mine = audit.filter((e: any) => String(e.targetId) === String(target.id)
+    && ['admin.designate', 'admin.revoke'].includes(e.action))
+  expect(mine.map((e: any) => e.action)).toEqual(expect.arrayContaining(['admin.designate', 'admin.revoke']))
+  expect(mine.find((e: any) => e.action === 'admin.revoke').detail).toMatchObject({ role: 'finance', group: 'finance' })
+  await ctx.close()
+})

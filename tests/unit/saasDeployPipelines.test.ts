@@ -22,12 +22,15 @@ const manuals = [
 ]
 
 // Exactement les secrets à poser par Nicolas dans chaque environnement
-// (liste du 2026-12-18 + NUXT_GEMINI_API_KEY du 2026-12-19, identique
-// staging/production) : ni DATABASE_URL
-// sans préfixe NUXT_, ni Price ID Stripe, ni NUXT_AWS_*.
+// (liste du 2026-12-18 + NUXT_GEMINI_API_KEY du 2026-12-19 +
+// NUXT_AWS_ACCESS_KEY_ID / NUXT_AWS_SECRET_ACCESS_KEY du 2026-12-19
+// SPEC-86 synchronisation rôles/groupes Cognito, identique
+// staging/production) : ni DATABASE_URL sans préfixe NUXT_, ni Price
+// ID Stripe.
 const EXPECTED_SECRETS = [
   'ALWAYSDATA_API_TOKEN', 'ALWAYSDATA_SITE_ID',
   'NUXT_ABBY_API_KEY', 'NUXT_ABBY_BASE_URL', 'NUXT_ABBY_VAT_CODE',
+  'NUXT_AWS_ACCESS_KEY_ID', 'NUXT_AWS_SECRET_ACCESS_KEY',
   'NUXT_COGNITO_CLIENT_ID', 'NUXT_COGNITO_CLIENT_SECRET',
   'NUXT_COGNITO_REGION', 'NUXT_COGNITO_USER_POOL_ID',
   'NUXT_DATABASE_URL', 'NUXT_GEMINI_API_KEY', 'NUXT_PUBLIC_APP_ORIGIN',
@@ -92,10 +95,13 @@ describe('pipelines de déploiement manuels staging / production', () => {
       expect(workflow).not.toContain('secrets.STAGING_')
       expect(workflow).not.toContain('secrets.PRODUCTION_')
       expect(workflow).not.toContain('NUXT_STRIPE_PRICE_')
-      expect(workflow).not.toContain('NUXT_AWS_')
+      // SPEC-86 : les identifiants IAM admin Cognito sont mappés vers
+      // le .env runtime (synchronisation rôle <-> groupe).
+      expect(workflow).toContain('NUXT_AWS_ACCESS_KEY_ID: ${{ secrets.NUXT_AWS_ACCESS_KEY_ID }}')
+      expect(workflow).toContain('NUXT_AWS_SECRET_ACCESS_KEY: ${{ secrets.NUXT_AWS_SECRET_ACCESS_KEY }}')
       expect(workflow).not.toContain('SAAS_STAGING_DEPLOY_ENABLED')
     }
-    expect(EXPECTED_SECRETS).toHaveLength(21)
+    expect(EXPECTED_SECRETS).toHaveLength(23)
   })
 
   it('gate SAAS_DEPLOY_ENABLED lue comme variable de environnement', () => {

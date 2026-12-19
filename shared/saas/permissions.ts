@@ -48,6 +48,23 @@ export const COGNITO_GROUPS: Record<string, AdminRole> = {
   support: 'support',
   finance: 'finance',
 }
+// Rôle assignable -> groupe Cognito portant le même nom (SPEC-86,
+// demande Nicolas 2026-12-19 : « Quand tu met ou enlève un rôle a un
+// utilisateur, il faut le mettre dans le groupe portant le même nom
+// dans cognito »). Le propriétaire n'a pas de groupe : son accès vient
+// de la désignation en base / SAAS_OWNER_EMAIL, non révocable.
+export const ASSIGNABLE_ADMIN_ROLES = ['super_admin', 'super_admin_readonly', 'support', 'finance'] as const
+export type AssignableAdminRole = typeof ASSIGNABLE_ADMIN_ROLES[number]
+export const ROLE_TO_COGNITO_GROUP: Record<AssignableAdminRole, string> = {
+  super_admin: 'super-admin',
+  super_admin_readonly: 'super-admin-readonly',
+  support: 'support',
+  finance: 'finance',
+}
+export const isAssignableAdminRole = (role: string): role is AssignableAdminRole =>
+  (ASSIGNABLE_ADMIN_ROLES as readonly string[]).includes(role)
+export const cognitoGroupForRole = (role: AdminRole | string | null | undefined): string | null =>
+  role && isAssignableAdminRole(role) ? ROLE_TO_COGNITO_GROUP[role] : null
 export function roleFromGroups(groups: string[] | undefined): AdminRole | null {
   if (!groups) return null
   for (const role of ['super_admin', 'super_admin_readonly', 'support', 'finance'] as const) {

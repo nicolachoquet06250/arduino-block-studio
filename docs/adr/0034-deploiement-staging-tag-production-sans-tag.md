@@ -69,10 +69,11 @@ flowchart TD
   Alwaysdata : `.env` généré depuis les secrets de l'environnement
   (`scripts/generate-runtime-env.mjs`), scp `.output` + `.env`,
   chmod 600 serveur, redémarrage via l'API Alwaysdata.
-- **Secrets homonymes** : exactement les 20 noms posés par Nicolas dans
-  chaque environnement, aucun préfixe, aucun Price ID Stripe (prix en
-  base via l'administration, ADR-0033), aucun `NUXT_AWS_*` (aucun code
-  ne l'utilise). Seuls migrate/deploy déclarent l'environnement, seuls
+- **Secrets homonymes** : exactement les 23 noms posés par Nicolas dans
+  chaque environnement (20 initiaux + `NUXT_GEMINI_API_KEY` SPEC-85 +
+  `NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` SPEC-86
+  synchronisation rôle ↔ groupe Cognito, ADR-0043), aucun préfixe,
+  aucun Price ID Stripe (prix en base via l'administration, ADR-0033). Seuls migrate/deploy déclarent l'environnement, seuls
   ils voient ses secrets. Un secret indispensable absent fait échouer
   le déploiement en le nommant, avant tout transfert ;
   `NUXT_PUBLIC_APP_ORIGIN` est exigée depuis l'environnement (en

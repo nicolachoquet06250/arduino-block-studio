@@ -3,7 +3,7 @@ id: "UNIT-SAAS-DEPLOY-04"
 titre: "Exigence de test — secrets exacts des environnements sans secret prefixe ni price id"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-19
 ---
 
 # Exigence de test — secrets exacts des environnements sans secret prefixe ni price id
@@ -28,7 +28,7 @@ Valider automatiquement : secrets exacts des environnements sans secret prefixe 
 
 - Fichier de test : [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)
 - Nom / identification : `secrets exacts des environnements sans secret prefixe ni price id`
-- Résultat attendu : Chaque pipeline manuel référence exactement les 20 secrets posés par Nicolas dans chaque environnement (dont `NUXT_DATABASE_URL` et `NUXT_PUBLIC_APP_ORIGIN`), aucun secret préfixé `STAGING_`/`PRODUCTION_`, aucun Price ID Stripe, aucun `NUXT_AWS_*`, aucune variable d'activation staging séparée.
+- Résultat attendu : Chaque pipeline manuel référence exactement les 23 secrets posés par Nicolas dans chaque environnement (dont `NUXT_DATABASE_URL`, `NUXT_PUBLIC_APP_ORIGIN`, `NUXT_GEMINI_API_KEY` SPEC-85 et `NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` SPEC-86 mappés vers le `.env` runtime), aucun secret préfixé `STAGING_`/`PRODUCTION_`, aucun Price ID Stripe, aucune variable d'activation staging séparée.
 
 ## Contraintes et limites
 

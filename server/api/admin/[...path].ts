@@ -10,9 +10,11 @@ import { billingDevMode, createStripePromotion, ensureStripeCustomer, listStripe
 import { KNOWN_FEATURE_FLAGS, promoStatus, validatePromoInput } from '#shared/saas/promoCode'
 import { moderationRefusal, moderationUntil, validateModerationInput } from '#shared/saas/moderation'
 import { requireAdmin } from '../../utils/session'
+import { cognitoGroupForRole, isAssignableAdminRole } from '#shared/saas/permissions'
+import { designateRoleWithCognitoSync, revokeRoleWithCognitoSync } from '../../utils/adminRoleSync'
 import { isLegalSlug, legalPageDefault, validateLegalDraft } from '#shared/saas/legalPages'
 import { cleanLegalImageFilename, validateLegalImageUpload } from '../../utils/legalImages'
-import { audit, createLegalImage, createPromo, deleteLegalImage, getLegalPage, getLegalVersion, legalImageUsage, listLegalAcceptances, listLegalImages, listLegalVersions, publishLegalPage, restoreLegalVersionToDraft, saveLegalDraft, deleteFlag, designateAdmin, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
+import { audit, createLegalImage, createPromo, deleteLegalImage, getLegalPage, getLegalVersion, legalImageUsage, listLegalAcceptances, listLegalImages, listLegalVersions, publishLegalPage, restoreLegalVersionToDraft, saveLegalDraft, deleteFlag, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -334,24 +336,32 @@ export default defineEventHandler(async (event) => {
   if (path === 'admins' && method === 'GET') {
     await guard()
     const [admins, users] = await Promise.all([listAdmins(c), listUsers(c)])
-    return { admins: admins.map(a => ({ ...a, email: users.find(u => sameId(u.id, a.userId))?.email, displayName: users.find(u => sameId(u.id, a.userId))?.displayName })) }
+    return { admins: admins.map(a => ({ ...a, cognitoGroup: cognitoGroupForRole(a.role), email: users.find(u => sameId(u.id, a.userId))?.email, displayName: users.find(u => sameId(u.id, a.userId))?.displayName })) }
   }
+  // Désignation / révocation (SPEC-86) : le rôle base et le groupe
+  // Cognito du même nom sont synchronisés par adminRoleSync (Cognito
+  // d'abord, base ensuite, échecs partiels explicites et audités).
   if (path === 'admins' && method === 'POST') {
     const ctx = await guard('designate_admin')
     const role = String(body.role ?? '')
-    if (!['super_admin', 'super_admin_readonly', 'support', 'finance'].includes(role))
+    if (!isAssignableAdminRole(role))
       throw createError({ statusCode: 400, statusMessage: 'Rôle invalide.' })
-    const admin = await designateAdmin(c, ctx.user.id, Number(body.userId), role)
-    await log(ctx, 'admin.designate', 'user', String(body.userId), { role })
-    return { admin, note: 'Pensez à ajouter aussi l’utilisateur au groupe Cognito correspondant (super-admin/super-admin-readonly/support/finance).' }
+    const target = await getUserById(c, Number(body.userId))
+    if (!target) throw createError({ statusCode: 404, statusMessage: 'Compte introuvable.' })
+    const result = await designateRoleWithCognitoSync(c, { actorId: ctx.user.id, target, role },
+      (action, detail) => log(ctx, action, 'user', String(target.id), detail))
+    return result
   }
   const adminDelete = path.match(/^admins\/(\d+)$/)
   if (adminDelete && method === 'DELETE') {
     const ctx = await guard('designate_admin')
-    if (!await revokeAdmin(c, Number(adminDelete[1])))
-      throw createError({ statusCode: 403, statusMessage: 'Révocation refusée : le propriétaire est non révocable.' })
-    await log(ctx, 'admin.revoke', 'user', adminDelete[1])
-    return { revoked: true }
+    const target = await getUserById(c, Number(adminDelete[1]))
+    if (!target) throw createError({ statusCode: 404, statusMessage: 'Compte introuvable.' })
+    const result = await revokeRoleWithCognitoSync(c, { target },
+      (action, detail) => log(ctx, action, 'user', String(target.id), detail))
+    if (!result)
+      throw createError({ statusCode: 403, statusMessage: 'Révocation refusée : le propriétaire est non révocable (ou aucun rôle actif).' })
+    return result
   }
   if (path === 'audit' && method === 'GET') {
     await guard('audit')

@@ -305,6 +305,7 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [SPEC-83 — Recherche par IA locale Chrome LanguageModel : téléchargement du modèle et toggle en Préférences, RAG Aide/Support, recherche paramètres et documentation](specifications/83-recherche-ia-locale-languagemodel.md)
 - [SPEC-84 — Pages légales éditables en markdown WYSIWYG, propriétaire uniquement, aperçu interprété côte à côte](specifications/84-pages-legales-editables-markdown.md)
 - [SPEC-85 — IA Gemini côté serveur : API Interactions, modèle gemini-3.5-flash-lite, streaming, RAG aide, paramètres, documentation et blocs](specifications/85-ia-gemini-serveur-interactions-streaming.md)
+- [SPEC-86 — Synchronisation rôle d'administration et groupe Cognito du même nom](specifications/86-synchronisation-roles-groupes-cognito.md)
 - [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
 - [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
 - [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)
@@ -324,3 +325,4 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0040 — IA locale Chrome LanguageModel : modèle dans le navigateur, préférence locale, RAG sur catalogues réels, repli mots-clés, aucun serveur](adr/0040-ia-locale-chrome-languagemodel-sans-serveur.md)
 - [ADR-0041 — Éditeur markdown des pages légales : marked + DOMPurify déjà dans le stack, WYSIWYG maison, images en base](adr/0041-editeur-markdown-pages-legales-marked-dompurify.md)
 - [ADR-0042 — IA Gemini côté serveur via API Interactions et streaming SSE, clé en secret GitHub retranscrite dans .env, repli uniquement si IA locale indisponible et toggle activé](adr/0042-ia-gemini-serveur-interactions-streaming.md)
+- [ADR-0043 — Synchronisation rôle/groupe Cognito par API admin SigV4 sans SDK, Cognito d'abord](adr/0043-synchronisation-roles-groupes-cognito-sigv4.md)

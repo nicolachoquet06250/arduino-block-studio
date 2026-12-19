@@ -67,6 +67,14 @@ export function saasConfig(event?: any): SaasConfig {
   }
 }
 export const cognitoConfigured = (c: SaasConfig) => !!(c.cognitoUserPoolId && c.cognitoClientId)
+// API admin Cognito signée SigV4 (SPEC-86) : synchronisation rôle base
+// <-> groupe Cognito. Ce sont les seules opérations qui utilisent
+// NUXT_AWS_ACCESS_KEY_ID / NUXT_AWS_SECRET_ACCESS_KEY (utilisateur IAM
+// dédié, permissions minimales cognito-idp:CreateGroup,
+// AdminAddUserToGroup, AdminRemoveUserFromGroup sur le pool de
+// l'environnement — voir docs/specifications/86-*.md).
+export const awsAdminConfigured = (c: SaasConfig) =>
+  !!(c.cognitoUserPoolId && c.awsAccessKeyId && c.awsSecretAccessKey)
 // Prix Stripe sélectionnés en administration (ADR-0033) : la clé secrète
 // liste le catalogue. Les Price IDs d'environnement sont le secours
 // initial (base vide) et le mapping webhook des anciens abonnements.

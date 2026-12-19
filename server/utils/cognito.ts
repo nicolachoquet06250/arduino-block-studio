@@ -186,6 +186,24 @@ function seedDev() {
 const devTokens = (u: DevUser): AuthTokens => ({
   accessToken: `dev-access.${u.sub}`, idToken: `dev-id.${u.sub}`, refreshToken: `dev-refresh.${u.sub}`, expiresIn: 3600,
 })
+// Synchronisation rôle -> groupes en mode dev (SPEC-86) : même contrat
+// que l'API admin Cognito réelle (ajout au groupe du rôle, retrait des
+// autres groupes de rôle), sur le magasin mémoire local. L'utilisateur
+// dev est retrouvé par sub ou par email ; absent = erreur explicite,
+// jamais de succès silencieux.
+export function devSyncRoleGroups(
+  identity: { sub?: string | null, email?: string | null },
+  addGroup: string | null,
+  removeGroups: string[],
+): { groups: string[] } {
+  seedDev()
+  const email = String(identity.email ?? '').trim().toLowerCase()
+  const u = [...devUsers.values()].find(x => (identity.sub && x.sub === identity.sub) || (email && x.email === email))
+  if (!u) throw new AuthError('UserNotFoundException', 'Utilisateur introuvable dans le magasin dev.')
+  u.groups = u.groups.filter(g => !removeGroups.includes(g))
+  if (addGroup && !u.groups.includes(addGroup)) u.groups.push(addGroup)
+  return { groups: [...u.groups] }
+}
 export const DEV_CONFIRM_CODE = '123456'
 export const DEV_TOTP_CODE = '123456'
 

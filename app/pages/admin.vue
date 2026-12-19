@@ -76,7 +76,9 @@ async function load() {
 }
 onMounted(load)
 async function act(fn: () => Promise<any>, message: string) {
-  try { await fn(); info.value = message; await load() } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Action refusée.' }
+  // La note serveur prime quand elle existe (ex. synchronisation
+  // groupe Cognito, avertissement d'échec partiel SPEC-86).
+  try { const r = await fn(); info.value = r?.note ?? message; error.value = ''; await load() } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Action refusée.' }
 }
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
@@ -169,16 +171,16 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             @reactivate="act(() => $fetch(`/api/admin/users/${$event.userId}/reactivate`, { method: 'POST', body: { reason: $event.reason } }), 'Compte réactivé, motif journalisé.')" />
         </section>
         <section v-else-if="tab === 'admins'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Super admins & rôles</h2>
-          <ul :class="$style.list"><li v-for="a in admins" :key="a.id"><strong>{{ a.displayName }}</strong><span>{{ a.email }} · {{ a.role }}{{ a.isOwner ? ' · non révocable' : '' }}</span>
-            <button v-if="!a.isOwner && session.adminRole === 'proprietaire'" type="button" @click="act(() => $fetch(`/api/admin/admins/${a.userId}`, { method: 'DELETE' }), 'Administrateur révoqué.')">Révoquer</button></li></ul>
-          <form v-if="session.adminRole === 'proprietaire'" :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/admins', { method: 'POST', body: designate }), 'Administrateur désigné. Pensez au groupe Cognito correspondant.')">
+          <ul :class="$style.list"><li v-for="a in admins" :key="a.id"><strong>{{ a.displayName }}</strong><span>{{ a.email }} · {{ a.role }}{{ a.cognitoGroup ? ` · groupe Cognito « ${a.cognitoGroup} »` : '' }}{{ a.isOwner ? ' · non révocable' : '' }}</span>
+            <button v-if="!a.isOwner && session.adminRole === 'proprietaire'" type="button" @click="act(() => $fetch(`/api/admin/admins/${a.userId}`, { method: 'DELETE' }), 'Administrateur révoqué et retiré du groupe Cognito du même nom.')">Révoquer</button></li></ul>
+          <form v-if="session.adminRole === 'proprietaire'" :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/admins', { method: 'POST', body: designate }), 'Administrateur désigné et ajouté au groupe Cognito du même nom.')">
             <select v-model.number="designate.userId" required><option :value="0" disabled>Choisir un utilisateur</option><option v-for="u in users" :key="u.id" :value="u.id">{{ u.email }}</option></select>
             <select v-model="designate.role"><option value="super_admin">Super admin</option><option value="super_admin_readonly">Super admin Readonly</option><option value="support">Support</option><option value="finance">Finance</option></select>
             <button :class="$style.primary">Désigner</button>
           </form>
           <p v-else :class="$style.muted">Seul le propriétaire désigne et révoque les administrateurs.</p>
           <h3>Matrice de permissions par rôle</h3>
-          <p :class="$style.muted">Règle : seul le propriétaire peut désigner ou révoquer un super admin ; son accès est non révocable. Super admin : accès complet sauf désignation. Support : clients, suspension, support et modération. Finance : KPI, abonnements, plans, codes promo et audit. Super admin Readonly : tout le dashboard en lecture seule, aucune écriture (refus serveur), éditeurs de pages légales consultables sans enregistrer ni publier. Pages légales en écriture : propriétaire uniquement.</p>
+          <p :class="$style.muted">Règle : seul le propriétaire peut désigner ou révoquer un super admin ; son accès est non révocable. Super admin : accès complet sauf désignation. Support : clients, suspension, support et modération. Finance : KPI, abonnements, plans, codes promo et audit. Super admin Readonly : tout le dashboard en lecture seule, aucune écriture (refus serveur), éditeurs de pages légales consultables sans enregistrer ni publier. Pages légales en écriture : propriétaire uniquement. Synchronisation Cognito : attribuer un rôle ajoute la personne au groupe Cognito du même nom (super-admin, super-admin-readonly, support, finance — groupe créé s’il est absent), révoquer l’en retire ; effet à sa prochaine connexion. En cas d’échec Cognito, le rôle n’est pas modifié et l’erreur est affichée et journalisée.</p>
         </section>
         <section v-else-if="tab === 'audit'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Journal d’audit</h2>
           <input v-model="auditFilter" :class="$style.search" placeholder="Filtrer par type d’action…" aria-label="Filtrer le journal d’audit" /><ul :class="$style.list"><li v-for="e in filteredAudit()" :key="e.id"><strong>{{ e.action }}</strong><span>{{ e.actorEmail }} ({{ e.actorRole }}) · {{ e.targetType }} {{ e.targetId }} · {{ e.createdAt }}</span></li></ul>

@@ -118,9 +118,10 @@ uniquement, aucune valeur**), liste exacte identique en `staging` et en
 `production` — le workflow n'en référence aucun autre :
 
 `ALWAYSDATA_API_TOKEN`, `ALWAYSDATA_SITE_ID`, `NUXT_ABBY_API_KEY`,
-`NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_COGNITO_CLIENT_ID`,
+`NUXT_ABBY_BASE_URL`, `NUXT_ABBY_VAT_CODE`, `NUXT_AWS_ACCESS_KEY_ID`,
+`NUXT_AWS_SECRET_ACCESS_KEY`, `NUXT_COGNITO_CLIENT_ID`,
 `NUXT_COGNITO_CLIENT_SECRET`, `NUXT_COGNITO_REGION`,
-`NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`,
+`NUXT_COGNITO_USER_POOL_ID`, `NUXT_DATABASE_URL`, `NUXT_GEMINI_API_KEY`,
 `NUXT_PUBLIC_APP_ORIGIN`, `NUXT_SAAS_OWNER_EMAIL`,
 `NUXT_STRIPE_SECRET_KEY`, `NUXT_STRIPE_TRIAL_DAYS`,
 `NUXT_STRIPE_WEBHOOK_SECRET`, `SSH_HOST`, `SSH_PASSWORD`, `SSH_PORT`,
@@ -128,7 +129,7 @@ uniquement, aucune valeur**), liste exacte identique en `staging` et en
 `SAAS_DEPLOY_ENABLED=true`.
 
 - Aucun Price ID Stripe en secret (prix sélectionnés en administration,
-  persistés en base, ADR-0033) ; aucun `NUXT_AWS_*`.
+  persistés en base, ADR-0033) ; `NUXT_AWS_ACCESS_KEY_ID` / `NUXT_AWS_SECRET_ACCESS_KEY` (SPEC-86, synchronisation rôle ↔ groupe Cognito, IAM limité aux groupes du pool).
 - Les variables runtime vivent uniquement dans les secrets
   d'environnement ; le fichier `.env` généré n'est ni committé, ni
   affiché dans les journaux du pipeline (noms seulement), et ses
