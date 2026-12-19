@@ -3,7 +3,7 @@
 // côté serveur. Streaming SSE progressif quand le navigateur sait lire
 // un flux ; repli automatique sur la réponse JSON complète si le
 // streaming est indisponible ou échoue avant le premier fragment.
-import type { AiCandidate, AiSearchResult, AiUseCase } from '#shared/saas/aiSearch'
+import { parseAiArtifacts, type AiCandidate, type AiSearchResult, type AiUseCase } from '#shared/saas/aiSearch'
 
 export interface GeminiSearchResult extends AiSearchResult {
   engine: 'gemini' | 'none'
@@ -20,7 +20,7 @@ export class GeminiSearchError extends Error {
 
 type FetchFn = typeof fetch
 
-function validateResult(payload: unknown): GeminiSearchResult {
+function validateResult(payload: unknown, useCase: AiUseCase): GeminiSearchResult {
   const record = payload as Record<string, unknown>
   if (!record || typeof record.answer !== 'string' || !Array.isArray(record.sources))
     throw new GeminiSearchError('invalid_response', 'Réponse du serveur illisible.')
@@ -29,13 +29,21 @@ function validateResult(payload: unknown): GeminiSearchResult {
     return !!candidate && typeof candidate.title === 'string'
       && typeof candidate.sourcePath === 'string' && typeof candidate.href === 'string'
   })
-  return {
+  const result: GeminiSearchResult = {
     engine: record.engine === 'none' ? 'none' : 'gemini',
     model: typeof record.model === 'string' ? record.model : '',
     answer: record.answer,
     sources,
     reason: typeof record.reason === 'string' ? record.reason : undefined,
   }
+  // SPEC-87 : artefacts SVG/Mermaid uniquement dans l'aide ; pour
+  // paramètres/documentation/blocs, tout artefact du serveur est
+  // ignoré côté client aussi (rôle bridé, défense en profondeur).
+  if (useCase === 'help') {
+    const artifacts = parseAiArtifacts(record.artifacts)
+    if (artifacts.length) result.artifacts = artifacts
+  }
+  return result
 }
 
 async function postSearch(fetchFn: FetchFn, body: Record<string, unknown>): Promise<Response> {
@@ -70,7 +78,7 @@ export async function searchWithGeminiComplete(
   fetchFn: FetchFn = fetch,
 ): Promise<GeminiSearchResult> {
   const response = await postSearch(fetchFn, { useCase, query, candidates, stream: false })
-  return validateResult(await response.json().catch(() => null))
+  return validateResult(await response.json().catch(() => null), useCase)
 }
 
 /**
@@ -97,7 +105,7 @@ export async function searchWithGemini(
   }
   const contentType = response.headers.get('content-type') || ''
   if (!response.body || !contentType.includes('text/event-stream'))
-    return validateResult(await response.json().catch(() => null))
+    return validateResult(await response.json().catch(() => null), useCase)
 
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -124,7 +132,7 @@ export async function searchWithGemini(
           receivedDelta = true
           onDelta?.(parsed.text)
         } else if (type === 'done' && parsed) {
-          final = validateResult(parsed)
+          final = validateResult(parsed, useCase)
         } else if (type === 'error') {
           failure = new GeminiSearchError(
             typeof parsed?.code === 'string' ? parsed.code : 'upstream',

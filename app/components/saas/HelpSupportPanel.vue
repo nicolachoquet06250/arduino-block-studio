@@ -6,7 +6,10 @@
 // qui n'existe pas (pas d'adresse support inventée). Le contenu vit
 // dans shared/saas/helpContent.ts, source unique du panneau et du RAG.
 import { computed, ref } from 'vue'
-import { HELP_ENTRIES, HELP_FAQS } from '#shared/saas/helpContent'
+import { HELP_FAQS } from '#shared/saas/helpContent'
+import { HELP_AI_ENTRIES } from '#shared/saas/helpAiKnowledge'
+import type { AiArtifact } from '#shared/saas/aiSearch'
+import HelpAiArtifacts from '~/components/saas/HelpAiArtifacts.vue'
 import { useLocalAiReady } from '~/composables/useLocalAiReady'
 import {
   searchWithLocalAi,
@@ -17,28 +20,30 @@ import { searchWithGemini } from '~/services/geminiSearch'
 const emit = defineEmits<{ navigate: [tab: string] }>()
 const faqs = HELP_FAQS
 
-// Recherche RAG Aide / Support (SPEC-83 + SPEC-85, règle Nicolas
-// 2026-12-19) : IA locale prioritaire si disponible ; Gemini serveur
-// uniquement en repli si IA locale indisponible ET toggle activé
-// (question envoyée à notre serveur, extraits présélectionnés côté
-// serveur, streaming) ; toggle désactivé = mots-clés, aucun appel
-// Gemini. Réponses fondées uniquement sur le contenu réel ci-dessus,
-// sources citées ; hors contenu = dit.
+// Recherche RAG Aide / Support (SPEC-83 + SPEC-85 + SPEC-87, règles
+// Nicolas 2026-12-19) : IA locale prioritaire si disponible ; Gemini
+// serveur uniquement en repli si IA locale indisponible ET toggle
+// activé (question envoyée à notre serveur, extraits présélectionnés
+// côté serveur, streaming) ; toggle désactivé = mots-clés, aucun
+// appel Gemini. Uniquement ici (« Mais que dans la recherche dans
+// l'aide »), l'IA peut aussi répondre sur les blocs/documentation et
+// générer un exemple de câblage SVG ou un diagramme Mermaid, fondés
+// sur le catalogue réel des blocs et du câblage (helpAiKnowledge.ts),
+// sources citées ; hors contenu = dit. Paramètres, documentation et
+// blocs restent cantonnés à leur rôle bridé, sans génération.
 const { engineChoice } = useLocalAiReady()
 const query = ref('')
 const loading = ref(false)
 const answer = ref('')
 const error = ref('')
 const aiSources = ref<LocalAiCandidate[]>([])
+const aiArtifacts = ref<AiArtifact[]>([])
 const searchedFor = ref('')
 const engine = ref<'gemini' | 'local' | ''>('')
-const helpCandidates = HELP_ENTRIES.map(entry => ({
-  title: entry.title, sourcePath: entry.section, href: entry.href ?? '',
-  content: entry.content, tab: entry.tab,
-}))
+const helpCandidates = HELP_AI_ENTRIES
 const keywordResults = computed(() =>
   query.value.trim() ? selectLocalAiCandidates(helpCandidates, query.value, 5) : [])
-const noContext = 'Le contenu d’aide ne couvre pas cette question : aucune réponse inventée. Essayez la documentation ou reformulez.'
+const noContext = 'Le contenu d’aide, le catalogue des blocs et le catalogue de câblage ne couvrent pas cette question : aucune réponse inventée. Essayez la documentation ou reformulez.'
 async function runGeminiSearch() {
   const text = query.value.trim()
   if (!text || loading.value) return
@@ -46,6 +51,7 @@ async function runGeminiSearch() {
   error.value = ''
   answer.value = ''
   aiSources.value = []
+  aiArtifacts.value = []
   searchedFor.value = text
   engine.value = 'gemini'
   try {
@@ -54,6 +60,7 @@ async function runGeminiSearch() {
     if (result.engine === 'none') { answer.value = ''; error.value = noContext; return }
     answer.value = result.answer
     aiSources.value = result.sources
+    aiArtifacts.value = result.artifacts ?? []
   } catch (e) {
     error.value = 'Recherche Gemini impossible : '
       + (e instanceof Error ? e.message : 'erreur du serveur.')
@@ -67,14 +74,16 @@ async function runLocalAiSearch() {
   error.value = ''
   answer.value = ''
   aiSources.value = []
+  aiArtifacts.value = []
   searchedFor.value = text
   engine.value = 'local'
   try {
-    const candidates = selectLocalAiCandidates(helpCandidates, text, 6)
+    const candidates = selectLocalAiCandidates(helpCandidates, text, 8)
     if (!candidates.length) { error.value = noContext; return }
     const result = await searchWithLocalAi(text, candidates, undefined, 'help')
     answer.value = result.answer
     aiSources.value = result.sources
+    aiArtifacts.value = result.artifacts ?? []
   } catch (e) {
     error.value = 'Recherche par IA locale impossible : '
       + (e instanceof Error ? e.message : 'erreur du navigateur.')
@@ -94,7 +103,7 @@ async function runLocalAiSearch() {
       <label :class="$style.searchField">
         <span>Rechercher dans l’aide</span>
         <input v-model="query" type="search" autocomplete="off"
-          placeholder="Ex. : mes élèves doivent-ils payer ?"
+          placeholder="Ex. : quel bloc pour déclarer une variable ? un câblage LED en SVG ?"
           data-help-search-input
           @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
       </label>
@@ -115,8 +124,9 @@ async function runLocalAiSearch() {
         <template v-else>IA locale indisponible dans ce navigateur : Gemini prend le relais (toggle activé) — votre question est envoyée à notre serveur, qui la transmet à Google Gemini avec les extraits d’aide pertinents ; la réponse s’affiche progressivement.</template>
       </p>
       <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-help-ai-result>
-        <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible), fondée sur le contenu d’aide ci-dessous' : 'Réponse de l’IA locale, fondée sur le contenu d’aide ci-dessous' }}</p>
+        <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible), fondée sur l’aide, le catalogue des blocs et le catalogue de câblage' : 'Réponse de l’IA locale, fondée sur l’aide, le catalogue des blocs et le catalogue de câblage' }}</p>
         <p v-if="answer" :class="$style.answer">{{ answer }}</p>
+        <HelpAiArtifacts v-if="aiArtifacts.length" :artifacts="aiArtifacts" />
         <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
         <template v-if="aiSources.length">
           <p :class="$style.caption">Sources citées</p>

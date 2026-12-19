@@ -10,7 +10,7 @@
 // activé. Session requise côté serveur pour tous les usages
 // (documentation incluse, précision Nicolas 2026-12-19 : aucun appel
 // Gemini déconnecté). Limite de débit par IP (quota de la clé).
-import { HELP_ENTRIES } from '#shared/saas/helpContent'
+import { HELP_AI_ENTRIES } from '#shared/saas/helpAiKnowledge'
 import { SETTINGS_CATALOG } from '#shared/saas/settingsCatalog'
 import {
   isAiUseCase,
@@ -33,10 +33,10 @@ const rateLimiter = createRateLimiter(20, 10 * 60_000)
 
 function serverCandidates(useCase: AiUseCase, query: string): AiCandidate[] {
   if (useCase === 'help') {
-    return selectAiCandidates(HELP_ENTRIES.map(entry => ({
-      title: entry.title, sourcePath: entry.section, href: entry.href ?? '',
-      content: entry.content, tab: entry.tab,
-    })), query, 6)
+    // SPEC-87 : corpus aide + catalogue réel des blocs + catalogue
+    // réel de câblage, présélectionné côté serveur (jamais fourni
+    // par le client) ; seule l'aide peut générer SVG/Mermaid.
+    return selectAiCandidates(HELP_AI_ENTRIES, query, 8)
   }
   if (useCase === 'settings') {
     return selectAiCandidates(SETTINGS_CATALOG.map(entry => ({
@@ -114,7 +114,7 @@ export default defineEventHandler(async (event) => {
               }
             },
           })
-          send('done', { engine: 'gemini', model: GEMINI_MODEL, answer: result.answer, sources: result.sources })
+          send('done', { engine: 'gemini', model: GEMINI_MODEL, answer: result.answer, sources: result.sources, ...(useCase === 'help' && result.artifacts ? { artifacts: result.artifacts } : {}) })
         } catch (error) {
           const code = error instanceof GeminiError ? error.code : 'upstream'
           send('error', { code, message: error instanceof Error ? error.message : 'Gemini indisponible.' })
@@ -127,7 +127,7 @@ export default defineEventHandler(async (event) => {
 
   try {
     const result = await callGeminiSearch(options)
-    return { engine: 'gemini', model: GEMINI_MODEL, answer: result.answer, sources: result.sources }
+    return { engine: 'gemini', model: GEMINI_MODEL, answer: result.answer, sources: result.sources, ...(useCase === 'help' && result.artifacts ? { artifacts: result.artifacts } : {}) }
   } catch (error) {
     if (error instanceof GeminiError) {
       throw createError({

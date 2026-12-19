@@ -181,7 +181,7 @@ describe('préférence recherche par IA locale', () => {
     await flushPromises(); await nextTick()
     await wrapper.get('[data-help-ai-run]').trigger('click')
     await flushPromises(); await nextTick()
-    expect(wrapper.get('[data-help-ai-result]').text()).toContain('ne couvre pas cette question')
+    expect(wrapper.get('[data-help-ai-result]').text()).toContain('ne couvrent pas cette question')
     expect(create).not.toHaveBeenCalled()
     wrapper.unmount()
     window.localStorage.clear()

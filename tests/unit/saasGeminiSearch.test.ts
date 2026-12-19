@@ -49,7 +49,10 @@ describe('recherche Gemini serveur (Interactions, simulée)', () => {
       expect(body.input).toContain('[0]')
       expect(body.system_instruction).toContain('uniquement')
       expect(body.response_format.mime_type).toBe('application/json')
-      expect(body.response_format.schema.required).toEqual(['answer', 'sources'])
+      // SPEC-87 : artefacts SVG/Mermaid pour l'aide seulement,
+      // les autres usages restent bridés à {answer, sources}.
+      expect(body.response_format.schema.required).toEqual(
+        useCase === 'help' ? ['answer', 'sources', 'artifacts'] : ['answer', 'sources'])
     }
     // Prompts distincts par usage.
     const systems = (['help', 'settings', 'documentation', 'blocks'] as const)

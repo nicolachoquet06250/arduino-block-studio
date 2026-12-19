@@ -1514,6 +1514,94 @@ test('E2E-SAAS-42: Gemini streaming paramètres aide et documentation, sources r
   await expect(page.getByText('Sources du catalogue utilisées')).toBeVisible()
 })
 
+// IA Aide / Support enrichie (SPEC-87, Nicolas 2026-12-19) :
+// uniquement dans l'aide, l'IA locale simulée génère un câblage SVG
+// rendu sanitisé, un diagramme Mermaid rendu par le vrai mermaid, et
+// répond quel bloc déclarer une variable depuis le catalogue réel.
+// Les paramètres restent bridés : aucun artefact n'y est rendu.
+test('E2E-SAAS-45: aide IA câblage SVG, Mermaid et bloc variable, paramètres bridés', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('arduino-block-studio.local-ai-search-enabled', 'true')
+    const ledSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 160" onload="alert(1)">'
+      + '<script>alert(2)</' + 'script>'
+      + '<rect x="20" y="40" width="120" height="80" fill="#0f766e"/>'
+      + '<text x="80" y="85" text-anchor="middle" fill="#ffffff">Arduino Uno</text>'
+      + '<line x1="140" y1="60" x2="240" y2="60" stroke="#dc2626" stroke-width="3"/>'
+      + '<text x="190" y="50" text-anchor="middle">D13</text>'
+      + '<circle cx="260" cy="60" r="14" fill="#facc15"/>'
+      + '<text x="260" y="95" text-anchor="middle">LED + 220 Ω</text>'
+      + '<text x="260" y="140" text-anchor="middle">GND</text></svg>'
+    ;(window as any).LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async (input: string) => {
+          const question = input.match(/Question : (.+)/)?.[1] ?? ''
+          if (question.includes('câblage'))
+            return JSON.stringify({
+              answer: 'Branchez la LED + résistance 220 Ω : SIG sur D13, autre patte sur GND.',
+              sources: [0],
+              artifacts: [{ kind: 'svg', title: 'LED sur D13', svg: ledSvg }],
+            })
+          if (question.includes('mermaid'))
+            return JSON.stringify({
+              answer: 'Voici le déroulement du programme.',
+              sources: [0],
+              artifacts: [{
+                kind: 'mermaid', title: 'Déroulement du programme',
+                code: 'flowchart TD\n  A["Initialisation (Setup)"] --> B["Boucle Infinie (Loop)"]\n  B --> C{"Si (if)"}',
+              }],
+            })
+          if (question.includes('variable'))
+            return JSON.stringify({
+              answer: 'Utilisez le bloc « Variable », catégorie Variables & mémoire, en mode init : nom, type (dataType) et valeur initiale.',
+              sources: [0],
+              artifacts: [],
+            })
+          // Paramètres : même si le modèle tentait un artefact, il est ignoré.
+          return JSON.stringify({
+            answer: 'La double authentification se gère dans Sécurité.',
+            sources: [0],
+            artifacts: [{ kind: 'svg', title: 'Interdit ici', svg: ledSvg }],
+          })
+        },
+        destroy: () => {},
+      }),
+    }
+  })
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  // Paramètres bridés : texte + navigation, aucun SVG/Mermaid rendu.
+  await page.getByLabel('Rechercher un réglage').fill('activer la double authentification')
+  await page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true }).click()
+  await expect(page.getByText('La double authentification se gère dans Sécurité.')).toBeVisible()
+  await expect(page.locator('[data-help-ai-artifacts]')).toHaveCount(0)
+  await expect(page.getByText('Interdit ici')).toHaveCount(0)
+  // Aide : câblage SVG rendu et sanitisé.
+  await page.getByRole('button', { name: 'Aide / Support' }).click()
+  await page.getByLabel('Rechercher dans l’aide').fill('exemple de câblage en SVG pour brancher une LED')
+  await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
+  const svgArtifact = page.locator('[data-help-ai-artifact="svg"]')
+  await expect(svgArtifact).toBeVisible()
+  await expect(svgArtifact.locator('[data-help-ai-artifact-svg] svg')).toBeVisible()
+  await expect(svgArtifact).toContainText('Arduino Uno')
+  await expect(svgArtifact).toContainText('D13')
+  await expect(svgArtifact.locator('script')).toHaveCount(0)
+  await expect(page.locator('[data-help-ai-result]')).toContainText('LED + résistance 220 Ω')
+  // Aide : diagramme Mermaid rendu par le vrai mermaid.
+  await page.getByLabel('Rechercher dans l’aide').fill('diagramme mermaid du programme')
+  await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
+  const mermaidArtifact = page.locator('[data-help-ai-artifact="mermaid"]')
+  await expect(mermaidArtifact).toBeVisible()
+  await expect(mermaidArtifact.locator('[data-help-ai-artifact-svg] svg')).toBeVisible({ timeout: 20_000 })
+  await expect(mermaidArtifact).toContainText('Initialisation (Setup)')
+  await expect(mermaidArtifact).toContainText('Boucle Infinie (Loop)')
+  // Aide : quel bloc pour déclarer une variable, source catalogue.
+  await page.getByLabel('Rechercher dans l’aide').fill('quel bloc utiliser pour déclarer une variable ?')
+  await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
+  await expect(page.locator('[data-help-ai-result]')).toContainText('bloc « Variable »')
+  await expect(page.locator('[data-help-ai-result]')).toContainText('mode init')
+  await expect(page.locator('[data-help-ai-result]')).toContainText('Variables & mémoire')
+})
+
 test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historique, réactivation', async ({ page }) => {
   // Compte cible créé pour ce test : aucun compte partagé n'est suspendu.
   const email = `modere-${Date.now()}@exemple.fr`
