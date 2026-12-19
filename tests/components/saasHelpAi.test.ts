@@ -215,4 +215,28 @@ describe('IA Aide / Support enrichie (SPEC-87, modèle local simulé)', () => {
     expect(wrapper.find('svg').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it('COMP-SAAS-AIDE-07: réponse bloc Variable avec lien direct vers sa page de documentation', async () => {
+    // SPEC-90 (Nicolas 2026-12-19) : la partie de réponse qui pointe
+    // vers la documentation porte le lien direct, en plus du texte
+    // et des sources citées ; lien réel du catalogue uniquement.
+    mockLocalAi()
+    const wrapper = mount(HelpSupportPanel)
+    await flushPromises(); await nextTick()
+    await askHelp(wrapper, 'quel bloc utiliser pour déclarer une variable ?')
+    const result = wrapper.get('[data-help-ai-result]')
+    const expected = '/docs/blocks/donnees-et-operations/variables-et-memoire/variable/'
+    const inline = result.get('[data-help-doc-link]')
+    expect(inline.attributes('href')).toBe(expected)
+    expect(inline.text()).toContain('Variable')
+    // Le reste de l'exploitation est toujours là : texte + sources.
+    expect(result.text()).toContain('mode init')
+    expect(result.text()).toContain('Sources citées')
+    const sourceLink = result.get('[data-help-source-link]')
+    expect(sourceLink.attributes('href')).toBe(expected)
+    expect(sourceLink.text()).toContain('Ouvrir la documentation')
+    // Aucun lien générique /docs/blocks/ ni inventé dans le résultat.
+    expect(result.findAll('a').every(a => a.attributes('href') !== '/docs/blocks/')).toBe(true)
+    wrapper.unmount()
+  })
 })

@@ -309,6 +309,7 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [SPEC-87 — IA Aide / Support : exemples de câblage SVG, diagrammes Mermaid et réponses blocs/documentation, uniquement dans l'aide](specifications/87-ia-aide-svg-mermaid-blocs.md)
 - [SPEC-88 — Loader plein écran pendant les actions d'administration](specifications/88-loader-plein-ecran-actions-administration.md)
 - [SPEC-89 — Navigation : chaque onglet du dashboard est une page distincte, connexion déjà connecté redirige selon l’arrivée](specifications/89-navigation-dashboard-pages-onglets-connexion-connecte.md)
+- [SPEC-90 — Header documentation vignette profil, brand vers la home, liens directs documentation dans l’aide IA](specifications/90-header-documentation-liens-aide.md)
 - [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
 - [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
 - [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)

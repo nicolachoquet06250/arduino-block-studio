@@ -11,7 +11,7 @@
 // peut être cité comme source. Les autres recherches IA (paramètres,
 // documentation, blocs) n'utilisent pas ce corpus et restent bridées
 // à leur rôle (SPEC-83/85).
-import { blockDefinitions, categories } from '#shared/data/blocks'
+import { blockDefinitions, categories, categoryFamilies } from '#shared/data/blocks'
 import { wiringCatalog } from '#shared/data/wiringCatalog'
 import { HELP_ENTRIES } from '#shared/saas/helpContent'
 import type { BlockKey } from '#shared/types/blocks'
@@ -61,12 +61,36 @@ function blockContent(key: BlockKey): string {
   ].join(' ')
 }
 
+/**
+ * Lien direct vers la page de documentation réelle d'un bloc
+ * (demande Nicolas 2026-12-19 : « si certaines parties de réponse IA
+ * pointent vers une page de la documentation, n'hésite pas a placer
+ * le lien pour y accéder directement »). Même slugification que les
+ * fiches docs/blocks/<famille>/<catégorie>/<bloc>.md (vérifiée contre
+ * scripts/block-doc-paths.json par les tests unitaires : les 75
+ * blocs, aucun lien inventé ni générique /docs/blocks/).
+ */
+const docsSlug = (value: string) => value.toLowerCase().normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' et ')
+  .replace(/\+/g, ' plus ').replace(/[−–-]/g, ' ')
+  .replace(/×/g, ' multiplication ').replace(/÷/g, ' division ')
+  .replace(/%/g, ' pourcent ').replace(/²/g, '2').replace(/\|/g, ' ou ')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').replace(/-+/g, '-')
+export function blockDocsHref(key: BlockKey): string {
+  const definition = blockDefinitions[key]
+  const category = categories.find(item => item.key === definition.category)!
+  const family = categoryFamilies.find(item => item.key === category.family)!
+  return '/docs/blocks/' + docsSlug(family.label) + '/' + docsSlug(category.label)
+    + '/' + docsSlug(definition.title) + '/'
+}
+
 export const HELP_BLOCK_ENTRIES: HelpAiEntry[] = (Object.keys(blockDefinitions) as BlockKey[])
   .map(key => ({
     title: `Bloc « ${blockDefinitions[key].title} »`,
     sourcePath: `Catalogue des blocs — ${categoryLabel(blockDefinitions[key].category)}`,
-    href: '/docs/blocks/',
-    content: blockContent(key),
+    href: blockDocsHref(key),
+    content: blockContent(key)
+      + ` Page de documentation du bloc : ${blockDocsHref(key)} (lien direct placé par l’application quand ce bloc est cité).`,
   }))
 
 export const HELP_WIRING_ENTRIES: HelpAiEntry[] = wiringCatalog.map(item => ({

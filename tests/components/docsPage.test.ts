@@ -1,11 +1,14 @@
 import './nuxtAutoImport'
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import DocsPage from '~/pages/docs/[[...slug]].vue'
 import { docsEntries, docsHomeHref } from '~/services/docsCatalog'
 
 describe('documentation web Vue', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
   it('COMP-DOCSWEB-01: renders documentation with the original theme, Markdown links and images', async () => {
     const entry = docsEntries.find(page => page.sourcePath ===
       'docs/blocks/programmation-et-logique/programme/initialisation-setup.md')!
@@ -18,15 +21,21 @@ describe('documentation web Vue', () => {
       expect(wrapper.find('[data-docs-markdown] img').attributes('src')).toBeTruthy()
       expect(wrapper.find('nav[aria-label="Fil d’Ariane"]').exists()).toBe(true)
       expect(wrapper.find('aside[aria-label="Navigation de la documentation"]').exists()).toBe(true)
-      const brand = wrapper.get('header a[aria-label="Arduino Block Doc — Éditeur"]')
-      expect(brand.attributes('href')).toBeTruthy()
+      // SPEC-90 (Nicolas 2026-12-19) : titre / logo vers la home,
+      // plus l'éditeur ; les 2 boutons de droite ont disparu.
+      const brand = wrapper.get('header a[aria-label="Arduino Block Doc — Accueil"]')
+      expect(brand.attributes('href')).toBe('/')
       expect(brand.text()).toContain('Arduino Block')
       expect(brand.text()).toContain('Doc')
       expect(brand.text()).not.toContain('Studio')
       expect(brand.find('[aria-label="Arduino Block - ICARE Doc"]').exists()).toBe(true)
       expect(brand.get('img').attributes('src')).toContain('/icons/icon-64.png')
       expect(brand.get('img').attributes('alt')).toBe('')
-      expect(wrapper.text()).toContain('Éditeur')
+      const header = wrapper.get('header')
+      expect(header.findAll('a').map(a => a.text().trim()))
+        .not.toContain('Documentation')
+      expect(header.findAll('a').map(a => a.text().trim())).not.toContain('Éditeur')
+      expect(header.find('a[href="/editor/"]').exists()).toBe(false)
     } finally { wrapper.unmount() }
   })
 
@@ -109,5 +118,54 @@ describe('documentation web Vue', () => {
     const wrapper = mount(DocsPage)
     expect(wrapper.get('[role="status"]').text()).toContain('Document introuvable')
     expect(wrapper.find('[data-docs-markdown]').exists()).toBe(false)
+  })
+
+  it('COMP-DOCSWEB-05: header déconnecté cohérent home, Se connecter et Essayer gratuitement, pas de vignette', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })))
+    window.history.replaceState(null, '', docsHomeHref)
+    const wrapper = mount(DocsPage, { attachTo: document.body })
+    try {
+      await flushPromises(); await nextTick()
+      const header = wrapper.get('header')
+      expect(header.get('[data-docs-brand]').attributes('href')).toBe('/')
+      expect(header.get('[data-docs-login]').attributes('href')).toBe('/connexion')
+      expect(header.get('[data-docs-login]').text()).toContain('Se connecter')
+      expect(header.get('[data-docs-try]').attributes('href')).toBe('/connexion')
+      expect(header.get('[data-docs-try]').text()).toContain('Essayer gratuitement')
+      expect(header.find('[data-docs-user-chip]').exists()).toBe(false)
+      expect(header.find('button[aria-label="Se déconnecter"]').exists()).toBe(false)
+      // Sommaire mobile conservé.
+      expect(header.find('button[aria-label="Afficher le sommaire"]').exists()).toBe(true)
+    } finally { wrapper.unmount() }
+  })
+
+  it('COMP-DOCSWEB-06: header connecté, vignette profil et déconnexion comme les autres pages', async () => {
+    const fetchMock = vi.fn(async (url: string) => url === '/api/auth/session'
+      ? new Response(JSON.stringify({ user: { displayName: 'Marie Maker' } }),
+        { status: 200, headers: { 'content-type': 'application/json' } })
+      : new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const assign = vi.fn()
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, assign, href: window.location.href },
+      configurable: true,
+    })
+    window.history.replaceState(null, '', docsHomeHref)
+    const wrapper = mount(DocsPage, { attachTo: document.body })
+    try {
+      await flushPromises(); await nextTick()
+      const header = wrapper.get('header')
+      expect(header.get('[data-docs-brand]').attributes('href')).toBe('/')
+      const chip = header.get('[data-docs-user-chip]')
+      expect(chip.get('a').attributes('href')).toBe('/dashboard/profil')
+      expect(chip.get('a').text()).toBe('Marie Maker')
+      expect(header.find('[data-docs-login]').exists()).toBe(false)
+      expect(header.find('[data-docs-try]').exists()).toBe(false)
+      expect(header.findAll('a').map(a => a.text().trim())).not.toContain('Éditeur')
+      await chip.get('button[aria-label="Se déconnecter"]').trigger('click')
+      await flushPromises()
+      expect(fetchMock).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
+      expect(assign).toHaveBeenCalledWith('/connexion?deconnecte=1')
+    } finally { wrapper.unmount() }
   })
 })

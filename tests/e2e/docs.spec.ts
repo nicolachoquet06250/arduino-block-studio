@@ -41,12 +41,20 @@ test('E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots', as
   await expect(page.getByRole('link', { name: /Voir le Markdown source/ })).toHaveAttribute('href', /github\.com/)
 })
 
-test('E2E-DOCS-03: readers can search the whole tree and return to the editor', async ({ page }) => {
+test('E2E-DOCS-03: readers can search the whole tree and return home via the brand', async ({ page }) => {
   await page.goto('docs/')
   // La page docs Nuxt est client-only : attendre le montage.
   const sidebar = page.locator('#docs-navigation')
   await expect(sidebar).toBeAttached()
-  const brand = page.locator('header a[aria-label="Arduino Block Doc — Éditeur"]')
+  // SPEC-90 (Nicolas 2026-12-19) : titre / logo vers la home, plus
+  // l'éditeur ; les 2 boutons de droite sont abandonnés, déconnecté
+  // = Se connecter / Essayer gratuitement comme la home.
+  const brand = page.locator('header a[aria-label="Arduino Block Doc — Accueil"]')
+  await expect(brand).toHaveAttribute('href', '/')
+  await expect(page.locator('header [data-docs-login]')).toBeVisible()
+  await expect(page.locator('header [data-docs-user-chip]')).toHaveCount(0)
+  await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
+  await expect(page.locator('header').getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
   await expect(brand).toContainText('Arduino Block')
   await expect(brand).toContainText('Doc')
   await expect(brand).not.toContainText('Studio')
@@ -71,16 +79,9 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
   await expect(results.getByRole('link').first()).toBeVisible()
   await results.getByRole('link').first().click()
   await expect(page.locator('[data-docs-markdown]')).toContainText('EEPROM')
-  await page.getByRole('link', { name: /Éditeur/ }).first().click()
-  await expect(page.locator('#mobile-palette')).toBeAttached()
-  await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toContainText('Studio')
-  const mobileHeaderMenu = page.locator('#btn-mobile-menu')
-  if (await mobileHeaderMenu.isVisible()) {
-    await mobileHeaderMenu.click()
-    await expect(page.getByRole('menuitem', { name: 'Documentation' })).toBeVisible()
-  } else {
-    await expect(page.getByRole('link', { name: 'Documentation' })).toBeVisible()
-  }
+  // Le titre / logo ramène à la home (plus l'éditeur).
+  await brand.click()
+  await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
 })
 
 test('E2E-DOCS-04: directory levels are unique and nested correctly in the navigation', async ({ page }) => {

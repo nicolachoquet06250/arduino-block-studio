@@ -8,6 +8,7 @@
 import { computed, ref } from 'vue'
 import { HELP_FAQS } from '#shared/saas/helpContent'
 import { HELP_AI_ENTRIES } from '#shared/saas/helpAiKnowledge'
+import { helpAnswerSegments } from '#shared/saas/helpAnswerLinks'
 import type { AiArtifact } from '#shared/saas/aiSearch'
 import HelpAiArtifacts from '~/components/saas/HelpAiArtifacts.vue'
 import { useLocalAiReady } from '~/composables/useLocalAiReady'
@@ -43,6 +44,12 @@ const engine = ref<'gemini' | 'local' | ''>('')
 const helpCandidates = HELP_AI_ENTRIES
 const keywordResults = computed(() =>
   query.value.trim() ? selectLocalAiCandidates(helpCandidates, query.value, 5) : [])
+// Lien direct documentation dans la réponse (Nicolas 2026-12-19) :
+// quand une partie de la réponse pointe vers une page de
+// documentation citée en source, la mention devient un lien direct
+// vers cette page, en plus du reste (texte, artefacts, sources).
+// Liens du catalogue réel uniquement (helpAnswerLinks.ts).
+const answerSegments = computed(() => helpAnswerSegments(answer.value, aiSources.value))
 const noContext = 'Le contenu d’aide, le catalogue des blocs et le catalogue de câblage ne couvrent pas cette question : aucune réponse inventée. Essayez la documentation ou reformulez.'
 async function runGeminiSearch() {
   const text = query.value.trim()
@@ -125,7 +132,7 @@ async function runLocalAiSearch() {
       </p>
       <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-help-ai-result>
         <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible), fondée sur l’aide, le catalogue des blocs et le catalogue de câblage' : 'Réponse de l’IA locale, fondée sur l’aide, le catalogue des blocs et le catalogue de câblage' }}</p>
-        <p v-if="answer" :class="$style.answer">{{ answer }}</p>
+        <p v-if="answer" :class="$style.answer"><template v-for="(segment, index) in answerSegments" :key="index"><a v-if="segment.href" :href="segment.href" :class="$style.docLink" data-help-doc-link>{{ segment.text }}</a><template v-else>{{ segment.text }}</template></template></p>
         <HelpAiArtifacts v-if="aiArtifacts.length" :artifacts="aiArtifacts" />
         <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
         <template v-if="aiSources.length">
@@ -136,7 +143,7 @@ async function runLocalAiSearch() {
               <span> — {{ source.sourcePath }}</span>
               <button v-if="source.tab" type="button" :class="$style.sourceLink"
                 @click="emit('navigate', source.tab)">Ouvrir →</button>
-              <a v-else-if="source.href" :href="source.href" :class="$style.sourceLink">Ouvrir →</a>
+              <a v-else-if="source.href" :href="source.href" :class="$style.sourceLink" data-help-source-link>{{ source.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
             </li>
           </ul>
         </template>
@@ -145,6 +152,9 @@ async function runLocalAiSearch() {
         <li v-for="result in keywordResults" :key="result.title">
           <strong>{{ result.title }}</strong>
           <span>{{ result.sourcePath }} — {{ result.excerpt }}</span>
+          <button v-if="result.tab" type="button" :class="$style.sourceLink"
+            @click="emit('navigate', result.tab)">Ouvrir →</button>
+          <a v-else-if="result.href" :href="result.href" :class="$style.sourceLink" data-help-keyword-link>{{ result.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
         </li>
       </ul>
       <p v-else-if="query.trim()" :class="$style.note" role="status">
@@ -253,8 +263,12 @@ async function runLocalAiSearch() {
 .error { color: var(--saas-error, #fca5a5); line-height: 1.6; }
 .sources { list-style: none; display: grid; gap: 8px; color: var(--saas-fg, #f1f5f9); }
 .sources span { color: var(--saas-muted, #94a3b8); }
+.docLink { color: var(--saas-link, #5eead4); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.docLink:hover { filter: brightness(1.15); }
+.docLink:focus-visible, .sourceLink:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
 .sourceLink { margin-left: 10px; background: transparent; border: 0; color: var(--saas-link, #5eead4); font-weight: 800; cursor: pointer; text-decoration: underline; font: inherit; }
 .keywordList { list-style: none; display: grid; }
 .keywordList li { display: grid; gap: 3px; border-bottom: 1px solid var(--saas-line, #1e293b); padding: 12px 4px; color: var(--saas-fg, #f1f5f9); }
+.keywordList .sourceLink { margin-left: 0; justify-self: start; }
 .keywordList span { color: var(--saas-muted, #94a3b8); line-height: 1.55; font-size: 14px; }
 </style>

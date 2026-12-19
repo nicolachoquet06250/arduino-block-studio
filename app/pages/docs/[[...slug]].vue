@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
-import { docsEntries, docsHomeHref, editorHref, findDocsPage, makeDocsTree } from '~/services/docsCatalog'
+import { docsEntries, docsHomeHref, findDocsPage, makeDocsTree } from '~/services/docsCatalog'
 import { renderDocsMarkdown } from '~/services/docsMarkdown'
 import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, resolveAiEngine, type LocalAiState } from '#shared/saas/localAiSearch'
 import { checkLocalAiState, searchWithLocalAi, selectLocalAiCandidates, type LocalAiCandidate } from '~/services/localAiSearch'
@@ -71,6 +71,7 @@ const aiEngineChoice = computed(() => resolveAiEngine(localAiEnabled.value, loca
 // Connecté ? Vérifié via la session serveur ; tant que ce n'est pas
 // confirmé (ou si déconnecté), aucune UI IA dans la documentation.
 const connected = ref(false)
+const displayName = ref('')
 const docsAiVisible = computed(() => connected.value && localAiEnabled.value)
 async function refreshLocalAi() {
   localAiEnabled.value = readLocalAiEnabled(window.localStorage)
@@ -80,7 +81,17 @@ async function refreshConnected() {
   try {
     const response = await fetch('/api/auth/session')
     connected.value = response.ok
-  } catch { connected.value = false }
+    displayName.value = response.ok
+      ? ((await response.json().catch(() => null))?.user?.displayName ?? '')
+      : ''
+  } catch { connected.value = false; displayName.value = '' }
+}
+// Vignette profil / déconnexion du header (Nicolas 2026-12-19),
+// identique aux autres pages (LandingHeader, SaasShell) : pseudo
+// vers Mon profil, déconnexion en icône distincte, jamais l'email.
+async function logout() {
+  await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+  window.location.assign('/connexion?deconnecte=1')
 }
 async function runGeminiSearch(section: (typeof sections)[number]) {
   const query = section.query.value.trim()
@@ -180,18 +191,26 @@ const breadcrumbs = computed(() => {
 <template>
   <div :class="$style.shell">
     <header :class="$style.header">
-      <a :href="editorHref" :class="$style.brand" aria-label="Arduino Block Doc — Éditeur">
+      <!-- Header documentation (Nicolas 2026-12-19) : à gauche le
+           titre / logo pointe sur la home, plus l'éditeur ; à droite
+           les deux boutons Documentation / Éditeur sont abandonnés
+           au profit de la vignette profil / déconnexion comme les
+           autres pages (connecté), Se connecter / Essayer
+           gratuitement (déconnecté, comme la home). -->
+      <a href="/" :class="$style.brand" aria-label="Arduino Block Doc — Accueil" data-docs-brand>
         <BrandMark suffix="Doc" show-mobile-text />
       </a>
       <div :class="$style.headerRight">
-        <a :href="docsHomeHref" :class="$style.docsHome" aria-current="location">
-          <i class="fa-solid fa-book-open" aria-hidden="true" />
-          <span>Documentation</span>
-        </a>
-        <a :href="editorHref" :class="$style.editorLink">
-          <i class="fa-solid fa-arrow-left" aria-hidden="true" />
-          <span>Éditeur</span>
-        </a>
+        <span v-if="connected" :class="$style.userChip" data-docs-user-chip>
+          <a href="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}</a>
+          <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+          </button>
+        </span>
+        <template v-else>
+          <a href="/connexion" :class="$style.loginLink" data-docs-login>Se connecter</a>
+          <a href="/connexion" :class="$style.tryLink" data-docs-try>Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+        </template>
         <button type="button" :class="$style.menuToggle" aria-label="Afficher le sommaire"
           :aria-expanded="sidebarOpen" @click="sidebarOpen = !sidebarOpen">
           <i class="fa-solid fa-bars" aria-hidden="true" />
@@ -312,9 +331,20 @@ const breadcrumbs = computed(() => {
 .brand { display:flex; align-items:center; text-decoration:none; min-width:0; }
 .brand:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:3px; }
 .headerRight { display:flex; gap:9px; align-items:center; }
-.docsHome, .editorLink { display:flex; align-items:center; gap:9px; padding:8px 12px; font-size:12px; text-decoration:none; border:1px solid var(--color-slate-700); color:var(--color-slate-300); background:var(--color-slate-800); border-radius:var(--radius-md); }
-.docsHome { border-color:color-mix(in srgb, var(--color-brand-500) 45%, transparent); color:var(--color-brand-400); }
-.docsHome:hover, .editorLink:hover { color:var(--color-white); border-color:var(--color-slate-500); }
+/* Vignette profil/déconnexion : mêmes couleurs et géométrie que
+   LandingHeader / SaasShell (dashboard, admin, home). */
+.userChip { display:inline-flex; align-items:stretch; border:1px solid #1d5a55; border-radius:999px; overflow:hidden; background:#0a2e33; max-width:min(46vw,280px); }
+.userName { display:inline-flex; align-items:center; padding:8px 6px 8px 16px; min-height:40px; color:#5eead4; font-weight:650; font-size:14px; text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.userName:hover { text-decoration:underline; }
+.userName:focus-visible, .logout:focus-visible, .loginLink:focus-visible, .tryLink:focus-visible { outline:2px solid #2dd4bf; outline-offset:-2px; }
+.logout { display:inline-flex; align-items:center; justify-content:center; border:none; border-left:1px solid #1d5a55; background:transparent; color:#f1f5f9; padding:8px 12px; min-height:40px; min-width:44px; cursor:pointer; flex:none; }
+.logout:hover { background:#123f45; }
+/* Déconnecté : cohérent avec la home (Se connecter + CTA vers la
+   connexion, jamais de vignette ni de déconnexion). */
+.loginLink { display:inline-flex; align-items:center; min-height:40px; padding:8px 6px; font-size:14px; font-weight:550; color:var(--color-slate-100); text-decoration:none; white-space:nowrap; }
+.loginLink:hover { text-decoration:underline; }
+.tryLink { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 14px; font-size:14px; font-weight:700; color:#fff; background:#006b64; border-radius:8px; text-decoration:none; white-space:nowrap; }
+.tryLink:hover { filter:brightness(1.12); }
 .menuToggle { display:none; padding:9px; color:var(--color-slate-200); }
 .layout { display:flex; flex:1; min-height:0; min-width:0; position:relative; }
 /* Hauteur max = hauteur de la page (Nicolas 2026-12-19) : la sidebar
@@ -412,8 +442,8 @@ const breadcrumbs = computed(() => {
 }
 @media (max-width:480px) {
   .header { padding:0 11px; }
-  .docsHome span, .editorLink span { display:none; }
-  .docsHome, .editorLink { padding:8px 10px; }
+  .tryLink { display:none; }
+  .userName { padding-left:12px; }
   .headerRight { gap:5px; }
   .documentMeta > span:last-child { text-align:left; }
   .markdown :global(pre) { padding:12px; }

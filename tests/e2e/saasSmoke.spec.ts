@@ -2250,3 +2250,75 @@ test('E2E-SAAS-50: connexion et inscription déjà connecté redirigent selon l�
   await expect(page).toHaveURL(/\/dashboard\/factures$/)
   await expect(page.getByRole('heading', { name: 'Mes factures' })).toBeVisible()
 })
+
+// Header documentation + liens aide (Nicolas 2026-12-19, SPEC-90) :
+// « dans le header on abandonnera les 2 bouton de droite pour la
+// vignette profile / déconnexion et a gauche le titre / logo
+// pointera sur la home et plus l'éditeur » ; « si certaines parties
+// de réponse IA pointent vers une page de la documentation,
+// n'hésite pas a placer le lien pour y accéder directement ».
+test('E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lien direct documentation', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('arduino-block-studio.local-ai-search-enabled', 'true')
+    ;(window as any).LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async () => JSON.stringify({
+          answer: 'Utilisez le bloc « Variable », catégorie Variables & mémoire, en mode init : nom, type (dataType) et valeur initiale.',
+          sources: [0], artifacts: [],
+        }),
+        destroy: () => {},
+      }),
+    }
+  })
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  // Aide : lien direct dans la réponse + source, page réelle du bloc.
+  await page.getByRole('navigation', { name: 'Sections de mon espace' })
+    .getByRole('link', { name: 'Aide / Support', exact: true }).click()
+  await page.getByLabel('Rechercher dans l’aide').fill('quel bloc utiliser pour déclarer une variable ?')
+  await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
+  const result = page.locator('[data-help-ai-result]')
+  const expectedHref = '/docs/blocks/donnees-et-operations/variables-et-memoire/variable/'
+  await expect(result.locator('[data-help-doc-link]')).toHaveAttribute('href', expectedHref)
+  await expect(result.locator('[data-help-doc-link]')).toContainText('Variable')
+  await expect(result).toContainText('mode init')
+  await expect(result.locator('[data-help-source-link]')).toHaveAttribute('href', expectedHref)
+  await expect(result.locator('[data-help-source-link]')).toContainText('Ouvrir la documentation')
+  await testInfo.attach('aide-lien-documentation.png', {
+    body: await page.screenshot(), contentType: 'image/png',
+  })
+  await page.screenshot({ path: 'test-results/aide-lien-documentation.png' })
+  // Le lien direct mène à la vraie page du bloc.
+  await result.locator('[data-help-doc-link]').click()
+  await expect(page).toHaveURL(new RegExp(expectedHref.replaceAll('/', '\\/') + '$'))
+  await expect(page.locator('[data-docs-markdown] h1')).toContainText('Variable')
+  // Header documentation connecté : brand home, vignette profil /
+  // déconnexion, plus les boutons Documentation / Éditeur.
+  const header = page.locator('header')
+  await expect(header.locator('[data-docs-brand]')).toHaveAttribute('href', '/')
+  const chip = header.locator('[data-docs-user-chip]')
+  await expect(chip).toBeVisible()
+  await expect(chip.getByRole('link')).toHaveAttribute('href', '/dashboard/profil')
+  await expect(header.getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
+  await expect(header.getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
+  await expect(header.locator('[data-docs-login]')).toHaveCount(0)
+  await testInfo.attach('docs-header-connecte.png', {
+    body: await page.screenshot(), contentType: 'image/png',
+  })
+  await page.screenshot({ path: 'test-results/docs-header-connecte.png' })
+  // Déconnexion depuis la vignette, puis header déconnecté cohérent.
+  await chip.getByRole('button', { name: 'Se déconnecter' }).click()
+  await expect(page).toHaveURL(/\/connexion\?deconnecte=1$/)
+  await page.goto('docs/')
+  await expect(page.locator('#docs-navigation')).toBeAttached()
+  await expect(page.locator('header [data-docs-brand]')).toHaveAttribute('href', '/')
+  await expect(page.locator('header [data-docs-login]')).toBeVisible()
+  await expect(page.locator('header [data-docs-user-chip]')).toHaveCount(0)
+  await testInfo.attach('docs-header-deconnecte.png', {
+    body: await page.screenshot(), contentType: 'image/png',
+  })
+  await page.screenshot({ path: 'test-results/docs-header-deconnecte.png' })
+  // Brand → home.
+  await page.locator('header [data-docs-brand]').click()
+  await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
+})

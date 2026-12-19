@@ -166,6 +166,8 @@ aucune de ces règles n'est modifiée. Le streaming Gemini affiche le
 texte progressivement ; les artefacts arrivent avec la réponse finale
 validée.
 
+Depuis [SPEC-90](90-header-documentation-liens-aide.md) (Nicolas 2026-12-19), chaque source bloc porte le lien direct de sa page de documentation réelle et la mention citée dans la réponse devient ce lien, en plus du reste de l'exploitation.
+
 ## Contraintes et limites
 
 - Le dessin ne dépend plus du modèle : seul le choix composant/
