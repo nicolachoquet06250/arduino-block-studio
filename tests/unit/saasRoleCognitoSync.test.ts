@@ -13,7 +13,7 @@ import type { SaasConfig } from '../../server/utils/saasConfig'
 const config = (over: Partial<SaasConfig> = {}): SaasConfig => ({
   cognitoRegion: 'eu-west-3', cognitoUserPoolId: 'eu-west-3_testpool',
   cognitoClientId: 'client-test', cognitoClientSecret: '',
-  awsAccessKeyId: 'AKIA-TEST-ONLY', awsSecretAccessKey: 'secret-test-only',
+  awsAccessKeyId: 'cle-acces-test', awsSecretAccessKey: 'valeur-test-non-secrete',
   databaseUrl: '', ownerEmail: 'nicolas@exemple.fr', appOrigin: '',
   authDevMode: false, stripeSecretKey: '', stripeWebhookSecret: '',
   stripePriceMakerMonthly: '', stripePriceMakerYearly: '',
@@ -74,7 +74,7 @@ describe('synchronisation rôle base / groupe Cognito (SPEC-86)', () => {
 
   it('signature SigV4 cognito-idp déterministe sans secret exposé', () => {
     const input = {
-      region: 'eu-west-3', accessKeyId: 'AKIA-TEST-ONLY', secretAccessKey: 'secret-test-only',
+      region: 'eu-west-3', accessKeyId: 'cle-acces-test', secretAccessKey: 'valeur-test-non-secrete',
       target: 'AWSCognitoIdentityProviderService.AdminAddUserToGroup',
       body: '{"UserPoolId":"eu-west-3_testpool","Username":"sub-7","GroupName":"support"}',
       date: new Date('2026-12-19T10:00:00Z'),
@@ -82,8 +82,8 @@ describe('synchronisation rôle base / groupe Cognito (SPEC-86)', () => {
     const headers = signCognitoAdminRequest(input)
     expect(headers['X-Amz-Date']).toBe('20261219T100000Z')
     expect(headers.Authorization).toMatch(
-      /^AWS4-HMAC-SHA256 Credential=AKIA-TEST-ONLY\/20261219\/eu-west-3\/cognito-idp\/aws4_request, SignedHeaders=content-type;host;x-amz-date;x-amz-target, Signature=[0-9a-f]{64}$/)
-    expect(JSON.stringify(headers)).not.toContain('secret-test-only')
+      /^AWS4-HMAC-SHA256 Credential=cle-acces-test\/20261219\/eu-west-3\/cognito-idp\/aws4_request, SignedHeaders=content-type;host;x-amz-date;x-amz-target, Signature=[0-9a-f]{64}$/)
+    expect(JSON.stringify(headers)).not.toContain('valeur-test-non-secrete')
     // Même entrée = même signature ; corps différent = signature différente.
     expect(signCognitoAdminRequest(input).Authorization).toBe(headers.Authorization)
     expect(signCognitoAdminRequest({ ...input, body: '{}' }).Authorization).not.toBe(headers.Authorization)
