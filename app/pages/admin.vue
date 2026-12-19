@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
 useSeoMeta({ title: 'Administration — ArduinoBlock Studio', robots: 'noindex' })
 const route = useRoute()
-const tab = ref('kpi'); const session = ref<any>(null); const error = ref(''); const info = ref('')
+const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'kpi'); const session = ref<any>(null); const error = ref(''); const info = ref('')
 const kpi = ref<any>(null); const users = ref<any[]>([]); const subs = ref<any>(null)
 const plans = ref<any[]>([]); const promos = ref<any[]>([]); const flags = ref<any[]>([])
 const admins = ref<any[]>([]); const auditEntries = ref<any[]>([]); const support = ref<any>(null); const projects = ref<any[]>([]); const search = ref(''); const auditFilter = ref('')
@@ -15,6 +15,7 @@ const pricing = ref<any>(null); const trialForm = ref({ trialDays: 14 })
 const stripeCatalog = ref<any>(null)
 const planStripe = ref<Record<number, { monthly: string, yearly: string }>>({})
 const isOwner = () => session.value?.adminRole === 'proprietaire'
+const isReadonly = () => session.value?.adminRole === 'super_admin_readonly'
 const pricedPlan = (code: string) => pricing.value?.plans?.find((pl: any) => pl.code === code)
 function syncPlanStripe() {
   planStripe.value = Object.fromEntries(plans.value.map((pl: any) => {
@@ -31,11 +32,20 @@ const selectionStatus = (code: string, period: string) =>
   stripeCatalog.value?.selections?.find((x: any) => x.planCode === code && x.period === period)
 const priceOptionLabel = (pr: any) =>
   `${(pr.amountCents / 100).toFixed(2).replace('.', ',')} ${String(pr.currency).toUpperCase()} TTC / ${pr.interval === 'year' ? 'an' : 'mois'} — ${pr.nickname || pr.productName || 'Produit Stripe'} (${pr.id})${pr.taxBehavior && pr.taxBehavior !== 'inclusive' ? ` · taxe : ${pr.taxBehavior}` : ''}`
-const groups = [
+// Pages légales (SPEC-84) : une page d'éditeur par page légale, proposées
+// au propriétaire uniquement (le serveur refuse aussi les autres rôles).
+const legalTabs = [
+  ['legal-mentions', 'Mentions légales (éditeur)', 'mentions-legales', '/mentions-legales'],
+  ['legal-cgv', 'CGV / CGU (éditeur)', 'cgv', '/cgv'],
+  ['legal-confidentialite', 'Confidentialité (éditeur)', 'confidentialite', '/confidentialite'],
+] as const
+const groups = computed(() => [
   ['Plateforme', [['kpi', 'Vue d’ensemble plateforme'], ['users', 'Utilisateurs & clients'], ['subscriptions', 'Abonnements & paiements']]],
   ['Offre & revenus', [['plans', 'Plans & prix'], ['promos', 'Codes promo'], ['flags', 'Feature flags']]],
-  ['Contenu & gouvernance', [['projects', 'Projets & contenu'], ['support', 'Support & modération'], ['admins', 'Super admins & rôles'], ['audit', 'Journal d’audit'], ['settings', 'Paramètres plateforme']]],
-] as const
+  ['Contenu & gouvernance', [['projects', 'Projets & contenu'],
+    ...(isOwner() || isReadonly() ? legalTabs.map(([key, label]) => [key, label] as const) : []),
+    ['support', 'Support & modération'], ['admins', 'Super admins & rôles'], ['audit', 'Journal d’audit'], ['settings', 'Paramètres plateforme']]],
+] as const)
 const filteredUsers = () => users.value.filter(u => !search.value || `${u.displayName} ${u.email} ${u.planCode} ${u.status}`.toLowerCase().includes(search.value.toLowerCase()))
 const filteredAudit = () => auditEntries.value.filter(e => !auditFilter.value || e.action.includes(auditFilter.value))
 const confirmAct = (message: string, fn: () => Promise<any>, done: string) => { if (window.confirm(message)) act(fn, done) }
@@ -74,6 +84,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
   <SaasShell admin title="Administration de la plateforme" :subtitle="session ? `${session.user.displayName} · ${session.adminRole}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
+    <p v-if="isReadonly()" :class="$style.info" role="note">Super admin Readonly : accès en lecture seule à tout le dashboard administrateur. Aucune fonction d’écriture n’est accessible (refus serveur sur toutes les routes d’écriture).</p>
     <div v-if="session?.adminRole && session?.totpEnabled" :class="$style.layout">
       <nav :class="$style.side" aria-label="Sections administration">
         <template v-for="[group, items] in groups" :key="group">
@@ -88,7 +99,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <SaasCard title="MRR"><p :class="$style.big">{{ kpi ? euros(kpi.mrrCents) : '—' }}</p></SaasCard>
           <SaasCard title="Essais / impayés"><p :class="$style.big">{{ kpi?.trials ?? 0 }} / {{ kpi?.unpaid ?? 0 }}</p></SaasCard>
           <SaasCard title="Revenus encaissés"><p :class="$style.big">{{ kpi ? euros(kpi.revenueCents ?? 0) : '—' }}</p></SaasCard>
-          <SaasCard title="Factures Abby en attente"><p :class="$style.big">{{ kpi?.pendingAbby ?? 0 }}</p><button type="button" @click="act(() => $fetch('/api/admin/billing/retry-abby', { method: 'POST' }), 'Reprise Abby lancée.')">Relancer l’émission Abby</button></SaasCard>
+          <SaasCard title="Factures Abby en attente"><p :class="$style.big">{{ kpi?.pendingAbby ?? 0 }}</p><button v-if="!isReadonly()" type="button" @click="act(() => $fetch('/api/admin/billing/retry-abby', { method: 'POST' }), 'Reprise Abby lancée.')">Relancer l’émission Abby</button></SaasCard>
           <SaasCard title="Projets cloud"><p :class="$style.big">{{ kpi?.projects ?? '—' }}</p></SaasCard>
           <SaasCard title="Par plan"><p v-for="(n, code) in kpi?.byPlan" :key="code">{{ code }} : {{ n }}</p></SaasCard>
         </div>
@@ -129,19 +140,19 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
               <span v-if="selectionStatus(p.code, 'mensuel')?.status === 'archive' || selectionStatus(p.code, 'annuel')?.status === 'archive'" :class="$style.error" role="alert">⚠ Prix sélectionné archivé ou introuvable dans Stripe : derniers prix connus conservés publiquement, choisissez un prix actif.</span>
               <span v-if="selectionStatus(p.code, 'mensuel')?.productUrl"><a :href="selectionStatus(p.code, 'mensuel').productUrl" target="_blank" rel="noopener noreferrer">Modifier ce produit dans Stripe ↗</a></span>
             </template>
-            <label>Projets max (vide = illimité)<input v-model.number="p.maxCloudProjects" type="number" min="0" /></label>
-            <label>Historique max (vide = illimité)<input v-model.number="p.maxHistoryVersions" type="number" min="0" /></label>
-            <button :class="$style.primary">Enregistrer les modifications</button>
+            <label>Projets max (vide = illimité)<input v-model.number="p.maxCloudProjects" type="number" min="0" :disabled="isReadonly()" /></label>
+            <label>Historique max (vide = illimité)<input v-model.number="p.maxHistoryVersions" type="number" min="0" :disabled="isReadonly()" /></label>
+            <button :class="$style.primary" :disabled="isReadonly()">Enregistrer les modifications</button>
           </form>
         </section>
         <section v-else-if="tab === 'promos'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Codes promo</h2>
-          <PromoCodesPanel :promos="promos" :users="users"
+          <PromoCodesPanel :promos="promos" :users="users" :read-only="isReadonly()"
             @create="act(() => $fetch('/api/admin/promo-codes', { method: 'POST', body: $event }), 'Code promo créé et synchronisé dans Stripe.')"
             @toggle="act(() => $fetch(`/api/admin/promo-codes/${$event.id}`, { method: 'PATCH', body: { isActive: $event.status !== 'actif' } }), 'Code promo mis à jour dans l’application et dans Stripe.')"
             @cancel="confirmAct(`Annuler définitivement le code ${$event.code} ? Il sera aussi désactivé dans Stripe.`, () => $fetch(`/api/admin/promo-codes/${$event.id}/cancel`, { method: 'POST' }), 'Code promo annulé dans l’application et dans Stripe.')" />
         </section>
         <section v-else-if="tab === 'flags'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Feature flags</h2>
-          <FeatureFlagsPanel :flags="flags"
+          <FeatureFlagsPanel :flags="flags" :read-only="isReadonly()"
             @save="act(() => $fetch('/api/admin/feature-flags', { method: 'PUT', body: $event }), 'Feature flag enregistré.')"
             @toggle="act(() => $fetch(`/api/admin/feature-flags/${$event.key}`, { method: 'PATCH', body: { enabledGlobally: !($event.enabledGlobally || $event.enabledForPlans) } }), 'Feature flag mis à jour.')"
             @remove="confirmAct(`Supprimer le feature flag ${$event.key} ? La fonctionnalité reviendra à son comportement par défaut.`, () => $fetch(`/api/admin/feature-flags/${$event.key}`, { method: 'DELETE' }), 'Feature flag supprimé.')" />
@@ -153,7 +164,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </section>
         <section v-else-if="tab === 'support'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Support & modération</h2>
           <ModerationPanel :users="support?.users ?? []" :history="support?.history ?? []"
-            :actor-id="session.user.id" :actor-role="session.adminRole"
+            :actor-id="session.user.id" :actor-role="session.adminRole" :read-only="isReadonly()"
             @suspend="act(() => $fetch(`/api/admin/users/${$event.userId}/suspend`, { method: 'POST', body: { reason: $event.reason, durationDays: $event.durationDays } }), 'Compte suspendu, motif et durée journalisés.')"
             @reactivate="act(() => $fetch(`/api/admin/users/${$event.userId}/reactivate`, { method: 'POST', body: { reason: $event.reason } }), 'Compte réactivé, motif journalisé.')" />
         </section>
@@ -162,17 +173,20 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <button v-if="!a.isOwner && session.adminRole === 'proprietaire'" type="button" @click="act(() => $fetch(`/api/admin/admins/${a.userId}`, { method: 'DELETE' }), 'Administrateur révoqué.')">Révoquer</button></li></ul>
           <form v-if="session.adminRole === 'proprietaire'" :class="$style.inline" @submit.prevent="act(() => $fetch('/api/admin/admins', { method: 'POST', body: designate }), 'Administrateur désigné. Pensez au groupe Cognito correspondant.')">
             <select v-model.number="designate.userId" required><option :value="0" disabled>Choisir un utilisateur</option><option v-for="u in users" :key="u.id" :value="u.id">{{ u.email }}</option></select>
-            <select v-model="designate.role"><option value="super_admin">Super admin</option><option value="support">Support</option><option value="finance">Finance</option></select>
+            <select v-model="designate.role"><option value="super_admin">Super admin</option><option value="super_admin_readonly">Super admin Readonly</option><option value="support">Support</option><option value="finance">Finance</option></select>
             <button :class="$style.primary">Désigner</button>
           </form>
           <p v-else :class="$style.muted">Seul le propriétaire désigne et révoque les administrateurs.</p>
           <h3>Matrice de permissions par rôle</h3>
-          <p :class="$style.muted">Règle : seul le propriétaire peut désigner ou révoquer un super admin ; son accès est non révocable. Super admin : accès complet sauf désignation. Support : clients, suspension, support et modération. Finance : KPI, abonnements, plans, codes promo et audit.</p>
+          <p :class="$style.muted">Règle : seul le propriétaire peut désigner ou révoquer un super admin ; son accès est non révocable. Super admin : accès complet sauf désignation. Support : clients, suspension, support et modération. Finance : KPI, abonnements, plans, codes promo et audit. Super admin Readonly : tout le dashboard en lecture seule, aucune écriture (refus serveur), éditeurs de pages légales consultables sans enregistrer ni publier. Pages légales en écriture : propriétaire uniquement.</p>
         </section>
         <section v-else-if="tab === 'audit'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Journal d’audit</h2>
           <input v-model="auditFilter" :class="$style.search" placeholder="Filtrer par type d’action…" aria-label="Filtrer le journal d’audit" /><ul :class="$style.list"><li v-for="e in filteredAudit()" :key="e.id"><strong>{{ e.action }}</strong><span>{{ e.actorEmail }} ({{ e.actorRole }}) · {{ e.targetType }} {{ e.targetId }} · {{ e.createdAt }}</span></li></ul>
         </section>
-        <section v-else-if="tab === 'settings'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Paramètres plateforme</h2>
+        <template v-for="[key, label, slug, publicPath] in legalTabs" :key="key">
+          <LegalPageEditorPanel v-if="tab === key && (isOwner() || isReadonly())" :slug="slug" :label="label.replace(' (éditeur)', '')" :public-path="publicPath" :read-only="isReadonly()" />
+        </template>
+        <section v-if="tab === 'settings'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Paramètres plateforme</h2>
           <p :class="$style.muted">Réglages du propriétaire, persistés en base et journalisés dans l’audit. Priorité : <strong>base de données &gt; variables d’environnement</strong> — l’environnement ne sert que de secours initial tant que rien n’est enregistré ici.{{ isOwner() ? '' : ' Votre rôle peut consulter ces réglages, seul le propriétaire les modifie (refus serveur).' }}</p>
           <form :class="$style.planForm" @submit.prevent="act(() => $fetch('/api/admin/settings', { method: 'PUT', body: { trialDays: trialForm.trialDays } }), 'Jours d’essai enregistrés : home, abonnements, dashboard et Checkout Stripe suivent.')">
             <strong>Essai gratuit des plans payants</strong>

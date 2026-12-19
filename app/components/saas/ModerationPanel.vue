@@ -34,6 +34,7 @@ const props = defineProps<{
   history: ModerationHistoryEntry[]
   actorId: number
   actorRole: string
+  readOnly?: boolean
 }>()
 const emit = defineEmits<{
   suspend: [payload: { userId: number, reason: string, durationDays: number | null }]
@@ -122,7 +123,7 @@ const durationLabel = (days?: number | null) =>
             </span>
             <template v-if="user.adminRole"> · {{ user.adminRole }}</template>
           </span>
-          <button v-if="!refusalFor(user)" type="button" :class="$style.action"
+          <button v-if="!readOnly && !refusalFor(user)" type="button" :class="$style.action"
             :data-moderation-toggle="user.email" @click="toggleForm(user)">
             {{ openUserId === user.id ? 'Fermer'
               : user.status === 'suspendu' ? 'Réactiver…' : 'Suspendre…' }}

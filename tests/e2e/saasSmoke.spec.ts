@@ -1464,3 +1464,163 @@ test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historiq
     { data: { reason: 'Tentative interdite', durationDays: 7 } })
   expect(selfSuspend.status()).toBe(403)
 })
+
+test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aperçu côte à côte, image locale, publication, refus autres rôles', async ({ page, request, browser }, testInfo) => {
+  const marker = `Clause e2e ${testInfo.project.name} ${Date.now()}`
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  const original = (await (await page.request.get('api/admin/legal-pages/cgv')).json()).page
+  let imageId = 0
+  try {
+    await page.goto('admin')
+    // Une page d'éditeur par page légale, propriétaire uniquement.
+    for (const label of ['Mentions légales (éditeur)', 'CGV / CGU (éditeur)', 'Confidentialité (éditeur)'])
+      await expect(page.getByRole('button', { name: label })).toBeVisible()
+    await page.getByRole('button', { name: 'CGV / CGU (éditeur)' }).click()
+    const textarea = page.getByLabel('Contenu markdown CGV / CGU')
+    await expect(textarea).toBeVisible()
+    await expect(textarea).toHaveValue(/L221-28/)
+    // Aperçu interprété côte à côte (desktop) / empilé (mobile), même rendu.
+    const preview = page.locator('article.legal-article').first()
+    await expect(preview).toContainText('L221-28')
+    const mdBox = await textarea.boundingBox(); const pvBox = await preview.boundingBox()
+    expect(mdBox && pvBox).toBeTruthy()
+    if (testInfo.project.name === 'desktop-chromium') expect(pvBox!.x).toBeGreaterThan(mdBox!.x + 100)
+    // Upload d'image locale via l'éditeur (PNG 1x1), puis placement.
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64')
+    await page.locator('input[type="file"]').setInputFiles({ name: 'clause-e2e.png', mimeType: 'image/png', buffer: png })
+    await expect(page.getByText(/téléversée/)).toBeVisible()
+    await page.getByRole('button', { name: 'Images locales' }).click()
+    await expect(page.getByText(/clause-e2e\.png ·/)).toBeVisible()
+    await page.getByRole('button', { name: 'Placer', exact: true }).first().click()
+    await expect(textarea).toHaveValue(/\/api\/legal-images\/\d+/)
+    imageId = Number((await textarea.inputValue()).match(/\/api\/legal-images\/(\d+)/)![1])
+    // Image non publiée : invisible du public, visible en aperçu propriétaire.
+    expect((await request.get(`api/legal-images/${imageId}`)).status()).toBe(404)
+    expect((await page.request.get(`api/legal-images/${imageId}`)).status()).toBe(200)
+    // Édition markdown + aperçu synchronisé, script échappé dans l'aperçu.
+    const edited = `${await textarea.inputValue()}\n\n## ${marker}\n\nTexte **publié** <script>alert(1)</script>\n`
+    await textarea.fill(edited)
+    await expect(preview).toContainText(marker)
+    await expect(preview.locator('script')).toHaveCount(0)
+    // Brouillon enregistré : la page publique ne change pas encore.
+    await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click()
+    await expect(page.getByText(/Brouillon enregistré/)).toBeVisible()
+    const beforePublish = await (await request.get('api/legal/cgv')).json()
+    expect(beforePublish.page.markdown).not.toContain(marker)
+    // Publication confirmée : client voit la nouvelle version sanitisée.
+    page.once('dialog', dialog => dialog.accept())
+    await page.getByRole('button', { name: 'Publier', exact: true }).click()
+    await expect(page.getByText(/Publié : version/)).toBeVisible()
+    expect((await request.get(`api/legal-images/${imageId}`)).status()).toBe(200)
+    await page.goto('cgv')
+    await expect(page.getByRole('heading', { name: marker })).toBeVisible()
+    await expect(page.locator('article.legal-article script')).toHaveCount(0)
+    const img = page.locator(`article.legal-article img[src="/api/legal-images/${imageId}"]`)
+    await expect(img).toBeVisible()
+    expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+    // Audit : sauvegarde, publication et upload journalisés.
+    const audit = (await (await page.request.get('api/admin/audit')).json()).entries
+    for (const action of ['legal.draft.save', 'legal.publish', 'legal.image.upload'])
+      expect(audit.some((e: any) => e.action === action), action).toBe(true)
+    // Refus serveur et UI pour support, finance et cliente.
+    for (const [email, password, totp] of [
+      ['support@exemple.fr', devPassword('Support'), true],
+      ['finance@exemple.fr', devPassword('Finance'), true],
+      ['marie@exemple.fr', devPassword('Maker'), false],
+    ] as const) {
+      const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+      const p2 = await ctx.newPage()
+      await login(p2, email, password, totp)
+      expect((await p2.request.get('api/admin/legal-pages/cgv')).status(), email).toBe(403)
+      expect((await p2.request.put('api/admin/legal-pages/cgv',
+        { data: { title: 'X', subtitle: '', markdown: 'piraté' } })).status(), email).toBe(403)
+      expect((await p2.request.post('api/admin/legal-pages/cgv/publish')).status(), email).toBe(403)
+      expect((await p2.request.post('api/admin/legal-images', {
+        multipart: { file: { name: 'x.png', mimeType: 'image/png', buffer: png } },
+      })).status(), email).toBe(403)
+      if (totp) {
+        await p2.goto('admin')
+        await expect(p2.getByRole('button', { name: 'CGV / CGU (éditeur)' })).toHaveCount(0)
+      }
+      await ctx.close()
+    }
+    // SVG refusé même pour le propriétaire.
+    const svg = await page.request.post('api/admin/legal-images', {
+      multipart: { file: { name: 'x.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg><script>alert(1)</script></svg>') } },
+    })
+    expect(svg.status()).toBe(400)
+  } finally {
+    // Restauration du contenu d'origine (état dev partagé entre projets).
+    await page.request.put('api/admin/legal-pages/cgv', {
+      data: { title: original.draftTitle, subtitle: original.draftSubtitle, markdown: original.draftMarkdown },
+    })
+    await page.request.post('api/admin/legal-pages/cgv/publish')
+    if (imageId) await page.request.delete(`api/admin/legal-images/${imageId}`)
+  }
+})
+
+test('E2E-SAAS-40: Super admin Readonly — dashboard complet en lecture, écriture refusée partout', async ({ page, browser }, testInfo) => {
+  await login(page, 'readonly@exemple.fr', devPassword('Readonly'), true)
+  await page.goto('admin')
+  await expect(page.getByText(/Super admin Readonly : accès en lecture seule/)).toBeVisible()
+  for (const label of ['Vue d’ensemble plateforme', 'Utilisateurs & clients', 'Abonnements & paiements',
+    'Plans & prix', 'Codes promo', 'Feature flags', 'Mentions légales (éditeur)', 'CGV / CGU (éditeur)',
+    'Confidentialité (éditeur)', 'Support & modération', 'Super admins & rôles', 'Journal d’audit', 'Paramètres plateforme'])
+    await expect(page.getByRole('button', { name: label })).toBeVisible()
+  // Éditeur légal consultable : markdown + aperçu, aucune écriture UI.
+  await page.getByRole('button', { name: 'CGV / CGU (éditeur)' }).click()
+  const textarea = page.getByLabel('Contenu markdown CGV / CGU')
+  await expect(textarea).toBeVisible()
+  await expect(textarea).toHaveAttribute('readonly', '')
+  await expect(page.locator('article.legal-article').first()).toContainText('L221-28')
+  await expect(page.getByRole('button', { name: 'Publier', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Enregistrer le brouillon' })).toHaveCount(0)
+  await expect(page.getByText(/Lecture seule \(Super admin Readonly\)/)).toBeVisible()
+  // Lectures API autorisées partout.
+  for (const path of ['api/admin/overview', 'api/admin/users', 'api/admin/subscriptions', 'api/admin/plans',
+    'api/admin/settings', 'api/admin/promo-codes', 'api/admin/feature-flags', 'api/admin/projects',
+    'api/admin/support', 'api/admin/admins', 'api/admin/audit', 'api/admin/legal-pages/cgv',
+    'api/admin/legal-pages/mentions-legales', 'api/admin/legal-images'])
+    expect((await page.request.get(path)).status(), `GET ${path}`).toBe(200)
+  // Écritures refusées serveur sur toutes les routes sensibles.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64')
+  const writes: [string, () => Promise<any>][] = [
+    ['prix/essai', () => page.request.put('api/admin/settings', { data: { trialDays: 3 } })],
+    ['plan', () => page.request.patch('api/admin/plans/2', { data: { maxCloudProjects: 1 } })],
+    ['promo créer', () => page.request.post('api/admin/promo-codes', { data: { code: 'READONLY10', percentOff: 10 } })],
+    ['promo basculer', () => page.request.patch('api/admin/promo-codes/1', { data: { isActive: false } })],
+    ['promo annuler', () => page.request.post('api/admin/promo-codes/1/cancel')],
+    ['flag écrire', () => page.request.put('api/admin/feature-flags', { data: { key: 'readonly_test', enabledGlobally: true } })],
+    ['flag basculer', () => page.request.patch('api/admin/feature-flags/classes_beta', { data: { enabledGlobally: true } })],
+    ['flag supprimer', () => page.request.delete('api/admin/feature-flags/classes_beta')],
+    ['modération suspendre', () => page.request.post('api/admin/users/1/suspend', { data: { reason: 'test', durationDays: 1 } })],
+    ['modération réactiver', () => page.request.post('api/admin/users/1/reactivate', { data: { reason: 'test' } })],
+    ['rôles désigner', () => page.request.post('api/admin/admins', { data: { userId: 1, role: 'support' } })],
+    ['rôles révoquer', () => page.request.delete('api/admin/admins/1')],
+    ['abby relancer', () => page.request.post('api/admin/billing/retry-abby')],
+    ['légal brouillon', () => page.request.put('api/admin/legal-pages/cgv', { data: { title: 'X', subtitle: '', markdown: 'piraté' } })],
+    ['légal publier', () => page.request.post('api/admin/legal-pages/cgv/publish')],
+    ['légal image upload', () => page.request.post('api/admin/legal-images', { multipart: { file: { name: 'x.png', mimeType: 'image/png', buffer: png } } })],
+    ['légal image supprimer', () => page.request.delete('api/admin/legal-images/1')],
+  ]
+  for (const [label, run] of writes)
+    expect((await run()).status(), label).toBe(403)
+  // UI écriture absente : promo, flags, modération, désignation.
+  await page.getByRole('button', { name: 'Codes promo' }).click()
+  await expect(page.getByRole('button', { name: 'Créer le code promo' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Feature flags' }).click()
+  await expect(page.getByRole('button', { name: 'Enregistrer le flag' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Super admins & rôles' }).click()
+  await expect(page.getByText('Super admin Readonly : tout le dashboard en lecture seule')).toBeVisible()
+  // Le propriétaire peut assigner le rôle (idempotent sur le compte dev).
+  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+  const owner = await ctx.newPage()
+  await login(owner, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  const users = (await (await owner.request.get('api/admin/users')).json()).users
+  const readonlyUser = users.find((u: any) => u.email === 'readonly@exemple.fr')
+  const designated = await owner.request.post('api/admin/admins',
+    { data: { userId: readonlyUser.id, role: 'super_admin_readonly' } })
+  expect(designated.status()).toBe(200)
+  await ctx.close()
+  void testInfo
+})

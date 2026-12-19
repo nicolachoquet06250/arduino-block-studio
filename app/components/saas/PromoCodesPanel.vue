@@ -4,7 +4,7 @@
 // synchronisé affiché. Section plate, lignes séparées, aucune carte
 // imbriquée.
 import { ref } from 'vue'
-defineProps<{ promos: any[], users: any[] }>()
+defineProps<{ promos: any[], users: any[], readOnly?: boolean }>()
 const emit = defineEmits<{
   create: [payload: any]
   toggle: [promo: any]
@@ -29,7 +29,7 @@ const date = (v: string) => v ? new Date(v).toLocaleDateString('fr-FR') : ''
 <template>
   <div :class="$style.wrap">
     <p :class="$style.muted">Codes <strong>globaux</strong> (tout le monde) ou <strong>assignés à une seule personne</strong> (refus serveur et restriction Stripe si un autre compte tente de l'utiliser). Péremption optionnelle, annulation manuelle définitive. Chaque activation, désactivation et annulation est répercutée dans Stripe avant de changer le statut ici.</p>
-    <form :class="$style.form" @submit.prevent="submit">
+    <form v-if="!readOnly" :class="$style.form" @submit.prevent="submit">
       <label>Code<input v-model="form.code" placeholder="BIENVENUE20" required /></label>
       <label>Remise
         <select v-model="form.kind"><option value="percent">Pourcentage</option><option value="amount">Montant €</option></select>
@@ -62,9 +62,9 @@ const date = (v: string) => v ? new Date(v).toLocaleDateString('fr-FR') : ''
           <span v-if="p.stripeSyncError" :class="$style.error">Erreur de synchronisation : {{ p.stripeSyncError }}</span>
         </div>
         <div :class="$style.actions">
-          <button v-if="p.status === 'actif'" type="button" @click="emit('toggle', p)">Désactiver</button>
-          <button v-else-if="p.status === 'inactif'" type="button" @click="emit('toggle', p)">Activer</button>
-          <button v-if="p.status !== 'annule'" type="button" :class="$style.danger" @click="emit('cancel', p)">Annuler définitivement</button>
+          <button v-if="!readOnly && p.status === 'actif'" type="button" @click="emit('toggle', p)">Désactiver</button>
+          <button v-else-if="!readOnly && p.status === 'inactif'" type="button" @click="emit('toggle', p)">Activer</button>
+          <button v-if="!readOnly && p.status !== 'annule'" type="button" :class="$style.danger" @click="emit('cancel', p)">Annuler définitivement</button>
         </div>
       </li>
     </ul>

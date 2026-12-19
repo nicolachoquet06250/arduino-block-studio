@@ -330,3 +330,41 @@ pre { white-space:pre; }
 
 /* Only visible while an actual touch/pen drag is active. */
 [data-touch-target] { outline:2px dashed var(--color-brand-500) !important; outline-offset:2px; }
+
+/* Pages légales éditables (SPEC-84) : rendu markdown client, aperçu et
+   mode visuel de l'éditeur partagent exactement ce thème. Conteneur plat,
+   jamais de carte imbriquée. */
+.legal-article { display: grid; gap: 14px; line-height: 1.65; color: var(--saas-fg, #f1f5f9); overflow-wrap: anywhere; }
+.legal-article h1 { font-size: 1.7rem; line-height: 1.2; margin-top: 10px; }
+.legal-article h2 { font-size: 1.25rem; line-height: 1.3; margin-top: 16px; }
+.legal-article h3 { font-size: 1.08rem; margin-top: 12px; }
+.legal-article h4, .legal-article h5, .legal-article h6 { font-size: 1rem; margin-top: 10px; }
+.legal-article p, .legal-article li { color: var(--saas-muted, #94a3b8); }
+.legal-article strong { color: var(--saas-fg, #f1f5f9); }
+.legal-article a { color: var(--saas-link, #5eead4); text-decoration: underline; text-underline-offset: 3px; }
+.legal-article ul, .legal-article ol { padding-left: 22px; display: grid; gap: 6px; }
+.legal-article li input[type="checkbox"] { margin-right: 8px; accent-color: var(--saas-primary, #00979d); }
+.legal-article blockquote { border-left: 3px solid var(--saas-primary, #00979d); padding: 4px 0 4px 16px; color: var(--saas-muted, #94a3b8); font-style: italic; }
+.legal-article code { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-line, #1e293b); border-radius: 6px; padding: 1px 6px; font-size: .92em; color: var(--saas-link, #5eead4); }
+.legal-article pre { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-line, #1e293b); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+.legal-article pre code { background: transparent; border: 0; padding: 0; color: var(--saas-fg, #f1f5f9); }
+.legal-article hr { border: 0; border-top: 1px solid var(--saas-input-line, #334155); margin: 10px 0; }
+.legal-article mark { background: rgba(0, 151, 157, .38); color: inherit; border-radius: 3px; padding: 0 2px; }
+.legal-article table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
+.legal-article th, .legal-article td { border: 1px solid var(--saas-input-line, #334155); padding: 8px 12px; text-align: left; }
+.legal-article th { background: var(--saas-card, #111a2e); color: var(--saas-fg, #f1f5f9); }
+.legal-article .legal-align { display: grid; gap: 14px; }
+.legal-article .legal-align--gauche { text-align: left; }
+.legal-article .legal-align--centre { text-align: center; justify-items: center; }
+.legal-article .legal-align--droite { text-align: right; justify-items: end; }
+.legal-article .legal-align--justifie { text-align: justify; }
+.legal-article img.legal-img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 8px 0; }
+.legal-article img.legal-img--gauche { margin-right: auto; }
+.legal-article img.legal-img--centre { margin-inline: auto; }
+.legal-article img.legal-img--droite { margin-left: auto; }
+.legal-article img.legal-img--pleine-largeur { width: 100%; }
+.legal-article img.legal-img--flottant-gauche { float: left; margin: 4px 18px 10px 0; max-width: 50%; }
+.legal-article img.legal-img--flottant-droite { float: right; margin: 4px 0 10px 18px; max-width: 50%; }
+@media (max-width: 640px) {
+  .legal-article img.legal-img--flottant-gauche, .legal-article img.legal-img--flottant-droite { float: none; max-width: 100%; margin-inline: auto; }
+}

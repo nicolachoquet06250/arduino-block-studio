@@ -179,6 +179,7 @@ function seedDev() {
     { sub: 'dev-nicolas', email: 'nicolas@exemple.fr', password: devPassword('Owner'), name: 'Nicolas Choquet', groups: ['super-admin'], confirmed: true, totp: true },
     { sub: 'dev-support', email: 'support@exemple.fr', password: devPassword('Support'), name: 'Sonia Support', groups: ['support'], confirmed: true, totp: true },
     { sub: 'dev-finance', email: 'finance@exemple.fr', password: devPassword('Finance'), name: 'Farid Finance', groups: ['finance'], confirmed: true, totp: true },
+    { sub: 'dev-readonly', email: 'readonly@exemple.fr', password: devPassword('Readonly'), name: 'Rita Readonly', groups: ['super-admin-readonly'], confirmed: true, totp: true },
   ]
   for (const u of seed) devUsers.set(u.email, u)
 }

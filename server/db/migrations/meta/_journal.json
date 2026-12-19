@@ -57,6 +57,13 @@
       "when": 1797663682856,
       "tag": "0007_moderation-comptes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1797665703555,
+      "tag": "0008_pages-legales-editables",
+      "breakpoints": true
     }
   ]
 }

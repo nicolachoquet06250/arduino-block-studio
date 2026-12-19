@@ -10,14 +10,19 @@ import { billingDevMode, createStripePromotion, ensureStripeCustomer, listStripe
 import { KNOWN_FEATURE_FLAGS, promoStatus, validatePromoInput } from '#shared/saas/promoCode'
 import { moderationRefusal, moderationUntil, validateModerationInput } from '#shared/saas/moderation'
 import { requireAdmin } from '../../utils/session'
-import { audit, createPromo, deleteFlag, designateAdmin, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
+import { isLegalSlug, legalPageDefault, validateLegalDraft } from '#shared/saas/legalPages'
+import { cleanLegalImageFilename, validateLegalImageUpload } from '../../utils/legalImages'
+import { audit, createLegalImage, createPromo, deleteLegalImage, getLegalPage, legalImageUsage, listLegalImages, publishLegalPage, saveLegalDraft, deleteFlag, designateAdmin, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
   const path = (getRouterParam(event, 'path') ?? '').replace(/\/$/, '')
   const method = getMethod(event)
-  const body = method === 'GET' ? {} : await readBody(event).catch(() => ({})) ?? {}
-  const guard = (capability?: Capability) => requireAdmin(event, capability)
+  const isLegalImageUpload = path === 'legal-images' && method === 'POST'
+  const body = method === 'GET' || isLegalImageUpload ? {} : await readBody(event).catch(() => ({})) ?? {}
+  // Toute route non-GET est une écriture : refusée au Super admin Readonly
+  // par construction, y compris les futures routes.
+  const guard = (capability?: Capability) => requireAdmin(event, capability, method !== 'GET')
   const log = async (ctx: any, action: string, targetType?: string, targetId?: string, detail?: any) =>
     audit(c, ctx.user.id, ctx.adminRole, action, targetType, targetId, detail)
 
@@ -334,11 +339,11 @@ export default defineEventHandler(async (event) => {
   if (path === 'admins' && method === 'POST') {
     const ctx = await guard('designate_admin')
     const role = String(body.role ?? '')
-    if (!['super_admin', 'support', 'finance'].includes(role))
+    if (!['super_admin', 'super_admin_readonly', 'support', 'finance'].includes(role))
       throw createError({ statusCode: 400, statusMessage: 'Rôle invalide.' })
     const admin = await designateAdmin(c, ctx.user.id, Number(body.userId), role)
     await log(ctx, 'admin.designate', 'user', String(body.userId), { role })
-    return { admin, note: 'Pensez à ajouter aussi l’utilisateur au groupe Cognito correspondant (super-admin/support/finance).' }
+    return { admin, note: 'Pensez à ajouter aussi l’utilisateur au groupe Cognito correspondant (super-admin/super-admin-readonly/support/finance).' }
   }
   const adminDelete = path.match(/^admins\/(\d+)$/)
   if (adminDelete && method === 'DELETE') {
@@ -352,6 +357,64 @@ export default defineEventHandler(async (event) => {
     await guard('audit')
     const [entries, users] = await Promise.all([listAudit(c), listUsers(c)])
     return { entries: entries.map(e => ({ ...e, actorEmail: users.find(u => u.id === e.actorUserId)?.email })) }
+  }
+
+  // Pages légales éditables (SPEC-84) : propriétaire uniquement (capacité
+  // legal_pages, comme les prix). Une page d'éditeur par page légale dans
+  // l'administration ; brouillon sauvegardé puis publication explicite,
+  // chaque action journalisée (slug/version/taille, jamais le contenu).
+  const legalPage = path.match(/^legal-pages\/([a-z-]+)(\/publish)?$/)
+  if (legalPage && (method === 'GET' || method === 'PUT' || (method === 'POST' && legalPage[2]))) {
+    const ctx = await guard(method === 'GET' ? 'legal_consult' : 'legal_pages')
+    const slug = legalPage[1]!
+    if (!isLegalSlug(slug)) throw createError({ statusCode: 404, statusMessage: 'Page légale inconnue.' })
+    if (method === 'GET') {
+      const page = await getLegalPage(c, slug)
+      return { page, label: legalPageDefault(slug)!.label,
+        hasUnpublishedChanges: !!page && (page.draftMarkdown !== page.publishedMarkdown
+          || page.draftTitle !== page.title || page.draftSubtitle !== page.subtitle) }
+    }
+    if (method === 'PUT') {
+      const invalid = validateLegalDraft(body)
+      if (invalid) throw createError({ statusCode: 400, statusMessage: invalid })
+      const page = await saveLegalDraft(c, slug, ctx.user.id,
+        { title: String(body.title), subtitle: String(body.subtitle ?? ''), markdown: String(body.markdown) })
+      await log(ctx, 'legal.draft.save', 'legal_page', slug, { chars: String(body.markdown).length })
+      return { page, hasUnpublishedChanges: true }
+    }
+    const page = await publishLegalPage(c, slug, ctx.user.id)
+    await log(ctx, 'legal.publish', 'legal_page', slug, { version: page.version, chars: String(page.publishedMarkdown).length })
+    return { page, hasUnpublishedChanges: false }
+  }
+  if (path === 'legal-images' && method === 'GET') {
+    await guard('legal_consult')
+    const images = await listLegalImages(c)
+    return { images: await Promise.all(images.map(async img => ({ ...img, usage: await legalImageUsage(c, Number(img.id)) }))) }
+  }
+  if (isLegalImageUpload) {
+    const ctx = await guard('legal_pages')
+    const parts = await readMultipartFormData(event).catch(() => null)
+    const file = parts?.find(part => part.name === 'file' && part.data?.length)
+    if (!file) throw createError({ statusCode: 400, statusMessage: 'Aucun fichier image reçu (champ « file »).' })
+    const filename = cleanLegalImageFilename(file.filename ?? 'image')
+    const checked = validateLegalImageUpload(filename, file.data)
+    if ('error' in checked) throw createError({ statusCode: 400, statusMessage: checked.error })
+    const altText = String(parts?.find(part => part.name === 'alt')?.data?.toString('utf8') ?? '').trim().slice(0, 300)
+    const image = await createLegalImage(c, ctx.user.id, { filename, mimeType: checked.mimeType, altText, data: file.data })
+    await log(ctx, 'legal.image.upload', 'legal_page_image', String(image.id), { filename, mimeType: checked.mimeType, sizeBytes: image.sizeBytes })
+    return { image }
+  }
+  const legalImageDelete = path.match(/^legal-images\/(\d+)$/)
+  if (legalImageDelete && method === 'DELETE') {
+    const ctx = await guard('legal_pages')
+    const id = Number(legalImageDelete[1])
+    const usage = await legalImageUsage(c, id)
+    if (usage.published.length)
+      throw createError({ statusCode: 409, statusMessage: `Image utilisée par la page publiée « ${usage.published.join(', ')} » : retirez-la du texte et publiez avant de la supprimer.` })
+    if (!await deleteLegalImage(c, id))
+      throw createError({ statusCode: 404, statusMessage: 'Image introuvable.' })
+    await log(ctx, 'legal.image.delete', 'legal_page_image', String(id), { draftUsage: usage.draft })
+    return { deleted: true, id }
   }
   throw createError({ statusCode: 404, statusMessage: 'Route administration inconnue.' })
 })

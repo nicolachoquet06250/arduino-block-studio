@@ -4,7 +4,7 @@
 // cascade pour les données possédées, restrict pour l'historique légal/audit,
 // set null pour les liens optionnels (voir ADR-0026).
 // Aucun identifiant en dur : la connexion vient de DATABASE_URL.
-import { bigint, boolean, datetime, index, int, json, mysqlTable, text, uniqueIndex, varchar, type AnyMySqlColumn } from 'drizzle-orm/mysql-core'
+import { bigint, boolean, customType, datetime, index, int, json, mediumtext, mysqlTable, text, uniqueIndex, varchar, type AnyMySqlColumn } from 'drizzle-orm/mysql-core'
 
 const id = () => bigint('id', { mode: 'number' }).autoincrement().primaryKey()
 const createdAt = () => datetime('created_at').notNull().$defaultFn(() => new Date())
@@ -182,4 +182,40 @@ export const platformSettings = mysqlTable('platform_settings', {
   updatedByUserId: bigint('updated_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   createdAt: createdAt(), updatedAt: updatedAt(),
 })
-export const schema = { users, plans, classes, classSessions, classSessionParticipants, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog, platformSettings }
+// Pages légales éditables (SPEC-84) : brouillon et version publiée en
+// markdown, une ligne par page (mentions-legales / cgv / confidentialite).
+// Le client ne voit que published_markdown ; version incrémentée à chaque
+// publication, audit dans audit_log (legal.draft.save / legal.publish).
+export const legalPages = mysqlTable('legal_pages', {
+  id: id(),
+  slug: varchar('slug', { length: 48 }).notNull().unique(),
+  title: varchar('title', { length: 160 }).notNull(),
+  subtitle: varchar('subtitle', { length: 300 }).notNull().default(''),
+  draftTitle: varchar('draft_title', { length: 160 }).notNull(),
+  draftSubtitle: varchar('draft_subtitle', { length: 300 }).notNull().default(''),
+  draftMarkdown: mediumtext('draft_markdown').notNull(),
+  publishedMarkdown: mediumtext('published_markdown').notNull(),
+  version: int('version').notNull().default(1),
+  publishedAt: datetime('published_at'),
+  updatedByUserId: bigint('updated_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+})
+// Images locales des pages légales (SPEC-84) : octets en base (mediumblob,
+// 16 Mio max, limite applicative 5 Mio), servies par /api/legal-images/:id
+// uniquement si référencées par une page publiée (ou aperçu propriétaire).
+// SVG refusé à l'upload (risque script) : PNG/JPEG/GIF/WebP vérifiés par
+// signature binaire, jamais par le seul type déclaré.
+const mediumblob = customType<{ data: Buffer, driverData: Buffer }>({
+  dataType: () => 'mediumblob',
+})
+export const legalPageImages = mysqlTable('legal_page_images', {
+  id: id(),
+  filename: varchar('filename', { length: 190 }).notNull(),
+  mimeType: varchar('mime_type', { length: 64 }).notNull(),
+  sizeBytes: int('size_bytes').notNull(),
+  altText: varchar('alt_text', { length: 300 }).notNull().default(''),
+  data: mediumblob('data').notNull(),
+  uploadedByUserId: bigint('uploaded_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  createdAt: createdAt(),
+}, t => [index('idx_legal_images_created').on(t.createdAt)])
+export const schema = { users, plans, classes, classSessions, classSessionParticipants, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog, platformSettings, legalPages, legalPageImages }

@@ -85,13 +85,16 @@ function safeSub(jwt: string): string {
   if (jwt.startsWith('dev-id.')) return jwt.slice(7)
   try { return String(JSON.parse(Buffer.from(jwt.split('.')[1]!, 'base64url').toString()).sub ?? '') } catch { return '' }
 }
-export async function requireAdmin(event: any, capability?: Parameters<typeof import('#shared/saas/permissions').canAdmin>[1]): Promise<SessionContext> {
-  const { canAdmin } = await import('#shared/saas/permissions')
+export async function requireAdmin(event: any, capability?: Parameters<typeof import('#shared/saas/permissions').canAdmin>[1], write = false): Promise<SessionContext> {
+  const { canAdmin, isReadonlyAdmin } = await import('#shared/saas/permissions')
   const ctx = await requireSession(event)
   if (!ctx.adminRole) throw createError({ statusCode: 403, statusMessage: 'Accès administration refusé.' })
   if (!ctx.identity.totpEnabled)
     throw createError({ statusCode: 403, statusMessage: 'MFA TOTP obligatoire pour l’administration : enrôlez votre application d’authentification.', data: { code: 'TOTP_REQUIRED' } })
   if (capability && !canAdmin(ctx.adminRole, capability))
     throw createError({ statusCode: 403, statusMessage: 'Rôle insuffisant pour cette action.' })
+  // Super admin Readonly : lecture complète, écriture toujours refusée.
+  if (write && isReadonlyAdmin(ctx.adminRole))
+    throw createError({ statusCode: 403, statusMessage: 'Super admin Readonly : accès en lecture seule, aucune écriture autorisée.' })
   return ctx
 }

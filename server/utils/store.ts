@@ -8,6 +8,7 @@ import { dbBoolean, sameId, SAAS_PLANS } from '#shared/saas/plans'
 import * as t from '../db/schema'
 import { dbConfigured, saasUnavailable, type SaasConfig } from './saasConfig'
 import { generateClassSessionCode } from './classSessions'
+import { LEGAL_PAGES, legalImageIdsInMarkdown, legalPageDefault, type LegalSlug } from '#shared/saas/legalPages'
 
 export type Row = Record<string, any>
 const now = () => new Date()
@@ -23,6 +24,7 @@ class MemoryStore {
   subscriptions: Row[] = []; invoices: Row[] = []; promos: Row[] = []; flags: Row[] = []
   classes: Row[] = []; members: Row[] = []; admins: Row[] = []; audit: Row[] = []
   classSessions: Row[] = []; classParticipants: Row[] = []
+  legalPages: Row[] = []; legalImages: Row[] = []
   settings: Row | null = null
   constructor() {
     this.plans = SAAS_PLANS.map((p, i) => ({ id: i + 1, ...p, stripeProductId: null, stripePriceMonthlyId: null, stripePriceYearlyId: null, isActive: true, createdAt: now(), updatedAt: now() }))
@@ -30,6 +32,7 @@ class MemoryStore {
     const nicolas = this.addUser('dev-nicolas', 'nicolas@exemple.fr', 'Nicolas Choquet')
     this.addUser('dev-support', 'support@exemple.fr', 'Sonia Support')
     this.addUser('dev-finance', 'finance@exemple.fr', 'Farid Finance')
+    const readonly = this.addUser('dev-readonly', 'readonly@exemple.fr', 'Rita Readonly')
     this.subscriptions.push({ id: 1, userId: marie.id, planId: 2, status: 'actif', billingPeriod: 'mensuel', currentPeriodStart: now(), currentPeriodEnd: new Date(Date.now() + 30 * 864e5), createdAt: now(), updatedAt: now() })
     this.projects.push(
       { id: 1, ownerUserId: marie.id, name: 'Feu tricolore', description: 'Séquence LED du carrefour', visibility: 'prive', classId: null, classSessionId: null, blocks: [], createdAt: now(), updatedAt: now(), deletedAt: null },
@@ -42,6 +45,7 @@ class MemoryStore {
       { id: 2, key: 'partage_public', description: 'Partage public de projets', enabledGlobally: true, enabledForPlans: null, updatedByUserId: nicolas.id, createdAt: now(), updatedAt: now() },
     )
     this.admins.push({ id: 1, userId: nicolas.id, role: 'proprietaire', isOwner: true, designatedByUserId: null, designatedAt: now(), revokedAt: null, createdAt: now(), updatedAt: now() })
+    this.admins.push({ id: 2, userId: readonly.id, role: 'super_admin_readonly', isOwner: false, designatedByUserId: nicolas.id, designatedAt: now(), revokedAt: null, createdAt: now(), updatedAt: now() })
     this.audit.push({ id: 1, actorUserId: nicolas.id, actorRole: 'proprietaire', action: 'admin.designate', targetType: 'user', targetId: String(nicolas.id), detail: { role: 'proprietaire' }, createdAt: now() })
   }
   addUser(sub: string, email: string, name: string): Row {
@@ -720,4 +724,122 @@ export async function markTrialConsumed(c: SaasConfig, userId: number, planCode:
   const d = getDb(c)
   await d.update(t.users).set({ trialConsumedAt: at, trialPlanCode: planCode })
     .where(and(eq(t.users.id, userId), isNull(t.users.trialConsumedAt)))
+}
+
+// ---------------- Pages légales éditables (SPEC-84) ----------------
+// Amorçage idempotent : première lecture, les trois pages sont créées avec
+// le contenu actuel (brouillons SPEC-80) en brouillon ET en publié.
+export async function ensureLegalPages(c: SaasConfig): Promise<Row[]> {
+  const m = mem(c)
+  if (m) {
+    for (const def of LEGAL_PAGES) {
+      if (!m.legalPages.some(x => x.slug === def.slug))
+        m.legalPages.push({ id: ++m.seq, slug: def.slug, title: def.title, subtitle: def.subtitle,
+          draftTitle: def.title, draftSubtitle: def.subtitle,
+          draftMarkdown: def.markdown, publishedMarkdown: def.markdown,
+          version: 1, publishedAt: now(), updatedByUserId: null, createdAt: now(), updatedAt: now() })
+    }
+    return cleanAll(m.legalPages)
+  }
+  const d = getDb(c)
+  for (const def of LEGAL_PAGES) {
+    await d.insert(t.legalPages).values({ slug: def.slug, title: def.title, subtitle: def.subtitle,
+      draftTitle: def.title, draftSubtitle: def.subtitle,
+      draftMarkdown: def.markdown, publishedMarkdown: def.markdown,
+      version: 1, publishedAt: now() })
+      .onDuplicateKeyUpdate({ set: { slug: def.slug } })
+  }
+  return cleanAll(await d.select().from(t.legalPages))
+}
+export async function getLegalPage(c: SaasConfig, slug: LegalSlug): Promise<Row | null> {
+  const rows = await ensureLegalPages(c)
+  return rows.find(r => r.slug === slug) ?? null
+}
+// Version publique : jamais le brouillon. Base non configurée (avant
+// déploiement de la migration) : contenu par défaut, page jamais cassée.
+export async function getPublishedLegalPage(c: SaasConfig, slug: LegalSlug): Promise<Row> {
+  const def = legalPageDefault(slug)!
+  if (storeMode(c) === 'unconfigured')
+    return { slug, title: def.title, subtitle: def.subtitle, markdown: def.markdown, version: 0, publishedAt: null, source: 'defaut' }
+  const row = await getLegalPage(c, slug)
+  if (!row) return { slug, title: def.title, subtitle: def.subtitle, markdown: def.markdown, version: 0, publishedAt: null, source: 'defaut' }
+  return { slug, title: row.title, subtitle: row.subtitle, markdown: row.publishedMarkdown,
+    version: row.version, publishedAt: row.publishedAt, source: 'base' }
+}
+export async function saveLegalDraft(c: SaasConfig, slug: LegalSlug, byUserId: number,
+  draft: { title: string, subtitle: string, markdown: string }): Promise<Row> {
+  await ensureLegalPages(c)
+  const patch = { draftTitle: draft.title.trim(), draftSubtitle: draft.subtitle.trim(),
+    draftMarkdown: draft.markdown, updatedByUserId: byUserId, updatedAt: now() }
+  const m = mem(c)
+  if (m) { const row = m.legalPages.find(x => x.slug === slug)!; Object.assign(row, patch); return clean(row)! }
+  const d = getDb(c)
+  await d.update(t.legalPages).set(patch).where(eq(t.legalPages.slug, slug))
+  return clean((await d.select().from(t.legalPages).where(eq(t.legalPages.slug, slug)).limit(1))[0] as Row)!
+}
+export async function publishLegalPage(c: SaasConfig, slug: LegalSlug, byUserId: number): Promise<Row> {
+  const current = await getLegalPage(c, slug)
+  if (!current) throw new Error('Page légale introuvable.')
+  const patch = { title: current.draftTitle, subtitle: current.draftSubtitle,
+    publishedMarkdown: current.draftMarkdown, version: Number(current.version) + 1,
+    publishedAt: now(), updatedByUserId: byUserId, updatedAt: now() }
+  const m = mem(c)
+  if (m) { const row = m.legalPages.find(x => x.slug === slug)!; Object.assign(row, patch); return clean(row)! }
+  const d = getDb(c)
+  await d.update(t.legalPages).set(patch).where(eq(t.legalPages.slug, slug))
+  return clean((await d.select().from(t.legalPages).where(eq(t.legalPages.slug, slug)).limit(1))[0] as Row)!
+}
+const legalImageMeta = (r: Row): Row => ({ id: r.id, filename: r.filename, mimeType: r.mimeType,
+  sizeBytes: r.sizeBytes, altText: r.altText ?? '', url: `/api/legal-images/${r.id}`, createdAt: iso(r.createdAt) })
+export async function listLegalImages(c: SaasConfig): Promise<Row[]> {
+  const m = mem(c)
+  if (m) return m.legalImages.map(legalImageMeta).sort((a, b) => Number(b.id) - Number(a.id))
+  const rows = await getDb(c).select({ id: t.legalPageImages.id, filename: t.legalPageImages.filename,
+    mimeType: t.legalPageImages.mimeType, sizeBytes: t.legalPageImages.sizeBytes,
+    altText: t.legalPageImages.altText, createdAt: t.legalPageImages.createdAt })
+    .from(t.legalPageImages).orderBy(desc(t.legalPageImages.id))
+  return rows.map((r: Row) => legalImageMeta(r))
+}
+export async function createLegalImage(c: SaasConfig, byUserId: number,
+  input: { filename: string, mimeType: string, altText: string, data: Buffer }): Promise<Row> {
+  const m = mem(c)
+  if (m) {
+    const row = { id: ++m.seq, filename: input.filename, mimeType: input.mimeType,
+      sizeBytes: input.data.length, altText: input.altText, data: input.data,
+      uploadedByUserId: byUserId, createdAt: now() }
+    m.legalImages.push(row); return legalImageMeta(row)
+  }
+  const d = getDb(c)
+  const inserted: any = await d.insert(t.legalPageImages).values({ filename: input.filename,
+    mimeType: input.mimeType, sizeBytes: input.data.length, altText: input.altText,
+    data: input.data, uploadedByUserId: byUserId })
+  const id = Number(inserted?.[0]?.insertId ?? inserted?.insertId)
+  const row = (await d.select().from(t.legalPageImages).where(eq(t.legalPageImages.id, id)).limit(1))[0]
+  return legalImageMeta(row)
+}
+export async function getLegalImage(c: SaasConfig, id: number): Promise<Row | null> {
+  const m = mem(c)
+  if (m) return m.legalImages.find(x => sameId(x.id, id)) ?? null
+  const row = (await getDb(c).select().from(t.legalPageImages).where(eq(t.legalPageImages.id, id)).limit(1))[0]
+  if (!row) return null
+  return { ...row, data: Buffer.isBuffer(row.data) ? row.data : Buffer.from(row.data ?? []) }
+}
+export async function deleteLegalImage(c: SaasConfig, id: number): Promise<boolean> {
+  const m = mem(c)
+  if (m) { const i = m.legalImages.findIndex(x => sameId(x.id, id)); if (i < 0) return false; m.legalImages.splice(i, 1); return true }
+  const res: any = await getDb(c).delete(t.legalPageImages).where(eq(t.legalPageImages.id, id))
+  return Number(res?.[0]?.affectedRows ?? res?.affectedRows ?? 0) > 0
+}
+// Une image n'est publique que si une page publiée la référence.
+export async function legalImageIsPublished(c: SaasConfig, id: number): Promise<boolean> {
+  if (storeMode(c) === 'unconfigured') return false
+  const rows = await ensureLegalPages(c)
+  return rows.some(r => legalImageIdsInMarkdown(String(r.publishedMarkdown ?? '')).includes(id))
+}
+export async function legalImageUsage(c: SaasConfig, id: number): Promise<{ published: string[], draft: string[] }> {
+  const rows = await ensureLegalPages(c)
+  return {
+    published: rows.filter(r => legalImageIdsInMarkdown(String(r.publishedMarkdown ?? '')).includes(id)).map(r => r.slug),
+    draft: rows.filter(r => legalImageIdsInMarkdown(String(r.draftMarkdown ?? '')).includes(id)).map(r => r.slug),
+  }
 }

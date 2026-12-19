@@ -3,7 +3,7 @@
 // désactivables et supprimables. Effet réel affiché pour les flags
 // branchés, signalement honnête pour les autres. Section plate.
 import { ref } from 'vue'
-defineProps<{ flags: any[] }>()
+defineProps<{ flags: any[], readOnly?: boolean }>()
 const emit = defineEmits<{
   save: [payload: any]
   toggle: [flag: any]
@@ -15,7 +15,7 @@ const isOn = (f: any) => f.enabledGlobally === true || f.enabledGlobally === 1 |
 <template>
   <div :class="$style.wrap">
     <p :class="$style.muted">Droits : super admin et propriétaire uniquement (refus serveur pour les autres rôles). Désactiver coupe le flag partout (global et plans). Supprimer revient au comportement par défaut de la fonctionnalité. Toute action est journalisée dans l'audit.</p>
-    <form :class="$style.form" @submit.prevent="emit('save', { ...form, enabledForPlans: form.enabledForPlans || null }); form.key = ''; form.description = ''">
+    <form v-if="!readOnly" :class="$style.form" @submit.prevent="emit('save', { ...form, enabledForPlans: form.enabledForPlans || null }); form.key = ''; form.description = ''">
       <label>Clé<input v-model="form.key" placeholder="cle_du_flag" required /></label>
       <label>Description<input v-model="form.description" placeholder="À quoi sert ce flag ?" /></label>
       <label>Plans activés (optionnel)<input v-model="form.enabledForPlans" placeholder="classe_pro,maker" /></label>
@@ -31,8 +31,8 @@ const isOn = (f: any) => f.enabledGlobally === true || f.enabledGlobally === 1 |
           <span :class="f.known ? $style.effect : $style.noEffect">{{ f.effect }}</span>
         </div>
         <div :class="$style.actions">
-          <button type="button" @click="emit('toggle', f)">{{ isOn(f) || f.enabledForPlans ? 'Désactiver' : 'Activer' }}</button>
-          <button type="button" :class="$style.danger" @click="emit('remove', f)">Supprimer</button>
+          <button v-if="!readOnly" type="button" @click="emit('toggle', f)">{{ isOn(f) || f.enabledForPlans ? 'Désactiver' : 'Activer' }}</button>
+          <button v-if="!readOnly" type="button" :class="$style.danger" @click="emit('remove', f)">Supprimer</button>
         </div>
       </li>
     </ul>
