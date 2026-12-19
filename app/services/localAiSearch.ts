@@ -6,7 +6,9 @@
 // Chrome quand availability() vaut « downloadable »/« downloading »).
 import {
   isLocalAiAvailability,
+  parseLocalAiUserAgent,
   type LocalAiAvailability,
+  type LocalAiDeviceSignals,
   type LocalAiState,
 } from '#shared/saas/localAiSearch'
 
@@ -210,4 +212,91 @@ export async function searchWithLocalAi(
       return parseLocalAiAnswer(raw, candidates)
     } finally { clearTimeout(timeout) }
   } finally { session.destroy() }
+}
+
+interface UserAgentDataLike {
+  mobile?: boolean
+  brands?: { brand: string, version: string }[]
+  getHighEntropyValues?: (hints: string[]) => Promise<Record<string, unknown>>
+}
+
+/** Nom du GPU via WebGL quand le navigateur l'expose ; jamais la VRAM. */
+function webglGpuName(): string | undefined {
+  try {
+    if (typeof WebGLRenderingContext === 'undefined') return undefined
+    const canvas = document.createElement('canvas')
+    const gl = (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')) as
+      WebGLRenderingContext | null
+    if (!gl) return undefined
+    const debug = gl.getExtension('WEBGL_debug_renderer_info')
+    const renderer = debug
+      ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
+      : gl.getParameter(gl.RENDERER)
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return typeof renderer === 'string' && renderer ? renderer : undefined
+  } catch { return undefined }
+}
+
+/**
+ * Signaux d'appareil pour les indicateurs d'incompatibilité : uniquement
+ * des API navigateur locales (userAgentData, deviceMemory,
+ * hardwareConcurrency, storage.estimate, WebGL), aucun envoi réseau.
+ * Chaque signal absent reste absent : le critère correspondant sera
+ * affiché non mesurable plutôt qu'inventé.
+ */
+export async function collectLocalAiDeviceSignals(
+  nav: Navigator = navigator,
+): Promise<LocalAiDeviceSignals> {
+  const signals = parseLocalAiUserAgent(nav.userAgent || '')
+  const deviceMemory = (nav as Navigator & { deviceMemory?: number }).deviceMemory
+  if (typeof deviceMemory === 'number' && deviceMemory > 0) signals.deviceMemoryGb = deviceMemory
+  if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency > 0)
+    signals.hardwareConcurrency = nav.hardwareConcurrency
+  try {
+    const estimate = await nav.storage?.estimate?.()
+    if (estimate && typeof estimate.quota === 'number')
+      signals.storageAvailableEstimateBytes = Math.max(0, estimate.quota - (estimate.usage ?? 0))
+  } catch { /* estimation indisponible : critère non mesurable */ }
+  signals.gpuName = webglGpuName()
+
+  const uaData = (nav as Navigator & { userAgentData?: UserAgentDataLike }).userAgentData
+  if (uaData) {
+    if (typeof uaData.mobile === 'boolean') signals.mobile = uaData.mobile
+    try {
+      const high = await uaData.getHighEntropyValues?.(
+        ['platform', 'platformVersion', 'uaFullVersion', 'mobile'])
+      const platform = typeof high?.platform === 'string' ? high.platform : ''
+      const platformVersion = typeof high?.platformVersion === 'string' ? high.platformVersion : ''
+      const fullVersion = typeof high?.uaFullVersion === 'string' ? high.uaFullVersion : ''
+      const major = Number(fullVersion.split('.')[0])
+      const isChrome = uaData.brands?.some(brand => brand.brand === 'Google Chrome')
+      if (isChrome && major > 0) {
+        signals.browserName = 'Chrome'
+        signals.chromeVersion = major
+      }
+      if (typeof high?.mobile === 'boolean') signals.mobile = high.mobile
+      if (platform === 'Windows') {
+        // platformVersion >= 13 = Windows 11, sinon Windows 10 : les deux conviennent.
+        signals.osLabel = Number(platformVersion.split('.')[0]) >= 13 ? 'Windows 11' : 'Windows 10'
+        signals.osSupported = true
+      } else if (platform === 'macOS') {
+        const version = Number(platformVersion.split('.')[0])
+        signals.osLabel = platformVersion ? `macOS ${platformVersion}` : 'macOS'
+        if (version > 0) signals.osSupported = version >= 13
+      } else if (platform === 'Linux') {
+        signals.osLabel = 'Linux'
+        signals.osSupported = true
+      } else if (platform === 'Chrome OS') {
+        const build = Number(platformVersion.split('.')[0])
+        signals.osLabel = platformVersion ? `ChromeOS (plateforme ${platformVersion})` : 'ChromeOS'
+        if (build > 0) signals.osSupported = build >= 16389
+      } else if (platform === 'Android') {
+        signals.osLabel = 'Android'
+        signals.mobile = true
+        signals.osSupported = false
+      }
+    } catch { /* repli user-agent déjà collecté */ }
+  }
+  if (signals.mobile) signals.osSupported = false
+  return signals
 }

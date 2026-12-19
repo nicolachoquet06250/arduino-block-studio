@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   LOCAL_AI_CONSTRAINTS,
+  buildLocalAiCriteria,
+  parseLocalAiUserAgent,
   localAiCanDownload,
   localAiCanToggle,
   localAiCompatible,
@@ -11,6 +13,7 @@ import {
 import {
   buildLocalAiPrompt,
   checkLocalAiState,
+  collectLocalAiDeviceSignals,
   downloadLocalAiModel,
   languageModelApi,
   parseLocalAiAnswer,
@@ -165,5 +168,93 @@ describe('recherche par IA locale (service)', () => {
       title: entry.title, sourcePath: entry.group, href: '', content: entry.content, tab: entry.tab,
     })), 'changer le thème sombre')
     expect(theme[0]?.tab).toBe('preferences')
+  })
+
+  it('UNIT-SAAS-IA-09: indicateurs par critère, vert si OK, rouge sinon, gris sans verdict si non mesurable', () => {
+    const byId = (signals: Parameters<typeof buildLocalAiCriteria>[0]) =>
+      Object.fromEntries(buildLocalAiCriteria(signals).map(c => [c.id, c]))
+    // Appareil conforme sur les critères mesurables : vert partout sauf GPU.
+    const ok = byId({
+      browserName: 'Chrome', chromeVersion: 150, osLabel: 'Windows 11', osSupported: true,
+      storageAvailableEstimateBytes: 40e9, deviceMemoryGb: 16, hardwareConcurrency: 8,
+      gpuName: 'GPU simulé',
+    })
+    expect(ok.browser).toMatchObject({ status: 'ok', kind: 'measured', ratio: 1 })
+    expect(ok.storage).toMatchObject({ status: 'ok', kind: 'estimate', ratio: 1 })
+    expect(ok.storage.valueLabel).toContain('Estimation navigateur')
+    expect(ok.ram).toMatchObject({ status: 'ok', kind: 'estimate' })
+    expect(ok.cores).toMatchObject({ status: 'ok', kind: 'measured', ratio: 1 })
+    // VRAM jamais exposée : aucun verdict, aucune barre quantifiée.
+    expect(ok.gpu).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
+    expect(ok.gpu.valueLabel).toContain('GPU simulé')
+
+    // Appareil insuffisant : rouge sur chaque critère mesurable/estimé.
+    const ko = byId({
+      browserName: 'Chrome', chromeVersion: 120, osLabel: 'Windows 10', osSupported: true,
+      storageAvailableEstimateBytes: 11e9, deviceMemoryGb: 4, hardwareConcurrency: 2,
+    })
+    expect(ko.browser.status).toBe('ko')
+    expect(ko.browser.ratio).toBeCloseTo(120 / 148)
+    expect(ko.storage).toMatchObject({ status: 'ko', ratio: 0.5 })
+    expect(ko.ram).toMatchObject({ status: 'ko', ratio: 0.25 })
+    expect(ko.cores).toMatchObject({ status: 'ko', ratio: 0.5 })
+    expect(ko.gpu.status).toBe('unknown')
+
+    // Non mesurable / non concluant : jamais de fausse couleur de verdict.
+    const unknown = byId({ browserName: 'Chrome', chromeVersion: 150, osLabel: 'macOS' })
+    expect(unknown.browser.status).toBe('unknown') // système non confirmé
+    expect(unknown.storage).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
+    expect(unknown.ram).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
+    expect(unknown.cores).toMatchObject({ status: 'unknown', kind: 'unmeasurable', ratio: null })
+    // deviceMemory plafonné à 8 par Chrome : 8 ne prouve ni 16 ni moins.
+    const capped = byId({ deviceMemoryGb: 8 })
+    expect(capped.ram).toMatchObject({ status: 'unknown', kind: 'estimate', ratio: 0.5 })
+    expect(capped.ram.detail).toContain('plafonne')
+    // Mobile et autre navigateur : rouge même avec un Chrome récent.
+    expect(byId({ browserName: 'Chrome', chromeVersion: 150, mobile: true, osSupported: false })
+      .browser.status).toBe('ko')
+    expect(byId({ browserName: 'Firefox' }).browser).toMatchObject({ status: 'ko', ratio: 0 })
+    expect(byId({}).browser).toMatchObject({ status: 'unknown', ratio: null })
+  })
+
+  it('UNIT-SAAS-IA-10: signaux navigateur collectés localement, user-agent et userAgentData distingués', async () => {
+    const windows = parseLocalAiUserAgent(
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36')
+    expect(windows).toMatchObject({ browserName: 'Chrome', chromeVersion: 150, osSupported: true })
+    const mac = parseLocalAiUserAgent(
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36')
+    expect(mac.chromeVersion).toBe(150)
+    expect(mac.osSupported).toBeUndefined() // version macOS figée dans le user-agent
+    expect(parseLocalAiUserAgent('Mozilla/5.0 (Linux; Android 15) Chrome/150.0.0.0 Mobile'))
+      .toMatchObject({ mobile: true, osSupported: false })
+    expect(parseLocalAiUserAgent('Mozilla/5.0 Firefox/140.0').browserName).toBe('Firefox')
+    expect(parseLocalAiUserAgent('Mozilla/5.0 (Windows NT 10.0) Chrome/150.0.0.0 Edg/150.0.0.0')
+      .browserName).toBe('Microsoft Edge')
+
+    const fakeNavigator = {
+      userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/149.0.0.0 Safari/537.36',
+      deviceMemory: 8,
+      hardwareConcurrency: 10,
+      storage: { estimate: async () => ({ quota: 30e9, usage: 5e9 }) },
+      userAgentData: {
+        mobile: false,
+        brands: [{ brand: 'Google Chrome', version: '150' }],
+        getHighEntropyValues: async () => ({
+          platform: 'macOS', platformVersion: '14.2.1', uaFullVersion: '150.0.1.2', mobile: false,
+        }),
+      },
+    } as unknown as Navigator
+    const signals = await collectLocalAiDeviceSignals(fakeNavigator)
+    expect(signals).toMatchObject({
+      browserName: 'Chrome', chromeVersion: 150, osLabel: 'macOS 14.2.1', osSupported: true,
+      deviceMemoryGb: 8, hardwareConcurrency: 10, storageAvailableEstimateBytes: 25e9,
+    })
+    // API absentes ou en échec : signaux absents, aucun chiffre inventé.
+    const bare = await collectLocalAiDeviceSignals({
+      userAgent: '', storage: { estimate: async () => { throw new Error('refusé') } },
+    } as unknown as Navigator)
+    expect(bare.storageAvailableEstimateBytes).toBeUndefined()
+    expect(bare.deviceMemoryGb).toBeUndefined()
+    expect(bare.hardwareConcurrency).toBeUndefined()
   })
 })

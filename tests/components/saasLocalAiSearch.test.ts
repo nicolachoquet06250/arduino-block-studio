@@ -26,6 +26,8 @@ function mockLanguageModel(availability: string, options: {
 
 afterEach(() => {
   delete (globalThis as any).LanguageModel
+  for (const key of ['userAgent', 'deviceMemory', 'hardwareConcurrency', 'storage', 'userAgentData'])
+    delete (window.navigator as any)[key]
   window.localStorage.clear()
   vi.restoreAllMocks()
 })
@@ -212,6 +214,46 @@ describe('préférence recherche par IA locale', () => {
     expect(results.text()).toContain('Préférences')
     await results.get('button').trigger('click')
     expect(wrapper.emitted('navigate')).toEqual([['preferences']])
+    wrapper.unmount()
+  })
+
+  it('COMP-SAAS-IA-12: incompatible, barres vertes si critère OK, rouges sinon, grise si non mesurable', async () => {
+    mockLanguageModel('unavailable')
+    Object.defineProperty(window.navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36',
+    })
+    Object.defineProperty(window.navigator, 'deviceMemory', { configurable: true, value: 4 })
+    Object.defineProperty(window.navigator, 'hardwareConcurrency', { configurable: true, value: 8 })
+    Object.defineProperty(window.navigator, 'storage', {
+      configurable: true,
+      value: { estimate: async () => ({ quota: 12e9, usage: 2e9 }) },
+    })
+    const wrapper = mount(LocalAiSearchPreference)
+    await flushPromises(); await nextTick(); await flushPromises(); await nextTick()
+    expect(wrapper.get<HTMLButtonElement>('[data-local-ai-download]').element.disabled).toBe(true)
+    const criterion = (id: string) => wrapper.get(`[data-local-ai-criterion="${id}"]`)
+    // Chrome 150 / Windows et 8 cœurs : verts. 10 Go estimés et 4 Go de RAM : rouges.
+    expect(criterion('browser').attributes('data-status')).toBe('ok')
+    expect(criterion('cores').attributes('data-status')).toBe('ok')
+    expect(criterion('storage').attributes('data-status')).toBe('ko')
+    expect(criterion('storage').attributes('data-kind')).toBe('estimate')
+    expect(criterion('storage').text()).toContain('Estimation navigateur : 10 Go')
+    expect(criterion('storage').text()).toContain('22 Go d’espace libre')
+    expect(criterion('ram').attributes('data-status')).toBe('ko')
+    expect(criterion('ram').text()).toContain('16 Go de RAM')
+    // VRAM non mesurable : gris, aucun verdict, barre non quantifiée.
+    expect(criterion('gpu').attributes('data-status')).toBe('unknown')
+    expect(criterion('gpu').attributes('data-kind')).toBe('unmeasurable')
+    expect(criterion('gpu').text()).toContain('Non mesurable')
+    expect(wrapper.get('[data-local-ai-bar="gpu"]').attributes('aria-valuenow')).toBeUndefined()
+    // Remplissages proportionnels au seuil de chaque critère.
+    expect(wrapper.get('[data-local-ai-bar="browser"]').attributes('aria-valuenow')).toBe('100')
+    expect(wrapper.get('[data-local-ai-bar="storage"]').attributes('aria-valuenow')).toBe('45')
+    expect(wrapper.get('[data-local-ai-bar="ram"]').attributes('aria-valuenow')).toBe('25')
+    expect(wrapper.get('[data-local-ai-bar="cores"]').attributes('aria-valuenow')).toBe('100')
+    expect(wrapper.text()).toContain('verte')
+    expect(wrapper.text()).toContain('rouge')
     wrapper.unmount()
   })
 })

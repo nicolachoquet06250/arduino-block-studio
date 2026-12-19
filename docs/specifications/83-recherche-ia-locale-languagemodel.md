@@ -87,18 +87,42 @@ stateDiagram-v2
   progression (barre + %), puis ferme la session et revérifie
   `availability()` ; « Modèle prêt » quand `available`.
 - Incompatible (`unsupported` = API absente, `unavailable` = modèle
-  impossible sur l'appareil) : bouton désactivé et contraintes
-  officielles Chrome listées — Chrome 148+ sur ordinateur (Android,
-  iOS, ChromeOS hors Chromebook Plus non pris en charge) ;
-  Windows 10/11, macOS 13+, Linux ou ChromeOS plateforme
-  16389.0.0+ sur Chromebook Plus ; au moins 22 Go libres sur le
-  volume du profil Chrome (modèle retiré sous 10 Go libres) ; GPU
-  strictement plus de 4 Go de VRAM ou CPU 16 Go de RAM et 4 cœurs ;
-  connexion illimitée/non mesurée pour le téléchargement initial.
-  **Honnêteté** : l'API ne dit pas quelle contrainte bloque
-  (`unavailable` sans détail) ; l'interface le dit et cite les
-  contraintes comme explication générique, jamais comme diagnostic
-  de l'appareil.
+  impossible sur l'appareil, `error`) : bouton désactivé et
+  **indicateur par critère** (demande Nicolas 2026-12-19 : « les
+  barres seront rouge ou verte selon si le critère est OK ou non »),
+  liste plate sans carte imbriquée. Cinq critères, barre remplie en
+  proportion du seuil, **verte** si le critère est OK, **rouge**
+  sinon, **grise sans verdict** si le navigateur ne permet pas de le
+  mesurer ou de conclure :
+  1. **Navigateur et système** (mesuré : `userAgentData` haute
+     entropie, repli user-agent) — Chrome 148+ sur ordinateur
+     (Windows 10/11, macOS 13+, Linux, ChromeOS plateforme 16389.0.0+
+     sur Chromebook Plus ; Android, iOS et ChromeOS hors Chromebook
+     Plus exclus). La version macOS du user-agent réduit étant figée
+     à 10.15.7, elle est non concluante sans `userAgentData`.
+  2. **Espace de stockage** (estimation) — 22 Go libres exigés sur le
+     volume du profil Chrome (modèle retiré sous 10 Go libres) face à
+     l'estimation navigateur `storage.estimate()` (quota accordé au
+     site moins usage), affichée comme estimation : ce n'est pas
+     l'espace disque libre réel, que ni LanguageModel ni le web
+     n'exposent.
+  3. **Mémoire vive, voie CPU** (estimation) — 16 Go de RAM face à
+     `navigator.deviceMemory`, estimation approximative **plafonnée à
+     8 Go par Chrome** : une valeur de 8 Go est donc non concluante
+     (grise), jamais un faux rouge ; sous 8 Go, rouge ; absent
+     (autres navigateurs), non mesurable.
+  4. **Cœurs, voie CPU** (mesuré) — 4 cœurs face à
+     `navigator.hardwareConcurrency` (cœurs logiques déclarés).
+  5. **Carte graphique, voie GPU** (non mesurable) — GPU strictement
+     plus de 4 Go de VRAM : la VRAM n'est exposée par aucune API web
+     (WebGL donne au mieux le nom du GPU, affiché quand disponible),
+     donc barre grise hachurée sans verdict ni remplissage.
+  La connexion illimitée/non mesurée exigée pour le téléchargement
+  initial est citée comme non mesurable. **Honnêteté** : l'API ne dit
+  pas quelle contrainte bloque (`unavailable` sans détail) ;
+  l'interface le dit, les indicateurs sont mesurés/estimés localement
+  sans aucun envoi réseau, jamais présentés comme un diagnostic de
+  Chrome, et aucun chiffre n'est inventé.
 - Toggle (interrupteur `role="switch"`) sous le bouton, désactivé
   tant que l'état n'est pas `available`. Préférence persistée en
   `localStorage` de ce navigateur (le modèle vit dans le navigateur,
@@ -160,18 +184,21 @@ mots-clés conservé à l'écran.
 
 ## Validation
 
-Unitaires `UNIT-SAAS-IA-01..08` (états sans téléchargement,
+Unitaires `UNIT-SAAS-IA-01..10` (états sans téléchargement,
 compatibilité/bouton/toggle, contraintes, progression, préférence
 locale, présélection, parsing anti-source-inventée, RAG aide,
-catalogue paramètres), composants `COMP-SAAS-IA-01..11` (sans API,
-incompatible, téléchargeable + progression + prêt, toggle persisté,
-échec de téléchargement, recherche documentation branchée et repli,
-RAG aide + source citée, hors contenu honnête + repli, paramètres IA
-+ navigation, paramètres mots-clés), e2e `E2E-SAAS-35..37` (API
+catalogue paramètres, indicateurs rouge/vert/gris par critère,
+collecte locale des signaux), composants `COMP-SAAS-IA-01..12` (sans
+API, incompatible, téléchargeable + progression + prêt, toggle
+persisté, échec de téléchargement, recherche documentation branchée
+et repli, RAG aide + source citée, hors contenu honnête + repli,
+paramètres IA + navigation, paramètres mots-clés, barres
+rouge/verte/grise sur signaux simulés), e2e `E2E-SAAS-35..37` (API
 simulée : téléchargement, toggle, documentation ; incompatible +
-contraintes + repli ; RAG aide + paramètres + navigation). Captures
-des états principaux des Préférences vérifiées visuellement. Suites
-complètes et CI de la PR #112.
+barres rouge/verte vérifiées en couleurs calculées + repli ; RAG
+aide + paramètres + navigation). Captures des états principaux des
+Préférences, dont incompatible avec barres rouges/vertes, vérifiées
+visuellement. Suites complètes et CI de la PR #112.
 
 ## Références
 

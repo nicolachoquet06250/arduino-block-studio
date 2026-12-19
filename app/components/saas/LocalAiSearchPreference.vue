@@ -3,31 +3,50 @@
 // SPEC-83) : section plate sous les cartes de thème (jamais de carte
 // dans une carte). Bouton de téléchargement du modèle Chrome
 // (LanguageModel / Gemini Nano) actif si le navigateur est compatible,
-// désactivé avec les contraintes officielles sinon ; en dessous, toggle
+// désactivé sinon, avec un indicateur par critère (barre rouge si le
+// critère n'est pas OK, verte s'il est OK, grise sans verdict si le
+// navigateur ne permet pas de le mesurer — demande Nicolas 2026-12-19) ;
+// en dessous, toggle
 // d'activation désactivé tant que le modèle n'est pas téléchargé.
 // Aucun téléchargement sans clic explicite : au montage, seule
 // availability() est appelée.
 import { computed, onMounted, ref } from 'vue'
 import {
   LOCAL_AI_CHANGE_EVENT,
-  LOCAL_AI_CONSTRAINTS,
+  buildLocalAiCriteria,
   localAiCanDownload,
   localAiCanToggle,
   readLocalAiEnabled,
   writeLocalAiEnabled,
+  type LocalAiCriterion,
+  type LocalAiDeviceSignals,
   type LocalAiState,
 } from '#shared/saas/localAiSearch'
-import { checkLocalAiState, downloadLocalAiModel } from '~/services/localAiSearch'
+import {
+  checkLocalAiState,
+  collectLocalAiDeviceSignals,
+  downloadLocalAiModel,
+} from '~/services/localAiSearch'
 
 const state = ref<LocalAiState>('checking')
 const enabled = ref(false)
 const downloading = ref(false)
 const progress = ref<number | null>(null)
 const error = ref('')
+const signals = ref<LocalAiDeviceSignals>({})
 
 const canDownload = computed(() => localAiCanDownload(state.value) && !downloading.value)
 const canToggle = computed(() => localAiCanToggle(state.value) && !downloading.value)
-const incompatible = computed(() => state.value === 'unsupported' || state.value === 'unavailable')
+const incompatible = computed(() =>
+  state.value === 'unsupported' || state.value === 'unavailable' || state.value === 'error')
+const criteria = computed(() => buildLocalAiCriteria(signals.value))
+const criterionVerdict = (criterion: LocalAiCriterion) =>
+  criterion.status === 'ok' ? 'Critère OK'
+    : criterion.status === 'ko' ? 'Critère non rempli'
+      : criterion.kind === 'unmeasurable' ? 'Non mesurable' : 'Non concluant'
+const criterionKind = (criterion: LocalAiCriterion) =>
+  criterion.kind === 'measured' ? 'Mesuré dans le navigateur'
+    : criterion.kind === 'estimate' ? 'Estimation du navigateur' : 'Non mesurable'
 const downloadLabel = computed(() =>
   state.value === 'available' ? 'Modèle téléchargé'
     : downloading.value || state.value === 'downloading' ? 'Téléchargement du modèle…'
@@ -73,6 +92,8 @@ function setEnabled(value: boolean) {
 
 onMounted(async () => {
   enabled.value = readLocalAiEnabled(window.localStorage)
+  // Signaux locaux pour les indicateurs, collectés sans aucun envoi réseau.
+  collectLocalAiDeviceSignals().then(collected => { signals.value = collected }).catch(() => {})
   await refresh()
 })
 </script>
@@ -87,9 +108,48 @@ onMounted(async () => {
       ces recherches. La recherche par mots-clés reste disponible dans tous les cas.
     </p>
     <p :class="$style.status" role="status" data-local-ai-status>{{ statusText }}</p>
-    <ul v-if="incompatible" :class="$style.constraints" data-local-ai-constraints>
-      <li v-for="constraint in LOCAL_AI_CONSTRAINTS" :key="constraint">{{ constraint }}</li>
-    </ul>
+    <div v-if="incompatible" :class="$style.criteria" data-local-ai-constraints>
+      <p :class="$style.criteriaIntro">
+        Indicateurs par critère exigé par Chrome : barre
+        <strong :class="$style.okText">verte</strong> si le critère est OK,
+        <strong :class="$style.koText">rouge</strong> s’il ne l’est pas,
+        grise sans verdict quand le navigateur ne permet pas de le mesurer.
+        Chrome ne dit pas quelle contrainte bloque : ces indicateurs sont
+        mesurés ou estimés localement, ce n’est pas un diagnostic de Chrome.
+      </p>
+      <ul :class="$style.criteriaList">
+        <li v-for="criterion in criteria" :key="criterion.id" :class="$style.criterion"
+          :data-local-ai-criterion="criterion.id" :data-status="criterion.status"
+          :data-kind="criterion.kind">
+          <div :class="$style.criterionHead">
+            <strong>{{ criterion.label }}</strong>
+            <span :class="[$style.verdict, $style[`verdict-${criterion.status}`]]">
+              {{ criterionVerdict(criterion) }}
+            </span>
+          </div>
+          <div :class="[$style.bar, criterion.ratio === null && $style.barUnknown]"
+            role="progressbar" :aria-label="`${criterion.label} : ${criterionVerdict(criterion)}`"
+            aria-valuemin="0" aria-valuemax="100"
+            :aria-valuenow="criterion.ratio === null ? undefined : Math.round(criterion.ratio * 100)"
+            :data-local-ai-bar="criterion.id">
+            <span v-if="criterion.ratio !== null"
+              :class="[$style.barFill, $style[`barFill-${criterion.status}`]]"
+              :style="{ width: `${Math.round(criterion.ratio * 100)}%` }" />
+          </div>
+          <p :class="$style.criterionValue">
+            {{ criterion.valueLabel }} — exigé : {{ criterion.requirementLabel }}.
+          </p>
+          <p :class="$style.criterionDetail">
+            <em>{{ criterionKind(criterion) }}.</em> {{ criterion.detail }}
+          </p>
+        </li>
+      </ul>
+      <p :class="$style.criteriaIntro">
+        Autre contrainte officielle, non mesurable depuis une page web :
+        une connexion illimitée ou non mesurée pour le téléchargement
+        initial du modèle Gemini Nano.
+      </p>
+    </div>
     <div :class="$style.downloadRow">
       <button type="button" :class="$style.download" :disabled="!canDownload"
         data-local-ai-download @click="download">
@@ -121,7 +181,25 @@ onMounted(async () => {
 .text { color: var(--saas-muted, #94a3b8); line-height: 1.6; max-width: 72ch; }
 .text code { font-size: .92em; }
 .status { color: var(--saas-label, #cbd5e1); line-height: 1.6; max-width: 72ch; }
-.constraints { color: var(--saas-muted, #94a3b8); line-height: 1.6; padding-left: 22px; display: grid; gap: 6px; max-width: 78ch; }
+.criteria { display: grid; gap: 14px; max-width: 78ch; }
+.criteriaIntro { color: var(--saas-muted, #94a3b8); line-height: 1.6; }
+.okText { color: #22c55e; }
+.koText { color: #ef4444; }
+.criteriaList { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
+.criterion { display: grid; gap: 6px; }
+.criterionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; color: var(--saas-fg, #f1f5f9); }
+.verdict { font-weight: 800; font-size: 13.5px; }
+.verdict-ok { color: #22c55e; }
+.verdict-ko { color: #ef4444; }
+.verdict-unknown { color: var(--saas-muted, #94a3b8); }
+.bar { height: 12px; border-radius: 999px; background: var(--saas-line, #1e293b); overflow: hidden; }
+.barUnknown { background: repeating-linear-gradient(45deg, var(--saas-line, #1e293b) 0 8px, transparent 8px 16px); border: 1px dashed var(--saas-input-line, #334155); }
+.barFill { display: block; height: 100%; border-radius: 999px; }
+.barFill-ok { background: #22c55e; }
+.barFill-ko { background: #ef4444; }
+.barFill-unknown { background: var(--saas-muted, #94a3b8); }
+.criterionValue { color: var(--saas-label, #cbd5e1); line-height: 1.55; }
+.criterionDetail { color: var(--saas-muted, #94a3b8); line-height: 1.55; font-size: 14px; }
 .downloadRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .download { background: #5eead4; color: #042f2e; font-weight: 800; font-size: 15px; border: 0; border-radius: 10px; padding: 12px 22px; min-height: 48px; cursor: pointer; }
 .download:hover:not(:disabled) { background: #2dd4bf; }

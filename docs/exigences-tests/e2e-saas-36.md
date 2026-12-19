@@ -1,12 +1,12 @@
 ---
 id: "E2E-SAAS-36"
-titre: "Exigence de test — IA locale incompatible, bouton désactivé, contraintes expliquées, repli mots-clés"
+titre: "Exigence de test — IA locale incompatible, bouton désactivé, barres rouge/verte par critère, repli mots-clés"
 type: specification
 statut: implémenté
 mise_a_jour: "2026-12-19"
 ---
 
-# Exigence de test — IA locale incompatible, bouton désactivé, contraintes expliquées, repli mots-clés
+# Exigence de test — IA locale incompatible, bouton désactivé, barres rouge/verte par critère, repli mots-clés
 
 ## Contexte
 
@@ -18,14 +18,14 @@ l'environnement de test.
 
 ## Objectifs
 
-Valider automatiquement : IA locale incompatible, bouton désactivé, contraintes expliquées, repli mots-clés.
+Valider automatiquement : IA locale incompatible, bouton désactivé, barres rouge/verte par critère, repli mots-clés.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
-- Nom / identification : `E2E-SAAS-36: IA locale incompatible, bouton désactivé, contraintes expliquées, repli mots-clés`
+- Nom / identification : `E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/verte par critère, repli mots-clés`
 - Résultat attendu : comportement décrit par le titre, vérifié par le test associé (états simulés de l'API, repli mots-clés, aucune source inventée).
 
 ## Contraintes et limites

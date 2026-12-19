@@ -1326,12 +1326,26 @@ test('E2E-SAAS-35: IA locale téléchargeable, progression, toggle, recherche do
   await expect(page.getByText('Sources du catalogue utilisées')).toBeVisible()
 })
 
-test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, contraintes expliquées, repli mots-clés', async ({ page }) => {
+test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/verte par critère, repli mots-clés', async ({ page }) => {
   await page.addInitScript(() => {
     ;(window as any).LanguageModel = {
       availability: async () => 'unavailable',
       create: async () => { throw new Error('ne doit pas être appelé') },
     }
+    // Signaux d'appareil simulés : Chrome 150/Windows et 8 cœurs OK (vert),
+    // estimation stockage 10 Go et RAM 4 Go insuffisantes (rouge),
+    // VRAM non mesurable (gris, sans verdict).
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/150.0.0.0 Safari/537.36',
+    })
+    Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: undefined })
+    Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: 4 })
+    Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, value: 8 })
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { estimate: async () => ({ quota: 12e9, usage: 2e9 }) },
+    })
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.getByRole('button', { name: 'Préférences' }).click()
@@ -1340,7 +1354,23 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, contraintes expli
   await expect(page.getByRole('switch', { name: 'Activer la recherche par IA locale' })).toBeDisabled()
   await expect(page.getByText(/Chrome 148 ou plus récent/)).toBeVisible()
   await expect(page.getByText(/22 Go d’espace libre/)).toBeVisible()
-  await expect(page.getByText(/16 Go de RAM/)).toBeVisible()
+  await expect(page.getByText(/16 Go de RAM/).first()).toBeVisible()
+  const criterion = (id: string) => page.locator(`[data-local-ai-criterion="${id}"]`)
+  await expect(criterion('browser')).toHaveAttribute('data-status', 'ok')
+  await expect(criterion('cores')).toHaveAttribute('data-status', 'ok')
+  await expect(criterion('storage')).toHaveAttribute('data-status', 'ko')
+  await expect(criterion('storage')).toHaveAttribute('data-kind', 'estimate')
+  await expect(criterion('storage')).toContainText('Estimation navigateur : 10 Go')
+  await expect(criterion('ram')).toHaveAttribute('data-status', 'ko')
+  await expect(criterion('gpu')).toHaveAttribute('data-status', 'unknown')
+  await expect(criterion('gpu')).toContainText('Non mesurable')
+  // Couleurs réelles des remplissages : vert #22c55e, rouge #ef4444.
+  const fillColor = (id: string) => page.locator(`[data-local-ai-bar="${id}"] > span`)
+    .evaluate(element => getComputedStyle(element).backgroundColor)
+  await expect.poll(() => fillColor('browser')).toBe('rgb(34, 197, 94)')
+  await expect.poll(() => fillColor('cores')).toBe('rgb(34, 197, 94)')
+  await expect.poll(() => fillColor('storage')).toBe('rgb(239, 68, 68)')
+  await expect.poll(() => fillColor('ram')).toBe('rgb(239, 68, 68)')
   await page.goto('docs/')
   await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
   await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale' })).toHaveCount(0)
