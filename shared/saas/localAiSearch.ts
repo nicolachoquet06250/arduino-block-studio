@@ -7,6 +7,27 @@
 // d'activation est donc locale à ce navigateur (localStorage), pas
 // attachée au compte — un autre appareil peut ne pas avoir le modèle.
 export const LOCAL_AI_STORAGE_KEY = 'arduino-block-studio.local-ai-search-enabled'
+/**
+ * Libellé exact demandé par Nicolas le 2026-12-19 pour l'état
+ * « downloadable » au chargement : availability() prouve que le
+ * navigateur prend en charge l'API, pas que le modèle pourra
+ * effectivement s'installer (espace disque notamment) — Chrome ne
+ * le vérifiera qu'au clic de téléchargement.
+ */
+export const LOCAL_AI_DOWNLOADABLE_STATUS =
+  'Votre navigateur prend en charge l’IA locale. Chrome vérifiera si le modèle peut être installé.'
+/**
+ * Délai sans aucune progression signalée par Chrome (aucun événement
+ * downloadprogress en augmentation) après un clic de téléchargement
+ * avant d'afficher le message d'absence de progression et de rendre
+ * la main à l'utilisateur (demande Nicolas 2026-12-19). 30 s : les
+ * événements de progression normaux sont bien plus fréquents, et
+ * l'interface ne reste jamais bloquée indéfiniment.
+ */
+export const LOCAL_AI_NO_PROGRESS_TIMEOUT_MS = 30_000
+/** Message affiché quand Chrome ne signale aucune progression. */
+export const LOCAL_AI_NO_PROGRESS_MESSAGE =
+  'Chrome ne signale aucune progression du téléchargement du modèle. Vérifiez l’espace libre sur le volume de votre profil Chrome (au moins 22 Go libres sont exigés), puis réessayez.'
 export const LOCAL_AI_CHANGE_EVENT = 'arduino-block-studio:local-ai-search-change'
 
 /** États renvoyés par LanguageModel.availability() (documentation Chrome). */

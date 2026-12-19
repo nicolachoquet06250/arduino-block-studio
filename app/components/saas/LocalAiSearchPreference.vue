@@ -8,9 +8,12 @@
 // local téléchargé) : il commande la recherche IA — locale
 // prioritaire si disponible, Gemini serveur en repli sinon, aucune
 // IA si désactivé. Aucun téléchargement sans clic explicite.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   LOCAL_AI_CHANGE_EVENT,
+  LOCAL_AI_DOWNLOADABLE_STATUS,
+  LOCAL_AI_NO_PROGRESS_MESSAGE,
+  LOCAL_AI_NO_PROGRESS_TIMEOUT_MS,
   buildLocalAiCriteria,
   localAiCanDownload,
   localAiCanToggle,
@@ -31,6 +34,13 @@ const enabled = ref(false)
 const downloading = ref(false)
 const progress = ref<number | null>(null)
 const error = ref('')
+// Absence de progression signalée par Chrome après un clic
+// (demande Nicolas 2026-12-19) : message + bouton réessayer, jamais
+// d'interface bloquée indéfiniment sur un create() silencieux.
+const stalled = ref(false)
+let downloadAttempt = 0
+let downloadController: AbortController | null = null
+let noProgressTimer: ReturnType<typeof setTimeout> | null = null
 const signals = ref<LocalAiDeviceSignals>({})
 
 const canDownload = computed(() => localAiCanDownload(state.value) && !downloading.value)
@@ -61,7 +71,7 @@ const statusText = computed(() => {
     case 'checking': return 'Vérification de la compatibilité de votre navigateur…'
     case 'unsupported': return 'Votre navigateur ne propose pas l’API LanguageModel : la recherche par IA locale n’y est pas disponible.'
     case 'unavailable': return 'Votre navigateur propose l’API LanguageModel, mais le modèle local ne peut pas fonctionner sur cet appareil. Chrome ne précise pas quelle contrainte bloque ; voici celles qu’il exige :'
-    case 'downloadable': return 'Votre navigateur est compatible : le modèle Gemini Nano peut être téléchargé dans Chrome, puis la recherche fonctionnera entièrement sur votre appareil.'
+    case 'downloadable': return LOCAL_AI_DOWNLOADABLE_STATUS
     case 'downloading': return 'Le modèle est en cours de téléchargement dans Chrome. Cliquez pour suivre sa progression.'
     case 'available': return 'Modèle prêt : la recherche par IA locale peut être activée ci-dessous.'
     default: return 'La vérification de compatibilité a échoué dans votre navigateur.'
@@ -72,19 +82,60 @@ async function refresh() {
   state.value = await checkLocalAiState()
 }
 
+function clearNoProgressTimer() {
+  if (noProgressTimer !== null) clearTimeout(noProgressTimer)
+  noProgressTimer = null
+}
+
+/**
+ * Watchdog d'absence de progression : réarmé à chaque progression
+ * réellement signalée par Chrome (pourcentage en augmentation). S'il
+ * expire, la tentative est annulée (AbortSignal passé à create()),
+ * l'interface est débloquée et le message d'absence de progression
+ * s'affiche avec un bouton réessayer. Une résolution tardive de la
+ * tentative annulée est ignorée (numéro de tentative) : réessayer
+ * relance un create() propre, qui aboutit immédiatement si le modèle
+ * s'était en fait installé entre-temps.
+ */
+function armNoProgressTimer(attempt: number) {
+  clearNoProgressTimer()
+  noProgressTimer = setTimeout(() => {
+    if (attempt !== downloadAttempt || !downloading.value) return
+    downloadAttempt += 1
+    downloadController?.abort()
+    downloading.value = false
+    stalled.value = true
+  }, LOCAL_AI_NO_PROGRESS_TIMEOUT_MS)
+}
+
 async function download() {
   if (!canDownload.value) return
+  const attempt = ++downloadAttempt
+  const controller = new AbortController()
+  downloadController = controller
   downloading.value = true
+  stalled.value = false
   error.value = ''
   progress.value = 0
+  armNoProgressTimer(attempt)
   try {
-    state.value = await downloadLocalAiModel((percent) => { progress.value = percent })
+    const result = await downloadLocalAiModel((percent) => {
+      if (attempt !== downloadAttempt) return
+      if (percent > (progress.value ?? 0)) armNoProgressTimer(attempt)
+      progress.value = percent
+    }, undefined, controller.signal)
+    if (attempt !== downloadAttempt) return
+    state.value = result
     progress.value = 100
   } catch (e) {
+    if (attempt !== downloadAttempt) return
     error.value = `Téléchargement du modèle impossible : ${e instanceof Error ? e.message : 'erreur du navigateur.'} Vérifiez votre connexion et l’espace libre, puis réessayez.`
     await refresh()
   } finally {
-    downloading.value = false
+    if (attempt === downloadAttempt) {
+      clearNoProgressTimer()
+      downloading.value = false
+    }
   }
 }
 
@@ -100,6 +151,12 @@ onMounted(async () => {
   // Signaux locaux pour les indicateurs, collectés sans aucun envoi réseau.
   collectLocalAiDeviceSignals().then(collected => { signals.value = collected }).catch(() => {})
   await refresh()
+})
+
+onUnmounted(() => {
+  downloadAttempt += 1
+  clearNoProgressTimer()
+  downloadController?.abort()
 })
 </script>
 <template>
@@ -180,6 +237,13 @@ onMounted(async () => {
         aria-label="Progression du téléchargement du modèle" data-local-ai-progress />
       <span>{{ progress ?? 0 }} %</span>
     </div>
+    <div v-if="stalled" :class="$style.stalled" data-local-ai-stalled>
+      <p :class="$style.error" role="alert">{{ LOCAL_AI_NO_PROGRESS_MESSAGE }}</p>
+      <button type="button" :class="$style.download" :disabled="!canDownload"
+        data-local-ai-retry @click="download">
+        Réessayer le téléchargement
+      </button>
+    </div>
     <p v-if="error" :class="$style.error" role="alert" data-local-ai-error>{{ error }}</p>
     <label :class="$style.toggleRow">
       <span :class="$style.toggleText">
@@ -225,6 +289,8 @@ onMounted(async () => {
 .progressRow { display: flex; align-items: center; gap: 12px; color: var(--saas-label, #cbd5e1); font-variant-numeric: tabular-nums; }
 .progress { width: min(420px, 70vw); height: 12px; accent-color: #14b8a6; }
 .error { color: var(--saas-error, #fca5a5); line-height: 1.6; max-width: 72ch; }
+/* Bloc plat, jamais de carte dans une carte. */
+.stalled { display: grid; gap: 12px; justify-items: start; }
 .toggleRow { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 6px; cursor: pointer; max-width: 72ch; }
 .toggleDisabled { cursor: not-allowed; opacity: .65; }
 .toggleText { display: grid; gap: 3px; color: var(--saas-fg, #f1f5f9); }

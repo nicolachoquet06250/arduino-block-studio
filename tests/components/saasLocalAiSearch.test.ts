@@ -25,6 +25,7 @@ function mockLanguageModel(availability: string, options: {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   delete (globalThis as any).LanguageModel
   for (const key of ['userAgent', 'deviceMemory', 'hardwareConcurrency', 'userAgentData'])
@@ -71,6 +72,10 @@ describe('préférence recherche par IA locale', () => {
     ;(globalThis as any).LanguageModel = { availability: vi.fn(async () => availability), create }
     const wrapper = mount(LocalAiSearchPreference)
     await flushPromises(); await nextTick()
+    // Libellé exact au chargement (Nicolas 2026-12-19) : prise en
+    // charge de l'API, installation du modèle non promise.
+    expect(wrapper.get('[data-local-ai-status]').text()).toBe(
+      'Votre navigateur prend en charge l’IA locale. Chrome vérifiera si le modèle peut être installé.')
     const button = wrapper.get<HTMLButtonElement>('[data-local-ai-download]')
     expect(button.element.disabled).toBe(false)
     expect(create).not.toHaveBeenCalled()
@@ -254,6 +259,102 @@ describe('préférence recherche par IA locale', () => {
     expect(wrapper.get('[data-local-ai-bar="cores"]').attributes('aria-valuenow')).toBe('100')
     expect(wrapper.text()).toContain('verte')
     expect(wrapper.text()).toContain('rouge')
+    wrapper.unmount()
+  })
+
+  it('COMP-SAAS-IA-13: aucune progression signalée par Chrome, message espace libre et réessai fonctionnel', async () => {
+    let availability = 'downloadable'
+    let attempts = 0
+    let firstSignal: AbortSignal | undefined
+    const create = vi.fn((opts: any) => {
+      attempts += 1
+      if (attempts === 1) {
+        // Chrome silencieux : monitor enregistré, aucun événement de
+        // progression, create() ne se termine qu'à l'annulation.
+        firstSignal = opts.signal
+        opts.monitor({ addEventListener: () => {} })
+        return new Promise((_resolve, reject) => {
+          opts.signal.addEventListener('abort', () =>
+            reject(new DOMException('annulé', 'AbortError')))
+        })
+      }
+      opts.monitor({ addEventListener: (_t: string, listener: any) => listener({ loaded: 1 }) })
+      availability = 'available'
+      return Promise.resolve({ prompt: vi.fn(), destroy: vi.fn() })
+    })
+    ;(globalThis as any).LanguageModel = { availability: vi.fn(async () => availability), create }
+    const wrapper = mount(LocalAiSearchPreference)
+    await flushPromises(); await nextTick()
+    expect(wrapper.get('[data-local-ai-status]').text()).toBe(
+      'Votre navigateur prend en charge l’IA locale. Chrome vérifiera si le modèle peut être installé.')
+    vi.useFakeTimers()
+    await wrapper.get('[data-local-ai-download]').trigger('click')
+    await nextTick()
+    expect(wrapper.find('[data-local-ai-stalled]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(29_000)
+    await nextTick()
+    expect(wrapper.find('[data-local-ai-stalled]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await nextTick()
+    // 30 s sans progression : tentative annulée, interface débloquée,
+    // message invitant à vérifier l'espace libre, réessai proposé.
+    expect(firstSignal?.aborted).toBe(true)
+    const stalled = wrapper.get('[data-local-ai-stalled]')
+    expect(stalled.text()).toContain('aucune progression')
+    expect(stalled.text()).toContain('Vérifiez l’espace libre')
+    expect(stalled.text()).toContain('22 Go')
+    expect(wrapper.get<HTMLButtonElement>('[data-local-ai-retry]').element.disabled).toBe(false)
+    expect(wrapper.get<HTMLButtonElement>('[data-local-ai-download]').element.disabled).toBe(false)
+    expect(wrapper.get<HTMLInputElement>('[data-local-ai-toggle]').element.disabled).toBe(false)
+    expect(wrapper.find('[data-local-ai-error]').exists()).toBe(false)
+    vi.useRealTimers()
+    await nextTick()
+    // click() natif : trigger() reste accroché au scheduler des fake timers.
+    wrapper.get<HTMLButtonElement>('[data-local-ai-retry]').element.click()
+    await nextTick()
+    await flushPromises(); await nextTick()
+    expect(create).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-local-ai-stalled]').exists()).toBe(false)
+    expect(wrapper.get('[data-local-ai-ready]').text()).toContain('Modèle prêt')
+    wrapper.unmount()
+  })
+
+  it('COMP-SAAS-IA-14: chaque progression signalée réarme le délai, un pourcentage figé ne le réarme pas', async () => {
+    let emit: ((loaded: number) => void) | undefined
+    const create = vi.fn((opts: any) => {
+      opts.monitor({
+        addEventListener: (_t: string, listener: any) => {
+          emit = loaded => listener({ loaded })
+          listener({ loaded: 0.42 })
+        },
+      })
+      return new Promise((_resolve, reject) => {
+        opts.signal.addEventListener('abort', () =>
+          reject(new DOMException('annulé', 'AbortError')))
+      })
+    })
+    ;(globalThis as any).LanguageModel = {
+      availability: vi.fn(async () => 'downloadable'), create,
+    }
+    const wrapper = mount(LocalAiSearchPreference)
+    await flushPromises(); await nextTick()
+    vi.useFakeTimers()
+    await wrapper.get('[data-local-ai-download]').trigger('click')
+    await nextTick()
+    expect(wrapper.get('[data-local-ai-progress]').attributes('value')).toBe('42')
+    // 29 s, puis progression réelle à 50 % : le délai repart de zéro.
+    await vi.advanceTimersByTimeAsync(29_000)
+    emit?.(0.5)
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(29_000)
+    await nextTick()
+    expect(wrapper.find('[data-local-ai-stalled]').exists()).toBe(false)
+    // Même pourcentage répété : aucune progression, pas de réarmement.
+    emit?.(0.5)
+    await vi.advanceTimersByTimeAsync(1_000)
+    await nextTick()
+    expect(wrapper.find('[data-local-ai-stalled]').exists()).toBe(true)
+    expect(wrapper.get('[data-local-ai-progress]').attributes('value')).toBe('50')
     wrapper.unmount()
   })
 })

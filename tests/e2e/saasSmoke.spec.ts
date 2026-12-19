@@ -1308,6 +1308,9 @@ test('E2E-SAAS-35: IA locale téléchargeable, progression, toggle, recherche do
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.getByRole('button', { name: 'Préférences' }).click()
   await expect(page.getByRole('heading', { name: 'Recherche par IA', exact: true })).toBeVisible()
+  // Libellé exact au chargement (Nicolas 2026-12-19).
+  await expect(page.locator('[data-local-ai-status]')).toHaveText(
+    'Votre navigateur prend en charge l’IA locale. Chrome vérifiera si le modèle peut être installé.')
   const toggle = page.getByRole('switch', { name: 'Activer la recherche par IA' })
   // Toggle toujours activable, même avant le téléchargement du modèle.
   await expect(toggle).toBeEnabled()
@@ -1405,6 +1408,55 @@ test('E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et n
   await expect(page.locator('[data-help-ai-result]')).toContainText('Questions fréquentes')
 })
 
+
+// Absence de progression (Nicolas 2026-12-19) : Chrome ne signale
+// aucun downloadprogress après le clic -> message espace libre +
+// bouton réessayer, interface débloquée. Horloge Playwright pour ne
+// pas attendre réellement les 30 s du watchdog.
+test('E2E-SAAS-44: IA locale sans progression signalée, message espace libre et réessai fonctionnel', async ({ page }) => {
+  await page.addInitScript(() => {
+    let availability = 'downloadable'
+    let attempts = 0
+    ;(window as any).LanguageModel = {
+      availability: async () => availability,
+      create: (options: any) => {
+        attempts += 1
+        if (attempts === 1) {
+          // Chrome silencieux : aucun événement, fin seulement à l'annulation.
+          options?.monitor?.({ addEventListener: () => {} })
+          return new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('annulé', 'AbortError')))
+          })
+        }
+        options?.monitor?.({
+          addEventListener: (_type: string, listener: any) => listener({ loaded: 1 }),
+        })
+        availability = 'available'
+        return Promise.resolve({ prompt: async () => '{}', destroy: () => {} })
+      },
+    }
+  })
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.getByRole('button', { name: 'Préférences' }).click()
+  await expect(page.locator('[data-local-ai-status]')).toHaveText(
+    'Votre navigateur prend en charge l’IA locale. Chrome vérifiera si le modèle peut être installé.')
+  await page.clock.install()
+  await page.getByRole('button', { name: 'Télécharger le modèle' }).click()
+  await page.clock.fastForward(29_000)
+  await expect(page.locator('[data-local-ai-stalled]')).toHaveCount(0)
+  await page.clock.fastForward(1_000)
+  const stalled = page.locator('[data-local-ai-stalled]')
+  await expect(stalled).toBeVisible()
+  await expect(stalled).toContainText('aucune progression')
+  await expect(stalled).toContainText('Vérifiez l’espace libre')
+  const retry = page.getByRole('button', { name: 'Réessayer le téléchargement' })
+  await expect(retry).toBeEnabled()
+  await expect(page.getByRole('switch', { name: 'Activer la recherche par IA' })).toBeEnabled()
+  await retry.click()
+  await expect(page.getByText('Modèle prêt', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-local-ai-stalled]')).toHaveCount(0)
+})
 
 // IA Gemini serveur (SPEC-85, Nicolas 2026-12-19) : /api/ai/search
 // simulé par interception (SSE progressif), aucune vraie clé. Gemini

@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   LOCAL_AI_CONSTRAINTS,
+  LOCAL_AI_DOWNLOADABLE_STATUS,
+  LOCAL_AI_NO_PROGRESS_MESSAGE,
+  LOCAL_AI_NO_PROGRESS_TIMEOUT_MS,
   buildLocalAiCriteria,
   parseLocalAiUserAgent,
   localAiCanDownload,
@@ -267,5 +270,34 @@ describe('recherche par IA locale (service)', () => {
     } as unknown as Navigator)
     expect(bare.deviceMemoryGb).toBeUndefined()
     expect(bare.hardwareConcurrency).toBeUndefined()
+  })
+
+  it('UNIT-SAAS-IA-11: libellé téléchargeable exact, absence de progression bornée, signal d’annulation transmis à create', async () => {
+    // Libellé exact demandé par Nicolas le 2026-12-19 : prise en
+    // charge de l'API, sans promettre que le modèle s'installera.
+    expect(LOCAL_AI_DOWNLOADABLE_STATUS).toBe(
+      'Votre navigateur prend en charge l’IA locale. Chrome vérifiera si le modèle peut être installé.')
+    expect(LOCAL_AI_NO_PROGRESS_TIMEOUT_MS).toBe(30_000)
+    expect(LOCAL_AI_NO_PROGRESS_MESSAGE).toContain('aucune progression')
+    expect(LOCAL_AI_NO_PROGRESS_MESSAGE).toContain('espace libre')
+    expect(LOCAL_AI_NO_PROGRESS_MESSAGE).toContain('réessayez')
+    // Le signal d'annulation du watchdog arrive bien dans create(),
+    // et son rejet (AbortError) se propage à l'appelant.
+    const controller = new AbortController()
+    let seenSignal: AbortSignal | undefined
+    const api: LanguageModelApi = {
+      availability: vi.fn(async () => 'downloadable'),
+      create: vi.fn((options) => {
+        seenSignal = options?.signal
+        return new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('annulé', 'AbortError')))
+        })
+      }),
+    }
+    const pending = downloadLocalAiModel(() => {}, api, controller.signal)
+    expect(seenSignal).toBe(controller.signal)
+    controller.abort()
+    await expect(pending).rejects.toThrow('annulé')
   })
 })

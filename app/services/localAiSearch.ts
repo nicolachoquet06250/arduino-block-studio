@@ -74,10 +74,14 @@ export async function checkLocalAiState(api: LanguageModelApi | undefined = lang
 export async function downloadLocalAiModel(
   onProgress: (percent: number) => void,
   api: LanguageModelApi | undefined = languageModelApi(),
+  signal?: AbortSignal,
 ): Promise<LocalAiAvailability> {
   if (!api) throw new Error('API LanguageModel absente de ce navigateur.')
   const session = await api.create({
     ...FRENCH_TEXT,
+    // Signal d'annulation : permet à l'interface de rendre la main si
+    // Chrome ne signale aucune progression (watchdog des Préférences).
+    ...(signal ? { signal } : {}),
     monitor(monitor) {
       monitor.addEventListener('downloadprogress', (event) => {
         const loaded = Number.isFinite(event.loaded) ? event.loaded : 0

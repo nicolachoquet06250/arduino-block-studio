@@ -89,10 +89,26 @@ stateDiagram-v2
 
 - Au montage, seule `availability()` est appelée : jamais de
   `create()`, donc jamais de téléchargement sans clic.
-- Compatible (`downloadable`/`downloading`) : bouton actif. Le clic
+- Compatible (`downloadable`/`downloading`) : bouton actif. Au
+  chargement, l'état `downloadable` affiche exactement (libellé
+  Nicolas 2026-12-19) : « Votre navigateur prend en charge l’IA
+  locale. Chrome vérifiera si le modèle peut être installé. » —
+  `availability()` prouve la prise en charge de l'API, pas que le
+  modèle pourra s'installer (espace disque notamment). Le clic
   appelle `create()` avec `monitor`/`downloadprogress`, affiche la
   progression (barre + %), puis ferme la session et revérifie
   `availability()` ; « Modèle prêt » quand `available`.
+- **Absence de progression** (Nicolas 2026-12-19) : si, après le
+  clic, Chrome ne signale aucune progression (aucun événement
+  `downloadprogress` en augmentation) pendant 30 s
+  (`LOCAL_AI_NO_PROGRESS_TIMEOUT_MS`, réarmé à chaque progression
+  réelle), la tentative est annulée via `AbortSignal`, l'interface
+  est débloquée et un message plat (jamais de carte imbriquée)
+  invite à vérifier l'espace libre (22 Go exigés) avec un bouton
+  « Réessayer le téléchargement » qui relance un `create()` propre.
+  Une résolution tardive de la tentative annulée est ignorée ;
+  l'interface ne reste jamais bloquée indéfiniment sur un `create()`
+  silencieux.
 - Incompatible (`unsupported` = API absente, `unavailable` = modèle
   impossible sur l'appareil, `error`) : bouton désactivé et
   **indicateur par critère** (demande Nicolas 2026-12-19 : « les
@@ -196,16 +212,20 @@ mots-clés conservé à l'écran.
 
 ## Validation
 
-Unitaires `UNIT-SAAS-IA-01..10` (états sans téléchargement,
+Unitaires `UNIT-SAAS-IA-01..11` (états sans téléchargement,
 compatibilité/bouton/toggle, contraintes, progression, préférence
 locale, présélection, parsing anti-source-inventée, RAG aide,
 catalogue paramètres, indicateurs rouge/vert/gris par critère,
-collecte locale des signaux), composants `COMP-SAAS-IA-01..12` (sans
+collecte locale des signaux), composants `COMP-SAAS-IA-01..14` (sans
 API, incompatible, téléchargeable + progression + prêt, toggle
 persisté, échec de téléchargement, recherche documentation branchée
 et repli, RAG aide + source citée, hors contenu honnête + repli,
 paramètres IA + navigation, paramètres mots-clés, barres
-rouge/verte/grise sur signaux simulés), e2e `E2E-SAAS-35..37` (API
+rouge/verte/grise sur signaux simulés, libellé téléchargeable exact
+au chargement, aucune progression signalée pendant 30 s simulées
+avec message espace libre et réessai fonctionnel, réarmement du délai
+à chaque progression réelle), e2e `E2E-SAAS-35..37` et `E2E-SAAS-44`
+(sans progression, horloge Playwright) (API
 simulée : téléchargement, toggle, documentation ; incompatible +
 barres rouge/verte vérifiées en couleurs calculées + repli ; RAG
 aide + paramètres + navigation). Captures des états principaux des
