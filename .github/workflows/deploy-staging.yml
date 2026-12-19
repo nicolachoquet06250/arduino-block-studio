@@ -35,7 +35,6 @@ name: Déployer staging
 
 on:
   workflow_dispatch:
-    branche-ignore: [main]
 
 permissions:
   contents: read
@@ -220,6 +219,7 @@ jobs:
           NUXT_ABBY_API_KEY: ${{ secrets.NUXT_ABBY_API_KEY }}
           NUXT_ABBY_VAT_CODE: ${{ secrets.NUXT_ABBY_VAT_CODE }}
           NUXT_ABBY_BASE_URL: ${{ secrets.NUXT_ABBY_BASE_URL }}
+          NUXT_GEMINI_API_KEY: ${{ secrets.NUXT_GEMINI_API_KEY }}
         run: node scripts/generate-runtime-env.mjs .env
       - name: Copier .output/ et .env à la racine du déploiement Alwaysdata staging
         if: steps.gate.outputs.enabled == 'true'
