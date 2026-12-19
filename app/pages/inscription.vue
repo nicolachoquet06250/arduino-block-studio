@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { authPathWithRedirect, planQuerySuffix } from '#shared/saas/authRedirect'
+import { redirectIfAlreadyConnected } from '~/composables/useConnectedAuthRedirect'
 useSeoMeta({ title: 'Créer un compte — ArduinoBlock Studio' })
 const route = useRoute()
 const planSuffix = planQuerySuffix(route.query, '&')
 const connexionHref = authPathWithRedirect(`/connexion${planQuerySuffix(route.query, '?')}`, route.query.redirect)
+// Même logique que la connexion (SPEC-89) : déjà connecté, pas de
+// formulaire d’inscription, redirection selon l’arrivée.
+onMounted(() => { void redirectIfAlreadyConnected(route.query) })
 const name = ref(''); const email = ref(''); const password = ref('')
 const error = ref(''); const busy = ref(false)
 async function submit() {

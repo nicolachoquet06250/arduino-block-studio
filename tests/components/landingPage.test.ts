@@ -168,7 +168,7 @@ describe('landing page', () => {
       await vi.waitFor(() => expect(wrapper.get('header').text()).toContain('Marie Dupont'))
       const header = wrapper.get('header')
       expect(header.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))).toHaveLength(0)
-      const chip = header.get('a[href="/dashboard?onglet=profil"]')
+      const chip = header.get('a[href="/dashboard/profil"]')
       expect(chip.text()).toBe('Marie Dupont')
       const logout = header.get('button[aria-label="Se déconnecter"]')
       expect(logout.text()).toBe('')
@@ -190,12 +190,12 @@ describe('landing page', () => {
       const main = wrapper.get('main')
       await vi.waitFor(() => expect(main.findAll('a').some(link => /Créer un projet/.test(link.text()))).toBe(true))
       const create = main.findAll('a').find(link => /Créer un projet/.test(link.text()))
-      expect(create?.attributes('href')).toBe('/dashboard?onglet=projets')
+      expect(create?.attributes('href')).toBe('/dashboard/projets')
       // Connecté : plus d'« Essayer gratuitement » dans la page, plus de
       // « Voir le câblage » ; en-tête vignette inchangée.
       expect(main.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))).toHaveLength(0)
       expect(wrapper.findAll('a').filter(link => link.text() === 'Voir le câblage')).toHaveLength(0)
-      expect(wrapper.get('header a[href="/dashboard?onglet=profil"]').text()).toBe('Marie Dupont')
+      expect(wrapper.get('header a[href="/dashboard/profil"]').text()).toBe('Marie Dupont')
       // Section branchements conservée telle quelle (non mentionnée).
       const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
       expect(section.get('a').text()).toContain('Ouvrir l’éditeur de câblage')

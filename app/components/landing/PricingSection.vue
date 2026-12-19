@@ -63,11 +63,11 @@ const cards = computed(() => pricing.value.map((plan) => {
   } else if (!paid) {
     cta = connected.value ? 'Gérer mon abonnement' : 'Commencer gratuitement'
     note = 'Sans carte bancaire, sans limite de durée'
-    href = connected.value ? '/dashboard?onglet=abonnement' : '/inscription'
+    href = connected.value ? '/dashboard/abonnement' : '/inscription'
   } else if (activePaidSub.value) {
     cta = isCurrent ? `Passer en ${period.value}` : `Changer pour ${plan.name}`
     note = 'Changement immédiat avec prorata Stripe · sans nouvel essai'
-    href = `/dashboard?onglet=abonnement&plan=${plan.code}&periode=${period.value}`
+    href = `/dashboard/abonnement?plan=${plan.code}&periode=${period.value}`
   } else {
     cta = trialOffered.value ? `Essayer ${trialLabel.value} gratuitement` : `Passer à ${plan.name}`
     note = trialOffered.value
@@ -76,7 +76,7 @@ const cards = computed(() => pricing.value.map((plan) => {
         ? 'Essai unique déjà utilisé · sans engagement · annulation en 1 clic'
         : 'Sans engagement · annulation en 1 clic'
     href = connected.value
-      ? `/dashboard?onglet=abonnement&plan=${plan.code}&periode=${period.value}`
+      ? `/dashboard/abonnement?plan=${plan.code}&periode=${period.value}`
       : `/inscription?plan=${plan.code}&periode=${period.value}`
   }
   return {

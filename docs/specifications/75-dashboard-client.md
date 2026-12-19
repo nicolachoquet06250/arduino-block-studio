@@ -3,7 +3,7 @@ id: "SPEC-75"
 titre: "Dashboard client — espace personnel de chaque inscrit"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-18"
+mise_a_jour: "2026-12-19"
 ---
 
 # Dashboard client — espace personnel de chaque inscrit
@@ -33,6 +33,14 @@ Implémenté au lot 2 (2026-12-16) ; cette spec décrit la cible,
 ### Comportement
 
 Sections du dashboard client (proposées, routes à fixer dans le lot dashboard) :
+
+- **Pages par onglet** (2026-12-19, [SPEC-89](89-navigation-dashboard-pages-onglets-connexion-connecte.md)) :
+  chaque onglet est une page distincte (`/dashboard/vue-ensemble`,
+  `/dashboard/projets`, `/dashboard/classe`, `/dashboard/projets-classe`,
+  `/dashboard/profil`, `/dashboard/abonnement`, `/dashboard/factures`,
+  `/dashboard/securite`, `/dashboard/preferences`, `/dashboard/aide`) ;
+  rafraîchir retombe sur le même onglet, avant/arrière traverse les
+  onglets, les anciennes URL `?onglet=…` sont migrées en `replace`.
 
 - **Vue d'ensemble** : plan actuel, usage par rapport aux limites du plan
   (projets cloud, historique), derniers projets modifiés, état de l'abonnement

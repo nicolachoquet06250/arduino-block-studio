@@ -31,14 +31,14 @@ const base = '/'
 // partie câblage de cette même démo (inchangé, demande Nicolas
 // 2026-12-18 : « Mais pas en mode déconnecté »). Connecté, le bouton
 // devient « Créer un projet » vers le formulaire de création existant
-// du dashboard (onglet Mes projets, même flux que « + Nouveau projet »)
+// du dashboard (page Mes projets /dashboard/projets, même flux que « + Nouveau projet »)
 // et « Voir le câblage » disparaît. Le bouton « Ouvrir l'éditeur de
 // câblage » de la section branchements reste présent dans les deux
 // modes (non mentionné par Nicolas). Le CTA d'en-tête, lui, va à la
 // connexion en mode déconnecté (LandingHeader).
 const editor = base + 'editor/?demo=1'
 const wiring = base + 'editor/?demo=1&mode=wiring'
-const createProject = '/dashboard?onglet=projets'
+const createProject = '/dashboard/projets'
 // Même source de session que l'en-tête (vignette) et les tarifs (plan
 // actuel) : /api/auth/session interrogée après montage, donc rendu SSR
 // déconnecté puis bascule client sans erreur d'hydratation.

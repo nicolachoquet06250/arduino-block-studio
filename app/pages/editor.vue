@@ -71,12 +71,12 @@ onUnmounted(() => {
     <div v-if="projects.classSession?.status === 'active'" :class="$style.classBanner" role="status">
       <strong>Session à plusieurs active</strong>
       <span>Classe « {{ projects.classSession.className }} » : tout nouveau projet créé sera enregistré dans le cloud dans cette classe et visible par votre enseignant, sans consommer vos projets personnels.</span>
-      <a href="/dashboard">Mon espace</a>
+      <a href="/dashboard/vue-ensemble">Mon espace</a>
     </div>
     <div v-if="projects.classConsultation" :class="$style.classBanner" role="status">
       <strong>Consultation</strong>
       <span>Projet de {{ projects.classConsultation.authorDisplayName }} ({{ projects.classConsultation.className }}) ouvert en copie locale : vos modifications ne sont pas renvoyées à l'élève.</span>
-      <a href="/dashboard?onglet=projets-classe">Projets par classe</a>
+      <a href="/dashboard/projets-classe">Projets par classe</a>
     </div>
     <div :class="[$style.mainLayout, (!desktopPaletteOpen || editorMode === 'wiring') ? $style.paletteCollapsed : '']"
       :data-desktop-palette="desktopPaletteOpen && editorMode === 'blocks' ? 'open' : 'closed'">

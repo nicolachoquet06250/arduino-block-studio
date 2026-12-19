@@ -1,15 +1,25 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { planAllowsClasses } from '#shared/saas/plans'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
+import { dashboardTabKeyFromLegacyOnglet, dashboardTabKeyFromSlug, dashboardTabLabel, dashboardTabPath } from '#shared/saas/dashboardTabs'
 import { interfaceThemeFor, normalizeThemePreference, THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
 import { profileFormValues } from '#shared/saas/profile'
-useSeoMeta({ title: 'Mon espace — ArduinoBlock Studio' })
 const route = useRoute()
-// ?onglet=projets : arrivée directe sur le formulaire de création
-// (bouton « Créer un projet » de la home connectée), même flux que
-// « + Nouveau projet » de la Vue d'ensemble.
-const tab = ref(route.query.onglet === 'abonnement' ? 'subscription' : route.query.onglet === 'classe' ? 'classes' : route.query.onglet === 'projets-classe' ? 'classProjects' : route.query.onglet === 'profil' ? 'profile' : route.query.onglet === 'projets' ? 'projects' : 'overview')
+// Chaque onglet est une page distincte (SPEC-89, demande Nicolas
+// 2026-12-19) : /dashboard/vue-ensemble, /dashboard/projets,
+// /dashboard/classe, /dashboard/projets-classe, /dashboard/profil,
+// /dashboard/abonnement, /dashboard/factures, /dashboard/securite,
+// /dashboard/preferences, /dashboard/aide. Rafraîchir retombe donc
+// sur le même onglet, et avant/arrière traverse les onglets visités.
+// Les anciennes URL « /dashboard?onglet=… » sont migrées en replace
+// vers la page canonique (voir canonicalizeDashboardUrl).
+const tab = ref<string>(
+  dashboardTabKeyFromSlug(route.params.onglet)
+  ?? dashboardTabKeyFromLegacyOnglet(route.query.onglet)
+  ?? 'overview',
+)
+useSeoMeta({ title: () => `${dashboardTabLabel(tab.value)} — Mon espace — ArduinoBlock Studio` })
 const preselectedPlan = ref(String(route.query.plan ?? ''))
 const session = ref<any>(null); const overview = ref<any>(null); const projects = ref<any[]>([])
 const invoices = ref<any[]>([]); const subInfo = ref<any>(null); const classes = ref<any[]>([])
@@ -34,7 +44,7 @@ async function onSketchImported(result: { name: string, blockCount: number, warn
   error.value = ''
   info.value = `Projet « ${result.name} » importé (${result.blockCount} blocs reconstitués)${result.scope === 'classe' ? ' dans la classe de la session active' : ''} : retrouvez-le dans « Mes projets ».${result.warnings.length ? ` Avertissements : ${result.warnings.join(' ; ')}` : ''}`
   await load()
-  tab.value = 'projects'
+  await goTab('projects')
 }
 async function validatePromo() {
   promoInfo.value = ''; promoError.value = ''
@@ -56,8 +66,36 @@ const visibleGroups = computed(() => groups
 // Classe & Pro), sinon message clair plutôt qu'écran vide.
 function navigateTab(target: string) {
   const visible = visibleGroups.value.flatMap(([, items]) => items.map(([key]) => key as string))
-  if (visible.includes(target)) { tab.value = target; error.value = '' }
+  if (visible.includes(target)) { error.value = ''; void goTab(target) }
   else info.value = 'Ce réglage fait partie du plan Classe & Pro : il n’est pas visible sur votre compte actuel.'
+}
+// Changement d’onglet = navigation vers la page de l’onglet (push,
+// donc avant/arrière cohérents). L’onglet affiché suit l’URL via le
+// watch ci-dessous, jamais l’inverse.
+async function goTab(target: string, replace = false) {
+  if (route.path === dashboardTabPath(target) && !route.query.onglet) { tab.value = target; return }
+  await navigateTo(dashboardTabPath(target), { replace })
+}
+watch(() => [route.params.onglet, route.query.onglet, route.query.plan, route.query.periode], () => {
+  const key = dashboardTabKeyFromSlug(route.params.onglet)
+    ?? dashboardTabKeyFromLegacyOnglet(route.query.onglet)
+  if (key) tab.value = key
+  preselectedPlan.value = String(route.query.plan ?? '')
+  period.value = route.query.periode === 'annuel' ? 'annuel' : 'mensuel'
+})
+// URL canonique : « /dashboard », slug inconnu et ancien paramètre
+// ?onglet= sont remplacés (replace, pas d’entrée d’historique en plus)
+// par la page de l’onglet, autres paramètres (plan, periode) et ancre
+// préservés.
+async function canonicalizeDashboardUrl() {
+  const slugKey = dashboardTabKeyFromSlug(route.params.onglet)
+  if (slugKey && !route.query.onglet) return
+  const query = { ...route.query }
+  delete query.onglet
+  const suffix = Object.keys(query).length
+    ? `?${new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === 'string').map(x => [k, x] as [string, string]))).toString()}`
+    : ''
+  await navigateTo(`${dashboardTabPath(tab.value)}${suffix}${route.hash}`, { replace: true })
 }
 const groups = [
   ['Mon espace', [['overview', 'Vue d’ensemble'], ['projects', 'Mes projets'], ['classes', 'Ma classe'], ['classProjects', 'Projets par classe']]],
@@ -79,13 +117,14 @@ async function load() {
     if (planAllowsClasses(subInfo.value.plan)) {
       classes.value = (await $fetch<any>('/api/me/classes')).classes
       classProjectGroups.value = (await $fetch<any>('/api/me/class-projects')).groups
-    } else if (tab.value === 'classes' || tab.value === 'classProjects') { tab.value = 'subscription'; info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.' }
+    } else if (tab.value === 'classes' || tab.value === 'classProjects') { info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.'; await goTab('subscription', true) }
   } catch (e: any) {
     if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo(authPathWithRedirect('/connexion', route.fullPath))
     else error.value = e?.data?.statusMessage ?? 'Espace momentanément indisponible.'
   }
 }
 onMounted(async () => {
+  await canonicalizeDashboardUrl()
   await load()
   // Version CGV en vigueur affichée près de la case d'acceptation (SPEC-84).
   try { cgvVersion.value = (await $fetch<any>('/api/legal/cgv')).page.version } catch { cgvVersion.value = null }
@@ -255,7 +294,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
       <nav :class="$style.side" aria-label="Sections de mon espace">
         <template v-for="[group, items] in visibleGroups" :key="group">
           <h4 :class="$style.sideGroup">{{ group }}</h4>
-          <button v-for="[key, label] in items" :key="key" type="button" :data-active="tab === key" :aria-selected="tab === key" @click="tab = key">{{ label }}</button>
+          <NuxtLink v-for="[key, label] in items" :key="key" :to="dashboardTabPath(key)" :class="$style.sideTab" :data-active="tab === key" :aria-current="tab === key ? 'page' : undefined">{{ label }}</NuxtLink>
         </template>
         <!-- Lien Administration réservé au propriétaire uniquement
              (session.isOwner renvoyé par /api/auth/session) : invisible
@@ -274,7 +313,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <h2 :class="$style.hello">Bonjour {{ overview.user.displayName }} 👋</h2>
             <p :class="$style.muted">Votre espace personnel — uniquement vos projets, votre usage et votre compte.</p>
             <div :class="$style.inline" style="margin-top:16px">
-              <button type="button" :class="$style.primary" @click="tab = 'projects'">+ Nouveau projet</button>
+              <button type="button" :class="$style.primary" @click="goTab('projects')">+ Nouveau projet</button>
               <button type="button" :class="$style.ghostBtn" @click="importOpen = true">Importer .ino / .hex</button>
               <!-- Boutons « Éditeur de câblage » et « Ouvrir l’éditeur »
                    retirés de la Vue d’ensemble (demande Nicolas
@@ -284,7 +323,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <div :class="$style.grid">
             <SaasCard title="Plan actuel"><p :class="$style.big">{{ overview.plan.name }}</p><p>{{ overview.isOwner ? 'propriétaire · interne gratuit · sans limites' : (overview.subscription?.status ?? 'actif') }}</p></SaasCard>
             <SaasCard title="Projets cloud"><p :class="$style.big">{{ overview.projectCount }}</p><p>{{ overview.plan.maxCloudProjects ? `sur ${overview.plan.maxCloudProjects}` : 'illimités' }}</p></SaasCard>
-            <SaasCard title="Sécurité"><p :class="$style.big">{{ overview.totpEnabled ? '2FA active' : '2FA inactive' }}</p><button type="button" :class="$style.linkBtn" @click="tab = 'security'">Gérer</button></SaasCard>
+            <SaasCard title="Sécurité"><p :class="$style.big">{{ overview.totpEnabled ? '2FA active' : '2FA inactive' }}</p><button type="button" :class="$style.linkBtn" @click="goTab('security')">Gérer</button></SaasCard>
           </div>
           <!-- Rejoindre une session par code : visible quel que soit le
                plan (Découverte, Maker, Classe & Pro, propriétaire) —
@@ -320,11 +359,11 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         <section v-else-if="tab === 'classes'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Ma classe</h2>
           <TeacherClassesPanel v-if="subInfo?.plan.classesEnabled" :classes="classes" :generated-codes="generatedCodes"
             @create="createClass" @rename="renameClass" @remove="removeClass" @generate="generateSessionCode" @toggle="toggleSession" @open-voice="(_classId, sessionId) => openVoiceWindow(sessionId)" />
-          <p v-else>Ma classe est incluse dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="tab = 'subscription'">Voir les offres</button></p>
+          <p v-else>Ma classe est incluse dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="goTab('subscription')">Voir les offres</button></p>
         </section>
         <section v-else-if="tab === 'classProjects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Projets par classe</h2>
           <ClassProjectsPanel v-if="subInfo?.plan.classesEnabled" :groups="classProjectGroups" :consultation="consultation" @consult="consultClassProject" />
-          <p v-else>Projets par classe est inclus dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="tab = 'subscription'">Voir les offres</button></p>
+          <p v-else>Projets par classe est inclus dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="goTab('subscription')">Voir les offres</button></p>
         </section>
         <section v-else-if="tab === 'profile'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mon profil</h2>
           <form :class="$style.form" @submit.prevent="saveProfile">
@@ -387,7 +426,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <p v-if="subInfo.isOwner" :class="$style.muted">Compte propriétaire : abonnement interne gratuit et sans limites — aucun paiement, aucune facture et aucun portail Stripe à gérer. Les tarifs ci-dessus sont ceux proposés à vos clients.</p>
           <p v-else-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>
           <p v-else :class="$style.muted">Prix TTC. Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Un abonnement en cours conserve son prix jusqu’à un changement d’offre : changer de plan ou de période met à jour le même abonnement avec effet immédiat et prorata (upgrade facturé, downgrade crédité), sans second abonnement ni nouvel essai. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
-          <button v-if="subInfo.isOwner" type="button" :class="$style.linkBtn" @click="tab = 'classes'">Gérer ma classe</button>
+          <button v-if="subInfo.isOwner" type="button" :class="$style.linkBtn" @click="goTab('classes')">Gérer ma classe</button>
           <button v-else type="button" :class="$style.linkBtn" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
         </section>
         <section v-else-if="tab === 'invoices'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes factures</h2>
@@ -424,14 +463,18 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         <HelpSupportPanel v-else-if="tab === 'help'" @navigate="navigateTab" />
       </div>
     </div>
+    <!-- Page enfant de l’onglet (/dashboard/<onglet>) : le contenu est
+         rendu par cette page parente selon l’URL, l’enfant ne fait que
+         matérialiser la route distincte de chaque onglet. -->
+    <NuxtPage />
     <ImportSketchModal v-if="importOpen" :can-import="canImportSketch" :plan-name="session?.plan?.name" @close="importOpen = false" @imported="onSketchImported" />
   </SaasShell>
 </template>
 <style module>
 .layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
 .side { display: grid; gap: 6px; background: var(--saas-card); border: 1px solid var(--saas-line); border-radius: 12px; padding: 16px 12px; }
-.side button { text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--saas-label); background: transparent; border: 0; cursor: pointer; font-weight: 600; font-size: 14.5px; min-height: 40px; }
-.side button[data-active="true"] { background: rgba(20,184,166,.18); color: var(--saas-link, #5eead4); }
+.sideTab { display: block; text-decoration: none; text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--saas-label); background: transparent; border: 0; cursor: pointer; font-weight: 600; font-size: 14.5px; min-height: 40px; }
+.sideTab[data-active="true"] { background: rgba(20,184,166,.18); color: var(--saas-link, #5eead4); }
 .sideLink { display: block; text-align: left; padding: 10px 11px; border-radius: 8px; color: #fbbf24; font-weight: 700; font-size: 14.5px; min-height: 40px; text-decoration: none; }
 .sideLink:hover { background: rgba(251,191,36,.14); }
 .content { display: grid; gap: 20px; }
@@ -451,7 +494,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .linkBtn { color: var(--saas-link); background: transparent; border: 0; cursor: pointer; text-decoration: underline; padding: 6px 0; }
 .planHot { border: 2px solid #2dd4bf !important; box-shadow: 0 0 0 3px #2dd4bf33; }
 .plan { border: 1px solid #1d5a55; border-radius: 14px; padding: 18px; display: grid; gap: 8px; }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .side button { width: 100%; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { background: transparent; cursor: pointer; font: inherit; border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: #00979d; }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .sideTab { width: 100%; box-sizing: border-box; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { background: transparent; cursor: pointer; font: inherit; border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: #00979d; }
 .muted { color: var(--saas-muted); margin-top: 14px; } .muted a, .content a { color: var(--saas-link); }
 .error { color: var(--saas-error); margin-top: 16px; } .info { color: var(--saas-link); margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } }

@@ -17,7 +17,7 @@ onMounted(async () => {
 })
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
-  await navigateTo('/connexion')
+  await navigateTo('/connexion?deconnecte=1')
 }
 const menuButton = ref<HTMLButtonElement>()
 function closeMenu(event: KeyboardEvent) {
@@ -49,7 +49,7 @@ function closeMenu(event: KeyboardEvent) {
          transforme en vignette profil/déconnexion, identique à
          dashboard/admin (SaasShell). -->
     <span v-if="connected" :class="$style.userChip">
-      <a href="/dashboard?onglet=profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}</a>
+      <a href="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}</a>
       <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
       </button>

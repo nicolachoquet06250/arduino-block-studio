@@ -127,4 +127,22 @@ describe('corrections dashboard 2026-12-18', () => {
     expect((wrapper.get('input[type="file"]').element as HTMLInputElement).disabled).toBe(true)
     expect(fetchMock).not.toHaveBeenCalled()
   })
+  it('COMP-SAAS-NAV-03: onglets dashboard en liens vers leurs pages, URL canonique et suivi avant/arrière', () => {
+    const dashboard = readFileSync('app/pages/dashboard.vue', 'utf8')
+    const tabPage = readFileSync('app/pages/dashboard/[onglet].vue', 'utf8')
+    // Sidebar : de vrais liens vers la page de chaque onglet, onglet
+    // courant marqué aria-current, plus de boutons d’onglet.
+    expect(dashboard).toContain('<NuxtLink v-for="[key, label] in items"')
+    expect(dashboard).toContain(':to="dashboardTabPath(key)"')
+    expect(dashboard).toContain(`:aria-current="tab === key ? 'page' : undefined"`)
+    expect(dashboard).not.toContain('@click="tab = key"')
+    // L’onglet affiché suit l’URL (rafraîchissement, avant/arrière) et
+    // les anciennes URL ?onglet= sont canonicalisées en replace.
+    expect(dashboard).toContain('dashboardTabKeyFromSlug(route.params.onglet)')
+    expect(dashboard).toContain('canonicalizeDashboardUrl')
+    expect(dashboard).toContain('<NuxtPage />')
+    expect(tabPage).toContain('data-dashboard-tab-page')
+    // Aucune carte imbriquée introduite : conteneurs d’onglet plats.
+    expect(dashboard).toContain(':class="$style.flatSection"')
+  })
 })

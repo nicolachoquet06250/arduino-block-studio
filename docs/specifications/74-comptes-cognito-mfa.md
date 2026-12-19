@@ -3,7 +3,7 @@ id: "SPEC-74"
 titre: "Comptes utilisateurs — Cognito eu-west-3, interface maison et MFA TOTP"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-18"
+mise_a_jour: "2026-12-19"
 ---
 
 # Comptes utilisateurs — Cognito eu-west-3, interface maison et MFA TOTP
@@ -21,6 +21,12 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
 
 - Inscription et connexion email + mot de passe, confirmation de l'adresse email.
 - Redirection post-connexion (2026-12-17) : une page protégée ouverte déconnecté redirige vers `/connexion?redirect=<destination encodée>` ; le paramètre `redirect`, chemin interne validé anti open-redirect, est propagé à travers inscription, confirmation, mot de passe oublié et TOTP, puis utilisé après connexion. Destination invalide ou absente : repli dashboard ou présélection de plan.
+- Connexion ou inscription visitée alors que déjà connecté
+  (2026-12-19, [SPEC-89](89-navigation-dashboard-pages-onglets-connexion-connecte.md)) :
+  destination `?redirect=` interne d'abord, présélection de plan
+  ensuite, retour à la page interne précédente si l'utilisateur
+  naviguait dans le site, sinon home si le site vient d'être ouvert
+  sur la page de connexion.
 - MFA TOTP optionnel pour les clients, obligatoire pour les super admins.
 - Rôles portés par les groupes Cognito, droits toujours vérifiés côté serveur Nuxt.
 - Cognito ne stocke que l'identité ; les données applicatives restent en MySQL

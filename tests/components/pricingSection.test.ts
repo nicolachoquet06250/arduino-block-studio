@@ -39,7 +39,7 @@ describe('pricing section fusionnée', () => {
     // ADR-0036 : changement immédiat avec prorata, sans nouvel essai.
     expect(wrapper.text()).toContain('Changement immédiat avec prorata Stripe · sans nouvel essai')
     const classe = wrapper.findAll('a').find(a => a.text() === 'Changer pour Classe & Pro')
-    expect(classe?.attributes('href')).toContain('/dashboard?onglet=abonnement&plan=classe_pro')
+    expect(classe?.attributes('href')).toContain('/dashboard/abonnement?plan=classe_pro')
   })
 
   it('COMP-TARIFS-03: connecté Découverte éligible, plan actuel désactivé, essai proposé sur les payants', async () => {
@@ -68,7 +68,7 @@ describe('pricing section fusionnée', () => {
     await annuel.trigger('click')
     await flushPromises()
     const passer = wrapper.findAll('a').find(a => a.text() === 'Passer en annuel')
-    expect(passer?.attributes('href')).toContain('/dashboard?onglet=abonnement&plan=maker&periode=annuel')
+    expect(passer?.attributes('href')).toContain('/dashboard/abonnement?plan=maker&periode=annuel')
     expect(wrapper.findAll('button[disabled]').map(b => b.text())).not.toContain('Plan actuel')
     expect(wrapper.text()).toContain('Changement immédiat avec prorata Stripe')
   })
@@ -88,6 +88,6 @@ describe('pricing section fusionnée', () => {
     await flushPromises()
     const navLinks = wrapper.get('nav').findAll('a').map(a => a.text())
     expect(navLinks).not.toContain('Mon espace')
-    expect(wrapper.findAll('a').find(a => a.text() === 'Marie Dupont')?.attributes('href')).toBe('/dashboard?onglet=profil')
+    expect(wrapper.findAll('a').find(a => a.text() === 'Marie Dupont')?.attributes('href')).toBe('/dashboard/profil')
   })
 })

@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { authPathWithRedirect, planQuerySuffix, safeAuthRedirect } from '#shared/saas/authRedirect'
+import { redirectIfAlreadyConnected } from '~/composables/useConnectedAuthRedirect'
 useSeoMeta({ title: 'Se connecter — ArduinoBlock Studio' })
 const route = useRoute()
-const planTarget = planQuerySuffix(route.query, '&') ? `/dashboard?onglet=abonnement${planQuerySuffix(route.query, '&')}` : '/dashboard'
+const planTarget = planQuerySuffix(route.query, '?') ? `/dashboard/abonnement${planQuerySuffix(route.query, '?')}` : '/dashboard/vue-ensemble'
 const dashboardTarget = safeAuthRedirect(route.query.redirect, planTarget)
 const inscriptionHref = authPathWithRedirect(`/inscription${planQuerySuffix(route.query, '?')}`, route.query.redirect)
 const forgotHref = authPathWithRedirect(`/mot-de-passe-oublie${planQuerySuffix(route.query, '?')}`, route.query.redirect)
+// Déjà connecté : pas de formulaire, redirection selon l’arrivée
+// (destination explicite, page interne précédente, sinon home si le
+// site vient d’être ouvert sur cette page — SPEC-89).
+onMounted(() => { void redirectIfAlreadyConnected(route.query) })
 const email = ref(''); const password = ref(''); const code = ref('')
 const error = ref(''); const busy = ref(false); const mfaSession = ref('')
 async function submit() {
