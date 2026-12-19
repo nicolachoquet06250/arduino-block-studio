@@ -1,5 +1,6 @@
 // Logique facturation pure (SPEC-77) : testable sans Stripe ni Abby.
 import type { PlanCode } from './plans'
+import { nullableProfileValue } from './profile'
 
 export type BillingPeriod = 'mensuel' | 'annuel'
 export interface PriceMap { makerMonthly: string, makerYearly: string, classeMonthly: string, classeYearly: string }
@@ -32,7 +33,7 @@ export function mapStripeSubscriptionStatus(status: string): string {
 // utilisé pour le contact Abby et le customer Stripe quand il est renseigné,
 // sinon repli sur le nom d'affichage, puis l'email.
 export function billingDisplayName(user: { billingName?: string | null, displayName?: string | null, email?: string | null }): string {
-  return user.billingName?.trim() || user.displayName?.trim() || user.email?.trim() || ''
+  return nullableProfileValue(user.billingName) || user.displayName?.trim() || user.email?.trim() || ''
 }
 export const isPaidPlanActive = (status: string) => ['actif', 'essai'].includes(status)
 // Idempotence Abby : une facture déjà émise ne doit jamais être réémise.

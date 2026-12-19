@@ -3,7 +3,7 @@ id: "COMP-SAAS-DASH-02"
 titre: "Exigence de test — footer, liens légaux du côté de Documentation avec orthographe correcte"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-19
 ---
 
 # Exigence de test — footer, liens légaux du côté de Documentation avec orthographe correcte
@@ -11,7 +11,11 @@ mise_a_jour: 2026-12-18
 ## Contexte
 
 Corrections dashboard demandées par Nicolas le 2026-12-18
-(navigation, footer, jauges illimitées, modale d'import .ino/.hex).
+(navigation, footer, jauges illimitées, modale d'import .ino/.hex),
+complétées le 2026-12-19 : en mobile, le groupe légal + Documentation
+retourne à la ligne en restant aligné à droite, jamais ramené à gauche
+(conteneur flex `justify-content: flex-end` ; géométrie réelle couverte
+par E2E-SAAS-33).
 
 ## Objectifs
 

@@ -3,6 +3,7 @@
 // Abby indisponible ou 402 (offre sans accès API). Double dev local sans clé.
 import { abbyActionFor, billingDisplayName, retryDelayMinutes } from '#shared/saas/billing'
 import { planByCode } from '#shared/saas/plans'
+import { nullableProfileValue } from '#shared/saas/profile'
 import { abbyConfigured, type SaasConfig } from './saasConfig'
 import { audit, createInvoice, getInvoiceById, getInvoiceByRefundId, getInvoiceByStripeId, getSubscription, getUserById, listPendingAbbyInvoices, listPlans, updateInvoice, updateUser, type Row } from './store'
 
@@ -32,8 +33,8 @@ async function ensureAbbyContact(c: SaasConfig, user: Row): Promise<string> {
   const contact = await abbyApi(c, '/v1/contacts', 'POST', {
     name: billingDisplayName(user),
     email: user.email,
-    address: user.billingAddress ?? undefined,
-    vatNumber: user.billingVatNumber ?? undefined,
+    address: nullableProfileValue(user.billingAddress) ?? undefined,
+    vatNumber: nullableProfileValue(user.billingVatNumber) ?? undefined,
   })
   const id = String(contact.id ?? contact._id)
   await updateUser(c, user.id, { abbyContactId: id })

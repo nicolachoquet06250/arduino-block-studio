@@ -4,7 +4,10 @@
 // 2026-12-17). Quand Documentation est présent, Mentions légales,
 // CGV / CGU et Confidentialité sont placés du même côté qu'elle, à
 // droite (demande Nicolas 2026-12-18) ; sans Documentation (éditeur),
-// la ligne reste inchangée.
+// la ligne reste inchangée. Le groupe légal + Documentation est un
+// conteneur flex aligné à droite : en mobile, les liens qui
+// retournent à la ligne restent à droite, jamais ramenés à gauche
+// (demande Nicolas 2026-12-19, capture à l'appui).
 withDefaults(defineProps<{ documentation?: boolean }>(), { documentation: false })
 const copyrightYear = new Date().getFullYear()
 </script>
@@ -26,13 +29,15 @@ const copyrightYear = new Date().getFullYear()
         <i class="fa-brands fa-github" aria-hidden="true" />
         <span>nicolachoquet06250</span>
       </a>
-      <a href="/mentions-legales" :class="documentation && $style.footerLegalStart">Mentions légales</a>
-      <a href="/cgv">CGV / CGU</a>
-      <a href="/confidentialite">Confidentialité</a>
-      <a v-if="documentation" href="/docs/">
-        <i class="fa-solid fa-book" aria-hidden="true" />
-        <span>Documentation</span>
-      </a>
+      <span :class="[$style.footerLegalGroup, documentation && $style.footerLegalGroupRight]">
+        <a href="/mentions-legales">Mentions légales</a>
+        <a href="/cgv">CGV / CGU</a>
+        <a href="/confidentialite">Confidentialité</a>
+        <a v-if="documentation" href="/docs/">
+          <i class="fa-solid fa-book" aria-hidden="true" />
+          <span>Documentation</span>
+        </a>
+      </span>
     </nav>
   </footer>
 </template>
@@ -53,14 +58,29 @@ const copyrightYear = new Date().getFullYear()
   gap: 2px 16px;
 }
 .footerCopyright { margin-left: auto; text-align: right; }
-.footerLinks { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 2px; }
+.footerLinks { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 2px; }
 .footerLinks a { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; min-width: 24px; }
 .footerLinks i { font-size: 16px; }
-/* Demande Nicolas 2026-12-18 : Mentions légales, CGV / CGU et
-   Confidentialité du côté du lien Documentation, à droite sur la
-   2e ligne (home / abonnements / dashboard). Le premier lien du
-   groupe pousse tout le groupe à droite. */
-.footerLegalStart { margin-left: auto; }
+/* Demandes Nicolas 2026-12-18 et 2026-12-19 : Mentions légales,
+   CGV / CGU et Confidentialité du côté du lien Documentation, à
+   droite sur la 2e ligne (home / abonnements / dashboard), et le
+   groupe reste aligné à droite même quand il retourne à la ligne
+   en mobile : chaque ligne wrappée est collée au bord droit, le
+   retour à la ligne ne ramène jamais les liens à gauche. Le groupe
+   occupe l'espace restant à droite des liens sociaux et aligne ses
+   propres lignes à droite (justify-content: flex-end) ; flex-basis
+   0 le garde sur la ligne des liens sociaux au lieu de le renvoyer
+   entier à la ligne suivante. Sans
+   Documentation (éditeur), display: contents laisse les liens
+   participer directement à la ligne, inchangée. */
+.footerLegalGroup { display: contents; }
+.footerLegalGroupRight {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
 .footer a { color: var(--color-brand-400); }
 .footer a:hover { text-decoration: underline; }
 .footer a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

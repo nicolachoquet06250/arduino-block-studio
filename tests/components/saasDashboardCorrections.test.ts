@@ -55,17 +55,24 @@ describe('corrections dashboard 2026-12-18', () => {
     expect(labels).toContain('CGV / CGU')
     expect(labels).toContain('Confidentialité')
     expect(labels).toContain('Documentation')
-    // Groupe légal + Documentation contigu, en fin de ligne ; le premier
-    // du groupe pousse l'ensemble à droite (margin-left: auto).
+    // Groupe légal + Documentation contigu, en fin de ligne, dans un
+    // conteneur flex aligné à droite : en mobile, les liens qui
+    // retournent à la ligne restent à droite, jamais ramenés à gauche
+    // (demande Nicolas 2026-12-19).
     expect(labels.slice(-4)).toEqual(['Mentions légales', 'CGV / CGU', 'Confidentialité', 'Documentation'])
-    const mentions = links.find(a => a.text().trim() === 'Mentions légales')!
-    expect(mentions.classes().join(' ')).toMatch(/footerLegalStart/)
+    const group = wrapper.get('nav > span')
+    expect(group.classes().join(' ')).toMatch(/footerLegalGroupRight/)
+    expect(group.findAll('a').map(a => a.text().trim()))
+      .toEqual(['Mentions légales', 'CGV / CGU', 'Confidentialité', 'Documentation'])
     const source = readFileSync('app/components/AppFooter.vue', 'utf8')
-    expect(source).toContain('.footerLegalStart { margin-left: auto; }')
-    // Sans Documentation (éditeur), pas de poussée à droite.
+    expect(source).toContain('justify-content: flex-end;')
+    expect(source).toContain('flex-wrap: wrap;')
+    expect(source).not.toContain('footerLegalStart')
+    // Sans Documentation (éditeur), pas de groupe poussé à droite :
+    // display: contents, ligne inchangée.
     const editor = mount(AppFooter)
-    const editorMentions = editor.findAll('nav a').find(a => a.text().trim() === 'Mentions légales')!
-    expect(editorMentions.classes().join(' ')).not.toMatch(/footerLegalStart/)
+    expect(editor.get('nav > span').classes().join(' ')).not.toMatch(/footerLegalGroupRight/)
+    expect(source).toContain('.footerLegalGroup { display: contents; }')
     expect(editor.text()).not.toContain('Documentation')
   })
 

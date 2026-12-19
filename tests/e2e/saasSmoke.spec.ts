@@ -109,8 +109,18 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
   const docBox = await footer.getByRole('link', { name: /Documentation/ }).boundingBox()
   const githubBox = await footer.getByRole('link', { name: 'Dépôt GitHub du projet' }).boundingBox()
   expect(mentionsBox).not.toBeNull(); expect(docBox).not.toBeNull(); expect(githubBox).not.toBeNull()
-  expect(Math.abs(mentionsBox!.y - docBox!.y)).toBeLessThan(4)
   expect(mentionsBox!.x).toBeGreaterThan(githubBox!.x + 200)
+  if ((page.viewportSize()?.width ?? 0) >= 768) {
+    // Desktop/tablette : groupe légal + Documentation sur une ligne.
+    expect(Math.abs(mentionsBox!.y - docBox!.y)).toBeLessThan(4)
+  } else {
+    // Mobile : le groupe retourne à la ligne mais reste à droite
+    // (demande Nicolas 2026-12-19, géométrie détaillée E2E-SAAS-33).
+    const footerBox = await footer.boundingBox()
+    expect(footerBox).not.toBeNull()
+    expect(docBox!.y).toBeGreaterThan(mentionsBox!.y)
+    expect(Math.abs((docBox!.x + docBox!.width) - (footerBox!.x + footerBox!.width - 12))).toBeLessThan(2)
+  }
   // Maker illimité : aucune barre de progression (projets et historique).
   await expect(page.getByRole('progressbar')).toHaveCount(0)
   await expect(page.getByText(/Historique de versions : illimité/)).toBeVisible()
@@ -1176,4 +1186,95 @@ test('E2E-SAAS-32: première connexion crée le profil Découverte, reconnexions
   expect(ownerSession.isOwner).toBe(true)
   expect(ownerSession.plan.code).toBe('classe_pro')
   await owner.close()
+})
+
+test('E2E-SAAS-33: footer mobile, liens légaux et Documentation restent à droite après retour à la ligne', async ({ page }) => {
+  // Demande Nicolas 2026-12-19 (capture) : en mobile, Mentions légales
+  // et CGV / CGU sont à droite, mais Confidentialité et Documentation
+  // retournés à la ligne passaient à gauche. Chaque ligne du groupe
+  // doit rester collée au bord droit du footer, à toute largeur mobile.
+  await page.goto('abonnements')
+  const footer = page.locator('footer')
+  const box = async (name: string | RegExp) => {
+    const b = await footer.getByRole('link', { name }).boundingBox()
+    expect(b).not.toBeNull()
+    return b!
+  }
+  for (const width of [360, 412, 430]) {
+    await page.setViewportSize({ width, height: 915 })
+    await footer.scrollIntoViewIfNeeded()
+    const footerBox = await footer.boundingBox()
+    expect(footerBox).not.toBeNull()
+    const innerRight = footerBox!.x + footerBox!.width - 12
+    const group = [
+      await box('Mentions légales'), await box('CGV / CGU'),
+      await box('Confidentialité'), await box(/Documentation/),
+    ]
+    // Invariant : pour chaque ligne du groupe (même y), le lien le plus
+    // à droite touche le bord intérieur droit — aucun retour à gauche.
+    const lines = new Map<number, number>()
+    for (const b of group) {
+      const y = Math.round(b.y)
+      lines.set(y, Math.max(lines.get(y) ?? 0, b.x + b.width))
+    }
+    expect(lines.size).toBeGreaterThan(1)
+    for (const right of lines.values()) expect(Math.abs(right - innerRight)).toBeLessThan(2)
+    // Confidentialité a bien retourné à la ligne, dans la moitié droite.
+    expect(group[2]!.y).toBeGreaterThan(group[0]!.y)
+    expect(group[2]!.x).toBeGreaterThan(footerBox!.x + footerBox!.width / 2)
+    if (width === 430) {
+      // Composition de la capture : Mentions + CGV sur la ligne des
+      // liens sociaux, Confidentialité + Documentation en dessous.
+      expect(Math.abs(group[0]!.y - group[1]!.y)).toBeLessThan(4)
+      expect(Math.abs(group[2]!.y - group[3]!.y)).toBeLessThan(4)
+    }
+  }
+  // Desktop inchangé : une seule ligne, groupe à droite.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await footer.scrollIntoViewIfNeeded()
+  const desktopFooter = await footer.boundingBox()
+  const desktopMentions = await box('Mentions légales')
+  const desktopDoc = await box(/Documentation/)
+  expect(Math.abs(desktopMentions.y - desktopDoc.y)).toBeLessThan(4)
+  expect(Math.abs((desktopDoc.x + desktopDoc.width) - (desktopFooter!.x + desktopFooter!.width - 12))).toBeLessThan(2)
+})
+
+test('E2E-SAAS-34: profil, TVA et champs nullable vides si null, jamais « null »', async ({ page, browser }) => {
+  // Demande Nicolas 2026-12-19 : « garde le vide si la valeur est
+  // null » — TVA intracommunautaire optionnelle, même défaut vérifié
+  // sur nom facturé et adresse de facturation.
+  const email = `profil-null-${Date.now()}@exemple.fr`
+  const password = devPassword('Eleve')
+  const registrar = await browser.newContext()
+  expect((await registrar.request.post('api/auth/register', { data: { email, password, name: 'Profil Null' } })).ok()).toBeTruthy()
+  expect((await registrar.request.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
+  await registrar.close()
+  await login(page, email, password)
+  await page.getByRole('button', { name: 'Mon profil' }).click()
+  await expect(page.getByLabel(/Nom facturé/)).toHaveValue('')
+  await expect(page.getByLabel(/TVA intracommunautaire/)).toHaveValue('')
+  await expect(page.getByLabel(/Adresse de facturation/)).toHaveValue('')
+  // Enregistrer vide : reste null côté serveur, champ toujours vide
+  // après rechargement (jamais la chaîne « null »).
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByText('Profil enregistré.')).toBeVisible()
+  const afterEmpty = await (await page.request.get('api/me/profile')).json()
+  expect(afterEmpty.user.billingName).toBeNull()
+  expect(afterEmpty.user.billingAddress).toBeNull()
+  expect(afterEmpty.user.billingVatNumber).toBeNull()
+  await page.reload()
+  await page.getByRole('button', { name: 'Mon profil' }).click()
+  await expect(page.getByLabel(/TVA intracommunautaire/)).toHaveValue('')
+  // TVA renseignée puis effacée : retour à null, pas à « null ».
+  await page.getByLabel(/TVA intracommunautaire/).fill('FR12345678901')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByText('Profil enregistré.')).toBeVisible()
+  expect((await (await page.request.get('api/me/profile')).json()).user.billingVatNumber).toBe('FR12345678901')
+  await page.getByLabel(/TVA intracommunautaire/).fill('')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByText('Profil enregistré.')).toBeVisible()
+  expect((await (await page.request.get('api/me/profile')).json()).user.billingVatNumber).toBeNull()
+  await page.reload()
+  await page.getByRole('button', { name: 'Mon profil' }).click()
+  await expect(page.getByLabel(/TVA intracommunautaire/)).toHaveValue('')
 })

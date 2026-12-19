@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { planAllowsClasses } from '#shared/saas/plans'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
 import { interfaceThemeFor, normalizeThemePreference, THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
+import { profileFormValues } from '#shared/saas/profile'
 useSeoMeta({ title: 'Mon espace — ArduinoBlock Studio' })
 const route = useRoute()
 // ?onglet=projets : arrivée directe sur le formulaire de création
@@ -58,7 +59,9 @@ async function load() {
   try {
     session.value = await $fetch('/api/auth/session')
     overview.value = await $fetch('/api/me/overview')
-    profile.value = { ...overview.value.user, themePreference: normalizeThemePreference(overview.value.user.themePreference) }
+    // Champs profil nullable (nom facturé, adresse, TVA) : vide à
+    // l'écran si null en base, jamais « null » (Nicolas 2026-12-19).
+    profile.value = { ...profileFormValues(overview.value.user), themePreference: normalizeThemePreference(overview.value.user.themePreference) }
     applyThemePreference(profile.value.themePreference)
     projects.value = (await $fetch<any>('/api/me/projects')).projects
     invoices.value = (await $fetch<any>('/api/me/invoices')).invoices

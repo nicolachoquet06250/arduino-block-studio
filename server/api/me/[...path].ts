@@ -14,6 +14,7 @@ import { audit, countSessionProjects, createClass, createClassSession, createPro
 import { classSessionDurationHours, classSessionJoinDecision, classSessionStatus, cleanClassName, isClassSessionActive, isClassSessionCodeFormat, normalizeClassSessionCode, projectCreationDecision, CLASS_SESSION_MAX_PROJECTS_PER_STUDENT } from '#shared/saas/classSession'
 import { clearJoinAttempts, generateClassSessionCode, hashClassSessionCode, recordJoinAttempt } from '../../utils/classSessions'
 import { isThemePreference } from '#shared/saas/themePreference'
+import { profilePatch } from '#shared/saas/profile'
 import { featureFlagEnabled, promoDiscountedCents, promoUseDecision } from '#shared/saas/promoCode'
 import { cleanVoiceSignal, voiceAccessDecision, voiceIceServers, voiceTurnConfigured } from '#shared/saas/voiceChannel'
 import { closeVoiceRoom, getVoicePeer, joinVoiceRoom, leaveVoiceRoom, publicVoicePeer, relayVoiceSignal, updateVoicePeerState, voiceRoster } from '../../utils/voiceChannel'
@@ -161,12 +162,11 @@ export default defineEventHandler(async (event) => {
   }
   if (path === 'profile' && method === 'GET') return { user: ctx.user }
   if (path === 'profile' && method === 'PATCH') {
-    const patch: Record<string, any> = {}
     if (body.themePreference !== undefined && !isThemePreference(body.themePreference))
       throw createError({ statusCode: 400, statusMessage: 'Thème invalide : clair, système ou sombre.' })
-    for (const key of ['displayName', 'billingName', 'billingAddress', 'billingVatNumber', 'themePreference'])
-      if (body[key] !== undefined) patch[key] = String(body[key])
-    return { user: await updateUser(c, ctx.user.id, patch) }
+    // Champs nullable (nom facturé, adresse, TVA) : vide enregistré
+    // comme null, jamais la chaîne « null » (Nicolas 2026-12-19).
+    return { user: await updateUser(c, ctx.user.id, profilePatch(body)) }
   }
   if (path === 'subscription' && method === 'GET') {
     const pricing = await getPricing(c)

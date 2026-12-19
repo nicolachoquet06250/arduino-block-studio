@@ -47,7 +47,17 @@ Sections du dashboard client (proposées, routes à fixer dans le lot dashboard)
   (`LandingFooter` / `AppFooter`), où Documentation reste présente :
   aucun doublon dans la navigation. Dans ce footer, « Mentions légales »,
   « CGV / CGU » et « Confidentialité » sont placés du côté du lien
-  Documentation, à droite (orthographe correcte à l'écran).
+  Documentation, à droite (orthographe correcte à l'écran). En mobile,
+  ce groupe retourne à la ligne en restant aligné à droite : chaque
+  ligne wrappée est collée au bord droit, le retour à la ligne ne
+  ramène jamais les liens à gauche (demande Nicolas 2026-12-19,
+  capture à l'appui ; desktop inchangé, footer éditeur sans
+  Documentation inchangé).
+- **Champs profil nullable** (2026-12-19) : nom facturé, adresse de
+  facturation et TVA intracommunautaire sont optionnels (null en
+  base). À l'écran ils restent vides quand la valeur est null,
+  jamais « null » ; enregistrer vide reste null côté serveur
+  (demande Nicolas : « garde le vide si la valeur est null »).
 - **Jauges d'usage** (2026-12-18) : quand le nombre de projets maximum ou
   l'historique est illimité, aucune barre de progression n'est affichée
   pour cette limite — uniquement dans ce cas ; une limite finie conserve
