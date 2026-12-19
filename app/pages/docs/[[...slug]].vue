@@ -239,7 +239,8 @@ const breadcrumbs = computed(() => {
               <template v-else>IA locale indisponible : Gemini prend le relais (toggle activé), question et extraits pertinents envoyés à notre serveur, puis à Google Gemini.</template>
             </p>
             <div v-if="localAiFor === section.id + ':' + section.query.value.trim() && (localAiAnswer || localAiError)"
-              :class="$style.localAiResult" data-local-ai-result>
+              :class="$style.localAiResult" data-local-ai-result tabindex="0" role="region"
+              aria-label="Résultat de la recherche IA">
               <p :class="$style.localAiCaption">{{ aiEngine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible)' : 'Réponse de l’IA locale (Gemini Nano, dans votre navigateur)' }}</p>
               <p v-if="localAiAnswer" :class="$style.localAiAnswer">{{ localAiAnswer }}</p>
               <p v-if="localAiError" :class="$style.localAiError" role="alert">{{ localAiError }}</p>
@@ -316,31 +317,37 @@ const breadcrumbs = computed(() => {
 .docsHome:hover, .editorLink:hover { color:var(--color-white); border-color:var(--color-slate-500); }
 .menuToggle { display:none; padding:9px; color:var(--color-slate-200); }
 .layout { display:flex; flex:1; min-height:0; min-width:0; position:relative; }
-.sidebar { width:290px; flex-shrink:0; min-width:0; display:flex; flex-direction:column; border-right:1px solid var(--color-slate-800); background:var(--color-slate-900); }
-.sideHeader { display:flex; align-items:center; justify-content:space-between; padding:20px 17px 12px; gap:8px; }
+/* Hauteur max = hauteur de la page (Nicolas 2026-12-19) : la sidebar
+   ne dépasse jamais le viewport, le contenu long défile à l'intérieur. */
+.sidebar { width:290px; flex-shrink:0; min-width:0; min-height:0; max-height:100%; overflow:hidden; display:flex; flex-direction:column; border-right:1px solid var(--color-slate-800); background:var(--color-slate-900); }
+.sideHeader { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; padding:20px 17px 12px; gap:8px; }
 .sideHeading { display:flex; align-items:center; gap:10px; color:var(--color-slate-100); font-weight:700; font-size:13px; }
 .sideHeading i { color:var(--color-brand-400); }
-.tabs { display:flex; gap:4px; margin:0 14px 12px; padding:3px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-950); }
+.tabs { flex-shrink:0; display:flex; gap:4px; margin:0 14px 12px; padding:3px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-950); }
 .tabs button { flex:1; padding:8px 6px; border-radius:var(--radius-sm); color:var(--color-slate-400); font-size:12px; font-weight:600; }
 .tabs button:hover { color:var(--color-slate-100); }
 .tabs button[aria-selected="true"] { background:var(--color-slate-800); color:var(--color-brand-400); }
 .tabs button:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:-2px; }
-.panel { display:flex; flex:1; flex-direction:column; min-height:0; }
-.searchField { display:flex; align-items:center; gap:9px; padding:9px 11px; margin:0 14px 12px; border:1px solid var(--color-slate-700); background:var(--color-slate-950); border-radius:var(--radius-md); color:var(--color-slate-400); font-size:12px; }
+.panel { display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; }
+.searchField { flex-shrink:0; display:flex; align-items:center; gap:9px; padding:9px 11px; margin:0 14px 12px; border:1px solid var(--color-slate-700); background:var(--color-slate-950); border-radius:var(--radius-md); color:var(--color-slate-400); font-size:12px; }
 .searchField:focus-within { border-color:var(--color-brand-500); }
 .searchField input { min-width:0; flex:1; outline:none; color:var(--color-slate-100); }
 .searchField input::placeholder { color:var(--color-slate-500); }
 .searchField button { flex-shrink:0; }
-.localAi { margin:0 14px 12px; display:grid; gap:10px; }
-.localAiButton { display:flex; align-items:center; justify-content:center; gap:9px; padding:10px 12px; border:1px solid color-mix(in srgb, var(--color-brand-500) 55%, transparent); background:var(--color-slate-950); color:var(--color-brand-400); border-radius:var(--radius-md); font-size:12px; font-weight:700; cursor:pointer; }
+.localAi { margin:0 14px 12px; display:flex; flex-direction:column; gap:10px; flex:0 1 auto; min-height:0; }
+.localAiButton { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:9px; padding:10px 12px; border:1px solid color-mix(in srgb, var(--color-brand-500) 55%, transparent); background:var(--color-slate-950); color:var(--color-brand-400); border-radius:var(--radius-md); font-size:12px; font-weight:700; cursor:pointer; }
 .localAiButton:hover:not(:disabled) { color:var(--color-white); border-color:var(--color-brand-500); }
 .localAiButton:disabled { opacity:.65; cursor:wait; }
-.localAiNote { color:var(--color-slate-400); font-size:12px; line-height:1.55; }
-.localAiResult { border-top:1px solid var(--color-slate-700); padding-top:10px; display:grid; gap:8px; }
+.localAiNote { flex-shrink:0; color:var(--color-slate-400); font-size:12px; line-height:1.55; }
+/* Au-delà de la hauteur disponible dans la sidebar, la section
+   résultat IA devient scrollable (jamais de dépassement en bas,
+   sources atteignables au scroll, section plate sans carte). */
+.localAiResult { border-top:1px solid var(--color-slate-700); padding-top:10px; padding-right:4px; display:grid; gap:8px; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
+.localAiResult:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:-2px; }
 .localAiCaption { color:var(--color-slate-500); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
 .localAiAnswer { color:var(--color-slate-200); font-size:13px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
 .localAiError { color:#fca5a5; font-size:12px; line-height:1.55; }
-.navigation { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding:6px 10px 30px; }
+.navigation { flex:1; min-height:clamp(48px, 15%, 120px); overflow-y:auto; overflow-x:hidden; padding:6px 10px 30px; }
 .resultCaption { padding:7px 10px; font-size:11px; color:var(--color-slate-500); }
 .searchResult { display:flex; align-items:flex-start; gap:9px; padding:10px; font-size:12px; color:var(--color-slate-300); text-decoration:none; border-left:2px solid transparent; }
 .searchResult i { margin-top:2px; color:var(--color-slate-500); }

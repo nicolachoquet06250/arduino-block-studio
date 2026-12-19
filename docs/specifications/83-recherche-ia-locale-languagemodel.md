@@ -68,6 +68,19 @@ texte (`expectedInputs`/`expectedOutputs`).
      fondée sur des extraits réels du catalogue déjà présent dans le
      navigateur, liens sources réels uniquement.
 
+**Hauteur de la sidebar documentation** (Nicolas 2026-12-19 : « quand
+je fais une recherche ia, les résultats dépassent en bas ! Il
+faudrait que la hauteur max de la sidebar soit la hauteur de la page
+et au-delà la section devient scrollable ») : la sidebar de
+`/docs/*` ne dépasse jamais la hauteur de la page (viewport, en-tête
+déduit), desktop comme mobile ; au-delà de la hauteur disponible, la
+section résultat IA (réponse + sources, section plate sans carte
+imbriquée, focusable au clavier) défile à l'intérieur de la sidebar,
+et les résultats par mots-clés conservent une bande visible et
+scrollable en bas. Aucun dépassement en bas, aucun défilement de la
+page induit par une réponse longue (locale comme Gemini en
+streaming). Vérifié par COMP-DOCSWEB-04 et E2E-SAAS-46.
+
 ## Description
 
 ### Préférences : états et contraintes

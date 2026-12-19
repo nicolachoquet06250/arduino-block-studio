@@ -1612,6 +1612,77 @@ test('E2E-SAAS-45: aide IA câblage SVG, Mermaid et bloc variable, paramètres b
   await expect(page.locator('[data-help-ai-result]')).toContainText('Variables & mémoire')
 })
 
+// Sidebar documentation (Nicolas 2026-12-19) : « quand je fais une
+// recherche ia, les résultats dépassent en bas ! Il faudrait que la
+// hauteur max de la sidebar soit la hauteur de la page et au-delà la
+// section devient scrollable ». Réponse IA longue simulée, géométrie
+// vérifiée sur chaque projet (desktop, tablette, mobile).
+test('E2E-SAAS-46: sidebar documentation bornée au viewport, résultat IA long scrollable sans dépassement', async ({ page }) => {
+  const longAnswer = Array.from({ length: 40 }, (_, i) =>
+    `Ligne ${i + 1} : explication détaillée de l'architecture du projet, des composants Vue, des stores Pinia et du catalogue de blocs Arduino.`).join('\n')
+  await page.addInitScript((answer) => {
+    localStorage.setItem('arduino-block-studio.local-ai-search-enabled', 'true')
+    ;(window as any).LanguageModel = {
+      availability: async () => 'available',
+      create: async () => ({
+        prompt: async () => JSON.stringify({ answer, sources: [0] }),
+        destroy: () => {},
+      }),
+    }
+  }, longAnswer)
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.goto('docs/')
+  await expect(page.locator('#docs-navigation')).toBeAttached()
+  const menu = page.getByRole('button', { name: 'Afficher le sommaire' })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
+  await page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true }).click()
+  const result = page.locator('[data-local-ai-result]')
+  await expect(result).toBeVisible()
+  await expect(result).toContainText('Ligne 1')
+  const geometry = await page.evaluate(() => {
+    const box = (selector: string) => {
+      const el = document.querySelector(selector)!
+      const rect = el.getBoundingClientRect()
+      return {
+        top: rect.top, bottom: rect.bottom, height: rect.height,
+        clientHeight: el.clientHeight, scrollHeight: el.scrollHeight,
+        overflowY: getComputedStyle(el).overflowY,
+      }
+    }
+    return {
+      innerHeight: window.innerHeight,
+      sidebar: box('#docs-navigation'),
+      result: box('[data-local-ai-result]'),
+      nav: box('#docs-panel-documentation nav'),
+      bodyScrollHeight: document.body.scrollHeight,
+    }
+  })
+  // Hauteur max de la sidebar = hauteur de la page, aucun dépassement.
+  expect(geometry.sidebar.bottom).toBeLessThanOrEqual(geometry.innerHeight + 1)
+  expect(geometry.result.bottom).toBeLessThanOrEqual(geometry.innerHeight + 1)
+  expect(geometry.nav.bottom).toBeLessThanOrEqual(geometry.innerHeight + 1)
+  expect(geometry.bodyScrollHeight).toBeLessThanOrEqual(geometry.innerHeight + 1)
+  // La section résultat IA est scrollable : contenu plus haut que la
+  // zone visible, défilement interne (pas celui de la page).
+  expect(geometry.result.overflowY).toBe('auto')
+  expect(geometry.result.scrollHeight).toBeGreaterThan(geometry.result.clientHeight + 200)
+  // Les résultats par mots-clés restent visibles sous la réponse IA.
+  expect(geometry.nav.height).toBeGreaterThanOrEqual(48)
+  await expect(page.getByRole('navigation', { name: 'Pages de documentation' })
+    .getByRole('link').first()).toBeVisible()
+  // Scroll interne jusqu'en bas : les sources deviennent visibles
+  // dans le viewport, sans faire défiler la page.
+  await result.evaluate(el => { el.scrollTop = el.scrollHeight })
+  await expect.poll(async () => result.evaluate(el => el.scrollTop)).toBeGreaterThan(200)
+  const sourceLink = result.getByRole('link').first()
+  await expect(sourceLink).toBeVisible()
+  const sourceBox = await sourceLink.boundingBox()
+  expect(sourceBox).not.toBeNull()
+  expect(sourceBox!.y + sourceBox!.height).toBeLessThanOrEqual(geometry.innerHeight + 1)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
 test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historique, réactivation', async ({ page }) => {
   // Compte cible créé pour ce test : aucun compte partagé n'est suspendu.
   const email = `modere-${Date.now()}@exemple.fr`

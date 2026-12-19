@@ -1,4 +1,5 @@
 import './nuxtAutoImport'
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import DocsPage from '~/pages/docs/[[...slug]].vue'
@@ -69,6 +70,36 @@ describe('documentation web Vue', () => {
       await wrapper.find('button[aria-label="Fermer le sommaire"]').trigger('click')
       expect(wrapper.find('button[aria-label="Afficher le sommaire"]').attributes('aria-expanded')).toBe('false')
     } finally { wrapper.unmount() }
+  })
+
+  it('COMP-DOCSWEB-04: sidebar bornée à la hauteur de la page, résultat IA scrollable sans dépassement', () => {
+    // Demande Nicolas 2026-12-19 : « la hauteur max de la sidebar soit
+    // la hauteur de la page et au-delà la section devient scrollable ».
+    const source = readFileSync('app/pages/docs/[[...slug]].vue', 'utf8')
+    const rule = (selector: string) => {
+      const start = source.indexOf(`.${selector} {`)
+      expect(start, `.${selector}`).toBeGreaterThan(-1)
+      return source.slice(start, source.indexOf('}', start))
+    }
+    // Sidebar : jamais plus haute que la page, rien ne dépasse en bas.
+    expect(rule('sidebar')).toContain('max-height:100%')
+    expect(rule('sidebar')).toContain('min-height:0')
+    expect(rule('sidebar')).toContain('overflow:hidden')
+    expect(rule('panel')).toContain('min-height:0')
+    expect(rule('panel')).toContain('overflow:hidden')
+    // Section IA : peut rétrécir, son résultat défile à l'intérieur.
+    expect(rule('localAi')).toContain('min-height:0')
+    expect(rule('localAiResult')).toContain('min-height:0')
+    expect(rule('localAiResult')).toContain('overflow-y:auto')
+    expect(rule('localAiResult')).toContain('overscroll-behavior:contain')
+    // Section plate : pas de carte (fond + bordure + coins) imbriquée.
+    expect(rule('localAiResult')).not.toContain('border-radius')
+    expect(rule('localAiResult')).not.toContain('background:')
+    // Navigation mots-clés : bande toujours visible sous le résultat IA.
+    expect(rule('navigation')).toContain('min-height:clamp(48px, 15%, 120px)')
+    expect(rule('navigation')).toContain('overflow-y:auto')
+    // Région scrollable atteignable et défilable au clavier.
+    expect(source).toContain('data-local-ai-result tabindex="0" role="region"')
   })
 
   it('COMP-DOCSWEB-03: gives a clear 404 view for an unknown documentation document', () => {

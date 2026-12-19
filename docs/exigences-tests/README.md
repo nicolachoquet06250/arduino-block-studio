@@ -97,7 +97,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 - [E2E-R14 — Blocs compacts uniquement sur smartphone](e2e-r14-compact-blocks-mobile-only.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
-Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **578 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
+Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associé et sa commande de validation. Les suites résident exclusivement dans `tests/unit/`, `tests/components/` et `tests/e2e/`, exécutées respectivement par `npm run test:unit`, `npm run test:components` et `npm run test:e2e`. **875 exigences** sont inscrites (tests paramétrés déployés par jeu de données).
 
 - [SPEC66-U09 — ino import: literal define macros materialize as initialized constants](spec66-u09.md) — [`tests/unit/inoImport.test.ts`](../../tests/unit/inoImport.test.ts)
 - [SPEC66-U10 — ino import: descending for loops keep their step direction](spec66-u10.md) — [`tests/unit/inoImport.test.ts`](../../tests/unit/inoImport.test.ts)
@@ -623,3 +623,5 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [COMP-SAAS-AIDE-04 — génération invalide en repli code échappé, jamais rendue](comp-saas-aide-04.md) — [`tests/components/saasHelpAi.test.ts`](../../tests/components/saasHelpAi.test.ts)
 - [COMP-SAAS-AIDE-05 — paramètres bridés, artefact Gemini ignoré et jamais rendu](comp-saas-aide-05.md) — [`tests/components/saasHelpAi.test.ts`](../../tests/components/saasHelpAi.test.ts)
 - [E2E-SAAS-45 — aide IA câblage SVG, Mermaid et bloc variable, paramètres bridés](e2e-saas-45.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-46 — sidebar documentation bornée au viewport, résultat IA long scrollable sans dépassement](e2e-saas-46.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [COMP-DOCSWEB-04 — sidebar documentation bornée à la hauteur de la page, résultat IA scrollable](comp-docsweb-04.md) — [`tests/components/docsPage.test.ts`](../../tests/components/docsPage.test.ts)
