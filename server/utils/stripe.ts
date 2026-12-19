@@ -43,15 +43,15 @@ export async function ensureStripeCustomer(c: SaasConfig, user: any): Promise<st
   })
   return customer.id
 }
-export async function createCheckoutSession(c: SaasConfig, user: any, customerId: string, plan: PlanCode, period: BillingPeriod, pricing: CheckoutPricing, promotionCodeId?: string | null): Promise<string> {
+export async function createCheckoutSession(c: SaasConfig, user: any, customerId: string, plan: PlanCode, period: BillingPeriod, pricing: CheckoutPricing, promotionCodeId?: string | null): Promise<{ url: string, sessionId: string }> {
   const origin = c.appOrigin || 'https://arduino-block-studio.nicolas-choquet.fr'
   if (billingDevMode(c))
-    return `/paiement/succes?dev=1&plan=${plan}&period=${period}`
+    return { url: `/paiement/succes?dev=1&plan=${plan}&period=${period}`, sessionId: `cs_dev_${user.id}_${Date.now()}` }
   // Price ID sélectionné par le propriétaire en administration (ADR-0033),
   // secours environnement tant que rien n'est enregistré en base.
   const session = await stripeApi(c, 'checkout/sessions',
     buildCheckoutPayload({ customerId, userId: user.id, plan, period, pricing, origin, promotionCodeId }))
-  return session.url
+  return { url: session.url, sessionId: String(session.id ?? '') }
 }
 export async function createPortalSession(c: SaasConfig, customerId: string): Promise<string> {
   const origin = c.appOrigin || 'https://arduino-block-studio.nicolas-choquet.fr'

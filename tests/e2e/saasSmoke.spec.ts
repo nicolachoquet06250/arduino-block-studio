@@ -552,7 +552,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
         const sub = await (await p2.request.get('api/me/subscription')).json()
         expect(sub.trialDays).toBe(21)
         expect(sub.plans.find((p: any) => p.code === 'maker').priceMonthlyCents).toBe(1200)
-        const samePlan = await p2.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+        const samePlan = await p2.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })
         expect(samePlan.status()).toBe(409)
         // Checkout dev d'un compte frais : prix sélectionné + essai accordé.
         const fresh = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
@@ -567,7 +567,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
         await p3.getByLabel('Code', { exact: true }).fill('123456')
         await p3.getByRole('button', { name: 'Confirmer mon compte' }).click()
         await login(p3, freshEmail, devPassword('Eleve'))
-        const checkout = await p3.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+        const checkout = await p3.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })
         expect(checkout.ok()).toBeTruthy()
         const after = await (await p3.request.get('api/me/subscription')).json()
         expect(after.subscription.status).toBe('essai')
@@ -691,7 +691,7 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   const pricing = await (await page.request.get('api/pricing')).json()
   expect(pricing.trialDays).toBeGreaterThan(0)
   expect(pricing.plans[0]).toMatchObject({ code: 'decouverte', maxCloudProjects: 3 })
-  const checkout = await page.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+  const checkout = await page.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })
   expect(checkout.ok()).toBeTruthy()
   let sub = await (await page.request.get('api/me/subscription')).json()
   expect(sub.plan.code).toBe('maker')
@@ -699,7 +699,7 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   expect(sub.trial).toMatchObject({ eligible: false, consumed: true, planCode: 'maker' })
   expect(sub.trialEligible).toBe(false)
   // Même plan : Checkout refusé serveur.
-  const same = await page.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+  const same = await page.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })
   expect(same.status()).toBe(409)
   // Home connectée : pas de « Mon espace », Maker « Plan actuel » désactivé,
   // aucun essai promis, comparatif fusionné (pas de tableau séparé).
@@ -721,7 +721,7 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   // fin d'essai en cours inchangée.
   const trialEndsAt = sub.subscription.trialEndsAt
   const stripeSubscriptionId = sub.subscription.stripeSubscriptionId
-  const change = await page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'mensuel' } })
+  const change = await page.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'classe_pro', period: 'mensuel' } })
   expect(change.ok()).toBeTruthy()
   const changeBody = await change.json()
   expect(changeBody).toMatchObject({ changed: true, planCode: 'classe_pro', trialing: true })
@@ -733,9 +733,9 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   expect(sub.subscription.stripeSubscriptionId).toBe(stripeSubscriptionId)
   expect(sub.trialEligible).toBe(false)
   // Même plan + même période : refusé ; autre période : autorisé.
-  const sameExact = await page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'mensuel' } })
+  const sameExact = await page.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'classe_pro', period: 'mensuel' } })
   expect(sameExact.status()).toBe(409)
-  const yearly = await page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'annuel' } })
+  const yearly = await page.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'classe_pro', period: 'annuel' } })
   expect(yearly.ok()).toBeTruthy()
   sub = await (await page.request.get('api/me/subscription')).json()
   expect(sub.subscription).toMatchObject({ status: 'essai', billingPeriod: 'annuel', stripeSubscriptionId })
@@ -753,7 +753,7 @@ test('E2E-SAAS-26: changement de plan immédiat avec prorata, jamais de second a
   expect(sub.subscription.status).toBe('actif')
   const invoicesBefore = (await (await req.get('api/me/invoices')).json()).invoices
   // Aperçu : estimation positive honnête pour l'upgrade même intervalle.
-  const preview = await (await req.post('api/me/billing/plan-change/preview', { data: { planCode: 'classe_pro', period: 'mensuel' } })).json()
+  const preview = await (await req.post('api/me/billing/plan-change/preview', { data: { acceptCgv: true, planCode: 'classe_pro', period: 'mensuel' } })).json()
   expect(preview).toMatchObject({ mode: 'change', trialing: false })
   expect(preview.estimateCents).toBeGreaterThan(0)
   expect(preview.estimateCents).toBeLessThanOrEqual(1000)
@@ -773,7 +773,7 @@ test('E2E-SAAS-26: changement de plan immédiat avec prorata, jamais de second a
   expect(invoices.length).toBe(invoicesBefore.length + 1)
   expect(invoices.some((i: any) => i.amountCents > 0 && i.amountCents <= 1000 && i.abbyInvoiceId)).toBe(true)
   // Downgrade : même abonnement, prorata crédité, aucune facture négative.
-  const down = await (await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })).json()
+  const down = await (await req.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })).json()
   expect(down).toMatchObject({ changed: true, planCode: 'maker' })
   expect(down.prorationCents).toBeLessThan(0)
   sub = await (await req.get('api/me/subscription')).json()
@@ -783,19 +783,19 @@ test('E2E-SAAS-26: changement de plan immédiat avec prorata, jamais de second a
   expect(invoices.every((i: any) => i.amountCents > 0)).toBe(true)
   // Mensuel -> annuel puis retour : même abonnement, pas de chiffre
   // inventé à l'aperçu (changement d'intervalle).
-  const previewYearly = await (await req.post('api/me/billing/plan-change/preview', { data: { planCode: 'maker', period: 'annuel' } })).json()
+  const previewYearly = await (await req.post('api/me/billing/plan-change/preview', { data: { acceptCgv: true, planCode: 'maker', period: 'annuel' } })).json()
   expect(previewYearly).toMatchObject({ mode: 'change', estimateCents: null })
-  const yearly = await (await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'annuel' } })).json()
+  const yearly = await (await req.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'annuel' } })).json()
   expect(yearly).toMatchObject({ changed: true, period: 'annuel' })
   sub = await (await req.get('api/me/subscription')).json()
   expect(sub.subscription).toMatchObject({ billingPeriod: 'annuel', stripeSubscriptionId })
-  const back = await (await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })).json()
+  const back = await (await req.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })).json()
   expect(back).toMatchObject({ changed: true, period: 'mensuel' })
   sub = await (await req.get('api/me/subscription')).json()
   expect(sub.plan.code).toBe('maker')
   expect(sub.subscription).toMatchObject({ status: 'actif', billingPeriod: 'mensuel', stripeSubscriptionId })
   // Même plan + même période : refus propre, aperçu inclus.
-  const same = await req.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+  const same = await req.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })
   expect(same.status()).toBe(409)
 })
 
@@ -1078,7 +1078,7 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
   // classe, puis sa propre classe dont il ne peut pas rejoindre la
   // session — mais le propriétaire, lui, peut la rejoindre.
   const pro = await register('Pro Session', `pro-session-${suffix}@exemple.fr`)
-  const checkout = await pro.page.request.post('api/me/billing/checkout', { data: { planCode: 'classe_pro', period: 'mensuel' } })
+  const checkout = await pro.page.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'classe_pro', period: 'mensuel' } })
   expect(checkout.ok()).toBeTruthy()
   await pro.page.reload()
   await expect(pro.page.getByText('Plan Classe & Pro')).toBeVisible()
@@ -1623,4 +1623,87 @@ test('E2E-SAAS-40: Super admin Readonly — dashboard complet en lecture, écrit
   expect(designated.status()).toBe(200)
   await ctx.close()
   void testInfo
+})
+
+test('E2E-SAAS-41: historique immuable des versions légales, restauration en brouillon, acceptation CGV enregistrée', async ({ page, request, browser }, testInfo) => {
+  test.setTimeout(120_000)
+  const marker = `Historique e2e ${testInfo.project.name} ${Date.now()}`
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  const original = (await (await page.request.get('api/admin/legal-pages/cgv')).json()).page
+  try {
+    // Publication d'une nouvelle version : l'ancienne reste dans l'historique.
+    await page.request.put('api/admin/legal-pages/cgv', {
+      data: { title: original.draftTitle, subtitle: original.draftSubtitle, markdown: `${original.draftMarkdown}\n\n## ${marker}\n` },
+    })
+    const published = (await (await page.request.post('api/admin/legal-pages/cgv/publish')).json()).page
+    const history = (await (await page.request.get('api/admin/legal-pages/cgv/history')).json()).versions
+    expect(history.length).toBeGreaterThanOrEqual(2)
+    expect(history[0].version).toBe(published.version)
+    const previous = history.find((v: any) => v.version === published.version - 1)
+    expect(previous).toBeTruthy()
+    const previousContent = (await (await page.request.get(`api/admin/legal-pages/cgv/history/${previous.version}`)).json()).version
+    expect(previousContent.markdown).not.toContain(marker)
+    // Pied de page public : version en vigueur datée.
+    await page.goto('cgv')
+    await expect(page.getByText(new RegExp(`Version ${published.version} — en vigueur depuis le`))).toBeVisible()
+    // Restauration en brouillon : public inchangé jusqu'à republication.
+    const restored = await page.request.post('api/admin/legal-pages/cgv/restore', { data: { version: previous.version } })
+    expect(restored.status()).toBe(200)
+    const draft = (await (await page.request.get('api/admin/legal-pages/cgv')).json()).page
+    expect(draft.draftMarkdown).not.toContain(marker)
+    expect(draft.publishedMarkdown).toContain(marker)
+    await page.request.post('api/admin/legal-pages/cgv/publish')
+    const publicAfter = (await (await request.get('api/legal/cgv')).json()).page
+    expect(publicAfter.markdown).not.toContain(marker)
+    expect(publicAfter.version).toBe(published.version + 1)
+    // Historique toujours complet après restauration + republication.
+    const history2 = (await (await page.request.get('api/admin/legal-pages/cgv/history')).json()).versions
+    expect(history2.map((v: any) => v.version)).toContain(published.version)
+    // Readonly : historique et acceptations consultables, restauration refusée.
+    const roCtx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+    const ro = await roCtx.newPage()
+    await login(ro, 'readonly@exemple.fr', devPassword('Readonly'), true)
+    expect((await ro.request.get('api/admin/legal-pages/cgv/history')).status()).toBe(200)
+    expect((await ro.request.get('api/admin/legal-acceptances')).status()).toBe(200)
+    expect((await ro.request.post('api/admin/legal-pages/cgv/restore', { data: { version: previous.version } })).status()).toBe(403)
+    await roCtx.close()
+    // Acceptation CGV : refus sans case, enregistrement versionné avec session.
+    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+    const client = await ctx.newPage()
+    const email = `cgv-accept-${Date.now()}-${testInfo.project.name}@exemple.fr`
+    await client.goto('inscription')
+    await client.waitForLoadState('networkidle')
+    await fillStable(client, 'Nom affiché', 'Acceptation CGV')
+    await fillStable(client, 'Email', email)
+    await fillStable(client, 'Mot de passe', devPassword('Eleve'))
+    await submitUntil(client, 'Créer mon compte', 'Confirmez votre email', async () => {
+      await fillStable(client, 'Nom affiché', 'Acceptation CGV')
+      await fillStable(client, 'Email', email)
+      await fillStable(client, 'Mot de passe', devPassword('Eleve'))
+    })
+    await client.getByLabel('Code', { exact: true }).fill('123456')
+    await client.getByRole('button', { name: 'Confirmer mon compte' }).click()
+    await client.waitForLoadState('networkidle')
+    await login(client, email, devPassword('Eleve'))
+    const refused = await client.request.post('api/me/billing/checkout', { data: { planCode: 'maker', period: 'mensuel' } })
+    expect(refused.status()).toBe(400)
+    const wrongVersion = await client.request.post('api/me/billing/checkout',
+      { data: { planCode: 'maker', period: 'mensuel', acceptCgv: true, cgvVersion: 9999 } })
+    expect(wrongVersion.status()).toBe(409)
+    const checkout = await client.request.post('api/me/billing/checkout',
+      { data: { planCode: 'maker', period: 'mensuel', acceptCgv: true, cgvVersion: publicAfter.version } })
+    expect(checkout.status()).toBe(200)
+    const acceptances = (await (await page.request.get('api/admin/legal-acceptances')).json()).acceptances
+    const mine = acceptances.find((a: any) => a.email === email)
+    expect(mine).toBeTruthy()
+    expect(mine.legalVersion).toBe(publicAfter.version)
+    expect(mine.checkoutSessionId).toMatch(/^cs_dev_/)
+    expect(mine.acceptedAt).toBeTruthy()
+    await ctx.close()
+  } finally {
+    await page.request.put('api/admin/legal-pages/cgv', {
+      data: { title: original.draftTitle, subtitle: original.draftSubtitle, markdown: original.draftMarkdown },
+    })
+    await page.request.post('api/admin/legal-pages/cgv/publish')
+  }
 })

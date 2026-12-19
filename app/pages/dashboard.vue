@@ -21,6 +21,7 @@ const newProject = ref(''); const newClass = ref(''); const period = ref<'mensue
 const profile = ref<any>({})
 const totp = ref<any>(null); const totpCode = ref('')
 const acceptTerms = ref(false)
+const cgvVersion = ref<number | null>(null)
 const promoCode = ref(''); const promoInfo = ref(''); const promoError = ref('')
 // Modale d'import .ino / .hex (demande Nicolas 2026-12-18) : le bouton
 // ouvre la modale, il ne renvoie plus vers l'éditeur. Droits depuis la
@@ -84,7 +85,11 @@ async function load() {
     else error.value = e?.data?.statusMessage ?? 'Espace momentanément indisponible.'
   }
 }
-onMounted(load)
+onMounted(async () => {
+  await load()
+  // Version CGV en vigueur affichée près de la case d'acceptation (SPEC-84).
+  try { cgvVersion.value = (await $fetch<any>('/api/legal/cgv')).page.version } catch { cgvVersion.value = null }
+})
 async function createProject() {
   try {
     const result = await $fetch<any>('/api/me/projects', { method: 'POST', body: { name: newProject.value } })
@@ -199,7 +204,7 @@ async function subscribe(planCode: string) {
         targetAmountCents: period.value === 'annuel' ? target?.priceYearlyCents : target?.priceMonthlyCents }
       return
     }
-    const { url } = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode, period: period.value, promoCode: promoCode.value.trim() || undefined } })
+    const { url } = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode, period: period.value, promoCode: promoCode.value.trim() || undefined, acceptCgv: acceptTerms.value, cgvVersion: cgvVersion.value ?? undefined } })
     await navigateTo(url, { external: !url.startsWith('/') })
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Paiement indisponible.' }
 }
@@ -207,7 +212,7 @@ async function confirmChange() {
   const pending = pendingChange.value
   if (!pending) return
   try {
-    const result = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode: pending.planCode, period: pending.period } })
+    const result = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode: pending.planCode, period: pending.period, acceptCgv: acceptTerms.value, cgvVersion: cgvVersion.value ?? undefined } })
     pendingChange.value = null
     if (result.invoiceUrl) { await navigateTo(result.invoiceUrl, { external: true }); return }
     info.value = result.trialing
@@ -377,7 +382,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <p v-if="promoError" :class="$style.error" role="alert">{{ promoError }}</p>
           <label v-if="!subInfo.isOwner" :class="$style.terms">
             <input v-model="acceptTerms" type="checkbox" />
-            <span>J'accepte les <a href="/cgv" target="_blank" rel="noopener">conditions générales de vente et d'utilisation</a> et je demande l'exécution immédiate de l'abonnement en renonçant expressément à mon droit de rétractation pour ce contenu numérique (art. L221-28 du Code de la consommation).</span>
+            <span>J'accepte les <a href="/cgv" target="_blank" rel="noopener">conditions générales de vente et d'utilisation</a><template v-if="cgvVersion"> (version {{ cgvVersion }})</template> et je demande l'exécution immédiate de l'abonnement en renonçant expressément à mon droit de rétractation pour ce contenu numérique (art. L221-28 du Code de la consommation).</span>
           </label>
           <p v-if="subInfo.isOwner" :class="$style.muted">Compte propriétaire : abonnement interne gratuit et sans limites — aucun paiement, aucune facture et aucun portail Stripe à gérer. Les tarifs ci-dessus sont ceux proposés à vos clients.</p>
           <p v-else-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>

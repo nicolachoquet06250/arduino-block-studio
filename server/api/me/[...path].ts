@@ -10,7 +10,7 @@ import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '.
 import { billingDevMode, changeSubscriptionPlan, createCheckoutSession, createPortalSession, ensureStripeCustomer, previewSubscriptionChange, subscriptionPeriod } from '../../utils/stripe'
 import { getPricing } from '../../utils/pricing'
 import { requireSession } from '../../utils/session'
-import { audit, countSessionProjects, createClass, createClassSession, createProject, deleteProject, getClassForOwner, getClassSessionByCodeHash, getClassSessionById, getCurrentParticipation, getInvoiceById, getProject, getSubscription, getTeacherClassProject, isOwnerEmail, joinClassSession, leaveClassSession, listClasses, listClassSessions, listInvoices, listPlans, listProjects, listSessionParticipants, listTeacherClassProjects, markTrialConsumed, updateClassForOwner, updateClassSession, updatePromo, updateProject, updateUser, upsertSubscription, getFlag, getPromoByCode } from '../../utils/store'
+import { audit, countSessionProjects, createClass, createClassSession, createProject, deleteProject, getClassForOwner, getClassSessionByCodeHash, getClassSessionById, getCurrentParticipation, getInvoiceById, getProject, getSubscription, getTeacherClassProject, isOwnerEmail, joinClassSession, leaveClassSession, listClasses, listClassSessions, listInvoices, listPlans, listProjects, listSessionParticipants, listTeacherClassProjects, markTrialConsumed, getPublishedLegalPage, recordLegalAcceptance, updateClassForOwner, updateClassSession, updatePromo, updateProject, updateUser, upsertSubscription, getFlag, getPromoByCode } from '../../utils/store'
 import { classSessionDurationHours, classSessionJoinDecision, classSessionStatus, cleanClassName, isClassSessionActive, isClassSessionCodeFormat, normalizeClassSessionCode, projectCreationDecision, CLASS_SESSION_MAX_PROJECTS_PER_STUDENT } from '#shared/saas/classSession'
 import { clearJoinAttempts, generateClassSessionCode, hashClassSessionCode, recordJoinAttempt } from '../../utils/classSessions'
 import { isThemePreference } from '#shared/saas/themePreference'
@@ -216,6 +216,17 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 400, statusMessage: 'Un code promo s’applique à une nouvelle souscription, pas à un changement de plan sur abonnement en cours.' })
     if (decision === 'refuse_same')
       throw createError({ statusCode: 409, statusMessage: 'Ce plan est déjà votre plan actuel (même période).' })
+    // Acceptation CGV (SPEC-84) : exigée serveur à la souscription et au
+    // changement de plan, version en vigueur lue en base (jamais celle
+    // déclarée par le client) ; écart de version = relecture demandée.
+    let cgvVersion = 0
+    if (path === 'billing/checkout') {
+      if (body.acceptCgv !== true)
+        throw createError({ statusCode: 400, statusMessage: 'Veuillez accepter les conditions générales et la renonciation au droit de rétractation pour le contenu numérique avant de payer.' })
+      cgvVersion = Number((await getPublishedLegalPage(c, 'cgv')).version) || 0
+      if (body.cgvVersion !== undefined && Number(body.cgvVersion) !== cgvVersion)
+        throw createError({ statusCode: 409, statusMessage: `Les conditions générales ont changé (version ${cgvVersion} en vigueur) : relisez-les puis acceptez la nouvelle version.` })
+    }
     const pricing = await getPricing(c)
     const priced = pricing.plans.find(p => p.code === planCode)!
     const amountCents = period === 'annuel' ? priced.priceYearlyCents : priced.priceMonthlyCents
@@ -273,7 +284,8 @@ export default defineEventHandler(async (event) => {
         })
         if (prorationCents !== null && prorationCents > 0)
           await recordStripePayment(c, { userId: ctx.user.id, subscriptionId: changed.id, stripeInvoiceId: `in_dev_prorata_${Date.now()}`, amountCents: prorationCents })
-        return { changed: true, dev: true, planCode, period, trialing, trialEndsAt: changed.trialEndsAt ?? null, prorationCents, invoiceUrl: null }
+        await recordLegalAcceptance(c, { userId: ctx.user.id, legalVersion: cgvVersion, planCode, billingPeriod: period, checkoutSessionId: null })
+        return { changed: true, dev: true, planCode, period, trialing, trialEndsAt: changed.trialEndsAt ?? null, prorationCents, invoiceUrl: null, cgvVersion }
       }
       const result = await changeSubscriptionPlan(c, {
         stripeSubscriptionId: sub!.stripeSubscriptionId, customerId,
@@ -297,8 +309,9 @@ export default defineEventHandler(async (event) => {
       const invoice = result.invoice
       const prorationCents = !trialing && invoice && Number.isFinite(Number(invoice.total)) ? Number(invoice.total) : null
       const amountDue = Number(invoice?.amount_due ?? 0)
+      await recordLegalAcceptance(c, { userId: ctx.user.id, legalVersion: cgvVersion, planCode, billingPeriod: period, checkoutSessionId: null })
       return {
-        changed: true, planCode, period, trialing,
+        changed: true, planCode, period, trialing, cgvVersion,
         trialEndsAt: toDate(result.subscription.trial_end)?.toISOString() ?? null,
         prorationCents,
         // Facture de prorata restant à payer (3-D Secure, moyen absent) :
@@ -313,9 +326,13 @@ export default defineEventHandler(async (event) => {
     const grantedTrialDays = effectiveTrialDays(pricing.trialDays, trial)
     if (!stripePriceId && !billingDevMode(c))
       throw createError({ statusCode: 503, statusMessage: 'Prix Stripe non sélectionné pour ce plan : le propriétaire doit choisir un prix actif dans Administration → Plans & prix.' })
-    const url = await createCheckoutSession(c, ctx.user, customerId, planCode as any, period,
+    const { url, sessionId } = await createCheckoutSession(c, ctx.user, customerId, planCode as any, period,
       { amountCents, planName: priced.name, trialDays: grantedTrialDays, stripePriceId: stripePriceId ?? '' },
       promo?.stripePromotionCodeId ?? null)
+    // Preuve d'acceptation : utilisateur, version CGV en vigueur,
+    // horodatage, session Checkout (SPEC-84).
+    await recordLegalAcceptance(c, { userId: ctx.user.id, legalVersion: cgvVersion,
+      planCode, billingPeriod: period, checkoutSessionId: sessionId || null })
     if (billingDevMode(c)) {
       // Double dev local uniquement : simule checkout.session.completed +
       // invoice.paid (jamais en production, aucun faux paiement silencieux).
@@ -331,7 +348,7 @@ export default defineEventHandler(async (event) => {
       if (grantedTrialDays > 0) await markTrialConsumed(c, ctx.user.id, planCode)
       await recordStripePayment(c, { userId: ctx.user.id, subscriptionId: newSub.id, stripeInvoiceId: `in_dev_${Date.now()}`, amountCents: amount })
     }
-    return { url }
+    return { url, cgvVersion }
   }
   if (path === 'billing/portal' && method === 'POST') {
     if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : aucun abonnement Stripe à gérer.' })

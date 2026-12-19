@@ -84,12 +84,38 @@ flowchart LR
   tant que des placeholders `[À COMPLÉTER…]` subsistent dans le texte
   publié. Jamais de cartes imbriquées.
 
+### Historique immuable et acceptation CGV (accepté par Nicolas 2026-12-19)
+
+- Table `legal_page_versions` (migration `0009`, la `0008` étant déjà
+  poussée mais non déployée) : une ligne immuable par publication
+  (slug, version, titre, sous-titre, markdown, publié le/par), jamais
+  modifiée ni supprimée ; la version en vigueur préexistante est
+  amorcée dans l'historique au premier accès.
+- Éditeur : historique consultable (propriétaire et Readonly), bouton
+  « Restaurer en brouillon » propriétaire seul — recharge l'ancienne
+  version en brouillon, republication explicite requise, audit
+  `legal.restore`.
+- Pied des pages publiques : « Version X — en vigueur depuis le
+  JJ/MM/AAAA ».
+- Acceptation CGV enregistrée à la souscription et au changement de
+  plan (table `legal_acceptances`) : utilisateur, version des CGV en
+  vigueur lue en base, horodatage, plan/période, référence de session
+  Checkout (null sans session, changement de plan). Case exigée côté
+  serveur (400 sans acceptation, 409 si la version a changé depuis
+  l'affichage). Consultable dans l'éditeur CGV (propriétaire et
+  Readonly en lecture). Hors périmètre : notification des abonnés en
+  cas de changement substantiel (à cadrer juridiquement).
+
 ### Super admin Readonly (même lot, demande Nicolas 2026-12-19)
 
 Rôle `super_admin_readonly` (« Super admin Readonly »), assignable par
 le propriétaire uniquement (administration → Super admins & rôles,
-groupe Cognito `super-admin-readonly`, TOTP obligatoire comme les
-autres admins) : accès lecture à tout le dashboard administrateur
+groupe Cognito `super-admin-readonly` — à créer par Nicolas dans
+chaque pool (staging et production) : console AWS → Cognito → User
+pools → pool → Groups → Create group, nom exact
+`super-admin-readonly`, puis ajouter la personne au groupe ; sans le
+groupe, la désignation en base ne donne aucun accès — TOTP obligatoire
+comme les autres admins) : accès lecture à tout le dashboard administrateur
 (KPI, utilisateurs, abonnements, plans & prix, codes promo, feature
 flags, projets, support & modération, rôles, audit, paramètres) et
 consultation des trois éditeurs légaux (markdown + aperçu, galerie
@@ -126,7 +152,7 @@ sanitisation, images, upload, aller-retour WYSIWYG),
 COMP-SAAS-LEGAL-01 à 04 (côte à côte synchronisé, barre d'outils,
 galerie/upload, mode visuel), E2E-SAAS-39 (parcours propriétaire
 complet, image locale, publication, refus support/finance/cliente,
-SVG refusé, audit), UNIT-SAAS-READONLY-01 et E2E-SAAS-40 (Super admin Readonly : lectures partout, 403 sur 17 écritures sensibles, assignation par le propriétaire). Captures éditeurs et pages client livrées avec le lot.
+SVG refusé, audit), UNIT-SAAS-READONLY-01, E2E-SAAS-40 et E2E-SAAS-41 (historique/restauration/acceptation CGV) (Super admin Readonly : lectures partout, 403 sur 17 écritures sensibles, assignation par le propriétaire). Captures éditeurs et pages client livrées avec le lot.
 
 ## Références
 

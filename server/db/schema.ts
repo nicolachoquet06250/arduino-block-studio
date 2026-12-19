@@ -218,4 +218,32 @@ export const legalPageImages = mysqlTable('legal_page_images', {
   uploadedByUserId: bigint('uploaded_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   createdAt: createdAt(),
 }, t => [index('idx_legal_images_created').on(t.createdAt)])
-export const schema = { users, plans, classes, classSessions, classSessionParticipants, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog, platformSettings, legalPages, legalPageImages }
+// Historique immuable des versions publiées (SPEC-84) : une ligne par
+// publication, jamais modifiée ni supprimée ; restauration = recharge en
+// brouillon puis republication explicite (nouvelle version).
+export const legalPageVersions = mysqlTable('legal_page_versions', {
+  id: id(),
+  slug: varchar('slug', { length: 48 }).notNull(),
+  version: int('version').notNull(),
+  title: varchar('title', { length: 160 }).notNull(),
+  subtitle: varchar('subtitle', { length: 300 }).notNull().default(''),
+  markdown: mediumtext('markdown').notNull(),
+  publishedAt: datetime('published_at').notNull().$defaultFn(() => new Date()),
+  publishedByUserId: bigint('published_by_user_id', { mode: 'number' }).references(() => users.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+  createdAt: createdAt(),
+}, t => [uniqueIndex('uq_legal_versions_slug_version').on(t.slug, t.version), index('idx_legal_versions_slug').on(t.slug, t.version)])
+// Acceptation des CGV à la souscription (SPEC-84) : preuve de la version
+// exacte acceptée, horodatée, liée à la session Checkout (null pour un
+// changement de plan sur abonnement en cours, sans session Checkout).
+export const legalAcceptances = mysqlTable('legal_acceptances', {
+  id: id(),
+  userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
+  slug: varchar('slug', { length: 48 }).notNull().default('cgv'),
+  legalVersion: int('legal_version').notNull(),
+  planCode: varchar('plan_code', { length: 32 }),
+  billingPeriod: varchar('billing_period', { length: 16 }),
+  checkoutSessionId: varchar('checkout_session_id', { length: 128 }),
+  acceptedAt: datetime('accepted_at').notNull().$defaultFn(() => new Date()),
+  createdAt: createdAt(),
+}, t => [index('idx_legal_acceptances_user').on(t.userId, t.acceptedAt), index('idx_legal_acceptances_version').on(t.slug, t.legalVersion)])
+export const schema = { users, plans, classes, classSessions, classSessionParticipants, projects, projectVersions, subscriptions, invoices, promoCodes, featureFlags, classMembers, superAdmins, auditLog, platformSettings, legalPages, legalPageImages, legalPageVersions, legalAcceptances }

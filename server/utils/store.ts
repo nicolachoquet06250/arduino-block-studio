@@ -24,7 +24,7 @@ class MemoryStore {
   subscriptions: Row[] = []; invoices: Row[] = []; promos: Row[] = []; flags: Row[] = []
   classes: Row[] = []; members: Row[] = []; admins: Row[] = []; audit: Row[] = []
   classSessions: Row[] = []; classParticipants: Row[] = []
-  legalPages: Row[] = []; legalImages: Row[] = []
+  legalPages: Row[] = []; legalImages: Row[] = []; legalVersions: Row[] = []; legalAcceptances: Row[] = []
   settings: Row | null = null
   constructor() {
     this.plans = SAAS_PLANS.map((p, i) => ({ id: i + 1, ...p, stripeProductId: null, stripePriceMonthlyId: null, stripePriceYearlyId: null, isActive: true, createdAt: now(), updatedAt: now() }))
@@ -739,6 +739,12 @@ export async function ensureLegalPages(c: SaasConfig): Promise<Row[]> {
           draftMarkdown: def.markdown, publishedMarkdown: def.markdown,
           version: 1, publishedAt: now(), updatedByUserId: null, createdAt: now(), updatedAt: now() })
     }
+    for (const page of m.legalPages) {
+      if (!m.legalVersions.some(v => v.slug === page.slug && Number(v.version) === Number(page.version)))
+        m.legalVersions.push({ id: ++m.seq, slug: page.slug, version: page.version, title: page.title,
+          subtitle: page.subtitle, markdown: page.publishedMarkdown,
+          publishedAt: page.publishedAt ?? now(), publishedByUserId: page.updatedByUserId ?? null, createdAt: now() })
+    }
     return cleanAll(m.legalPages)
   }
   const d = getDb(c)
@@ -749,7 +755,14 @@ export async function ensureLegalPages(c: SaasConfig): Promise<Row[]> {
       version: 1, publishedAt: now() })
       .onDuplicateKeyUpdate({ set: { slug: def.slug } })
   }
-  return cleanAll(await d.select().from(t.legalPages))
+  const rows = await d.select().from(t.legalPages)
+  for (const page of rows) {
+    await d.insert(t.legalPageVersions).values({ slug: page.slug, version: page.version,
+      title: page.title, subtitle: page.subtitle, markdown: page.publishedMarkdown,
+      publishedAt: page.publishedAt ?? now(), publishedByUserId: page.updatedByUserId ?? null })
+      .onDuplicateKeyUpdate({ set: { slug: page.slug } })
+  }
+  return cleanAll(rows)
 }
 export async function getLegalPage(c: SaasConfig, slug: LegalSlug): Promise<Row | null> {
   const rows = await ensureLegalPages(c)
@@ -784,10 +797,70 @@ export async function publishLegalPage(c: SaasConfig, slug: LegalSlug, byUserId:
     publishedMarkdown: current.draftMarkdown, version: Number(current.version) + 1,
     publishedAt: now(), updatedByUserId: byUserId, updatedAt: now() }
   const m = mem(c)
-  if (m) { const row = m.legalPages.find(x => x.slug === slug)!; Object.assign(row, patch); return clean(row)! }
+  if (m) {
+    const row = m.legalPages.find(x => x.slug === slug)!; Object.assign(row, patch)
+    if (!m.legalVersions.some(v => v.slug === slug && Number(v.version) === patch.version))
+      m.legalVersions.push({ id: ++m.seq, slug, version: patch.version, title: patch.title,
+        subtitle: patch.subtitle, markdown: patch.publishedMarkdown, publishedAt: patch.publishedAt,
+        publishedByUserId: byUserId, createdAt: now() })
+    return clean(row)!
+  }
   const d = getDb(c)
   await d.update(t.legalPages).set(patch).where(eq(t.legalPages.slug, slug))
+  await d.insert(t.legalPageVersions).values({ slug, version: patch.version, title: patch.title,
+    subtitle: patch.subtitle, markdown: patch.publishedMarkdown, publishedAt: patch.publishedAt,
+    publishedByUserId: byUserId })
+    .onDuplicateKeyUpdate({ set: { slug } }) // immuable : jamais écrasée
   return clean((await d.select().from(t.legalPages).where(eq(t.legalPages.slug, slug)).limit(1))[0] as Row)!
+}
+export async function listLegalVersions(c: SaasConfig, slug: LegalSlug): Promise<Row[]> {
+  await ensureLegalPages(c)
+  const m = mem(c)
+  const meta = (v: Row): Row => ({ slug: v.slug, version: v.version, title: v.title, subtitle: v.subtitle,
+    chars: String(v.markdown ?? '').length, publishedAt: iso(v.publishedAt), publishedByUserId: v.publishedByUserId ?? null })
+  if (m) return m.legalVersions.filter(v => v.slug === slug)
+    .sort((a, b) => Number(b.version) - Number(a.version)).map(meta)
+  const rows = await getDb(c).select().from(t.legalPageVersions)
+    .where(eq(t.legalPageVersions.slug, slug)).orderBy(desc(t.legalPageVersions.version))
+  return rows.map((v: Row) => meta(v))
+}
+export async function getLegalVersion(c: SaasConfig, slug: LegalSlug, version: number): Promise<Row | null> {
+  await ensureLegalPages(c)
+  const m = mem(c)
+  if (m) return clean(m.legalVersions.find(v => v.slug === slug && Number(v.version) === version) ?? null)
+  const row = (await getDb(c).select().from(t.legalPageVersions)
+    .where(and(eq(t.legalPageVersions.slug, slug), eq(t.legalPageVersions.version, version))).limit(1))[0]
+  return clean(row ?? null)
+}
+// Restauration : recharge une ancienne version en BROUILLON uniquement,
+// jamais de republication silencieuse ni d'écrasement de l'historique.
+export async function restoreLegalVersionToDraft(c: SaasConfig, slug: LegalSlug, version: number, byUserId: number): Promise<Row | null> {
+  const historic = await getLegalVersion(c, slug, version)
+  if (!historic) return null
+  return saveLegalDraft(c, slug, byUserId,
+    { title: historic.title, subtitle: historic.subtitle, markdown: historic.markdown })
+}
+export async function recordLegalAcceptance(c: SaasConfig, input: {
+  userId: number, legalVersion: number, planCode: string, billingPeriod: string, checkoutSessionId: string | null,
+}): Promise<Row> {
+  const row = { userId: input.userId, slug: 'cgv', legalVersion: input.legalVersion,
+    planCode: input.planCode, billingPeriod: input.billingPeriod,
+    checkoutSessionId: input.checkoutSessionId, acceptedAt: now(), createdAt: now() }
+  const m = mem(c)
+  if (m) { const saved = { id: ++m.seq, ...row }; m.legalAcceptances.push(saved); return clean(saved)! }
+  const d = getDb(c)
+  const inserted: any = await d.insert(t.legalAcceptances).values(row)
+  const id = Number(inserted?.[0]?.insertId ?? inserted?.insertId)
+  return clean((await d.select().from(t.legalAcceptances).where(eq(t.legalAcceptances.id, id)).limit(1))[0] as Row)!
+}
+export async function listLegalAcceptances(c: SaasConfig, limit = 200): Promise<Row[]> {
+  const m = mem(c)
+  if (m) return cleanAll([...m.legalAcceptances].sort((a, b) => Number(b.id) - Number(a.id)).slice(0, limit)
+    .map(a => ({ ...a, email: m.users.find(u => sameId(u.id, a.userId))?.email ?? null })))
+  const rows = await getDb(c).select({ acceptance: t.legalAcceptances, email: t.users.email })
+    .from(t.legalAcceptances).innerJoin(t.users, eq(t.legalAcceptances.userId, t.users.id))
+    .orderBy(desc(t.legalAcceptances.id)).limit(limit)
+  return rows.map((r: Row) => clean({ ...r.acceptance, email: r.email })!)
 }
 const legalImageMeta = (r: Row): Row => ({ id: r.id, filename: r.filename, mimeType: r.mimeType,
   sizeBytes: r.sizeBytes, altText: r.altText ?? '', url: `/api/legal-images/${r.id}`, createdAt: iso(r.createdAt) })

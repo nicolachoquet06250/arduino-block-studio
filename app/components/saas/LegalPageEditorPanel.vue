@@ -14,6 +14,8 @@ const version = ref(0); const publishedAt = ref<string | null>(null)
 const dirty = ref(false); const unpublished = ref(false)
 const busy = ref(false); const uploading = ref(false)
 const error = ref(''); const info = ref('')
+const history = ref<any[]>([]); const acceptances = ref<any[]>([])
+const viewedVersion = ref<any>(null)
 
 function applyPage(page: any, hasUnpublishedChanges: boolean) {
   title.value = page.draftTitle; subtitle.value = page.draftSubtitle
@@ -30,6 +32,9 @@ async function load() {
     const res = await $fetch<any>(`/api/admin/legal-pages/${props.slug}`)
     applyPage(res.page, res.hasUnpublishedChanges)
     await loadImages()
+    history.value = (await $fetch<any>(`/api/admin/legal-pages/${props.slug}/history`)).versions ?? []
+    if (props.slug === 'cgv')
+      acceptances.value = (await $fetch<any>('/api/admin/legal-acceptances')).acceptances ?? []
   } catch (e: any) {
     error.value = e?.data?.statusMessage ?? 'Éditeur momentanément indisponible.'
   }
@@ -57,9 +62,25 @@ async function publish() {
     const res = await $fetch<any>(`/api/admin/legal-pages/${props.slug}/publish`, { method: 'POST' })
     applyPage(res.page, false)
     info.value = `Publié : version ${res.page.version} en ligne sur ${props.publicPath}.`
+    history.value = (await $fetch<any>(`/api/admin/legal-pages/${props.slug}/history`)).versions ?? []
   } catch (e: any) {
     error.value = e?.data?.statusMessage ?? 'Publication refusée.'
   } finally { busy.value = false }
+}
+async function viewVersion(v: any) {
+  try {
+    viewedVersion.value = (await $fetch<any>(`/api/admin/legal-pages/${props.slug}/history/${v.version}`)).version
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Version introuvable.' }
+}
+async function restore(v: any) {
+  if (!window.confirm(`Restaurer la version ${v.version} en brouillon ? La version publiée actuelle reste en ligne jusqu’à une republication explicite.`)) return
+  busy.value = true; error.value = ''
+  try {
+    const res = await $fetch<any>(`/api/admin/legal-pages/${props.slug}/restore`, { method: 'POST', body: { version: v.version } })
+    applyPage(res.page, true)
+    info.value = `Version ${v.version} restaurée en brouillon : relisez l’aperçu puis publiez pour la remettre en vigueur.`
+  } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Restauration refusée.' }
+  finally { busy.value = false }
 }
 async function upload(file: File) {
   uploading.value = true; error.value = ''
@@ -112,6 +133,33 @@ async function deleteImage(image: LegalEditorImage) {
     </div>
     <LegalMarkdownEditor v-model="markdown" :images="images" :uploading="uploading" :label="label" :read-only="readOnly"
       @update:model-value="dirty = true" @upload="upload" @delete-image="deleteImage" />
+    <section :class="$style.history" aria-label="Historique des versions publiées">
+      <h3>Historique des versions publiées</h3>
+      <p :class="$style.muted">Chaque publication est conservée telle quelle, jamais écrasée. Restaurer recharge une ancienne version en brouillon, à republier explicitement.</p>
+      <ul :class="$style.historyList">
+        <li v-for="v in history" :key="v.version">
+          <strong>Version {{ v.version }}</strong>
+          <span>{{ v.publishedAt ? new Date(v.publishedAt).toLocaleString('fr-FR') : '—' }} · {{ v.chars }} caractères{{ v.version === version ? ' · en vigueur' : '' }}</span>
+          <button type="button" @click="viewVersion(v)">Voir</button>
+          <button v-if="!readOnly && v.version !== version" type="button" :disabled="busy" @click="restore(v)">Restaurer en brouillon</button>
+        </li>
+      </ul>
+      <div v-if="viewedVersion" :class="$style.viewed">
+        <h4>Version {{ viewedVersion.version }} — {{ viewedVersion.title }}</h4>
+        <pre>{{ viewedVersion.markdown }}</pre>
+        <button type="button" @click="viewedVersion = null">Fermer</button>
+      </div>
+    </section>
+    <section v-if="slug === 'cgv'" :class="$style.history" aria-label="Acceptations des CGV">
+      <h3>Acceptations des CGV enregistrées</h3>
+      <p v-if="!acceptances.length" :class="$style.muted">Aucune acceptation enregistrée pour le moment : chaque souscription ou changement de plan enregistrera l’utilisateur, la version acceptée, l’horodatage et la session Checkout.</p>
+      <ul v-else :class="$style.historyList">
+        <li v-for="a in acceptances" :key="a.id">
+          <strong>{{ a.email ?? `utilisateur #${a.userId}` }}</strong>
+          <span>CGV version {{ a.legalVersion }} · {{ new Date(a.acceptedAt).toLocaleString('fr-FR') }} · {{ a.planCode }} {{ a.billingPeriod }}<template v-if="a.checkoutSessionId"> · session {{ a.checkoutSessionId }}</template></span>
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 <style module>
@@ -129,5 +177,12 @@ async function deleteImage(image: LegalEditorImage) {
 .meta input { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-input-line, #334155); border-radius: 8px; padding: 11px 14px; color: var(--saas-fg, #f1f5f9); min-height: 46px; }
 .error { color: var(--saas-error, #fca5a5); }
 .info { color: var(--saas-link, #5eead4); }
+.history { display: grid; gap: 10px; border-top: 1px solid var(--saas-line, #1e293b); padding-top: 18px; }
+.historyList { display: grid; list-style: none; }
+.historyList li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line, #1e293b); padding: 11px 4px; }
+.historyList span { color: var(--saas-muted, #94a3b8); overflow-wrap: anywhere; }
+.historyList button, .viewed button { color: var(--saas-link, #5eead4); text-decoration: underline; font-weight: 650; min-height: 36px; }
+.viewed { display: grid; gap: 10px; }
+.viewed pre { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-line, #1e293b); border-radius: 10px; padding: 14px 16px; overflow: auto; max-height: 420px; white-space: pre-wrap; font-size: 13px; }
 @media (max-width: 760px) { .meta { grid-template-columns: 1fr; } }
 </style>

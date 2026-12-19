@@ -12,7 +12,7 @@ import { moderationRefusal, moderationUntil, validateModerationInput } from '#sh
 import { requireAdmin } from '../../utils/session'
 import { isLegalSlug, legalPageDefault, validateLegalDraft } from '#shared/saas/legalPages'
 import { cleanLegalImageFilename, validateLegalImageUpload } from '../../utils/legalImages'
-import { audit, createLegalImage, createPromo, deleteLegalImage, getLegalPage, legalImageUsage, listLegalImages, publishLegalPage, saveLegalDraft, deleteFlag, designateAdmin, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
+import { audit, createLegalImage, createPromo, deleteLegalImage, getLegalPage, getLegalVersion, legalImageUsage, listLegalAcceptances, listLegalImages, listLegalVersions, publishLegalPage, restoreLegalVersionToDraft, saveLegalDraft, deleteFlag, designateAdmin, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, revokeAdmin, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -385,6 +385,35 @@ export default defineEventHandler(async (event) => {
     const page = await publishLegalPage(c, slug, ctx.user.id)
     await log(ctx, 'legal.publish', 'legal_page', slug, { version: page.version, chars: String(page.publishedMarkdown).length })
     return { page, hasUnpublishedChanges: false }
+  }
+  const legalHistory = path.match(/^legal-pages\/([a-z-]+)\/history(?:\/(\d+))?$/)
+  if (legalHistory && method === 'GET') {
+    await guard('legal_consult')
+    const slug = legalHistory[1]!
+    if (!isLegalSlug(slug)) throw createError({ statusCode: 404, statusMessage: 'Page légale inconnue.' })
+    if (legalHistory[2]) {
+      const version = await getLegalVersion(c, slug, Number(legalHistory[2]))
+      if (!version) throw createError({ statusCode: 404, statusMessage: 'Version historique introuvable.' })
+      return { version }
+    }
+    return { versions: await listLegalVersions(c, slug) }
+  }
+  const legalRestore = path.match(/^legal-pages\/([a-z-]+)\/restore$/)
+  if (legalRestore && method === 'POST') {
+    const ctx = await guard('legal_pages')
+    const slug = legalRestore[1]!
+    if (!isLegalSlug(slug)) throw createError({ statusCode: 404, statusMessage: 'Page légale inconnue.' })
+    const version = Number(body.version)
+    if (!Number.isInteger(version) || version <= 0)
+      throw createError({ statusCode: 400, statusMessage: 'Version à restaurer invalide.' })
+    const page = await restoreLegalVersionToDraft(c, slug, version, ctx.user.id)
+    if (!page) throw createError({ statusCode: 404, statusMessage: 'Version historique introuvable.' })
+    await log(ctx, 'legal.restore', 'legal_page', slug, { restoredVersion: version, currentVersion: page.version })
+    return { page, hasUnpublishedChanges: true, restoredVersion: version }
+  }
+  if (path === 'legal-acceptances' && method === 'GET') {
+    await guard('legal_consult')
+    return { acceptances: await listLegalAcceptances(c) }
   }
   if (path === 'legal-images' && method === 'GET') {
     await guard('legal_consult')

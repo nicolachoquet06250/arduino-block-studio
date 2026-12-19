@@ -9,5 +9,5 @@ const page = computed(() => data.value?.page ?? { title: fallback.title, subtitl
 useSeoMeta({ title: 'Confidentialité — ArduinoBlock Studio', description: 'Politique de confidentialité d’ArduinoBlock Studio.' })
 </script>
 <template>
-  <LegalPage :title="page.title" :subtitle="page.subtitle" :markdown="page.markdown" />
+  <LegalPage :title="page.title" :subtitle="page.subtitle" :markdown="page.markdown" :version="page.version" :published-at="page.publishedAt" />
 </template>
