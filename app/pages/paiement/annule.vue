@@ -5,7 +5,7 @@ useSeoMeta({ title: 'Paiement annulé — ArduinoBlock Studio', robots: 'noindex
   <SaasShell public title="Paiement annulé" subtitle="Aucun prélèvement n'a été effectué.">
     <SaasCard title="Votre plan est inchangé">
       <p>Vous pouvez réessayer quand vous voulez depuis votre espace, onglet Mon abonnement. L'éditeur reste gratuit et complet.</p>
-      <p><a href="/dashboard/vue-ensemble">Retourner à mon espace</a> · <a href="/editor/">Ouvrir l'éditeur</a></p>
+      <p><NuxtLink to="/dashboard/vue-ensemble">Retourner à mon espace</NuxtLink> · <NuxtLink to="/editor/">Ouvrir l'éditeur</NuxtLink></p>
     </SaasCard>
   </SaasShell>
 </template>

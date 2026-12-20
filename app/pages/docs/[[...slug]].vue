@@ -201,19 +201,19 @@ const breadcrumbs = computed(() => {
            au profit de la vignette profil / déconnexion comme les
            autres pages (connecté), Se connecter / Essayer
            gratuitement (déconnecté, comme la home). -->
-      <a href="/" :class="$style.brand" aria-label="Arduino Block Doc — Accueil" data-docs-brand>
+      <NuxtLink to="/" :class="$style.brand" aria-label="Arduino Block Doc — Accueil" data-docs-brand>
         <BrandMark section="Doc" />
-      </a>
+      </NuxtLink>
       <div :class="$style.headerRight">
         <span v-if="connected" :class="$style.userChip" data-docs-user-chip>
-          <a href="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}</a>
+          <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}</NuxtLink>
           <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
           </button>
         </span>
         <template v-else>
-          <a href="/connexion" :class="$style.loginLink" data-docs-login>Se connecter</a>
-          <a href="/connexion" :class="$style.tryLink" data-docs-try>Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+          <NuxtLink to="/connexion" :class="$style.loginLink" data-docs-login>Se connecter</NuxtLink>
+          <NuxtLink to="/connexion" :class="$style.tryLink" data-docs-try>Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
         </template>
         <button type="button" :class="$style.menuToggle" aria-label="Afficher le sommaire"
           :aria-expanded="sidebarOpen" @click="sidebarOpen = !sidebarOpen">
@@ -269,23 +269,23 @@ const breadcrumbs = computed(() => {
               <p v-if="localAiError" :class="$style.localAiError" role="alert">{{ localAiError }}</p>
               <template v-if="localAiSources.length">
                 <p :class="$style.localAiCaption">Sources du catalogue utilisées</p>
-                <a v-for="source in localAiSources" :key="source.sourcePath" :href="source.href"
+                <NuxtLink v-for="source in localAiSources" :key="source.sourcePath" :to="source.href"
                   :class="$style.searchResult">
                   <i class="fa-solid fa-file-lines" aria-hidden="true" />
                   <span>{{ source.title }}<small>{{ source.sourcePath.slice(5) }}</small></span>
-                </a>
+                </NuxtLink>
               </template>
             </div>
           </div>
           <nav :aria-label="section.id === 'blocks' ? 'Fiches des blocs' : 'Pages de documentation'" :class="$style.navigation">
             <template v-if="section.query.value.trim()">
               <div :class="$style.resultCaption">Résultats de recherche ({{ section.matches.value.length }})</div>
-              <a v-for="result in section.matches.value" :key="result.sourcePath" :href="result.href"
+              <NuxtLink v-for="result in section.matches.value" :key="result.sourcePath" :to="result.href"
                 :class="[$style.searchResult, result.route === activeRoute ? $style.resultActive : '']"
                 :aria-current="result.route === activeRoute ? 'page' : undefined">
                 <i class="fa-solid fa-file-lines" aria-hidden="true" />
                 <span>{{ result.title }}<small>{{ result.sourcePath.slice(5) }}</small></span>
-              </a>
+              </NuxtLink>
               <p v-if="!section.matches.value.length" role="status" :class="$style.noResults">Aucun document trouvé.</p>
             </template>
             <DocsNavTree v-else :folder="section.tree" :active-route="activeRoute" />
@@ -297,10 +297,10 @@ const breadcrumbs = computed(() => {
         <div :class="$style.articleArea">
           <div v-if="page" :class="$style.content">
             <nav :class="$style.breadcrumb" aria-label="Fil d’Ariane">
-              <a :href="docsHomeHref"><i class="fa-solid fa-house" aria-hidden="true" /> Documentation</a>
+              <NuxtLink :to="docsHomeHref"><i class="fa-solid fa-house" aria-hidden="true" /> Documentation</NuxtLink>
               <template v-for="(crumb, index) in breadcrumbs" :key="index">
                 <i class="fa-solid fa-chevron-right" aria-hidden="true" />
-                <a v-if="crumb.href && index < breadcrumbs.length - 1" :href="crumb.href">{{ crumb.label }}</a>
+                <NuxtLink v-if="crumb.href && index < breadcrumbs.length - 1" :to="crumb.href">{{ crumb.label }}</NuxtLink>
                 <span v-else>{{ crumb.label }}</span>
               </template>
             </nav>
@@ -321,7 +321,7 @@ const breadcrumbs = computed(() => {
             <i class="fa-solid fa-file-circle-question" aria-hidden="true" />
             <h1>Document introuvable</h1>
             <p>Cette page n'existe pas dans la documentation du projet.</p>
-            <a :href="docsHomeHref">Retour au sommaire</a>
+            <NuxtLink :to="docsHomeHref">Retour au sommaire</NuxtLink>
           </div>
         </div>
       </main>

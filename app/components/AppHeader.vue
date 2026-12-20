@@ -135,9 +135,9 @@ function trashDrop(event: DragEvent) {
             </button>
           </div>
         </div>
-        <a :href="docsHref" :class="$style.navButton" aria-label="Documentation" title="Documentation">
+        <NuxtLink :to="docsHref" :class="$style.navButton" aria-label="Documentation" title="Documentation">
           <i class="fa-solid fa-book-open" aria-hidden="true" /><span>Aide</span>
-        </a>
+        </NuxtLink>
       </nav>
 
       <button id="btn-run" type="button" :aria-label="simulator.running ? 'Arrêter' : 'Simuler'"
@@ -198,10 +198,10 @@ function trashDrop(event: DragEvent) {
             <i class="fa-solid fa-bug" aria-hidden="true" /><span>Débogage</span>
           </button>
           <div :class="$style.menuDivider" />
-          <a :href="docsHref" role="menuitem" :class="$style.menuItem" @click="closeMenus">
+          <NuxtLink :to="docsHref" role="menuitem" :class="$style.menuItem" @click="closeMenus">
             <i class="fa-solid fa-book-open" aria-hidden="true" />
             <span>Documentation</span>
-          </a>
+          </NuxtLink>
         </div>
       </div>
       <div v-if="trashVisible" id="trash-drop-zone" data-trash-drop-zone

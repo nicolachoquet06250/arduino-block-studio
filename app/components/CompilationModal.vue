@@ -22,7 +22,7 @@ const access = useEditorAccessStore()
         </button>
       </div>
       <p v-if="!access.rights.compile" role="status" :class="$style.warning">
-        {{ DEMO_EDITOR_MESSAGE }} <a href="/connexion">Se connecter</a> · <a href="/inscription">Créer un compte</a>
+        {{ DEMO_EDITOR_MESSAGE }} <NuxtLink to="/connexion">Se connecter</NuxtLink> · <NuxtLink to="/inscription">Créer un compte</NuxtLink>
       </p>
       <p id="compilation-status" role="status" :class="$style.status">
         <i class="fa-solid" :class="compiler.status === 'running' ? 'fa-spinner fa-spin' : compiler.status === 'success' ? 'fa-circle-check' : 'fa-triangle-exclamation'" aria-hidden="true" />

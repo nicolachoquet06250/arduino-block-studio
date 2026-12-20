@@ -176,7 +176,7 @@ function exportProject() {
           <button v-if="projects.cloudState === 'erreur' || projects.cloudState === 'hors-ligne'" type="button" :class="$style.secondary" @click="projects.retryCloudSync()">Réessayer</button>
         </div>
         <p v-if="projects.classSession?.status === 'active'" role="status">Session à plusieurs active ({{ projects.classSession.className }}) : tout nouveau projet sera enregistré dans cette classe et visible par votre enseignant.</p>
-        <p v-if="projects.cloudError" role="alert" :class="$style.warning">{{ projects.cloudError }} <a href="/abonnements">Voir les plans</a></p>
+        <p v-if="projects.cloudError" role="alert" :class="$style.warning">{{ projects.cloudError }} <NuxtLink to="/abonnements">Voir les plans</NuxtLink></p>
         <template v-if="projects.cloudUser">
           <div v-if="projects.importProposal" :class="$style.importProposal" role="region" aria-label="Importer vos projets locaux">
             <p>{{ projects.unmappedLocalProjects.length }} projet(s) de ce navigateur ne sont pas encore dans votre cloud. Les importer sans rien supprimer localement ?</p>
@@ -200,7 +200,7 @@ function exportProject() {
           </div>
           <p v-else :class="$style.hint">Aucun projet cloud pour le moment : créez-en un ou envoyez un projet local ci-dessous.</p>
         </template>
-        <p v-else :class="$style.hint">Mode démo : aucun accès cloud, aucune sauvegarde serveur. Connectez-vous pour retrouver vos projets sur tous vos appareils. <a href="/connexion">Se connecter</a> · <a href="/inscription">Créer un compte</a></p>
+        <p v-else :class="$style.hint">Mode démo : aucun accès cloud, aucune sauvegarde serveur. Connectez-vous pour retrouver vos projets sur tous vos appareils. <NuxtLink to="/connexion">Se connecter</NuxtLink> · <NuxtLink to="/inscription">Créer un compte</NuxtLink></p>
       </div>
       <p v-if="projects.error" role="alert" :class="$style.warning">{{ projects.error }}</p>
       <p v-if="message" role="status" :class="$style.notice">{{ message }}</p>

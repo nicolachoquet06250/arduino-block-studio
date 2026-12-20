@@ -7,13 +7,13 @@ defineProps<{ folder: DocsFolder; activeRoute: string; depth?: number }>()
 
 <template>
   <div :class="$style.tree" role="group">
-    <a v-for="page in folder.pages" :key="page.sourcePath"
-      :href="page.href" :aria-current="page.route === activeRoute ? 'page' : undefined"
+    <NuxtLink v-for="page in folder.pages" :key="page.sourcePath"
+      :to="page.href" :aria-current="page.route === activeRoute ? 'page' : undefined"
       :class="[$style.pageLink, page.route === activeRoute ? $style.active : '']">
       <i :class="['fa-solid', page.sourcePath.endsWith('/README.md') ? 'fa-house' : 'fa-file-lines']"
         aria-hidden="true" />
       <span>{{ page.title }}</span>
-    </a>
+    </NuxtLink>
     <details v-for="child in folder.folders" :key="child.path" :open="activeRoute === child.path || activeRoute.startsWith(child.path + '/')">
       <summary :class="$style.folderHeading">
         <i class="fa-solid fa-folder" aria-hidden="true" />

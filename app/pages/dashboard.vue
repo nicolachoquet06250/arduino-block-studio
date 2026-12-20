@@ -411,7 +411,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
              L'accès /admin reste vérifié côté serveur. -->
         <template v-if="session?.isOwner">
           <h4 :class="$style.sideGroup">Propriétaire</h4>
-          <a href="/admin" :class="$style.sideLink">Administration</a>
+          <NuxtLink to="/admin" :class="$style.sideLink">Administration</NuxtLink>
         </template>
       </nav>
       <div :class="$style.content">
@@ -440,7 +440,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
                « Projets par classe » restent réservés à Classe & Pro. -->
           <ClassSessionCard :participation="classSession" :error="classSessionError" @join="joinClassSession" @leave="leaveClassSession" @open-voice="openVoiceWindow(classSession?.sessionId)" />
           <SaasCard title="Projets récents">
-            <ul :class="$style.list"><li v-for="p in overview.projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.description }}</span><a href="/editor/">Ouvrir</a></li></ul>
+            <ul :class="$style.list"><li v-for="p in overview.projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.description }}</span><NuxtLink to="/editor/">Ouvrir</NuxtLink></li></ul>
             <p v-if="!overview.projects.length">Aucun projet cloud pour le moment.</p>
           </SaasCard>
           <SaasCard title="Votre usage">
@@ -462,7 +462,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <button :class="$style.primary">Créer</button>
           </form>
           <ul :class="$style.list">
-            <li v-for="p in projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.visibility }}</span><a href="/editor/">Ouvrir dans l’éditeur</a><button type="button" @click="removeProject(p.id)">Supprimer</button></li>
+            <li v-for="p in projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.visibility }}</span><NuxtLink to="/editor/">Ouvrir dans l’éditeur</NuxtLink><button type="button" @click="removeProject(p.id)">Supprimer</button></li>
           </ul>
         </section>
         <section v-else-if="tab === 'classes'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Ma classe</h2>
@@ -530,7 +530,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <p v-if="promoError" :class="$style.error" role="alert">{{ promoError }}</p>
           <label v-if="!subInfo.isOwner" :class="$style.terms">
             <input v-model="acceptTerms" type="checkbox" />
-            <span>J'accepte les <a href="/cgv" target="_blank" rel="noopener">conditions générales de vente et d'utilisation</a><template v-if="cgvVersion"> (version {{ cgvVersion }})</template> et je demande l'exécution immédiate de l'abonnement en renonçant expressément à mon droit de rétractation pour ce contenu numérique (art. L221-28 du Code de la consommation).</span>
+            <span>J'accepte les <NuxtLink to="/cgv" target="_blank" rel="noopener">conditions générales de vente et d'utilisation</NuxtLink><template v-if="cgvVersion"> (version {{ cgvVersion }})</template> et je demande l'exécution immédiate de l'abonnement en renonçant expressément à mon droit de rétractation pour ce contenu numérique (art. L221-28 du Code de la consommation).</span>
           </label>
           <p v-if="subInfo.isOwner" :class="$style.muted">Compte propriétaire : abonnement interne gratuit et sans limites — aucun paiement, aucune facture et aucun portail Stripe à gérer. Les tarifs ci-dessus sont ceux proposés à vos clients.</p>
           <p v-else-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>
@@ -539,7 +539,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <button v-else type="button" :class="$style.linkBtn" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
         </section>
         <section v-else-if="tab === 'invoices'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes factures</h2>
-          <ul :class="$style.list"><li v-for="i in invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}</span><a v-if="i.abbyInvoiceId" :href="`/api/me/invoices/${i.id}/pdf`">PDF</a><span v-else>Facture en cours d’émission</span></li></ul>
+          <ul :class="$style.list"><li v-for="i in invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}</span><NuxtLink v-if="i.abbyInvoiceId" :to="`/api/me/invoices/${i.id}/pdf`">PDF</NuxtLink><span v-else>Facture en cours d’émission</span></li></ul>
           <p v-if="!invoices.length">Aucune facture pour le moment.</p>
         </section>
         <section v-else-if="tab === 'security'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Sécurité</h2>

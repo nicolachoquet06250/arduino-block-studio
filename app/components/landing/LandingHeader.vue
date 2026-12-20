@@ -33,16 +33,16 @@ function closeMenu(event: KeyboardEvent) {
 
 <template>
 <header :class="[$style.shell, $style.header]" @keydown.esc="closeMenu">
-  <a :class="$style.brand" href="/" aria-label="ArduinoBlock Studio — Accueil">
+  <NuxtLink :class="$style.brand" to="/" aria-label="ArduinoBlock Studio — Accueil">
     <BrandMark />
-  </a>
+  </NuxtLink>
   <nav id="landing-navigation" :class="$style.nav" :data-open="menuOpen" aria-label="Navigation principale">
     <a :href="featuresHref" @click="menuOpen = false">Fonctionnalités</a>
-    <a href="/abonnements">Tarifs</a>
-    <a href="/docs/">Documentation</a>
+    <NuxtLink to="/abonnements">Tarifs</NuxtLink>
+    <NuxtLink to="/docs/">Documentation</NuxtLink>
     <!-- Connecté : pas de lien « Mon espace », la vignette pseudo y mène
          déjà (demande Nicolas 2026-12-18). -->
-    <a v-if="!connected" href="/connexion">Se connecter</a>
+    <NuxtLink v-if="!connected" to="/connexion">Se connecter</NuxtLink>
     <!-- Mobile (≤ 800 px) : le toggle de thème couleur vit dans le menu
          burger (demande Nicolas 2026-12-20) pour laisser la vignette
          profil respirer dans l'en-tête. Même modèle que l'instance
@@ -61,12 +61,12 @@ function closeMenu(event: KeyboardEvent) {
          transforme en vignette profil/déconnexion, identique à
          dashboard/admin (SaasShell). -->
     <span v-if="connected" :class="$style.userChip" data-user-chip>
-      <a href="/dashboard/profil" :class="$style.userName" :title="displayName.trim() || 'Mon profil'"><span :class="$style.userNameText">{{ displayName.trim() || 'Mon profil' }}</span></a>
+      <NuxtLink to="/dashboard/profil" :class="$style.userName" :title="displayName.trim() || 'Mon profil'"><span :class="$style.userNameText">{{ displayName.trim() || 'Mon profil' }}</span></NuxtLink>
       <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
       </button>
     </span>
-    <a v-else :class="[$style.button, $style.navCta]" href="/connexion">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+    <NuxtLink v-else :class="[$style.button, $style.navCta]" to="/connexion">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
     <button ref="menuButton" type="button" :class="$style.menuButton" :aria-expanded="menuOpen" aria-controls="landing-navigation"
       :aria-label="menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'" @click="menuOpen = !menuOpen">
       <i class="fa-solid" :class="menuOpen ? 'fa-xmark' : 'fa-bars'" aria-hidden="true" />

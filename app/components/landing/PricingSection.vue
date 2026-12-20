@@ -123,7 +123,7 @@ const faq = computed(() => [
           <li v-for="feat in card.off" :key="feat" :class="$style.off">{{ feat }}</li>
         </ul>
         <button v-if="!card.href" type="button" :class="[$style.cta, $style.ctaDisabled]" disabled aria-disabled="true">{{ card.cta }}</button>
-        <a v-else :class="$style.cta" :href="card.href">{{ card.cta }}</a>
+        <NuxtLink v-else :class="$style.cta" :to="card.href">{{ card.cta }}</NuxtLink>
         <p :class="$style.note">{{ card.note }}</p>
       </article>
     </div>

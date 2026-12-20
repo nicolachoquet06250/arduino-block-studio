@@ -66,9 +66,9 @@ const benefits = [
           <h1 id="landing-title"><span>Vos idées</span> <span :class="$style.accent">prennent vie</span> <span>sur Arduino.</span></h1>
           <p>Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.</p>
           <div :class="$style.actions">
-            <a v-if="connected" :class="$style.button" :href="createProject">Créer un projet <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
-            <a v-else :class="$style.button" :href="editor">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
-            <a v-if="!connected" :class="$style.link" :href="wiring">Voir le câblage</a>
+            <NuxtLink v-if="connected" :class="$style.button" :to="createProject">Créer un projet <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
+            <NuxtLink v-else :class="$style.button" :to="editor">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
+            <NuxtLink v-if="!connected" :class="$style.link" :to="wiring">Voir le câblage</NuxtLink>
           </div>
         </div>
         <figure :class="$style.heroVisual">
@@ -93,7 +93,7 @@ const benefits = [
         <div>
           <h2 id="landing-wiring-title">Visualisez vos <span :class="$style.accent">branchements</span></h2>
           <p>Reliez vos composants et repérez les broches avant de passer au montage.</p>
-          <a :class="$style.link" :href="wiring">Ouvrir l’éditeur de câblage <i class="fa-solid fa-arrow-right" aria-hidden="true" /></a>
+          <NuxtLink :class="$style.link" :to="wiring">Ouvrir l’éditeur de câblage <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
         </div>
         <figure :class="$style.wiringVisual">
           <img :src="base + 'landing/wiring-screenshot.png'" alt="Capture de l’éditeur de câblage : composants et fils reliés à une Arduino Uno R3, avec l’inspecteur à droite"

@@ -24,10 +24,10 @@ const draft = computed(() => legalHasPlaceholders(props.markdown))
         Version {{ version }}<template v-if="publishedAt"> — en vigueur depuis le {{ new Date(publishedAt).toLocaleDateString('fr-FR') }}</template>
       </p>
       <nav :class="$style.legalNav" aria-label="Pages légales">
-        <a href="/mentions-legales">Mentions légales</a>
-        <a href="/cgv">Conditions générales de vente et d'utilisation</a>
-        <a href="/confidentialite">Confidentialité</a>
-        <a href="/abonnements">Abonnements</a>
+        <NuxtLink to="/mentions-legales">Mentions légales</NuxtLink>
+        <NuxtLink to="/cgv">Conditions générales de vente et d'utilisation</NuxtLink>
+        <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>
+        <NuxtLink to="/abonnements">Abonnements</NuxtLink>
       </nav>
     </div>
   </SaasShell>

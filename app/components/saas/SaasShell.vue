@@ -62,18 +62,18 @@ onUnmounted(() => {
     <div v-if="admin" :class="$style.adminBanner">SUPER ADMIN — accès restreint · Toute action est journalisée</div>
     <LandingHeader v-if="public" :theme="theme" features-href="/#fonctionnalites" @update:theme="setTheme" />
     <header v-else :class="$style.header">
-      <a :class="$style.brand" href="/" aria-label="ArduinoBlock Studio — Accueil">
+      <NuxtLink :class="$style.brand" to="/" aria-label="ArduinoBlock Studio — Accueil">
         <BrandMark :title-suffix="titleSuffix" />
-      </a>
+      </NuxtLink>
       <nav :class="$style.topNav">
-        <a v-if="!hideEditorLink" href="/editor/">Éditeur</a>
-        <a v-if="!hideDocumentationLink" href="/docs/">Documentation</a>
+        <NuxtLink v-if="!hideEditorLink" to="/editor/">Éditeur</NuxtLink>
+        <NuxtLink v-if="!hideDocumentationLink" to="/docs/">Documentation</NuxtLink>
         <!-- Pas de « Mon espace » : doublon avec la vignette pseudo ci-contre (2026-12-18). -->
         <!-- Vignette compacte (demande Nicolas 2026-12-17) : display name
              cliquable vers Mon profil, déconnexion en icône SVG seule
              collée à droite, action distincte. Jamais l'email affiché. -->
         <span :class="$style.userChip">
-          <a href="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName?.trim() || 'Mon profil' }}</a>
+          <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName?.trim() || 'Mon profil' }}</NuxtLink>
           <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
           </button>

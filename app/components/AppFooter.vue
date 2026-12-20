@@ -41,13 +41,13 @@ const copyrightYear = new Date().getFullYear()
         <span>nicolachoquet06250</span>
       </a>
       <span :class="[$style.footerLegalGroup, documentation && $style.footerLegalGroupRight]">
-        <a href="/mentions-legales">Mentions légales</a>
-        <a href="/cgv">CGV / CGU</a>
-        <a href="/confidentialite">Confidentialité</a>
-        <a v-if="documentation" href="/docs/">
+        <NuxtLink to="/mentions-legales">Mentions légales</NuxtLink>
+        <NuxtLink to="/cgv">CGV / CGU</NuxtLink>
+        <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>
+        <NuxtLink v-if="documentation" to="/docs/">
           <i class="fa-solid fa-book" aria-hidden="true" />
           <span>Documentation</span>
-        </a>
+        </NuxtLink>
       </span>
     </nav>
   </footer>

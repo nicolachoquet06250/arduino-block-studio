@@ -116,7 +116,7 @@ async function deleteImage(image: LegalEditorImage) {
       <div>
         <h2 :class="$style.title">{{ label }}</h2>
         <p :class="$style.muted">
-          Page publique <a :href="publicPath" target="_blank" rel="noopener noreferrer">{{ publicPath }} ↗</a>
+          Page publique <NuxtLink :to="publicPath" target="_blank" rel="noopener noreferrer">{{ publicPath }} ↗</NuxtLink>
           · version publiée {{ version || '—' }}<template v-if="publishedAt"> le {{ new Date(publishedAt).toLocaleString('fr-FR') }}</template>
           · <strong v-if="dirty">modifications non enregistrées</strong>
           <strong v-else-if="unpublished">brouillon non publié</strong>

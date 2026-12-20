@@ -31,7 +31,7 @@ async function submit() {
         <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
         <button :class="$style.primary" :disabled="busy">{{ busy ? 'Création…' : 'Créer mon compte' }}</button>
       </form>
-      <p :class="$style.links">Déjà inscrit ? <a :href="connexionHref">Se connecter</a></p>
+      <p :class="$style.links">Déjà inscrit ? <NuxtLink :to="connexionHref">Se connecter</NuxtLink></p>
     </SaasCard></div>
   </SaasShell>
 </template>

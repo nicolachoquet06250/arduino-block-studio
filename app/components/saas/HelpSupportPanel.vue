@@ -6,6 +6,7 @@
 // qui n'existe pas (pas d'adresse support inventée). Le contenu vit
 // dans shared/saas/helpContent.ts, source unique du panneau et du RAG.
 import { computed, ref } from 'vue'
+import { isInternalHref } from "~/services/internalLink"
 import { HELP_FAQS } from '#shared/saas/helpContent'
 import { HELP_AI_ENTRIES } from '#shared/saas/helpAiKnowledge'
 import { helpAnswerSegments } from '#shared/saas/helpAnswerLinks'
@@ -132,7 +133,7 @@ async function runLocalAiSearch() {
       </p>
       <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-help-ai-result>
         <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible), fondée sur l’aide, le catalogue des blocs et le catalogue de câblage' : 'Réponse de l’IA locale, fondée sur l’aide, le catalogue des blocs et le catalogue de câblage' }}</p>
-        <p v-if="answer" :class="$style.answer"><template v-for="(segment, index) in answerSegments" :key="index"><a v-if="segment.href" :href="segment.href" :class="$style.docLink" data-help-doc-link>{{ segment.text }}</a><template v-else>{{ segment.text }}</template></template></p>
+        <p v-if="answer" :class="$style.answer"><template v-for="(segment, index) in answerSegments" :key="index"><NuxtLink v-if="isInternalHref(segment.href)" :to="segment.href" :class="$style.docLink" data-help-doc-link>{{ segment.text }}</NuxtLink><a v-else-if="segment.href" :href="segment.href" :class="$style.docLink" data-help-doc-link>{{ segment.text }}</a><template v-else>{{ segment.text }}</template></template></p>
         <HelpAiArtifacts v-if="aiArtifacts.length" :artifacts="aiArtifacts" />
         <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
         <template v-if="aiSources.length">
@@ -143,7 +144,7 @@ async function runLocalAiSearch() {
               <span> — {{ source.sourcePath }}</span>
               <button v-if="source.tab" type="button" :class="$style.sourceLink"
                 @click="emit('navigate', source.tab)">Ouvrir →</button>
-              <a v-else-if="source.href" :href="source.href" :class="$style.sourceLink" data-help-source-link>{{ source.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
+              <NuxtLink v-else-if="source.href && isInternalHref(source.href)" :to="source.href" :class="$style.sourceLink" data-help-source-link>{{ source.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</NuxtLink><a v-else-if="source.href" :href="source.href" :class="$style.sourceLink" data-help-source-link>{{ source.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
             </li>
           </ul>
         </template>
@@ -154,7 +155,7 @@ async function runLocalAiSearch() {
           <span>{{ result.sourcePath }} — {{ result.excerpt }}</span>
           <button v-if="result.tab" type="button" :class="$style.sourceLink"
             @click="emit('navigate', result.tab)">Ouvrir →</button>
-          <a v-else-if="result.href" :href="result.href" :class="$style.sourceLink" data-help-keyword-link>{{ result.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
+          <NuxtLink v-else-if="result.href && isInternalHref(result.href)" :to="result.href" :class="$style.sourceLink" data-help-keyword-link>{{ result.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</NuxtLink><a v-else-if="result.href" :href="result.href" :class="$style.sourceLink" data-help-keyword-link>{{ result.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
         </li>
       </ul>
       <p v-else-if="query.trim()" :class="$style.note" role="status">
@@ -165,22 +166,22 @@ async function runLocalAiSearch() {
     <section aria-label="Démarrage rapide">
       <h3 :class="$style.sectionTitle">Démarrage rapide</h3>
       <div :class="$style.cards">
-        <a href="/docs/" :class="$style.card">
+        <NuxtLink to="/docs/" :class="$style.card">
           <span :class="$style.icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
           </span>
           <strong>Documentation</strong>
           <span>Guides de démarrage et référence complète des blocs.</span>
           <em>Ouvrir les guides →</em>
-        </a>
-        <a href="/editor/" :class="$style.card">
+        </NuxtLink>
+        <NuxtLink to="/editor/" :class="$style.card">
           <span :class="$style.icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
           </span>
           <strong>Éditeur de blocs</strong>
           <span>Créez, simulez et téléversez vos projets Arduino.</span>
           <em>Ouvrir l’éditeur →</em>
-        </a>
+        </NuxtLink>
         <button type="button" :class="$style.card" @click="emit('navigate', 'subscription')">
           <span :class="$style.icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></svg>
@@ -216,7 +217,7 @@ async function runLocalAiSearch() {
         <p>Commencez par la documentation : la plupart des questions sur les blocs, le câblage et la compilation y sont traitées pas à pas. Pour votre compte, vos factures ou la suppression de vos données pendant la bêta, les réglages ci-dessus mènent directement au bon endroit.</p>
       </div>
       <div :class="$style.contactActions">
-        <a href="/docs/" :class="$style.primary">Consulter la documentation</a>
+        <NuxtLink to="/docs/" :class="$style.primary">Consulter la documentation</NuxtLink>
         <button type="button" @click="emit('navigate', 'invoices')">Voir mes factures</button>
       </div>
     </section>

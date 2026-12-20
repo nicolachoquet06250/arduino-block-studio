@@ -19,7 +19,7 @@ const date = (value: string) => value ? new Date(value).toLocaleString('fr-FR', 
           <span>par {{ p.authorDisplayName }}</span>
           <span>{{ p.blockCount }} bloc(s) · modifié le {{ date(p.updatedAt) }}</span>
           <button type="button" @click="emit('consult', p.id)">Consulter</button>
-          <a :href="`/editor/?projetClasse=${p.id}`">Ouvrir dans l'éditeur</a>
+          <NuxtLink :to="`/editor/?projetClasse=${p.id}`">Ouvrir dans l'éditeur</NuxtLink>
         </li>
       </ul>
     </section>
@@ -27,7 +27,7 @@ const date = (value: string) => value ? new Date(value).toLocaleString('fr-FR', 
       <h3>{{ consultation.project.name }} — par {{ consultation.project.authorDisplayName }}</h3>
       <p>Consultation en lecture seule ({{ consultation.project.className }}) : le projet de l'élève n'est pas modifié.</p>
       <p>{{ consultation.content.blocks.length }} bloc(s) à la racine · créé le {{ date(consultation.project.createdAt) }} · modifié le {{ date(consultation.project.updatedAt) }}</p>
-      <a :href="`/editor/?projetClasse=${consultation.project.id}`" :class="$style.primary">Ouvrir une copie dans l'éditeur</a>
+      <NuxtLink :to="`/editor/?projetClasse=${consultation.project.id}`" :class="$style.primary">Ouvrir une copie dans l'éditeur</NuxtLink>
     </section>
   </div>
 </template>

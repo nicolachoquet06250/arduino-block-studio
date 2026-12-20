@@ -24,7 +24,7 @@ const expiry = () => props.participation?.expiresAt
       <p>Tant que cette session est activée, <strong>tout projet que vous créez est enregistré dans le cloud dans cette classe</strong> et visible par votre enseignant, sans consommer vos projets personnels
         ({{ participation.projectCount ?? 0 }}/{{ participation.maxSessionProjects ?? 30 }} projets de session).</p>
       <div :class="$style.inline">
-        <a href="/editor/" :class="$style.primary">Ouvrir l'éditeur</a>
+        <NuxtLink to="/editor/" :class="$style.primary">Ouvrir l'éditeur</NuxtLink>
         <button type="button" @click="emit('openVoice')">Ouvrir le canal vocal (optionnel)</button>
         <button type="button" @click="emit('leave')">Quitter la session</button>
       </div>
