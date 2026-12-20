@@ -41,15 +41,25 @@ function closeMenu(event: KeyboardEvent) {
     <!-- Connecté : pas de lien « Mon espace », la vignette pseudo y mène
          déjà (demande Nicolas 2026-12-18). -->
     <a v-if="!connected" href="/connexion">Se connecter</a>
+    <!-- Mobile (≤ 800 px) : le toggle de thème couleur vit dans le menu
+         burger (demande Nicolas 2026-12-20) pour laisser la vignette
+         profil respirer dans l'en-tête. Même modèle que l'instance
+         desktop ci-dessous : les deux restent synchronisées, une seule
+         est visible (l'autre en display:none, hors arbre
+         d'accessibilité et non focusable). -->
+    <div :class="$style.mobileTheme">
+      <span>Thème</span>
+      <LandingThemeToggle data-theme-toggle="mobile" :model-value="theme" @update:model-value="emit('update:theme', $event)" />
+    </div>
   </nav>
   <div :class="$style.headerActions">
-    <LandingThemeToggle :model-value="theme" @update:model-value="emit('update:theme', $event)" />
+    <LandingThemeToggle data-theme-toggle="desktop" :class="$style.desktopTheme" :model-value="theme" @update:model-value="emit('update:theme', $event)" />
     <!-- Déconnecté : le CTA d'en-tête pointe vers la connexion (le bouton
          dans la page, lui, ouvre la démo). Connecté : le bouton se
          transforme en vignette profil/déconnexion, identique à
          dashboard/admin (SaasShell). -->
-    <span v-if="connected" :class="$style.userChip">
-      <a href="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}</a>
+    <span v-if="connected" :class="$style.userChip" data-user-chip>
+      <a href="/dashboard/profil" :class="$style.userName" :title="displayName.trim() || 'Mon profil'"><span :class="$style.userNameText">{{ displayName.trim() || 'Mon profil' }}</span></a>
       <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
       </button>
@@ -66,26 +76,42 @@ function closeMenu(event: KeyboardEvent) {
 <style module>
 .shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
 .header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border-bottom: 1px solid var(--line); position: relative; }
-.brand { display: inline-flex; gap: 10px; align-items: center; font-weight: 800; color: var(--fg); text-decoration: none; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
+.brand { display: inline-flex; flex: none; gap: 10px; align-items: center; font-weight: 800; color: var(--fg); text-decoration: none; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
 .brand img { width: clamp(34px, 4vw, 50px); height: auto; }
 .accent, .link { color: var(--accent); }
 .nav, .headerActions, .actions { display: flex; gap: 20px; align-items: center; }
-.headerActions { margin-inline-start: auto; gap: 12px; }
+/* min-width: 0 : les actions (vignette comprise) peuvent rétrécir sous
+   leur contenu, condition pour que le pseudo passe en ellipsis au lieu
+   de pousser l'en-tête hors de l'écran (demande Nicolas 2026-12-20). */
+.headerActions { margin-inline-start: auto; gap: 12px; flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+/* Ligne thème du menu burger : mobile uniquement (voir media ≤ 800 px),
+   plate (séparateur, pas de carte imbriquée dans le panneau du menu). */
+.mobileTheme { display: none; }
 .nav a, .footer a { color: var(--fg); text-decoration: none; font-weight: 550; }
 .nav a:hover, .footer a:hover { text-decoration: underline; }
 .menuButton { display: none; }
 .button { display: inline-flex; min-height: 44px; max-inline-size: min(100%, 196px); align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: .875rem; background: var(--cta); color: var(--on-cta); font-weight: 700; text-decoration: none; text-align: center; }
 .button:hover { filter: brightness(.92); }
 /* Vignette profil/déconnexion : mêmes couleurs et géométrie que SaasShell
-   (dashboard/admin), demande Nicolas 2026-12-17. */
-.userChip { display: inline-flex; align-items: stretch; border: 1px solid #1d5a55; border-radius: 999px; overflow: hidden; background: #0a2e33; max-width: min(46vw, 280px); }
-.userName { display: inline-flex; align-items: center; padding: 8px 6px 8px 16px; min-height: 40px; color: #5eead4; font-weight: 650; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+   (dashboard/admin), demande Nicolas 2026-12-17. Largeur adaptative
+   (2026-12-20) : elle prend la place disponible dans l'en-tête sans
+   jamais la dépasser (max-width: 100 % de son conteneur flex, plafond
+   desktop 280 px inchangé) ; le pseudo, en ellipsis à l'intérieur,
+   absorbe le manque de place. min-width: 0 partout dans la chaîne flex
+   est ce qui autorise le rétrécissement sous la taille du contenu. */
+.userChip { display: inline-flex; align-items: stretch; border: 1px solid #1d5a55; border-radius: 999px; overflow: hidden; background: #0a2e33; flex: 0 1 auto; min-width: 0; max-width: min(100%, 280px); }
+.userName { display: inline-flex; align-items: center; flex: 1 1 auto; min-width: 0; padding: 8px 6px 8px 16px; min-height: 40px; color: #5eead4; font-weight: 650; text-decoration: none; }
+.userNameText { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .userName:hover { text-decoration: underline; }
 .userName:focus-visible, .logout:focus-visible { outline: 2px solid #2dd4bf; outline-offset: -2px; }
 .logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid #1d5a55; background: transparent; color: #f1f5f9; padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; flex: none; }
 .logout:hover { background: #123f45; }
 @media (max-width: 1100px) { .nav { gap: 12px; font-size: .875rem; } .header { gap: 16px; } .navCta { display: none; } }
-@media (max-width: 800px) { .shell { width: calc(100% - 32px); } .header { min-height: 64px; gap: 8px; } .navCta { display: none; } .menuButton { display: inline-grid; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; } .headerActions { gap: 6px; } .brand { gap: 6px; font-size: clamp(16px, 4.5vw, 21px); } .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; } .nav[data-open="true"] { display: grid; } .nav a { display: flex; min-height: 44px; align-items: center; } }
+@media (max-width: 800px) { .shell { width: calc(100% - 32px); } .header { min-height: 64px; gap: 8px; } .navCta { display: none; } .menuButton { display: inline-grid; flex: none; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; } .headerActions { gap: 6px; } .brand { gap: 6px; font-size: clamp(16px, 4.5vw, 21px); } .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; } .nav[data-open="true"] { display: grid; } .nav a { display: flex; min-height: 44px; align-items: center; }
+  /* Toggle de thème : hors de l'en-tête, dans le menu burger ouvert. */
+  .headerActions .desktopTheme { display: none; }
+  .nav .mobileTheme { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 550; }
+}
 @media (max-width: 360px) { .brand { font-size: 15px; } .headerActions { gap: 4px; } }
 @media (forced-colors: active) { .button, .menuButton { border: 1px solid ButtonText; } }
 </style>

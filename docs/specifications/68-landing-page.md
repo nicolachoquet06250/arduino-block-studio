@@ -3,7 +3,7 @@ id: "SPEC-68"
 titre: "Landing page commerciale, page d'accueil du site"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-18"
+mise_a_jour: "2026-12-20"
 ---
 
 # Landing page commerciale, page d'accueil du site
@@ -38,6 +38,12 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
 - « Essayer gratuitement » d'en-tête : déconnecté, il pointe vers `/connexion` ;
   connecté, il se transforme en vignette profil/déconnexion identique aux autres
   pages (display name vers Mon profil, icône SVG déconnexion à droite).
+  La largeur de la vignette est adaptative (demande Nicolas 2026-12-20) :
+  elle prend la place disponible dans l'en-tête sans jamais la dépasser
+  (plafond desktop 280 px), le pseudo passe en ellipsis à l'intérieur
+  (titre = pseudo entier) et la déconnexion reste toujours visible et
+  cliquable ; aucun dépassement horizontal, même à 320 px avec un pseudo
+  très long.
   Le bouton « Essayer gratuitement » dans la page ouvre la démo de l'éditeur
   `/editor/?demo=1` (blocs et câblage utilisables, compilation et
   téléversement désactivés, aucun cloud). Connecté (demande Nicolas
@@ -65,7 +71,12 @@ l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
   Le carré glisse vers le nouveau cran en 180 ms, sans retarder le thème appliqué.
   Avec `prefers-reduced-motion: reduce`, le carré se repositionne immédiatement.
   En mode Système, le thème suit `prefers-color-scheme` en direct sans déplacer le carré.
-  Clair et Sombre sont mémorisés localement pour la landing uniquement.
+  En mobile (≤ 800 px, demande Nicolas 2026-12-20), le sélecteur quitte
+  l'en-tête pour le menu burger (ligne « Thème » plate, séparateur, pas de
+  carte imbriquée) ; en desktop il reste dans l'en-tête, inchangé. Les
+  deux instances partagent le même modèle et restent synchronisées, une
+  seule est visible (l'autre en `display: none`, hors arbre
+  d'accessibilité). Clair et Sombre sont mémorisés localement pour la landing uniquement.
   Revenir à Système supprime cette préférence. Si le navigateur refuse le stockage,
   le choix fonctionne pour la visite en cours. Aucun compte n’est requis.
 - Le bandeau « Éditeur gratuit … Abonnements » entre la section

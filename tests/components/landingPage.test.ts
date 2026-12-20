@@ -84,7 +84,14 @@ describe('landing page', () => {
     localStorage.setItem(themeKey, 'invalid')
     const wrapper = mount(LandingPage)
     try {
-      const group = wrapper.get('[role="radiogroup"][aria-label="Thème de la page"]')
+      // Deux instances synchronisées du même toggle : desktop dans
+      // l'en-tête, mobile dans le menu burger (une seule visible selon
+      // la largeur, CSS ≤ 800 px — vérifié en e2e E2E-LAND-07).
+      const groups = wrapper.findAll('[role="radiogroup"][aria-label="Thème de la page"]')
+      expect(groups).toHaveLength(2)
+      expect(wrapper.get('nav [data-theme-toggle="mobile"]')).toBeDefined()
+      expect(wrapper.get('[data-theme-toggle="desktop"]')).toBeDefined()
+      const group = groups[0]!
       const options = group.findAll<HTMLInputElement>('input[type=radio]')
       expect(options.map(option => option.attributes('aria-label'))).toEqual(['Clair', 'Système', 'Sombre'])
       expect(group.findAll('svg[aria-hidden=true]')).toHaveLength(3)
@@ -96,6 +103,10 @@ describe('landing page', () => {
       expect(wrapper.attributes('data-theme')).toBe('dark')
       expect(localStorage.getItem(themeKey)).toBe('dark')
       expect(group.attributes('data-selected-theme')).toBe('dark')
+      // L'instance desktop suit le même modèle.
+      const desktop = wrapper.get('[data-theme-toggle="desktop"]')
+      expect(desktop.attributes('data-selected-theme')).toBe('dark')
+      expect(desktop.get<HTMLInputElement>('input[value="dark"]').element.checked).toBe(true)
       await group.get<HTMLInputElement>('input[value="light"]').setValue(true)
       expect(wrapper.attributes('data-theme')).toBe('light')
       await group.get<HTMLInputElement>('input[value="system"]').setValue(true)
@@ -200,6 +211,49 @@ describe('landing page', () => {
       const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
       expect(section.get('a').text()).toContain('Ouvrir l’éditeur de câblage')
       expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
+    } finally { wrapper.unmount(); vi.unstubAllGlobals() }
+  })
+
+  it('COMP-LANDING-12: mobile theme toggle lives in the burger menu and a long pseudo stays in the chip', async () => {
+    const longName = 'PseudoVraimentTresLongQuiDepasseLargementLaVignetteMobile'
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === '/api/auth/session') return { user: { displayName: longName } }
+      return { loggedOut: true }
+    })
+    vi.stubGlobal('$fetch', fetchMock)
+    const wrapper = mount(LandingPage)
+    try {
+      await vi.waitFor(() => expect(wrapper.get('header').text()).toContain(longName))
+      // Le toggle mobile est dans la navigation (menu burger), pas dans
+      // les actions de l'en-tête ; il pilote le même thème clair /
+      // système / sombre que l'instance desktop.
+      const mobileToggle = wrapper.get('nav#landing-navigation [data-theme-toggle="mobile"]')
+      expect(mobileToggle.findAll('input[type=radio]').map(input => input.attributes('aria-label')))
+        .toEqual(['Clair', 'Système', 'Sombre'])
+      await mobileToggle.get<HTMLInputElement>('input[value="dark"]').setValue(true)
+      expect(wrapper.attributes('data-theme')).toBe('dark')
+      expect(localStorage.getItem(themeKey)).toBe('dark')
+      await mobileToggle.get<HTMLInputElement>('input[value="light"]').setValue(true)
+      expect(wrapper.attributes('data-theme')).toBe('light')
+      await mobileToggle.get<HTMLInputElement>('input[value="system"]').setValue(true)
+      expect(wrapper.attributes('data-theme')).toBe('system')
+      // Vignette : pseudo complet dans le DOM (ellipsis visuelle en CSS,
+      // mesurée en e2e), titre = pseudo entier, déconnexion présente.
+      const chip = wrapper.get('header [data-user-chip]')
+      const profile = chip.get('a[href="/dashboard/profil"]')
+      expect(profile.text()).toBe(longName)
+      expect(profile.attributes('title')).toBe(longName)
+      expect(chip.get('button[aria-label="Se déconnecter"]').exists()).toBe(true)
+      // Contrat CSS de la vignette adaptative (le rendu réel est mesuré
+      // par E2E-LAND-07) : rétrécissement flex autorisé et ellipsis.
+      const { readFileSync } = await import('node:fs')
+      const { resolve } = await import('node:path')
+      const header = readFileSync(resolve(process.cwd(), 'app/components/landing/LandingHeader.vue'), 'utf8')
+      expect(header).toMatch(/\.userChip \{[^}]*min-width: 0;[^}]*max-width: min\(100%, 280px\)/)
+      expect(header).toMatch(/\.userNameText \{[^}]*white-space: nowrap;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/)
+      expect(header).toMatch(/\.headerActions \{[^}]*min-width: 0;/)
+      expect(header).toContain('.headerActions .desktopTheme { display: none; }')
+      expect(header).toMatch(/\.nav \.mobileTheme \{ display: flex;/)
     } finally { wrapper.unmount(); vi.unstubAllGlobals() }
   })
 })

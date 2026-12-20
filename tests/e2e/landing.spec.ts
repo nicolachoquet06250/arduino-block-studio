@@ -54,6 +54,17 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
       return { scrollWidth: root.scrollWidth, innerWidth: window.innerWidth }
     })
     expect(overflow.scrollWidth, `débordement horizontal à ${width}px`).toBeLessThanOrEqual(overflow.innerWidth)
+    // Mobile (≤ 800 px, demande Nicolas 2026-12-20) : le toggle de thème
+    // n'est plus dans l'en-tête, il est dans le menu burger.
+    if (width <= 800) {
+      await expect(page.locator('[data-theme-toggle="desktop"]')).toBeHidden()
+      await expect(page.locator('[data-theme-toggle="mobile"]')).toBeHidden()
+      await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+      await expect(page.locator('[data-theme-toggle="mobile"]')).toBeVisible()
+    } else {
+      await expect(page.locator('[data-theme-toggle="desktop"]')).toBeVisible()
+      await expect(page.locator('[data-theme-toggle="mobile"]')).toBeHidden()
+    }
     const group = page.getByRole('radiogroup', { name: 'Thème de la page' })
     const radios = await group.getByRole('radio').all()
     expect(radios).toHaveLength(3)
@@ -189,4 +200,104 @@ test('E2E-LAND-06: the theme indicator slides without delaying the theme and res
     animations: element.getAnimations().length,
   }))).toEqual({ x: 0, animations: 0 })
   await expect(surface).toHaveCSS('color-scheme', 'light')
+})
+
+test('E2E-LAND-07: mobile theme toggle in the burger menu and long pseudo ellipsised inside the chip', async ({ page }) => {
+  // Demande Nicolas 2026-12-20 : en mobile, toggle de thème couleur dans
+  // le menu burger ; vignette profil à largeur adaptative, rien ne
+  // dépasse horizontalement, pseudo en ellipsis à l'intérieur,
+  // déconnexion toujours accessible.
+  const longName = 'PseudoVraimentTresLongQuiDepasseLargementLaVignetteMobile'
+  await page.route('**/api/auth/session', route => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ user: { displayName: longName } }),
+  }))
+  await page.route('**/api/auth/logout', route => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ loggedOut: true }),
+  }))
+
+  for (const width of [801, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('./')
+    const chip = page.locator('header [data-user-chip]')
+    await expect(chip).toBeVisible()
+    await expect(chip.getByRole('link', { name: longName })).toHaveAttribute('href', /\/dashboard\/profil$/)
+
+    // Aucun dépassement horizontal, vignette entièrement dans l'écran.
+    const overflow = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      innerWidth: window.innerWidth,
+    }))
+    expect(overflow.scrollWidth, `débordement horizontal à ${width}px`).toBeLessThanOrEqual(overflow.innerWidth)
+    expect(overflow.bodyScrollWidth, `débordement body à ${width}px`).toBeLessThanOrEqual(overflow.innerWidth)
+    const chipBox = await chip.boundingBox()
+    expect(chipBox).not.toBeNull()
+    expect(chipBox!.x).toBeGreaterThanOrEqual(0)
+    expect(chipBox!.x + chipBox!.width).toBeLessThanOrEqual(width)
+    expect(chipBox!.width).toBeLessThanOrEqual(280)
+
+    // Pseudo réellement tronqué en ellipsis à l'intérieur de la vignette.
+    const pseudo = chip.locator('a[href="/dashboard/profil"] span')
+    const pseudoMetrics = await pseudo.evaluate(element => {
+      const style = getComputedStyle(element)
+      return {
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+        textOverflow: style.textOverflow,
+        whiteSpace: style.whiteSpace,
+        overflow: style.overflow,
+      }
+    })
+    expect(pseudoMetrics.textOverflow).toBe('ellipsis')
+    expect(pseudoMetrics.whiteSpace).toBe('nowrap')
+    expect(pseudoMetrics.overflow).toBe('hidden')
+    expect(pseudoMetrics.scrollWidth).toBeGreaterThan(pseudoMetrics.clientWidth)
+
+    // Déconnexion visible, dans l'écran, zone tactile ≥ 44 px de large.
+    const logout = chip.getByRole('button', { name: 'Se déconnecter' })
+    await expect(logout).toBeVisible()
+    const logoutBox = await logout.boundingBox()
+    expect(logoutBox).not.toBeNull()
+    expect(logoutBox!.width).toBeGreaterThanOrEqual(44)
+    expect(logoutBox!.x + logoutBox!.width).toBeLessThanOrEqual(width)
+
+    if (width <= 800) {
+      // Toggle absent de l'en-tête, présent et fonctionnel dans le burger.
+      await expect(page.locator('[data-theme-toggle="desktop"]')).toBeHidden()
+      await expect(page.locator('[data-theme-toggle="mobile"]')).toBeHidden()
+      await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+      const mobileToggle = page.locator('nav#landing-navigation [data-theme-toggle="mobile"]')
+      await expect(mobileToggle).toBeVisible()
+      const surface = page.locator('[data-theme]').first()
+      await mobileToggle.getByRole('radio', { name: 'Sombre' }).check()
+      await expect(surface).toHaveAttribute('data-theme', 'dark')
+      await expect(surface).toHaveCSS('color-scheme', 'dark')
+      await mobileToggle.getByRole('radio', { name: 'Clair' }).check()
+      await expect(surface).toHaveAttribute('data-theme', 'light')
+      await expect(surface).toHaveCSS('color-scheme', 'light')
+      await mobileToggle.getByRole('radio', { name: 'Système' }).check()
+      await expect(surface).toHaveAttribute('data-theme', 'system')
+      // Le menu reste ouvert et sans débordement après les changements.
+      const menuOverflow = await page.evaluate(() => document.documentElement.scrollWidth)
+      expect(menuOverflow).toBeLessThanOrEqual(width)
+      await page.getByRole('button', { name: 'Fermer le menu' }).click()
+    }
+  }
+
+  // Desktop inchangé : toggle dans l'en-tête, pas dans la navigation.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('./')
+  await expect(page.locator('[data-theme-toggle="desktop"]')).toBeVisible()
+  await expect(page.locator('[data-theme-toggle="mobile"]')).toBeHidden()
+  await expect(page.locator('header [data-user-chip]')).toBeVisible()
+
+  // Déconnexion cliquable en mobile malgré le pseudo long.
+  await page.setViewportSize({ width: 320, height: 844 })
+  await page.goto('./')
+  const logout = page.locator('header [data-user-chip]').getByRole('button', { name: 'Se déconnecter' })
+  await expect(logout).toBeVisible()
+  await logout.click()
+  await expect(page).toHaveURL(/\/connexion\?deconnecte=1$/)
 })

@@ -40,6 +40,8 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [E2E-SAAS-20 — parcours vente complet en doubles dev](e2e-saas-20.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [COMP-LANDING-08 — FAQ prix accordéon natif avec marker](comp-landing-08.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [COMP-LANDING-09 — footer home = footer éditeur + documentation](comp-landing-09.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
+- [COMP-LANDING-12 — toggle thème mobile dans le burger et pseudo long dans la vignette](comp-landing-12.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
+- [E2E-LAND-07 — thème mobile dans le burger, vignette adaptative pseudo en ellipsis](spec68-landing-e07.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 - [UNIT-SAAS-20 — le propriétaire reçoit Classe & Pro interne gratuit, idempotent](unit-saas-20.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
 - [UNIT-SAAS-21 — un non-propriétaire ne reçoit pas le plan interne](unit-saas-21.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
 - [UNIT-SAAS-22 — un abonnement Stripe existant du propriétaire n'est pas écrasé](unit-saas-22.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
