@@ -25,7 +25,7 @@ test('E2E-L01: splash appears before Vue and stays while application resources l
   const elapsed = await page.evaluate(() => performance.now() -
     (window as Window & { __appLoadingStartedAt?: number }).__appLoadingStartedAt!)
   expect(elapsed).toBeGreaterThanOrEqual(1000)
-  await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toBeVisible()
+  await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 

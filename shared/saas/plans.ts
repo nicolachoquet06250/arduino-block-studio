@@ -19,7 +19,7 @@ export const SAAS_PLANS: SaasPlan[] = [
   { code: 'maker', name: 'Maker', priceMonthlyCents: 900, priceYearlyCents: 8640, maxCloudProjects: null, maxHistoryVersions: null, sharingEnabled: true, classesEnabled: false, prioritySupport: true,
     features: ['Projets cloud illimités et synchronisés', 'Historique complet', 'Partage de projets', 'Support prioritaire'] },
   { code: 'classe_pro', name: 'Classe & Pro', priceMonthlyCents: 1900, priceYearlyCents: 18240, maxCloudProjects: null, maxHistoryVersions: null, sharingEnabled: true, classesEnabled: true, prioritySupport: true,
-    features: ['Tout Maker', 'Classes et élèves', 'Projets partagés à la classe', 'Support prioritaire'] },
+    features: ['Tout Maker', 'Classes et élèves', 'Projets partagés à la classe', 'Suffixe personnalisé du titre', 'Support prioritaire'] },
 ]
 export const planByCode = (code: string | null | undefined): SaasPlan =>
   SAAS_PLANS.find(p => p.code === code) ?? SAAS_PLANS[0]!
@@ -96,6 +96,10 @@ export function planFeatureLines(plan: PlanLimitsLike): { included: string[], ex
   else excluded.push('Partage de projets par lien')
   if (dbBoolean(plan.classesEnabled)) included.push('Espaces classe et élèves')
   else excluded.push('Espaces classe et élèves')
+  // Suffixe du titre (SPEC-91) : Classe & Pro uniquement (le
+  // propriétaire a classesEnabled=true en plan interne).
+  if (plan.code === 'classe_pro') included.push('Suffixe personnalisé du titre')
+  else excluded.push('Suffixe personnalisé du titre')
   included.push(dbBoolean(plan.prioritySupport) ? 'Support prioritaire' : 'Support communauté')
   return { included, excluded }
 }

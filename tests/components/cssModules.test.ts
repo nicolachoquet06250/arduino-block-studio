@@ -72,7 +72,7 @@ describe('CSS Modules migration', () => {
     const header = read('app/components/AppHeader.vue')
     for (const [selector, gap] of [
       ['brandSection', 12],
-      ['brandLogo', 8],
+      ['brandLogo', 10],
       ['navButton', 8],
       ['simulateButton', 8],
       ['clearButton', 6],
@@ -84,8 +84,8 @@ describe('CSS Modules migration', () => {
       expect(declarations, `.${selector}`).toContain(`gap: ${gap}px;`)
       expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
     }
-    expect(header).toContain('<BrandMark suffix="Studio" />')
-    expect(read('app/pages/docs/[[...slug]].vue')).toContain('<BrandMark suffix="Doc" show-mobile-text />')
+    expect(header).toContain('<BrandMark section="Studio" />')
+    expect(read('app/pages/docs/[[...slug]].vue')).toContain('<BrandMark section="Doc" />')
     expect(header).toContain('gap: 12px;') // The navigation buttons keep their existing separation.
   })
 

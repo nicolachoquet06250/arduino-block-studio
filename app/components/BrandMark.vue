@@ -1,26 +1,54 @@
 <script setup lang="ts">
-defineProps<{ suffix: 'Studio' | 'Doc'; showMobileText?: boolean }>()
+import { computed } from 'vue'
+import { brandHeaderTitle, normalizeTitleSuffix } from '#shared/saas/titleSuffix'
+import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 
-const iconHref = '/icons/icon-64.png'
+// Marque unique du produit (SPEC-91, demande Nicolas 2026-12-20 :
+// « la même taille de logo et de titre sur toutes les pages »).
+// Utilisée par TOUS les headers : home / abonnements / pages
+// publiques (LandingHeader), dashboard / admin (SaasShell), éditeur
+// (AppHeader, section « Studio ») et documentation (section
+// « Doc »). Dimensions fixes, identiques partout à largeur d'écran
+// égale : logo 44×44 px et titre 17 px en desktop, 36×36 px et
+// 14 px en mobile (≤ 800 px). Le texte reste visible en très petit
+// écran (ellipsis si le suffixe est long), il ne disparaît plus.
+//
+// Suffixe du titre (Classe & Pro / propriétaire, ex. « ICARE ») :
+// ligne 1 « Arduino Block - ICARE », sans suffixe « Arduino Block »
+// (aucun tiret). Prop `titleSuffix` fournie (dashboard SSR) =
+// valeur imposée, y compris null ; prop absente = suffixe du compte
+// connecté lu via la session (déconnecté : aucun suffixe).
+const props = withDefaults(defineProps<{
+  section?: 'Studio' | 'Doc'
+  titleSuffix?: string | null
+}>(), { section: 'Studio', titleSuffix: undefined })
+
+const sessionSuffix = useBrandTitleSuffix()
+const suffix = computed(() =>
+  props.titleSuffix !== undefined ? normalizeTitleSuffix(props.titleSuffix) : sessionSuffix.value)
+const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
 </script>
 
 <template>
-  <div :class="$style.brandLogo" :aria-label="`Arduino Block - ICARE ${suffix}`">
-    <img :src="iconHref" :class="$style.brandIcon" width="44" height="44" alt="" aria-hidden="true" />
-    <span :class="[$style.brandWordmark, showMobileText ? $style.mobileWordmark : '']">
-      <span :class="$style.brandWordmarkTitle">Arduino <span :class="$style.brandAccent">Block</span> - ICARE</span>
-      <span :class="$style.brandWordmarkSuffix">{{ suffix }}</span>
+  <span :class="$style.brandLogo" data-brand-mark :aria-label="ariaLabel">
+    <img src="/brand/pictogramme.webp" :class="$style.brandIcon" data-brand-logo width="44" height="44" alt="" aria-hidden="true" />
+    <span :class="$style.brandWordmark">
+      <span :class="$style.brandWordmarkTitle" data-brand-title>Arduino <span :class="$style.brandAccent">Block</span><template v-if="suffix"> - {{ suffix }}</template></span>
+      <span :class="$style.brandWordmarkSection" data-brand-section>{{ section }}</span>
     </span>
-  </div>
+  </span>
 </template>
 
 <style module>
+/* Géométrie unique (SPEC-91) : ne pas redéfinir ces tailles dans les
+   headers parents, sinon les pages divergent à nouveau. La couleur
+   du texte hérite du header (clair/sombre), l'accent suit
+   --brand-accent quand le parent le pose. */
 .brandLogo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
-  flex-shrink: 0;
 }
 .brandIcon {
   display: block;
@@ -32,33 +60,27 @@ const iconHref = '/icons/icon-64.png'
 .brandWordmark {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 2px;
-  line-height: 1;
-  white-space: nowrap;
+  line-height: 1.08;
+  min-width: 0;
 }
-.brandWordmarkTitle {
-  font-size: 15px;
+.brandWordmarkTitle,
+.brandWordmarkSection {
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.035em;
-  color: var(--color-slate-100);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: min(46vw, 360px);
 }
-.brandAccent { color: var(--color-brand-400); }
-.brandWordmarkSuffix {
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  color: var(--color-slate-100);
-}
+.brandAccent { color: var(--brand-accent, var(--color-brand-400, #0f766e)); }
 
-@media (max-width: 640px) {
-  .brandLogo { gap: 4px; }
+@media (max-width: 800px) {
+  .brandLogo { gap: 6px; }
   .brandIcon { width: 36px; height: 36px; }
-  .brandWordmarkTitle { font-size: 12px; }
-  .brandWordmarkSuffix { font-size: 11px; }
-}
-@media (max-width: 420px) {
-  .brandWordmark { display: none; }
-  .brandWordmark.mobileWordmark { display: flex; }
+  .brandWordmarkTitle,
+  .brandWordmarkSection { font-size: 14px; max-width: 52vw; }
 }
 </style>

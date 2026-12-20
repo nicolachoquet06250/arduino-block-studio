@@ -22,7 +22,7 @@ Valider automatiquement : la route éditeur charge l’éditeur existant.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-03: la route éditeur charge l’éditeur existant`
-- Résultat attendu : /editor/ charge l'éditeur existant en client-only, écran de chargement masqué et marque Arduino Block - ICARE Studio visible.
+- Résultat attendu : /editor/ charge l'éditeur existant en client-only, écran de chargement masqué et marque Arduino Block Studio visible (sans suffixe déconnecté, SPEC-91).
 
 ## Contraintes et limites
 

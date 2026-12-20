@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
+import BrandMark from '../BrandMark.vue'
+import { clearBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // Coquille des espaces connectés (dashboard client / super admin), thème
 // produit : fond nuit bleuté, cartes teal très foncé, accent menthe.
 // Mode `public` (connexion, inscription, confirmation, mot de passe oublié,
@@ -14,9 +16,10 @@ import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePrefere
 // reste dans le footer du site, même LandingFooter que home /
 // abonnements, en bas de page). L'administration garde ses liens
 // Éditeur et Documentation et n'a pas ce footer.
-const props = defineProps<{ title: string, subtitle?: string, admin?: boolean, displayName?: string, public?: boolean, hideEditorLink?: boolean, hideDocumentationLink?: boolean, siteFooter?: boolean }>()
+const props = withDefaults(defineProps<{ title: string, subtitle?: string, admin?: boolean, displayName?: string, public?: boolean, hideEditorLink?: boolean, hideDocumentationLink?: boolean, siteFooter?: boolean, titleSuffix?: string | null, initialTheme?: Theme }>(), { titleSuffix: undefined, initialTheme: undefined })
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+  clearBrandTitleSuffix()
   await navigateTo('/connexion?deconnecte=1')
 }
 type Theme = 'system' | 'light' | 'dark'
@@ -25,7 +28,10 @@ const parseTheme = (value: string | null): Theme => value === 'light' || value =
 function readTheme(): Theme {
   try { return parseTheme(window.localStorage.getItem(themeKey)) } catch { return 'system' }
 }
-const theme = ref<Theme>('system')
+// Thème initial imposé par le dashboard SSR (préférence du compte,
+// SPEC-91) : aucun flash de thème après hydratation. Sinon système,
+// puis localStorage en onMounted comme avant.
+const theme = ref<Theme>(props.initialTheme ?? 'system')
 function setTheme(value: Theme) {
   theme.value = value
   try {
@@ -41,7 +47,7 @@ function syncTheme(event: StorageEvent) {
 // déclenche que dans les autres onglets).
 function syncThemeLocal() { theme.value = readTheme() }
 onMounted(() => {
-  theme.value = readTheme()
+  if (!props.initialTheme) theme.value = readTheme()
   window.addEventListener('storage', syncTheme)
   window.addEventListener(THEME_CHANGE_EVENT, syncThemeLocal)
 })
@@ -57,8 +63,7 @@ onUnmounted(() => {
     <LandingHeader v-if="public" :theme="theme" features-href="/#fonctionnalites" @update:theme="setTheme" />
     <header v-else :class="$style.header">
       <a :class="$style.brand" href="/" aria-label="ArduinoBlock Studio — Accueil">
-        <img src="/brand/pictogramme.webp" alt="" width="50" height="50" />
-        <span>Arduino<span :class="$style.accent">Block</span><br />Studio</span>
+        <BrandMark :title-suffix="titleSuffix" />
       </a>
       <nav :class="$style.topNav">
         <a v-if="!hideEditorLink" href="/editor/">Éditeur</a>
@@ -80,7 +85,7 @@ onUnmounted(() => {
       <p v-if="subtitle" :class="$style.subtitle">{{ subtitle }}</p>
       <slot />
     </main>
-    <LandingFooter v-if="siteFooter" />
+    <LandingFooter v-if="siteFooter" :title-suffix="titleSuffix" />
   </div>
 </template>
 
@@ -155,9 +160,8 @@ onUnmounted(() => {
    fond nuit du shell (demande Nicolas 2026-12-17). Seules les cartes
    internes de la maquette (sidebar, SaasCard…) gardent fond et bordure. */
 .header { width: 100%; min-height: 64px; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--saas-line); }
-.brand { display: inline-flex; gap: 10px; align-items: center; color: var(--saas-fg); text-decoration: none; font-weight: 800; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
-.brand img { width: clamp(34px, 4vw, 50px); height: auto; }
-.accent { color: #2dd4bf; }
+/* Marque unique BrandMark (SPEC-91) : mêmes tailles partout. */
+.brand { display: inline-flex; min-width: 0; align-items: center; color: var(--saas-fg); text-decoration: none; --brand-accent: var(--saas-link); }
 .topNav { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
 .topNav a { color: var(--saas-label); text-decoration: none; font-weight: 550; }
 .topNav a:hover { text-decoration: underline; }

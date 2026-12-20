@@ -71,6 +71,13 @@
       "when": 1797666770035,
       "tag": "0009_historique-versions-acceptation-cgv",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1797752334263,
+      "tag": "0010_suffixe-titre-classe-pro",
+      "breakpoints": true
     }
   ]
 }

@@ -30,16 +30,19 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
     .toHaveAttribute('src', /landing\/wiring-screenshot\.png$/)
   await expect(wiringSection.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
     .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
-  // En-tête déconnecté : « Essayer gratuitement » -> connexion.
-  const headerCta = page.locator('header').getByRole('link', { name: /Essayer gratuitement/ })
-  await expect(headerCta).toHaveAttribute('href', /\/connexion$/)
+  // En-tête déconnecté : « Essayer gratuitement » -> connexion
+  // (masqué en mobile/tablette ≤ 1100 px : le menu burger porte
+  // « Se connecter », demande Nicolas 2026-12-20).
+  const headerCta = page.locator('header a[href="/connexion"]', { hasText: 'Essayer gratuitement' })
+  await expect(headerCta).toHaveCount(1)
+  if ((page.viewportSize()?.width ?? 0) > 1100) await expect(headerCta).toBeVisible()
   // Bouton dans la page : démo de l'éditeur.
   const pageCta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
   await expect(pageCta).toHaveAttribute('href', /\/editor\/\?demo=1$/)
   await expect(page.locator('body')).not.toContainText(/sans compte/i)
   await pageCta.click()
   await expect(page).toHaveURL(/\/editor\/\?demo=1$/)
-  await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toBeVisible()
+  await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
 })
 
 test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page }) => {
@@ -125,6 +128,12 @@ test('E2E-LAND-04: the wiring call to action opens the editor with wiring mode p
 test('E2E-LAND-05: system theme reacts live, and a manual override survives reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('./')
+  // Mobile : le toggle de thème vit dans le menu burger (2026-12-20).
+  const openBurgerIfMobile = async () => {
+    if ((page.viewportSize()?.width ?? 0) <= 800)
+      await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  }
+  await openBurgerIfMobile()
   const theme = page.getByRole('radiogroup', { name: 'Thème de la page' })
   const light = theme.getByRole('radio', { name: 'Clair' })
   const system = theme.getByRole('radio', { name: 'Système' })
@@ -140,6 +149,7 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
   await expect(dark).toBeChecked()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
   await page.reload()
+  await openBurgerIfMobile()
   await expect(dark).toBeChecked()
   await light.check()
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -148,6 +158,7 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
   await system.check()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
   await page.reload()
+  await openBurgerIfMobile()
   await expect(system).toBeChecked()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
 })
@@ -155,6 +166,8 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
 test('E2E-LAND-06: the theme indicator slides without delaying the theme and respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
   await page.goto('./')
+  if ((page.viewportSize()?.width ?? 0) <= 800)
+    await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
   const theme = page.getByRole('radiogroup', { name: 'Thème de la page' })
   const indicator = theme.locator('[data-theme-indicator]')
   const surface = page.locator('[data-theme]')

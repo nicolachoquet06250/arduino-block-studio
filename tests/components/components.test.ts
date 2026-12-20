@@ -14,15 +14,15 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
     await wrapper.vm.$nextTick()
-    const brand = wrapper.find('[aria-label="Arduino Block - ICARE Studio"]')
+    const brand = wrapper.find('[aria-label="Arduino Block Studio"]')
     expect(brand.exists()).toBe(true)
     expect(brand.text()).toContain('Arduino Block')
     expect(brand.text()).toContain('Studio')
-    expect(brand.find('img').attributes('src')).toContain('/icons/icon-64.png')
+    expect(brand.find('img').attributes('src')).toContain('/brand/pictogramme.webp')
     expect(brand.find('img').attributes('alt')).toBe('')
     const footer = wrapper.get('[data-desktop-palette] + footer')
     expect(footer.text()).toContain('By Nicolas Choquet | nicovers06.fr')
-    expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block ICARE Studio`)
+    expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block Studio`)
     expect(footer.findAll('a').map(link => link.attributes('href'))).toEqual([
       'https://nicovers06.fr',
       'https://www.linkedin.com/in/nicolas-choquet-23323993',

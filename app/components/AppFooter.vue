@@ -8,7 +8,18 @@
 // conteneur flex aligné à droite : en mobile, les liens qui
 // retournent à la ligne restent à droite, jamais ramenés à gauche
 // (demande Nicolas 2026-12-19, capture à l'appui).
-withDefaults(defineProps<{ documentation?: boolean }>(), { documentation: false })
+import { computed } from 'vue'
+import { brandFooterTitle, normalizeTitleSuffix } from '#shared/saas/titleSuffix'
+import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
+// Suffixe du titre (SPEC-91) : « Arduino Block ICARE Studio » avec
+// suffixe (Classe & Pro / propriétaire), « Arduino Block Studio »
+// sans. Prop fournie (dashboard SSR) = valeur imposée ; sinon
+// suffixe du compte connecté, aucun pour un visiteur déconnecté.
+const props = withDefaults(defineProps<{ documentation?: boolean, titleSuffix?: string | null }>(),
+  { documentation: false, titleSuffix: undefined })
+const sessionSuffix = useBrandTitleSuffix()
+const footerTitle = computed(() => brandFooterTitle(
+  props.titleSuffix !== undefined ? normalizeTitleSuffix(props.titleSuffix) : sessionSuffix.value))
 const copyrightYear = new Date().getFullYear()
 </script>
 
@@ -16,7 +27,7 @@ const copyrightYear = new Date().getFullYear()
   <footer :class="$style.footer">
     <div :class="$style.footerCredits">
       <span>By Nicolas Choquet<span :class="$style.footerSeparator"> | </span><a :class="$style.footerSecondLine" href="https://nicovers06.fr">nicovers06.fr</a></span>
-      <span :class="$style.footerCopyright">© {{ copyrightYear }}<span :class="$style.footerSeparator"> - </span><span :class="$style.footerSecondLine">Arduino Block ICARE Studio</span></span>
+      <span :class="$style.footerCopyright">© {{ copyrightYear }}<span :class="$style.footerSeparator"> - </span><span :class="$style.footerSecondLine" data-footer-title>{{ footerTitle }}</span></span>
     </div>
     <nav :class="$style.footerLinks" aria-label="Liens de Nicolas Choquet et du projet">
       <a href="https://www.linkedin.com/in/nicolas-choquet-23323993" aria-label="Nicolas Choquet sur LinkedIn">

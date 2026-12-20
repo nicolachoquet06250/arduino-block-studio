@@ -146,7 +146,7 @@ describe('landing page', () => {
     try {
       const footer = wrapper.get('footer')
       expect(footer.text()).toContain('By Nicolas Choquet | nicovers06.fr')
-      expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block ICARE Studio`)
+      expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block Studio`)
       // Documentation en dernier de la 2e ligne (nav), poussé à droite par
       // margin-left:auto (demande Nicolas 2026-12-17).
       expect(footer.findAll('a').map(link => link.attributes('href'))).toEqual([

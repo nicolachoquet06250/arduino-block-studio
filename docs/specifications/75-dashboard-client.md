@@ -3,7 +3,7 @@ id: "SPEC-75"
 titre: "Dashboard client — espace personnel de chaque inscrit"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-19"
+mise_a_jour: "2026-12-20"
 ---
 
 # Dashboard client — espace personnel de chaque inscrit
@@ -99,7 +99,13 @@ Sections du dashboard client (proposées, routes à fixer dans le lot dashboard)
   changement de mot de passe, sessions actives et révocation, export des données
   personnelles, suppression du compte.
 - **Préférences** : thème (clair/système/sombre, cohérent avec le sélecteur de la
-  home), langue et notifications si retenues dans les lots ultérieurs.
+  home), suffixe personnalisé du titre réservé Classe & Pro /
+  propriétaire ([SPEC-91](91-marque-unique-suffixe-titre-dashboard-ssr.md)),
+  langue et notifications si retenues dans les lots ultérieurs.
+- **Rendu SSR** (2026-12-20, [SPEC-91](91-marque-unique-suffixe-titre-dashboard-ssr.md)) :
+  les données de tous les onglets sont chargées côté serveur, le HTML
+  initial contient déjà le contenu de l'onglet, aucun chargement
+  visible après l'affichage ; déconnecté redirigé côté serveur.
 - **Ma classe** (plan Classe & Pro uniquement) : classes de l'enseignant, codes de
   session temporaires, participants ; invisible et inaccessible pour les autres
   plans. **Projets par classe** : projets des élèves regroupés par classe.

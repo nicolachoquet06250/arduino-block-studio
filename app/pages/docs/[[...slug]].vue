@@ -6,7 +6,10 @@ import { renderDocsMarkdown } from '~/services/docsMarkdown'
 import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, resolveAiEngine, type LocalAiState } from '#shared/saas/localAiSearch'
 import { checkLocalAiState, searchWithLocalAi, selectLocalAiCandidates, type LocalAiCandidate } from '~/services/localAiSearch'
 import { searchWithGemini } from '~/services/geminiSearch'
+import { clearBrandTitleSuffix, useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
+import { brandFooterTitle } from '#shared/saas/titleSuffix'
 
+const docsTitleSuffix = useBrandTitleSuffix()
 const article = ref<HTMLElement | null>(null)
 const enhancementController = new AbortController()
 onMounted(() => {
@@ -91,6 +94,7 @@ async function refreshConnected() {
 // vers Mon profil, déconnexion en icône distincte, jamais l'email.
 async function logout() {
   await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+  clearBrandTitleSuffix()
   window.location.assign('/connexion?deconnecte=1')
 }
 async function runGeminiSearch(section: (typeof sections)[number]) {
@@ -198,7 +202,7 @@ const breadcrumbs = computed(() => {
            autres pages (connecté), Se connecter / Essayer
            gratuitement (déconnecté, comme la home). -->
       <a href="/" :class="$style.brand" aria-label="Arduino Block Doc — Accueil" data-docs-brand>
-        <BrandMark suffix="Doc" show-mobile-text />
+        <BrandMark section="Doc" />
       </a>
       <div :class="$style.headerRight">
         <span v-if="connected" :class="$style.userChip" data-docs-user-chip>
@@ -306,7 +310,7 @@ const breadcrumbs = computed(() => {
             </div>
             <article ref="article" :class="$style.markdown" data-docs-markdown v-html="html"></article>
             <footer :class="$style.docFooter">
-              <span>ArduinoBlock Studio · Documentation du projet</span>
+              <span>{{ brandFooterTitle(docsTitleSuffix) }} · Documentation du projet</span>
               <a :href="'https://github.com/nicolachoquet06250/arduino-block-studio/blob/main/' + page.sourcePath"
                 target="_blank" rel="noopener noreferrer">
                 <i class="fa-brands fa-github" aria-hidden="true" /> Voir le Markdown source
@@ -328,7 +332,7 @@ const breadcrumbs = computed(() => {
 <style module>
 .shell { display:flex; flex-direction:column; height:100vh; height:100dvh; max-height:100dvh; overflow:hidden; min-width:0; background:var(--color-slate-950); color:var(--color-slate-100); }
 .header { height:56px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 22px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
-.brand { display:flex; align-items:center; text-decoration:none; min-width:0; }
+.brand { display:flex; align-items:center; text-decoration:none; min-width:0; color:var(--color-slate-100); }
 .brand:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:3px; }
 .headerRight { display:flex; gap:9px; align-items:center; }
 /* Vignette profil/déconnexion : mêmes couleurs et géométrie que

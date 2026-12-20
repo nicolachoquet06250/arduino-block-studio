@@ -310,6 +310,7 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [SPEC-88 — Loader plein écran pendant les actions d'administration](specifications/88-loader-plein-ecran-actions-administration.md)
 - [SPEC-89 — Navigation : chaque onglet du dashboard est une page distincte, connexion déjà connecté redirige selon l’arrivée](specifications/89-navigation-dashboard-pages-onglets-connexion-connecte.md)
 - [SPEC-90 — Header documentation vignette profil, brand vers la home, liens directs documentation dans l’aide IA](specifications/90-header-documentation-liens-aide.md)
+- [SPEC-91 — Marque unique même taille partout, suffixe du titre Classe & Pro, dashboard chargé en SSR](specifications/91-marque-unique-suffixe-titre-dashboard-ssr.md)
 - [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
 - [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
 - [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)
@@ -331,3 +332,4 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0042 — IA Gemini côté serveur via API Interactions et streaming SSE, clé en secret GitHub retranscrite dans .env, repli uniquement si IA locale indisponible et toggle activé](adr/0042-ia-gemini-serveur-interactions-streaming.md)
 - [ADR-0043 — Synchronisation rôle/groupe Cognito par API admin SigV4 sans SDK, Cognito d'abord](adr/0043-synchronisation-roles-groupes-cognito-sigv4.md)
 - [ADR-0044 — Génération SVG/Mermaid et réponses blocs uniquement dans la recherche Aide / Support, autres recherches IA bridées, rendu sanitisé strict](adr/0044-ia-aide-svg-mermaid-perimetre-bride.md)
+- [ADR-0045 — Marque unique BrandMark, suffixe du titre en base réservé Classe & Pro, dashboard SSR via useRequestFetch](adr/0045-marque-unique-suffixe-titre-dashboard-ssr.md)

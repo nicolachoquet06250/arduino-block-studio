@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import BrandMark from '../BrandMark.vue'
+import { clearBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 
 // En-tête de la landing (page app/pages/index.vue) : navigation, CTA et
 // sélecteur de thème. Le thème reste piloté par la page (persistance).
@@ -17,6 +19,7 @@ onMounted(async () => {
 })
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
+  clearBrandTitleSuffix()
   await navigateTo('/connexion?deconnecte=1')
 }
 const menuButton = ref<HTMLButtonElement>()
@@ -31,8 +34,7 @@ function closeMenu(event: KeyboardEvent) {
 <template>
 <header :class="[$style.shell, $style.header]" @keydown.esc="closeMenu">
   <a :class="$style.brand" href="/" aria-label="ArduinoBlock Studio — Accueil">
-    <img src="/brand/pictogramme.webp" alt="" width="50" height="50" />
-    <span>Arduino<span :class="$style.accent">Block</span><br />Studio</span>
+    <BrandMark />
   </a>
   <nav id="landing-navigation" :class="$style.nav" :data-open="menuOpen" aria-label="Navigation principale">
     <a :href="featuresHref" @click="menuOpen = false">Fonctionnalités</a>
@@ -76,8 +78,13 @@ function closeMenu(event: KeyboardEvent) {
 <style module>
 .shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
 .header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border-bottom: 1px solid var(--line); position: relative; }
-.brand { display: inline-flex; flex: none; gap: 10px; align-items: center; font-weight: 800; color: var(--fg); text-decoration: none; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
-.brand img { width: clamp(34px, 4vw, 50px); height: auto; }
+/* Marque unique BrandMark (SPEC-91) : tailles logo/titre définies
+   dans BrandMark.vue, identiques sur toutes les pages. */
+/* Marque non compressible (le titre avec suffixe reste entier) :
+   c'est la vignette profil qui absorbe le manque de place en
+   ellipsis. Sous 360 px, la marque peut rétrécir pour ne jamais
+   déborder horizontalement. */
+.brand { display: inline-flex; flex: none; min-width: 0; align-items: center; color: var(--fg); text-decoration: none; --brand-accent: var(--accent); }
 .accent, .link { color: var(--accent); }
 .nav, .headerActions, .actions { display: flex; gap: 20px; align-items: center; }
 /* min-width: 0 : les actions (vignette comprise) peuvent rétrécir sous
@@ -107,11 +114,11 @@ function closeMenu(event: KeyboardEvent) {
 .logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid #1d5a55; background: transparent; color: #f1f5f9; padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; flex: none; }
 .logout:hover { background: #123f45; }
 @media (max-width: 1100px) { .nav { gap: 12px; font-size: .875rem; } .header { gap: 16px; } .navCta { display: none; } }
-@media (max-width: 800px) { .shell { width: calc(100% - 32px); } .header { min-height: 64px; gap: 8px; } .navCta { display: none; } .menuButton { display: inline-grid; flex: none; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; } .headerActions { gap: 6px; } .brand { gap: 6px; font-size: clamp(16px, 4.5vw, 21px); } .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; } .nav[data-open="true"] { display: grid; } .nav a { display: flex; min-height: 44px; align-items: center; }
+@media (max-width: 800px) { .shell { width: calc(100% - 32px); } .header { min-height: 64px; gap: 8px; } .navCta { display: none; } .menuButton { display: inline-grid; flex: none; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; } .headerActions { gap: 6px; }  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; } .nav[data-open="true"] { display: grid; } .nav a { display: flex; min-height: 44px; align-items: center; }
   /* Toggle de thème : hors de l'en-tête, dans le menu burger ouvert. */
   .headerActions .desktopTheme { display: none; }
   .nav .mobileTheme { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 550; }
 }
-@media (max-width: 360px) { .brand { font-size: 15px; } .headerActions { gap: 4px; } }
+@media (max-width: 360px) { .brand { flex: 0 1 auto; } .headerActions { gap: 4px; } }
 @media (forced-colors: active) { .button, .menuButton { border: 1px solid ButtonText; } }
 </style>

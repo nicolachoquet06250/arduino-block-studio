@@ -5,6 +5,8 @@ import { authPathWithRedirect } from '#shared/saas/authRedirect'
 import { dashboardTabKeyFromLegacyOnglet, dashboardTabKeyFromSlug, dashboardTabLabel, dashboardTabPath } from '#shared/saas/dashboardTabs'
 import { interfaceThemeFor, normalizeThemePreference, THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
 import { profileFormValues } from '#shared/saas/profile'
+import { brandFooterTitle, brandHeaderLine, normalizeTitleSuffix, planAllowsTitleSuffix, validateTitleSuffix, TITLE_SUFFIX_MAX_LENGTH } from '#shared/saas/titleSuffix'
+import { setBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 const route = useRoute()
 // Chaque onglet est une page distincte (SPEC-89, demande Nicolas
 // 2026-12-19) : /dashboard/vue-ensemble, /dashboard/projets,
@@ -39,6 +41,12 @@ const promoCode = ref(''); const promoInfo = ref(''); const promoError = ref('')
 const importOpen = ref(false)
 const canImportSketch = computed(() => session.value?.editor?.importSketch
   ?? (session.value?.isOwner || ['maker', 'classe_pro'].includes(session.value?.plan?.code)))
+// Suffixe du titre (SPEC-91) : Classe & Pro / propriétaire uniquement,
+// champ dans les Préférences (personnalisation de l'apparence, à côté
+// du thème). Le serveur revérifie le droit à l'enregistrement.
+const canTitleSuffix = computed(() =>
+  planAllowsTitleSuffix(session.value?.plan?.code ?? subInfo.value?.plan?.code, !!(session.value?.isOwner ?? subInfo.value?.isOwner)))
+const titleSuffixPreview = computed(() => normalizeTitleSuffix(profile.value.titleSuffix))
 async function onSketchImported(result: { name: string, blockCount: number, warnings: string[], scope?: string }) {
   importOpen.value = false
   error.value = ''
@@ -102,32 +110,108 @@ const groups = [
   ['Mon compte', [['profile', 'Mon profil'], ['subscription', 'Mon abonnement'], ['invoices', 'Factures'], ['security', 'Sécurité'], ['preferences', 'Préférences']]],
   ['Aide', [['help', 'Aide / Support']]],
 ] as const
+// Chargement SSR du dashboard (demande Nicolas 2026-12-20 : « Charge
+// tous les onglets du dashboard en SSR, je ne dois pas voir les
+// onglets se charger après le chargement de la page »). Les données
+// de TOUS les onglets sont récupérées côté serveur pendant le rendu
+// (useAsyncData + useRequestFetch, qui transmet les cookies de
+// session à l'API interne) : le HTML initial contient déjà le
+// contenu de l'onglet, l'hydratation ne refait aucun appel et aucun
+// « Chargement… » n'est visible. Chaque requête reste filtrée par la
+// session de l'utilisateur (requireSession côté API) : aucune donnée
+// d'autrui, aucun cache partagé entre utilisateurs (payload propre à
+// la réponse). Déconnecté : redirection serveur vers la connexion
+// avec retour sur l'onglet demandé. load() ci-dessous ne sert plus
+// qu'aux rafraîchissements après une action, côté client.
+async function fetchDashboardData(fetchFn: any) {
+  const [sessionData, overviewData, projectsData, invoicesData, subData, cgvData] = await Promise.all([
+    fetchFn('/api/auth/session'),
+    fetchFn('/api/me/overview'),
+    fetchFn('/api/me/projects'),
+    fetchFn('/api/me/invoices'),
+    fetchFn('/api/me/subscription'),
+    // Version CGV en vigueur près de la case d'acceptation (SPEC-84).
+    fetchFn('/api/legal/cgv').catch(() => null),
+  ])
+  let classesData: any[] = []
+  let classGroupsData: any[] = []
+  if (planAllowsClasses(subData.plan)) {
+    const [classesResult, groupsResult] = await Promise.all([
+      fetchFn('/api/me/classes'),
+      fetchFn('/api/me/class-projects'),
+    ])
+    classesData = classesResult.classes
+    classGroupsData = groupsResult.groups
+  }
+  return {
+    session: sessionData, overview: overviewData,
+    projects: projectsData.projects, invoices: invoicesData.invoices,
+    subInfo: subData, cgvVersion: cgvData?.page?.version ?? null,
+    classes: classesData, classProjectGroups: classGroupsData,
+  }
+}
+function applyDashboardData(data: any) {
+  session.value = data.session
+  overview.value = data.overview
+  // Champs profil nullable (nom facturé, adresse, TVA, suffixe du
+  // titre) : vide à l'écran si null en base, jamais « null ».
+  profile.value = { ...profileFormValues(data.overview.user), themePreference: normalizeThemePreference(data.overview.user.themePreference) }
+  projects.value = data.projects
+  invoices.value = data.invoices
+  subInfo.value = data.subInfo
+  classes.value = data.classes
+  classProjectGroups.value = data.classProjectGroups
+  classSession.value = data.overview.classSession ?? null
+  cgvVersion.value = data.cgvVersion
+}
 async function load() {
   try {
-    session.value = await $fetch('/api/auth/session')
-    overview.value = await $fetch('/api/me/overview')
-    // Champs profil nullable (nom facturé, adresse, TVA) : vide à
-    // l'écran si null en base, jamais « null » (Nicolas 2026-12-19).
-    profile.value = { ...profileFormValues(overview.value.user), themePreference: normalizeThemePreference(overview.value.user.themePreference) }
+    applyDashboardData(await fetchDashboardData($fetch))
     applyThemePreference(profile.value.themePreference)
-    projects.value = (await $fetch<any>('/api/me/projects')).projects
-    invoices.value = (await $fetch<any>('/api/me/invoices')).invoices
-    subInfo.value = await $fetch('/api/me/subscription')
-    classSession.value = overview.value.classSession ?? null
-    if (planAllowsClasses(subInfo.value.plan)) {
-      classes.value = (await $fetch<any>('/api/me/classes')).classes
-      classProjectGroups.value = (await $fetch<any>('/api/me/class-projects')).groups
-    } else if (tab.value === 'classes' || tab.value === 'classProjects') { info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.'; await goTab('subscription', true) }
+    setBrandTitleSuffix(session.value?.user?.titleSuffix)
+    if (!planAllowsClasses(subInfo.value.plan) && (tab.value === 'classes' || tab.value === 'classProjects')) {
+      info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.'
+      await goTab('subscription', true)
+    }
   } catch (e: any) {
     if (e?.statusCode === 401 || e?.response?.status === 401) await navigateTo(authPathWithRedirect('/connexion', route.fullPath))
     else error.value = e?.data?.statusMessage ?? 'Espace momentanément indisponible.'
   }
 }
-onMounted(async () => {
-  await canonicalizeDashboardUrl()
-  await load()
-  // Version CGV en vigueur affichée près de la case d'acceptation (SPEC-84).
-  try { cgvVersion.value = (await $fetch<any>('/api/legal/cgv')).page.version } catch { cgvVersion.value = null }
+// URL canonique puis données, avant le premier rendu (serveur comme
+// client) : /dashboard, slug inconnu et ancien ?onglet= redirigent
+// vers la page de l'onglet, puis le contenu arrive déjà rempli.
+await canonicalizeDashboardUrl()
+const requestFetch = useRequestFetch()
+const { data: initialDashboard, error: initialError } = await useAsyncData(
+  'dashboard-initial',
+  () => fetchDashboardData(requestFetch),
+  {
+    // Hydratation : réutiliser le payload SSR (aucun second appel).
+    // Navigation client ultérieure vers le dashboard : recharger,
+    // jamais de données périmées d'une visite précédente.
+    getCachedData: (key: string, nuxtApp: any, ctx: any) =>
+      ctx.cause === 'initial' ? nuxtApp.payload.data[key] : undefined,
+  },
+)
+if (initialDashboard.value) {
+  applyDashboardData(initialDashboard.value)
+  if (route.query.classe === 'reservee')
+    info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.'
+  if (!planAllowsClasses(subInfo.value?.plan) && (tab.value === 'classes' || tab.value === 'classProjects'))
+    await navigateTo('/dashboard/abonnement?classe=reservee', { replace: true })
+} else if ((initialError.value as any)?.statusCode === 401 || (initialError.value as any)?.response?.status === 401 || (initialError.value as any)?.status === 401) {
+  await navigateTo(authPathWithRedirect('/connexion', route.fullPath), { replace: true })
+} else if (initialError.value) {
+  error.value = (initialError.value as any)?.data?.statusMessage ?? 'Espace momentanément indisponible.'
+}
+onMounted(() => {
+  // Synchronisations purement navigateur (localStorage, état partagé
+  // du suffixe pour les autres pages) : le contenu, lui, est déjà là.
+  if (session.value) {
+    applyThemePreference(profile.value.themePreference)
+    setBrandTitleSuffix(session.value?.user?.titleSuffix)
+  }
 })
 async function createProject() {
   try {
@@ -154,8 +238,26 @@ function applyThemePreference(value: unknown) {
   } catch { /* thème valable pour la page courante */ }
 }
 async function saveProfile() {
-  await $fetch('/api/me/profile', { method: 'PATCH', body: profile.value })
+  error.value = ''
+  const body: Record<string, any> = { ...profile.value }
+  // Suffixe du titre (SPEC-91) : envoyé uniquement si le plan y donne
+  // droit (le serveur refuse Découverte / Maker en 403) ; valider
+  // avant l'appel pour un message immédiat, le serveur revalide.
+  if (canTitleSuffix.value) {
+    const validation = validateTitleSuffix(body.titleSuffix)
+    if (!validation.ok) { error.value = validation.error; return }
+    body.titleSuffix = validation.value ?? ''
+  } else {
+    delete body.titleSuffix
+  }
+  try {
+    await $fetch('/api/me/profile', { method: 'PATCH', body })
+  } catch (e: any) {
+    error.value = e?.data?.statusMessage ?? 'Enregistrement impossible.'
+    return
+  }
   applyThemePreference(profile.value.themePreference)
+  if (canTitleSuffix.value) setBrandTitleSuffix(body.titleSuffix)
   info.value = tab.value === 'preferences' ? 'Préférences enregistrées : thème appliqué.' : 'Profil enregistré.'
   await load()
 }
@@ -287,7 +389,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
   <!-- Dashboard : pas de lien « Éditeur » ni « Documentation » dans la
        navigation (demandes Nicolas 2026-12-18 ; Documentation reste
        dans le footer) et footer du site comme les autres pages. -->
-  <SaasShell title="Mon espace client" hide-editor-link hide-documentation-link site-footer :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
+  <SaasShell title="Mon espace client" hide-editor-link hide-documentation-link site-footer :title-suffix="session?.user?.titleSuffix ?? null" :initial-theme="interfaceThemeFor(profile.themePreference)" :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <div :class="$style.layout">
@@ -454,6 +556,28 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           </div>
           <form :class="$style.form" @submit.prevent="saveProfile">
             <ThemePreferenceCards v-model="profile.themePreference" />
+            <!-- Suffixe du titre (SPEC-91, Classe & Pro / propriétaire) :
+                 section plate, aucune carte imbriquée. Vide = aucun
+                 suffixe, header sans tiret. -->
+            <fieldset :class="$style.formSection">
+              <legend>Titre personnalisé</legend>
+              <label>Suffixe du titre
+                <input v-model="profile.titleSuffix" data-title-suffix-input
+                  :maxlength="TITLE_SUFFIX_MAX_LENGTH" :disabled="!canTitleSuffix"
+                  placeholder="Ex. ICARE (laissez vide pour aucun suffixe)" />
+              </label>
+              <p v-if="canTitleSuffix" :class="$style.muted" data-title-suffix-preview>
+                Aperçu : header « {{ brandHeaderLine(titleSuffixPreview) }} »<template v-if="!titleSuffixPreview"> (aucun tiret sans suffixe)</template>,
+                footer « {{ brandFooterTitle(titleSuffixPreview) }} ».
+                {{ TITLE_SUFFIX_MAX_LENGTH }} caractères maximum, lettres, chiffres, espaces, tirets, apostrophes, &amp;, . et +.
+                Effacez le champ et enregistrez pour revenir à l’affichage par défaut.
+              </p>
+              <p v-else :class="$style.muted">
+                Le suffixe personnalisé du titre (ex. « Arduino Block - ICARE » dans le header)
+                est inclus dans le plan Classe &amp; Pro.
+                <button type="button" :class="$style.linkBtn" @click="goTab('subscription')">Voir les offres</button>
+              </p>
+            </fieldset>
             <div :class="$style.prefActions">
               <button :class="$style.prefSave">Enregistrer</button>
             </div>

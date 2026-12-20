@@ -15,6 +15,7 @@ import { classSessionDurationHours, classSessionJoinDecision, classSessionStatus
 import { clearJoinAttempts, generateClassSessionCode, hashClassSessionCode, recordJoinAttempt } from '../../utils/classSessions'
 import { isThemePreference } from '#shared/saas/themePreference'
 import { profilePatch } from '#shared/saas/profile'
+import { planAllowsTitleSuffix, validateTitleSuffix } from '#shared/saas/titleSuffix'
 import { featureFlagEnabled, promoDiscountedCents, promoUseDecision } from '#shared/saas/promoCode'
 import { cleanVoiceSignal, voiceAccessDecision, voiceIceServers, voiceTurnConfigured } from '#shared/saas/voiceChannel'
 import { closeVoiceRoom, getVoicePeer, joinVoiceRoom, leaveVoiceRoom, publicVoicePeer, relayVoiceSignal, updateVoicePeerState, voiceRoster } from '../../utils/voiceChannel'
@@ -164,6 +165,18 @@ export default defineEventHandler(async (event) => {
   if (path === 'profile' && method === 'PATCH') {
     if (body.themePreference !== undefined && !isThemePreference(body.themePreference))
       throw createError({ statusCode: 400, statusMessage: 'Thème invalide : clair, système ou sombre.' })
+    // Suffixe du titre (SPEC-91) : réservé Classe & Pro /
+    // propriétaire, revérifié serveur (jamais l'UI seule).
+    // Découverte / Maker qui tentent de définir un suffixe : 403.
+    // L'effacer (vide -> null) reste autorisé pour tout compte, y
+    // compris après un retour à un plan inférieur.
+    if (body.titleSuffix !== undefined) {
+      const validation = validateTitleSuffix(body.titleSuffix)
+      if (!validation.ok)
+        throw createError({ statusCode: 400, statusMessage: validation.error, data: { code: 'TITLE_SUFFIX_INVALID' } })
+      if (validation.value !== null && !planAllowsTitleSuffix(plan.code, isOwner))
+        throw createError({ statusCode: 403, statusMessage: `Le suffixe personnalisé du titre est réservé au plan Classe & Pro (plan actuel : ${plan.name}).`, data: { code: 'PLAN_TITLE_SUFFIX' } })
+    }
     // Champs nullable (nom facturé, adresse, TVA) : vide enregistré
     // comme null, jamais la chaîne « null » (Nicolas 2026-12-19).
     return { user: await updateUser(c, ctx.user.id, profilePatch(body)) }

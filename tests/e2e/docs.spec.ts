@@ -61,7 +61,7 @@ test('E2E-DOCS-03: readers can search the whole tree and return home via the bra
   // The text, not just its accessible label, must remain visible on 390px mobile.
   await expect(brand.getByText('Doc', { exact: true })).toBeVisible()
   await expect(brand.locator('img')).toBeVisible()
-  await expect(brand.locator('img')).toHaveAttribute('src', /icons\/icon-64\.png/)
+  await expect(brand.locator('img')).toHaveAttribute('src', /brand\/pictogramme\.webp/)
   const menu = page.getByRole('button', { name: 'Afficher le sommaire' })
   if (await menu.isVisible()) {
     await menu.click()

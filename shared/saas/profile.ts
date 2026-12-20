@@ -5,6 +5,8 @@
 // La chaîne littérale « null » (produite par l'ancien PATCH qui
 // convertissait null en texte) est traitée comme vide pour guérir les
 // comptes déjà touchés dès le prochain enregistrement.
+import { normalizeTitleSuffix } from './titleSuffix'
+
 export const NULLABLE_PROFILE_FIELDS = ['billingName', 'billingAddress', 'billingVatNumber'] as const
 export type NullableProfileField = typeof NULLABLE_PROFILE_FIELDS[number]
 
@@ -28,6 +30,7 @@ export function nullableProfileValue(value: unknown): string | null {
 export function profileFormValues<T extends Record<string, any>>(user: T): T {
   const form: Record<string, any> = { ...user }
   for (const key of NULLABLE_PROFILE_FIELDS) form[key] = profileFieldForForm(user?.[key])
+  form.titleSuffix = profileFieldForForm(user?.titleSuffix)
   return form as T
 }
 
@@ -39,5 +42,9 @@ export function profilePatch(body: Record<string, any>): Record<string, any> {
   for (const key of NULLABLE_PROFILE_FIELDS)
     if (body[key] !== undefined) patch[key] = nullableProfileValue(body[key])
   if (body.themePreference !== undefined) patch.themePreference = body.themePreference
+  // Suffixe du titre (SPEC-91) : vide = null (affichage par défaut,
+  // sans tiret). La validation caractères/longueur et le droit de
+  // plan sont vérifiés par la route API avant ce patch.
+  if (body.titleSuffix !== undefined) patch.titleSuffix = normalizeTitleSuffix(body.titleSuffix)
   return patch
 }

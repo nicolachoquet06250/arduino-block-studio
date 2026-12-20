@@ -21,6 +21,9 @@ export const users = mysqlTable('users', {
   abbyContactId: varchar('abby_contact_id', { length: 64 }),
   stripeCustomerId: varchar('stripe_customer_id', { length: 64 }),
   themePreference: varchar('theme_preference', { length: 16 }).notNull().default('systeme'),
+  // Suffixe personnalisé du titre (SPEC-91, Classe & Pro /
+  // propriétaire) : NULL = aucun suffixe, header sans tiret.
+  titleSuffix: varchar('title_suffix', { length: 40 }),
   // Essai gratuit unique (2026-12-18) : consommé dès l'activation d'un
   // essai de plan payant, jamais restitué (annulation/changement/retour).
   trialConsumedAt: datetime('trial_consumed_at'),

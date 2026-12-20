@@ -21,7 +21,7 @@ test('E2E-SAAS-02: /api/health répond ok', async ({ request }) => {
 test('E2E-SAAS-03: la route éditeur charge l’éditeur existant', async ({ page }) => {
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
-  await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toBeVisible()
+  await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
 })
 
 // Lot 2 SaaS : parcours auth/dashboard/admin en mode dev documenté
@@ -2321,4 +2321,121 @@ test('E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lie
   // Brand → home.
   await page.locator('header [data-docs-brand]').click()
   await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
+})
+
+// Marque unique, suffixe du titre Classe & Pro et dashboard SSR
+// (SPEC-91, demandes Nicolas 2026-12-20) : même taille de logo/titre
+// sur toutes les pages ; champ suffixe en Préférences, « - ICARE »
+// header / « ICARE » footer, aucun tiret sans suffixe, refus serveur
+// Maker ; onglets du dashboard présents dans le HTML initial (SSR),
+// aucun chargement visible après l'affichage.
+test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis effacé', async ({ page, request }, testInfo) => {
+  test.setTimeout(180_000)
+  // Déconnecté : redirection serveur, aucun contenu d'onglet servi.
+  const anonymous = await request.get('dashboard/preferences', { maxRedirects: 0 })
+  expect(anonymous.status()).toBe(302)
+  expect(anonymous.headers().location).toContain('/connexion?redirect=%2Fdashboard%2Fpreferences')
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  // HTML initial (avant hydratation) de chaque onglet : contenu déjà
+  // présent, aucun « Chargement… », données du compte connecté.
+  const tabs: Array<[string, string]> = [
+    ['vue-ensemble', 'Bonjour Nicolas Choquet'],
+    ['projets', 'Nom du nouveau projet'],
+    ['classe', 'Ma classe'],
+    ['projets-classe', 'Projets par classe'],
+    ['profil', 'Nom facturé'],
+    ['abonnement', 'Plan actuel'],
+    ['factures', 'Mes factures'],
+    ['securite', 'Double authentification'],
+    ['preferences', 'Suffixe du titre'],
+    ['aide', 'Comment pouvons-nous vous aider ?'],
+  ]
+  for (const [slug, expected] of tabs) {
+    const response = await page.request.get(`dashboard/${slug}`)
+    expect(response.status(), slug).toBe(200)
+    const html = await response.text()
+    expect(html, slug).toContain(expected)
+    expect(html, slug).toContain('Nicolas Choquet')
+    expect(html, slug).not.toContain('Chargement…')
+    // Onglets de navigation présents dès le HTML initial.
+    expect(html, slug).toContain('href="/dashboard/preferences"')
+  }
+  // Définir le suffixe en Préférences (propriétaire = Classe & Pro).
+  await page.goto('dashboard/preferences')
+  const input = page.locator('[data-title-suffix-input]')
+  await expect(input).toBeEnabled()
+  await input.fill('ICARE')
+  await expect(page.locator('[data-title-suffix-preview]')).toContainText('Arduino Block - ICARE')
+  await expect(page.locator('[data-title-suffix-preview]')).toContainText('Arduino Block ICARE Studio')
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
+  await expect(page.locator('footer [data-footer-title]')).toHaveText('Arduino Block ICARE Studio')
+  await testInfo.attach('dashboard-suffixe-icare.png', { body: await page.screenshot(), contentType: 'image/png' })
+  await page.screenshot({ path: 'test-results/dashboard-suffixe-icare.png' })
+  // Persistance : le HTML SSR suivant porte déjà le suffixe.
+  const ssrHtml = await (await page.request.get('dashboard/preferences')).text()
+  expect(ssrHtml).toContain('Arduino Block - ICARE')
+  expect(ssrHtml).toContain('Arduino Block ICARE Studio')
+  // Même suffixe sur home, éditeur et documentation.
+  await page.goto('./')
+  await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
+  await expect(page.locator('footer [data-footer-title]')).toHaveText('Arduino Block ICARE Studio')
+  await testInfo.attach('home-suffixe-icare.png', { body: await page.screenshot(), contentType: 'image/png' })
+  await page.goto('editor/')
+  await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
+  await expect(page.locator('footer [data-footer-title]')).toHaveText('Arduino Block ICARE Studio')
+  await page.goto('docs/')
+  await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
+  await expect(page.locator('header [data-brand-section]')).toHaveText('Doc')
+  // Effacer le suffixe : retour à l'affichage par défaut, sans tiret.
+  await page.goto('dashboard/preferences')
+  await page.locator('[data-title-suffix-input]').fill('')
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block')
+  await expect(page.locator('footer [data-footer-title]')).toHaveText('Arduino Block Studio')
+  const clearedHtml = await (await page.request.get('dashboard/preferences')).text()
+  expect(clearedHtml).not.toContain('Arduino Block - ICARE')
+})
+
+test('E2E-SAAS-53: même taille de logo et de titre sur toutes les pages, suffixe refusé en Maker', async ({ page }, testInfo) => {
+  test.setTimeout(180_000)
+  const measure = async () => page.evaluate(() => {
+    const logo = document.querySelector('[data-brand-logo]')!.getBoundingClientRect()
+    const title = document.querySelector('[data-brand-title]')!
+    const section = document.querySelector('[data-brand-section]')!
+    return {
+      logoWidth: Math.round(logo.width), logoHeight: Math.round(logo.height),
+      titleFont: getComputedStyle(title).fontSize,
+      sectionFont: getComputedStyle(section).fontSize,
+      titleText: title.textContent?.trim(),
+    }
+  })
+  const measures: Record<string, Awaited<ReturnType<typeof measure>>> = {}
+  for (const [name, url] of [['home', './'], ['abonnements', 'abonnements'], ['connexion', 'connexion'], ['documentation', 'docs/'], ['editeur', 'editor/']] as const) {
+    await page.goto(url)
+    await expect(page.locator('[data-brand-logo]').first()).toBeVisible()
+    measures[name] = await measure()
+    expect(measures[name]!.titleText, name).toBe('Arduino Block')
+  }
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  for (const [name, url] of [['dashboard', 'dashboard/preferences'], ['admin', 'admin']] as const) {
+    await page.goto(url)
+    await expect(page.locator('[data-brand-logo]').first()).toBeVisible()
+    measures[name] = await measure()
+  }
+  const sizes = Object.values(measures).map(m => [m.logoWidth, m.logoHeight, m.titleFont, m.sectionFont].join('/'))
+  expect(new Set(sizes).size, JSON.stringify(measures)).toBe(1)
+  const viewportWidth = page.viewportSize()?.width ?? 0
+  expect(sizes[0]).toBe(viewportWidth > 800 ? '44/44/17px/17px' : '36/36/14px/14px')
+  // Maker : champ verrouillé dans les Préférences, refus serveur 403,
+  // aucun suffixe affiché.
+  await page.goto('dashboard/preferences')
+  await expect(page.locator('[data-title-suffix-input]')).toBeDisabled()
+  await expect(page.getByText(/inclus dans le plan Classe & Pro/)).toBeVisible()
+  const refused = await page.request.patch('api/me/profile', { data: { titleSuffix: 'ICARE' } })
+  expect(refused.status()).toBe(403)
+  expect((await refused.json()).data.code).toBe('PLAN_TITLE_SUFFIX')
+  await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block')
+  await testInfo.attach('dashboard-maker-suffixe-verrouille.png', { body: await page.screenshot(), contentType: 'image/png' })
+  await page.screenshot({ path: 'test-results/dashboard-maker-suffixe-verrouille.png' })
 })

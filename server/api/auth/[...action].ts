@@ -3,6 +3,7 @@
 import QRCode from 'qrcode'
 import { effectivePlan, sameId } from '#shared/saas/plans'
 import { editorRightsFor } from '#shared/saas/editorRights'
+import { effectiveTitleSuffix } from '#shared/saas/titleSuffix'
 import { trialState } from '#shared/saas/trial'
 import { AuthError, authChangePassword, authConfirm, authDeleteUser, authForgot, authGlobalSignOut, authLogin, authMfa, authRegister, authResend, authReset, authTotpDisable, authTotpEnroll, authTotpVerify } from '../../utils/cognito'
 import { saasConfig, cognitoConfigured } from '../../utils/saasConfig'
@@ -24,7 +25,11 @@ export default defineEventHandler(async (event) => {
       // propriétaire, même si l'abonnement brut n'est pas encore basculé.
       const plan = effectivePlan(plans, sub, ctx.isOwner)
       return {
-        user: { id: ctx.user.id, email: ctx.user.email, displayName: ctx.user.displayName, themePreference: ctx.user.themePreference },
+        user: { id: ctx.user.id, email: ctx.user.email, displayName: ctx.user.displayName, themePreference: ctx.user.themePreference,
+          // Suffixe du titre (SPEC-91) : uniquement si le plan réel y
+          // donne droit (Classe & Pro / propriétaire), sinon null —
+          // le header/footer n'affichent jamais un suffixe non dû.
+          titleSuffix: effectiveTitleSuffix(ctx.user.titleSuffix, plan.code, ctx.isOwner) },
         plan, isOwner: ctx.isOwner,
         // Droits d'éditeur décidés côté serveur depuis le plan réel
         // (déconnecté = démo, jamais de session donc jamais ces droits).

@@ -85,7 +85,7 @@ function trashDrop(event: DragEvent) {
 <template>
   <header :class="$style.siteHeader">
     <div :class="$style.brandSection">
-      <BrandMark suffix="Studio" />
+      <BrandMark section="Studio" />
       <span :class="$style.span2">v2.5</span>
     </div>
     <div :class="$style.headerActions">
@@ -222,7 +222,7 @@ function trashDrop(event: DragEvent) {
   border-bottom:1px solid var(--color-slate-800); background-color:var(--color-slate-900);
 }
 .brandSection {
-  display:flex; align-items:center; gap: 12px; flex-shrink:0;
+  display:flex; align-items:center; gap: 12px; flex-shrink:0; min-width:0; color:var(--color-slate-100);
 }
 .span2 {
   border:1px solid color-mix(in srgb,var(--color-brand-500) 20%,transparent);
