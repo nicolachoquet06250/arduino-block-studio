@@ -662,7 +662,10 @@ test('E2E-SAAS-24: page protégée déconnecté, destination préservée après 
   // Ancienne URL ?onglet=profil : migrée vers la page canonique
   // /dashboard/profil, destination préservée dans le redirect (SPEC-89).
   await page.goto('dashboard?onglet=profil')
-  await expect(page).toHaveURL(/\/connexion\?redirect=%2Fdashboard%2Fprofil$/)
+  // Redirection serveur (SPEC-91) : le Location est encodé %2F, le
+  // routeur client normalise ensuite l'URL affichée ; la destination
+  // préservée est la même dans les deux formes.
+  await expect(page).toHaveURL(/\/connexion\?redirect=(%2F|\/)dashboard(%2F|\/)profil$/)
   await fillStable(page, 'Email', 'marie@exemple.fr')
   await fillStable(page, 'Mot de passe', devPassword('Maker'))
   await page.getByRole('button', { name: 'Se connecter' }).click()

@@ -95,15 +95,16 @@ watch(() => [route.params.onglet, route.query.onglet, route.query.plan, route.qu
 // ?onglet= sont remplacés (replace, pas d’entrée d’historique en plus)
 // par la page de l’onglet, autres paramètres (plan, periode) et ancre
 // préservés.
-async function canonicalizeDashboardUrl() {
+async function canonicalizeDashboardUrl(): Promise<boolean> {
   const slugKey = dashboardTabKeyFromSlug(route.params.onglet)
-  if (slugKey && !route.query.onglet) return
+  if (slugKey && !route.query.onglet) return false
   const query = { ...route.query }
   delete query.onglet
   const suffix = Object.keys(query).length
     ? `?${new URLSearchParams(Object.entries(query).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === 'string').map(x => [k, x] as [string, string]))).toString()}`
     : ''
   await navigateTo(`${dashboardTabPath(tab.value)}${suffix}${route.hash}`, { replace: true })
+  return true
 }
 const groups = [
   ['Mon espace', [['overview', 'Vue d’ensemble'], ['projects', 'Mes projets'], ['classes', 'Ma classe'], ['classProjects', 'Projets par classe']]],
@@ -181,29 +182,35 @@ async function load() {
 // URL canonique puis données, avant le premier rendu (serveur comme
 // client) : /dashboard, slug inconnu et ancien ?onglet= redirigent
 // vers la page de l'onglet, puis le contenu arrive déjà rempli.
-await canonicalizeDashboardUrl()
-const requestFetch = useRequestFetch()
-const { data: initialDashboard, error: initialError } = await useAsyncData(
-  'dashboard-initial',
-  () => fetchDashboardData(requestFetch),
-  {
-    // Hydratation : réutiliser le payload SSR (aucun second appel).
-    // Navigation client ultérieure vers le dashboard : recharger,
-    // jamais de données périmées d'une visite précédente.
-    getCachedData: (key: string, nuxtApp: any, ctx: any) =>
-      ctx.cause === 'initial' ? nuxtApp.payload.data[key] : undefined,
-  },
-)
-if (initialDashboard.value) {
-  applyDashboardData(initialDashboard.value)
-  if (route.query.classe === 'reservee')
-    info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.'
-  if (!planAllowsClasses(subInfo.value?.plan) && (tab.value === 'classes' || tab.value === 'classProjects'))
-    await navigateTo('/dashboard/abonnement?classe=reservee', { replace: true })
-} else if ((initialError.value as any)?.statusCode === 401 || (initialError.value as any)?.response?.status === 401 || (initialError.value as any)?.status === 401) {
-  await navigateTo(authPathWithRedirect('/connexion', route.fullPath), { replace: true })
-} else if (initialError.value) {
-  error.value = (initialError.value as any)?.data?.statusMessage ?? 'Espace momentanément indisponible.'
+const canonicalRedirect = await canonicalizeDashboardUrl()
+// Redirection canonique en cours : ne pas enchaîner sur le chargement
+// ni sur la redirection connexion dans la même requête (le routeur
+// réécrirait le paramètre redirect sans encodage) ; la requête
+// suivante, sur l'URL canonique, charge ou redirige proprement.
+if (!canonicalRedirect) {
+  const requestFetch = useRequestFetch()
+  const { data: initialDashboard, error: initialError } = await useAsyncData(
+    'dashboard-initial',
+    () => fetchDashboardData(requestFetch),
+    {
+      // Hydratation : réutiliser le payload SSR (aucun second appel).
+      // Navigation client ultérieure vers le dashboard : recharger,
+      // jamais de données périmées d'une visite précédente.
+      getCachedData: (key: string, nuxtApp: any, ctx: any) =>
+        ctx.cause === 'initial' ? nuxtApp.payload.data[key] : undefined,
+    },
+  )
+  if (initialDashboard.value) {
+    applyDashboardData(initialDashboard.value)
+    if (route.query.classe === 'reservee')
+      info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.'
+    if (!planAllowsClasses(subInfo.value?.plan) && (tab.value === 'classes' || tab.value === 'classProjects'))
+      await navigateTo('/dashboard/abonnement?classe=reservee', { replace: true })
+  } else if ((initialError.value as any)?.statusCode === 401 || (initialError.value as any)?.response?.status === 401 || (initialError.value as any)?.status === 401) {
+    await navigateTo(authPathWithRedirect('/connexion', route.fullPath), { replace: true })
+  } else if (initialError.value) {
+    error.value = (initialError.value as any)?.data?.statusMessage ?? 'Espace momentanément indisponible.'
+  }
 }
 onMounted(() => {
   // Synchronisations purement navigateur (localStorage, état partagé
