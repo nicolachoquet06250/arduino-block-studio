@@ -109,7 +109,7 @@ const benefits = [
 
 <style module>
 .page {
-  --bg: #fbfaf6; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
+  --bg: #f6f8fb; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
   --accent: #006963; --cta: #006b64; --on-cta: #fff; --mint: #cfeee6;
   --surface: #f3f8f6; --badge: #fff0c9; --badge-text: #744108;
   --shadow: #163f3b4d;
