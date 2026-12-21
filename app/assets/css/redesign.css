@@ -137,3 +137,4 @@ main th { color: var(--abs-muted); border-bottom: 1px solid var(--abs-line); pad
 main td { color: var(--abs-text); border-bottom: 1px solid var(--abs-line); padding: 12px 16px; }
 main tbody tr:hover { background: var(--abs-surface-2); }
 :root { --abs-night-accent: #5eead4; --abs-night-surface: #12262c; --abs-night-badge: #48361a; --abs-night-badge-text: #ffe9a8; }
+:root { --abs-diagram-text: #f8fafc; }

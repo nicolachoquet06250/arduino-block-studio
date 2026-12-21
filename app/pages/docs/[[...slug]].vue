@@ -482,7 +482,7 @@ const breadcrumbs = computed(() => {
 
 /* Apply a readable default to every SVG text element (flowchart, sequence, class, etc.). */
 .markdown :global(.docs-diagram-svg text),
-.markdown :global(.docs-diagram-svg tspan) { fill:var(--abs-surface) !important; color:var(--abs-on-accent) !important; }
+.markdown :global(.docs-diagram-svg tspan) { fill:var(--abs-diagram-text) !important; color:var(--abs-diagram-text) !important; }
 /* Native SVG labels must remain readable even if SVG embedded <style> was sanitized.
    Mermaid uses inline classes for node, cluster and edge labels across diagram types. */
 .markdown :global(.docs-diagram-svg .node text),
@@ -496,8 +496,8 @@ const breadcrumbs = computed(() => {
 .markdown :global(.docs-diagram-svg .cluster-label tspan),
 .markdown :global(.docs-diagram-svg .actor text),
 .markdown :global(.docs-diagram-svg .messageText) {
-  fill:var(--abs-surface) !important;
-  color:var(--abs-on-accent) !important;
+  fill:var(--abs-diagram-text) !important;
+  color:var(--abs-diagram-text) !important;
 }
 .markdown :global(.docs-diagram-svg .node rect),
 .markdown :global(.docs-diagram-svg .node polygon),
