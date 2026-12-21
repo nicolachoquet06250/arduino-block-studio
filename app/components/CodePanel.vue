@@ -81,8 +81,8 @@ justify-content: flex-end;
   }
 border-bottom-style: var(--ui-border-style);
 border-bottom-width: 1px;
-border-color: var(--color-slate-800);
-background-color: var(--color-slate-900);
+border-color: var(--abs-muted);
+background-color: var(--abs-text);
 padding: calc(var(--spacing) * 2);
 
 }
@@ -98,19 +98,19 @@ align-items: center;
 border-radius: 0.25rem;
 border-style: var(--ui-border-style);
 border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
+border-color: var(--abs-muted);
+background-color: var(--abs-muted);
 padding-inline: calc(var(--spacing) * 2.5);
 padding-block: calc(var(--spacing) * 1);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-slate-200);
+color: var(--abs-muted);
 transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
 transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
 transition-duration: var(--ui-duration, var(--default-transition-duration));
 &:hover {
     @media (hover: hover) {
-      background-color: var(--color-slate-700);
+      background-color: var(--abs-muted);
     }
   }
 
@@ -125,7 +125,7 @@ align-items: center;
     margin-inline-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--ui-space-x-reverse)));
   }
 border-radius: 0.25rem;
-background-color: var(--color-brand-600);
+background-color: var(--abs-accent);
 padding-inline: calc(var(--spacing) * 2.5);
 padding-block: calc(var(--spacing) * 1);
 font-size: var(--text-xs);
@@ -140,26 +140,26 @@ transition-timing-function: var(--ui-ease, var(--default-transition-timing-funct
 transition-duration: var(--ui-duration, var(--default-transition-duration));
 &:hover {
     @media (hover: hover) {
-      background-color: var(--color-brand-500);
+      background-color: var(--abs-accent);
     }
   }
 
 }
 
 .codeLine { cursor:pointer; }
-.codeLine:hover { background:var(--color-slate-800); }
-.highlightedLine { background:color-mix(in srgb, var(--color-brand-500) 20%, transparent); color:var(--color-slate-100); }
+.codeLine:hover { background:var(--abs-line); }
+.highlightedLine { background:color-mix(in srgb, var(--abs-accent) 20%, transparent); color:var(--abs-text); }
 .pre1 {
 flex: 1;
 overflow: auto;
-background-color: var(--color-slate-950);
+background-color: var(--abs-text);
 padding: calc(var(--spacing) * 4);
 font-family: var(--font-mono);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
 --ui-leading: var(--leading-relaxed);
 line-height: var(--leading-relaxed);
-color: var(--color-emerald-400);
+color: var(--abs-success);
 
 }
 </style>

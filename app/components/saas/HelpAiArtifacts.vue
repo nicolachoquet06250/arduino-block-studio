@@ -76,11 +76,11 @@ watch(() => props.artifacts, artifacts => { void renderAll(artifacts) }, { immed
 </template>
 <style module>
 .wrap { display: grid; gap: 18px; }
-.figure { display: grid; gap: 10px; border-top: 1px solid var(--saas-line, #1e293b); padding-top: 16px; margin: 0; }
-.caption { color: var(--saas-muted, #94a3b8); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.figure { display: grid; gap: 10px; border-top: 1px solid var(--saas-line, var(--abs-line)); padding-top: 16px; margin: 0; }
+.caption { color: var(--saas-muted, var(--abs-muted)); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 .viewport { overflow-x: auto; padding: 8px 0; }
 .viewport :global(svg) { width: min(100%, 850px); max-width: 100%; height: auto; display: block; }
-.note, .fallbackNote { color: var(--saas-muted, #94a3b8); line-height: 1.6; font-size: 14px; }
+.note, .fallbackNote { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; font-size: 14px; }
 .fallbackNote { color: var(--saas-error, #fca5a5); }
-.code { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--saas-fg, #f1f5f9); line-height: 1.55; font-size: 13px; border-left: 3px solid var(--saas-line, #334155); padding: 4px 0 4px 14px; }
+.code { overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--saas-fg, var(--abs-text)); line-height: 1.55; font-size: 13px; border-left: 3px solid var(--saas-line, #334155); padding: 4px 0 4px 14px; }
 </style>

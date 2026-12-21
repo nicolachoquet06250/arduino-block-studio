@@ -107,11 +107,11 @@ function closeMenu(event: KeyboardEvent) {
    absorbe le manque de place. min-width: 0 partout dans la chaîne flex
    est ce qui autorise le rétrécissement sous la taille du contenu. */
 .userChip { display: inline-flex; align-items: stretch; border: 1px solid #1d5a55; border-radius: 999px; overflow: hidden; background: #0a2e33; flex: 0 1 auto; min-width: 0; max-width: min(100%, 280px); }
-.userName { display: inline-flex; align-items: center; flex: 1 1 auto; min-width: 0; padding: 8px 6px 8px 16px; min-height: 40px; color: #5eead4; font-weight: 650; text-decoration: none; }
+.userName { display: inline-flex; align-items: center; flex: 1 1 auto; min-width: 0; padding: 8px 6px 8px 16px; min-height: 40px; color: var(--abs-accent-soft); font-weight: 650; text-decoration: none; }
 .userNameText { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .userName:hover { text-decoration: underline; }
 .userName:focus-visible, .logout:focus-visible { outline: 2px solid #2dd4bf; outline-offset: -2px; }
-.logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid #1d5a55; background: transparent; color: #f1f5f9; padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; flex: none; }
+.logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid #1d5a55; background: transparent; color: var(--abs-text); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; flex: none; }
 .logout:hover { background: #123f45; }
 @media (max-width: 1100px) { .nav { gap: 12px; font-size: .875rem; } .header { gap: 16px; } .navCta { display: none; } }
 @media (max-width: 800px) { .shell { width: calc(100% - 32px); } .header { min-height: 64px; gap: 8px; } .navCta { display: none; } .menuButton { display: inline-grid; flex: none; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; } .headerActions { gap: 6px; }  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; } .nav[data-open="true"] { display: grid; } .nav a { display: flex; min-height: 44px; align-items: center; }

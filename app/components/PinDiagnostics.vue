@@ -18,7 +18,7 @@ async function goTo(id: string) {
     .find(element => element.dataset.blockId === id)
   item?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
   if (item) {
-    item.style.outline = '2px solid var(--color-brand-500)'
+    item.style.outline = '2px solid var(--abs-accent)'
     window.setTimeout(() => { item.style.outline = '' }, 1600)
   }
 }
@@ -67,31 +67,31 @@ async function goTo(id: string) {
 
 <style module>
 .overlay { position:fixed; inset:0; z-index:65; display:flex; align-items:center; justify-content:center; padding:16px; background:rgb(2 6 23 / .8); backdrop-filter:blur(4px); }
-.dialog { width:100%; max-width:680px; max-height:calc(100dvh - 32px); display:flex; flex-direction:column; gap:12px; padding:20px; border:1px solid var(--color-slate-800); border-radius:var(--radius-xl); background:var(--color-slate-900); color:var(--color-slate-200); box-shadow:0 25px 50px -12px rgb(0 0 0 / .25); }
-.header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--color-slate-800); padding-bottom:12px; }
+.dialog { width:100%; max-width:680px; max-height:calc(100dvh - 32px); display:flex; flex-direction:column; gap:12px; padding:20px; border:1px solid var(--abs-line); border-radius:var(--radius-xl); background:var(--abs-surface); color: var(--abs-muted); box-shadow:0 25px 50px -12px rgb(0 0 0 / .25); }
+.header { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--abs-line); padding-bottom:12px; }
 .title { display:flex; align-items:center; gap:8px; font-size:var(--text-sm); font-weight:var(--font-weight-bold); }
-.title i { color:var(--color-brand-500); }
-.close { color:var(--color-slate-400); }
-.close:hover { color:var(--color-slate-100); }
-.help { color:var(--color-slate-400); font-size:var(--text-xs); }
+.title i { color:var(--abs-accent); }
+.close { color:var(--abs-muted); }
+.close:hover { color:var(--abs-text); }
+.help { color:var(--abs-muted); font-size:var(--text-xs); }
 .stats { display:flex; gap:12px; flex-wrap:wrap; font-size:var(--text-xs); }
 .stats span { display:inline-flex; align-items:center; gap:5px; }
-.danger { color:var(--color-red-400); }
-.warn { color:var(--color-amber-400); }
+.danger { color:var(--abs-danger); }
+.warn { color:var(--abs-amber-soft); }
 .info { color:var(--color-blue-400); }
-.ok { color:var(--color-emerald-400); font-size:var(--text-sm); }
+.ok { color:var(--abs-success); font-size:var(--text-sm); }
 .list { display:flex; flex-direction:column; gap:7px; overflow-y:auto; min-height:40px; }
-.item { display:flex; align-items:flex-start; gap:10px; padding:12px; border:1px solid var(--color-slate-800); border-radius:var(--radius-lg); background:var(--color-slate-950); font-size:var(--text-xs); }
+.item { display:flex; align-items:flex-start; gap:10px; padding:12px; border:1px solid var(--abs-line); border-radius:var(--radius-lg); background:var(--abs-bg); font-size:var(--text-xs); }
 .item > i { padding-top:2px; }
 .description { flex:1; min-width:0; }
-.description strong { color:var(--color-slate-100); }
-.description p { margin-top:5px; color:var(--color-slate-300); }
-.description small { display:block; margin-top:4px; color:var(--color-slate-500); }
+.description strong { color:var(--abs-text); }
+.description p { margin-top:5px; color:var(--abs-muted); }
+.description small { display:block; margin-top:4px; color:var(--abs-muted); }
 .links { display:flex; flex-wrap:wrap; gap:7px; margin-top:7px; }
-.link { color:var(--color-brand-400); font-size:11px; }
+.link { color:var(--abs-accent-soft); font-size:11px; }
 .link:hover { text-decoration:underline; }
-.footer { display:flex; justify-content:flex-end; border-top:1px solid var(--color-slate-800); padding-top:12px; }
-.primary { background:var(--color-brand-600); color:var(--color-white); border-radius:var(--radius-lg); padding:7px 12px; font-size:var(--text-xs); }
-.primary:hover { background:var(--color-brand-500); }
+.footer { display:flex; justify-content:flex-end; border-top:1px solid var(--abs-line); padding-top:12px; }
+.primary { background:var(--abs-accent); color:var(--color-white); border-radius:var(--radius-lg); padding:7px 12px; font-size:var(--text-xs); }
+.primary:hover { background:var(--abs-accent); }
 @media (max-width:520px) { .dialog { padding:12px; } }
 </style>

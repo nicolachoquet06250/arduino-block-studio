@@ -223,16 +223,16 @@ function charValue(field: FieldDefinition, event: Event) {
 border-radius: 0.25rem;
 border-style: var(--ui-border-style);
 border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
+border-color: var(--abs-muted);
+background-color: var(--abs-muted);
 padding-inline: calc(var(--spacing) * 2);
 padding-block: calc(var(--spacing) * 1);
 font-family: var(--font-mono);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-brand-400);
+color: var(--abs-accent-soft);
 &:focus {
-    border-color: var(--color-brand-500);
+    border-color: var(--abs-accent);
   }
 &:focus {
     --ui-outline-style: none;
@@ -246,8 +246,8 @@ width: calc(var(--spacing) * 28);
 border-radius: 0.25rem;
 border-style: var(--ui-border-style);
 border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
+border-color: var(--abs-muted);
+background-color: var(--abs-muted);
 padding-inline: calc(var(--spacing) * 2);
 padding-block: calc(var(--spacing) * 1);
 font-family: var(--font-mono);
@@ -269,16 +269,16 @@ width: calc(var(--spacing) * 20);
 border-radius: 0.25rem;
 border-style: var(--ui-border-style);
 border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
+border-color: var(--abs-muted);
+background-color: var(--abs-muted);
 padding-inline: calc(var(--spacing) * 2);
 padding-block: calc(var(--spacing) * 1);
 font-family: var(--font-mono);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-emerald-400);
+color: var(--abs-success);
 &:focus {
-    border-color: var(--color-brand-500);
+    border-color: var(--abs-accent);
   }
 &:focus {
     --ui-outline-style: none;
@@ -286,19 +286,19 @@ color: var(--color-emerald-400);
   }
 
 }
-.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--color-brand-500); cursor:pointer; }
+.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--abs-accent); cursor:pointer; }
  .fieldSlot { display:inline-flex; align-items:center; max-width:100%; }
 .labeledField { flex-direction:column; align-items:flex-start; gap:4px; }
-.fieldCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; letter-spacing:.01em; white-space:nowrap; }
+.fieldCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color: var(--abs-muted); letter-spacing:.01em; white-space:nowrap; }
 .valueWithUnit { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; }
-.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; white-space:nowrap; }
+.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color: var(--abs-muted); white-space:nowrap; }
 .dropSlot { border-radius:5px; outline:1px dashed transparent; min-height:26px; }
 .dropSlot:hover { outline-color:rgba(45,212,191,.35); }
 .dropSlot:has(> .referenceChip) { outline:none; }
-.referenceChip { display:inline-flex; align-items:center; gap:5px; border:1px solid #14b8a6; border-radius:6px; background:#0f3b3a; padding:3px 5px; color:#99f6e4; font-size:10px; cursor:default; }
-.referenceName { width:76px; min-width:0; background:#0f172a; padding:3px; border:1px solid #115e59; border-radius:3px; color:#fff; font:inherit; }
+.referenceChip { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--abs-accent); border-radius:6px; background:#0f3b3a; padding:3px 5px; color:#99f6e4; font-size:10px; cursor:default; }
+.referenceName { width:76px; min-width:0; background:var(--abs-surface); padding:3px; border:1px solid #115e59; border-radius:3px; color:var(--abs-on-accent); font:inherit; }
 .removeRef { color:#fda4af; font-weight:bold; padding:0 3px; }
- .argument { display:inline-flex; align-items:center; gap:4px; color:var(--color-slate-300); font-size:10px; }
+ .argument { display:inline-flex; align-items:center; gap:4px; color:var(--abs-muted); font-size:10px; }
 
 /* Keep field editors dense on phones without changing input semantics. */
 @media (max-width: 600px) {

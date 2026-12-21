@@ -118,7 +118,7 @@ border-style: var(--ui-border-style);
 border-width: 1px;
 border-left-style: var(--ui-border-style);
 border-left-width: 4px;
-border-color: var(--color-slate-800);
+border-color: var(--abs-muted);
 padding: calc(var(--spacing) * 3);
 --ui-shadow: 0 20px 25px -5px var(--ui-shadow-color, rgb(0 0 0 / 0.1)), 0 8px 10px -6px var(--ui-shadow-color, rgb(0 0 0 / 0.1));
 box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
@@ -132,10 +132,10 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 }
 
 .headerActions { display:flex; flex-shrink:0; align-items:center; gap:5px; margin-left:auto; }
-.showCode { padding:4px; color:var(--color-slate-500); font-size:10px; }
-.showCode:hover { color:var(--color-brand-400); }
-.codeSelected { outline:2px solid var(--color-brand-400); outline-offset:2px; }
-.debugCurrent { outline:2px solid var(--color-brand-500); outline-offset:2px; }
+.showCode { padding:4px; color:var(--abs-muted); font-size:10px; }
+.showCode:hover { color:var(--abs-accent-soft); }
+.codeSelected { outline:2px solid var(--abs-accent-soft); outline-offset:2px; }
+.debugCurrent { outline:2px solid var(--abs-accent); outline-offset:2px; }
 .breakpointButton {
   display:grid;
   place-items:center;
@@ -144,7 +144,7 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
   height:28px;
   padding:0;
   border-radius:var(--radius-md);
-  color:var(--color-slate-700);
+  color: var(--abs-muted);
   font-size:10px;
   touch-action:manipulation;
   cursor:pointer;
@@ -161,16 +161,16 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
     width: 34px;
     height: 34px;
     font-size: 12px;
-    border: 1px solid var(--color-slate-700);
-    background: var(--color-slate-900);
+    border: 1px solid var(--abs-surface-2);
+    background: var(--abs-surface);
     border-radius: 6px;
   }
   .breakpointActive {
-    border-color: var(--color-red-400);
-    background: color-mix(in srgb, var(--color-red-400) 12%, var(--color-slate-900));
+    border-color: var(--abs-danger);
+    background: color-mix(in srgb, var(--abs-danger) 12%, var(--abs-surface));
   }
 }
-.breakpointButton:hover,.breakpointActive { color:var(--color-red-400); }
+.breakpointButton:hover,.breakpointActive { color:var(--abs-danger); }
 .blockHeader {
 gap: 8px;
 display: flex;
@@ -190,7 +190,7 @@ row-gap: 6px;
 
 .i1 {
 margin-right: 0;
-color: var(--color-slate-600);
+color: var(--abs-muted);
 
 }
 
@@ -199,7 +199,7 @@ font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
 --ui-font-weight: var(--font-weight-bold);
 font-weight: var(--font-weight-bold);
-color: var(--color-slate-100);
+color: var(--abs-text);
 
 }
 
@@ -207,7 +207,7 @@ color: var(--color-slate-100);
 padding: calc(var(--spacing) * 1);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-slate-500);
+color: var(--abs-muted);
 opacity: 0%;
 transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
 transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
@@ -219,7 +219,7 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
   }
 &:hover {
     @media (hover: hover) {
-      color: var(--color-red-400);
+      color: var(--abs-danger);
     }
   }
 
@@ -237,11 +237,11 @@ border-left-style: var(--ui-border-style);
 border-left-width: 2px;
 border-color: color-mix(in srgb, oklch(37.2% 0.044 257.287) 60%, transparent);
 @supports (color: color-mix(in lab, red, red)) {
-    border-color: color-mix(in oklab, var(--color-slate-700) 60%, transparent);
+    border-color: color-mix(in oklab, var(--abs-surface-2) 60%, transparent);
   }
 background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 40%, transparent);
 @supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--color-slate-950) 40%, transparent);
+    background-color: color-mix(in oklab, var(--abs-bg) 40%, transparent);
   }
 padding-block: calc(var(--spacing) * 2);
 padding-left: calc(var(--spacing) * 3);
@@ -257,11 +257,11 @@ border-style: var(--ui-border-style);
 border-width: 1px;
 --ui-border-style: dashed;
 border-style: dashed;
-border-color: var(--color-slate-800);
+border-color: var(--abs-muted);
 padding-inline: calc(var(--spacing) * 2);
 padding-block: calc(var(--spacing) * 1);
 font-size: 11px;
-color: var(--color-slate-600);
+color: var(--abs-muted);
 font-style: italic;
 
 }
@@ -285,38 +285,38 @@ border-style: var(--ui-border-style);
 border-width: 1px;
 border-color: color-mix(in srgb, oklch(37.2% 0.044 257.287) 50%, transparent);
 @supports (color: color-mix(in lab, red, red)) {
-    border-color: color-mix(in oklab, var(--color-slate-700) 50%, transparent);
+    border-color: color-mix(in oklab, var(--abs-surface-2) 50%, transparent);
   }
 background-color: color-mix(in srgb, oklch(27.9% 0.041 260.031) 60%, transparent);
 @supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--color-slate-800) 60%, transparent);
+    background-color: color-mix(in oklab, var(--abs-line) 60%, transparent);
   }
 padding-inline: calc(var(--spacing) * 2);
 padding-block: calc(var(--spacing) * 0.5);
 font-size: 10px;
-color: var(--color-brand-400);
+color: var(--abs-accent-soft);
 &:hover {
     @media (hover: hover) {
-      background-color: var(--color-slate-800);
+      background-color: var(--abs-muted);
     }
   }
-&:hover { @media(hover:hover){ color:#5eead4; } }
+&:hover { @media(hover:hover){ color:var(--abs-accent-soft); } }
 
 }
 
 .state1 {
 
-outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
+outline:2px dashed var(--abs-brand); background-color:rgba(0,151,157,.15)!important;
 }
 
 .state2 {
-border-top-color: var(--color-brand-500);
+border-top-color: var(--abs-accent);
 border-top-width:3px;
 
 }
 
 .state3 {
-border-bottom-color: var(--color-brand-500);
+border-bottom-color: var(--abs-accent);
 border-bottom-width:3px;
 
 }
@@ -335,9 +335,9 @@ border-bottom-width:3px;
     width: 32px;
     height: 32px;
     padding: 0;
-    color: var(--color-red-400);
-    background: var(--color-slate-900);
-    border: 1px solid var(--color-red-400);
+    color: var(--abs-danger);
+    background: var(--abs-surface);
+    border: 1px solid var(--abs-danger);
     border-radius: var(--radius-md);
     touch-action: manipulation;
     cursor: pointer;
@@ -366,8 +366,8 @@ border-bottom-width:3px;
     height: 28px;
     padding: 0;
     border-radius: 4px;
-    color: var(--color-red-400);
-    background-color: var(--color-slate-900);
+    color: var(--abs-danger);
+    background-color: var(--abs-text);
   }
   .childrenDropZone {
     margin-left: 5px;
@@ -384,5 +384,5 @@ border-bottom-width:3px;
     line-height: 1.2;
   }
 }
-.blockCard{position:relative;border-radius:10px;margin-bottom:10px;overflow:visible}.blockCard::before{content:'';position:absolute;top:-1px;left:22px;width:34px;height:9px;background:var(--abs-bg,#0a0f1e);clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);opacity:.92;pointer-events:none}.blockCard::after{content:'';position:absolute;bottom:-9px;left:22px;width:34px;height:10px;background:inherit;border:inherit;border-top:0;clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);pointer-events:none}.childrenDropZone{margin-inline:12px}.emptyChildren{margin:8px 12px;padding:10px 12px;border-radius:8px;text-align:center}.blockCard .blockCard{margin-bottom:12px}
+.blockCard{position:relative;border-radius:10px;margin-bottom:10px;overflow:visible}.blockCard::before{content:'';position:absolute;top:-1px;left:22px;width:34px;height:9px;background:var(--abs-bg,var(--abs-bg));clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);opacity:.92;pointer-events:none}.blockCard::after{content:'';position:absolute;bottom:-9px;left:22px;width:34px;height:10px;background:inherit;border:inherit;border-top:0;clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);pointer-events:none}.childrenDropZone{margin-inline:12px}.emptyChildren{margin:8px 12px;padding:10px 12px;border-radius:8px;text-align:center}.blockCard .blockCard{margin-bottom:12px}
 </style>

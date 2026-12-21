@@ -74,32 +74,32 @@ onUnmounted(() => { void monitor.disconnect() })
 </template>
 
 <style module>
-.panel { display:flex; flex:1; min-height:0; flex-direction:column; gap:12px; overflow:hidden; padding:12px; background:var(--color-slate-900); color:var(--color-slate-200); font-size:var(--text-xs); }
+.panel { display:flex; flex:1; min-height:0; flex-direction:column; gap:12px; overflow:hidden; padding:12px; background:var(--abs-surface); color: var(--abs-muted); font-size:var(--text-xs); }
 .heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .heading h3 { display:flex; align-items:center; gap:8px; font-weight:var(--font-weight-semibold); }
-.heading i { color:var(--color-brand-500); }
-.status { color:var(--color-slate-400); font-size:10px; }
-.online { color:var(--color-emerald-400); }
-.help { color:var(--color-slate-400); font-size:11px; }
-.warning { color:var(--color-amber-400); overflow-wrap:anywhere; }
+.heading i { color:var(--abs-accent); }
+.status { color:var(--abs-muted); font-size:10px; }
+.online { color:var(--abs-success); }
+.help { color:var(--abs-muted); font-size:11px; }
+.warning { color:var(--abs-amber-soft); overflow-wrap:anywhere; }
 .connection,.actions,.command,.options { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
-.connection { padding:10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background:var(--color-slate-950); }
+.connection { padding:10px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-lg); background:var(--abs-bg); }
 .port { min-width:0; flex:1 1 120px; overflow:hidden; text-overflow:ellipsis; }
-.connection label,.options label { color:var(--color-slate-400); }
-.connection select,.options select,.command input { min-width:0; padding:7px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-950); color:var(--color-slate-100); }
+.connection label,.options label { color:var(--abs-muted); }
+.connection select,.options select,.command input { min-width:0; padding:7px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-md); background:var(--abs-bg); color:var(--abs-text); }
 .primary,.secondary { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:7px 10px; border-radius:var(--radius-md); font-size:var(--text-xs); }
-.primary { background:var(--color-brand-600); color:var(--color-white); }
-.secondary { background:var(--color-slate-800); color:var(--color-slate-200); border:1px solid var(--color-slate-700); }
-.primary:hover { background:var(--color-brand-500); }
-.secondary:hover { background:var(--color-slate-700); }
+.primary { background:var(--abs-accent); color:var(--color-white); }
+.secondary { background:var(--abs-line); color: var(--abs-muted); border:1px solid var(--abs-surface-2); }
+.primary:hover { background:var(--abs-accent); }
+.secondary:hover { background:var(--abs-surface-2); }
 button:disabled { opacity:.45; cursor:not-allowed; }
-.log { flex:1; min-height:130px; overflow:auto; padding:10px; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:var(--color-slate-950); font-family:var(--font-mono); user-select:text; }
-.line { display:flex; gap:6px; padding:2px 0; overflow-wrap:anywhere; color:var(--color-emerald-400); }
-.line time { flex-shrink:0; color:var(--color-slate-500); }
+.log { flex:1; min-height:130px; overflow:auto; padding:10px; border:1px solid var(--abs-line); border-radius:var(--radius-md); background:var(--abs-bg); font-family:var(--font-mono); user-select:text; }
+.line { display:flex; gap:6px; padding:2px 0; overflow-wrap:anywhere; color:var(--abs-success); }
+.line time { flex-shrink:0; color:var(--abs-muted); }
 .line.sent { color:var(--color-blue-400); }
-.line.system { color:var(--color-slate-400); }
+.line.system { color:var(--abs-muted); }
 .command input { flex:1; }
 .options { justify-content:space-between; }
 .follow { display:inline-flex; align-items:center; gap:4px; }
-.follow input { accent-color:var(--color-brand-500); }
+.follow input { accent-color:var(--abs-accent); }
 </style>

@@ -91,10 +91,10 @@ onUnmounted(() => {
 
 <style module>
 .page {
-  --saas-bg: #0a0f1e; --saas-fg: #f1f5f9; --saas-muted: #94a3b8;
-  --saas-card: #111a2e; --saas-line: #1e293b; --saas-input: #0f172a;
-  --saas-input-line: #334155; --saas-label: #cbd5e1; --saas-link: #5eead4;
-  --saas-primary: #00979d; --saas-on-primary: #ffffff; --saas-error: #fca5a5;
+  --saas-bg: var(--abs-bg); --saas-fg: var(--abs-text); --saas-muted: var(--abs-muted);
+  --saas-card: var(--abs-surface); --saas-line: var(--abs-line); --saas-input: var(--abs-surface);
+  --saas-input-line: var(--abs-line); --saas-label: var(--abs-line); --saas-link: var(--abs-accent-soft);
+  --saas-primary: var(--abs-accent); --saas-on-primary: var(--abs-accent); --saas-error: var(--abs-danger);
   /* Flex colonne : empêche l'effondrement des marges du header (18px) et du
      main (32px) hors du shell — sinon bandes blanches du body en haut/bas
      du dashboard (constat Nicolas 2026-12-17). */
@@ -106,34 +106,34 @@ onUnmounted(() => {
    2026-12-18) : mêmes variables, palette claire ; Système suit
    l'appareil via prefers-color-scheme. */
 .page[data-theme="light"]:not(.pagePublic) {
-  --saas-bg: #f4f7f7; --saas-fg: #17212b; --saas-muted: #52616e;
-  --saas-card: #ffffff; --saas-line: #d3e2df; --saas-input: #ffffff;
-  --saas-input-line: #9db8b2; --saas-label: #24313d; --saas-link: #006963;
-  --saas-primary: #006b64; --saas-error: #b3261e;
+  --saas-bg: var(--abs-bg); --saas-fg: var(--abs-text); --saas-muted: var(--abs-muted);
+  --saas-card: var(--abs-surface); --saas-line: var(--abs-line); --saas-input: var(--abs-surface);
+  --saas-input-line: var(--abs-line); --saas-label: #24313d; --saas-link: var(--abs-accent-soft);
+  --saas-primary: var(--abs-accent); --saas-error: var(--abs-danger);
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
   .page[data-theme="system"]:not(.pagePublic) {
-    --saas-bg: #f4f7f7; --saas-fg: #17212b; --saas-muted: #52616e;
-    --saas-card: #ffffff; --saas-line: #d3e2df; --saas-input: #ffffff;
-    --saas-input-line: #9db8b2; --saas-label: #24313d; --saas-link: #006963;
-    --saas-primary: #006b64; --saas-error: #b3261e;
+    --saas-bg: var(--abs-bg); --saas-fg: var(--abs-text); --saas-muted: var(--abs-muted);
+    --saas-card: var(--abs-surface); --saas-line: var(--abs-line); --saas-input: var(--abs-surface);
+    --saas-input-line: var(--abs-line); --saas-label: #24313d; --saas-link: var(--abs-accent-soft);
+    --saas-primary: var(--abs-accent); --saas-error: var(--abs-danger);
     color-scheme: light;
   }
 }
 /* Pages publiques : mêmes variables et palette que la home (index.vue). */
 .pagePublic {
-  --bg: #f6f8fb; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
-  --accent: #006963; --cta: #006b64; --on-cta: #fff; --mint: #cfeee6;
-  --surface: #f3f8f6; --badge: #fff0c9; --badge-text: #744108; --shadow: #163f3b4d;
-  --night-bg: #10191e; --night-fg: #f8f6ee; --night-muted: #d0dbdf;
-  --night-line: #3a4c55; --night-accent: #65e1ce; --night-cta: #54dfc9;
-  --night-on-cta: #092721; --night-mint: #15383b; --night-surface: #16252b;
-  --night-badge: #48361a; --night-badge-text: #ffe095; --night-shadow: #000a;
+  --bg: var(--abs-bg); --fg: var(--abs-text); --muted: var(--abs-muted); --line: var(--abs-line);
+  --accent: var(--abs-accent); --cta: var(--abs-accent); --on-cta: var(--abs-on-accent); --mint: var(--abs-hero-bg);
+  --surface: var(--abs-surface); --badge: var(--abs-amber-bg); --badge-text: var(--abs-amber-soft); --shadow: #163f3b4d;
+  --night-bg: var(--abs-night); --night-fg: var(--abs-night-text); --night-muted: var(--abs-night-muted);
+  --night-line: var(--abs-night-line); --night-accent: var(--abs-night-accent); --night-cta: var(--abs-teal);
+  --night-on-cta: var(--abs-on-accent); --night-mint: var(--abs-night-accent); --night-surface: var(--abs-night-surface);
+  --night-badge: var(--abs-night-badge); --night-badge-text: var(--abs-night-badge-text); --night-shadow: var(--abs-shadow);
   --saas-bg: var(--bg); --saas-fg: var(--fg); --saas-muted: var(--muted);
-  --saas-card: var(--surface); --saas-line: var(--line); --saas-input: #fff;
-  --saas-input-line: #9db8b2; --saas-label: var(--fg); --saas-link: var(--accent);
-  --saas-primary: var(--cta); --saas-on-primary: var(--on-cta); --saas-error: #b3261e;
+  --saas-card: var(--surface); --saas-line: var(--line); --saas-input: var(--abs-surface);
+  --saas-input-line: var(--abs-line); --saas-label: var(--fg); --saas-link: var(--accent);
+  --saas-primary: var(--cta); --saas-on-primary: var(--on-cta); --saas-error: var(--abs-danger);
   color-scheme: light;
 }
 .pagePublic[data-theme="dark"] {
@@ -142,7 +142,7 @@ onUnmounted(() => {
   --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
   --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
   --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
-  --saas-input: #0b1418; --saas-input-line: #2c4a4a; --saas-error: #fca5a5;
+  --saas-input: var(--abs-surface); --saas-input-line: var(--abs-line); --saas-error: var(--abs-danger);
 }
 @media (prefers-color-scheme: dark) {
   .pagePublic[data-theme="system"] {
@@ -151,10 +151,10 @@ onUnmounted(() => {
     --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
     --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
     --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
-    --saas-input: #0b1418; --saas-input-line: #2c4a4a; --saas-error: #fca5a5;
+    --saas-input: var(--abs-surface); --saas-input-line: var(--abs-line); --saas-error: var(--abs-danger);
   }
 }
-.adminBanner { background: #92400e; color: #fff7ed; text-align: center; padding: 8px 16px; font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
+.adminBanner { background: var(--abs-amber); color: var(--abs-on-accent); text-align: center; padding: 8px 16px; font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
 /* Espaces connectés (dashboard / admin) : pas de carte à la racine — le
    contenu vit directement à la racine de la page, pleine largeur, sur le
    fond nuit du shell (demande Nicolas 2026-12-17). Seules les cartes
@@ -168,7 +168,7 @@ onUnmounted(() => {
 .userChip { display: inline-flex; align-items: stretch; border: 1px solid var(--saas-input-line); border-radius: 999px; overflow: hidden; background: var(--saas-card); }
 .userName { display: inline-flex; align-items: center; padding: 8px 6px 8px 16px; min-height: 40px; color: var(--saas-link); font-weight: 650; text-decoration: none; }
 .userName:hover { text-decoration: underline; }
-.userName:focus-visible, .logout:focus-visible { outline: 2px solid #14b8a6; outline-offset: -2px; }
+.userName:focus-visible, .logout:focus-visible { outline: 2px solid var(--abs-accent); outline-offset: -2px; }
 .logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid var(--saas-input-line); background: transparent; color: var(--saas-fg); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; }
 .logout:hover { background: rgba(20, 184, 166, .16); }
 .main { flex: 1; width: 100%; padding: 24px; background-image: radial-gradient(var(--saas-line) 1px, transparent 1px); background-size: 24px 24px; }

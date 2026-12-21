@@ -51,7 +51,7 @@ backdrop-filter: var(--ui-backdrop-blur,) var(--ui-backdrop-brightness,) var(--u
 
 .button1 {
 margin-left: calc(var(--spacing) * 2);
-color: var(--color-slate-400);
+color: var(--abs-muted);
 
 }
 
@@ -76,12 +76,12 @@ color:#fecaca;
 }
 
 .state3 {
-border-color: var(--color-slate-700);
+border-color: var(--abs-muted);
 background-color: color-mix(in srgb, oklch(27.9% 0.041 260.031) 90%, transparent);
 @supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--color-slate-800) 90%, transparent);
+    background-color: color-mix(in oklab, var(--abs-line) 90%, transparent);
   }
-color: var(--color-slate-200);
+color: var(--abs-muted);
 
 }
 

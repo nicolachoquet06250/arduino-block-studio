@@ -202,15 +202,15 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
 .operation { display:inline-flex; align-items:center; gap:4px; max-width:100%; flex-wrap:wrap; border:1px solid #22d3ee; background:#083344; color:#cffafe; border-radius:5px; padding:3px 5px; font-size:11px; }
 .argument { display:inline-flex;align-items:center;gap:4px; }
 .stackedArgument { flex-direction:column; align-items:flex-start; gap:3px; }
-.inputCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; letter-spacing:.01em; white-space:nowrap; }
+.inputCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color: var(--abs-muted); letter-spacing:.01em; white-space:nowrap; }
 .valueWithUnit { display:inline-flex; align-items:center; gap:4px; max-width:100%; min-width:0; }
-.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; white-space:nowrap; }
-.operation select { background:#0f172a;color:#cffafe;border:1px solid #0891b2;border-radius:3px;padding:3px;max-width:145px; }
+.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color: var(--abs-muted); white-space:nowrap; }
+.operation select { background:var(--abs-surface);color:#cffafe;border:1px solid #0891b2;border-radius:3px;padding:3px;max-width:145px; }
 .operator { font-weight:700; font-size:14px; color:#67e8f9; padding:0 2px; }
-.reference { display:inline-flex; gap:4px; align-items:center; background:#0f3b3a; color:#99f6e4; border:1px solid #14b8a6; border-radius:5px; padding:3px; font-size:10px; }
-.reference select { width:88px; background:#0f172a; color:#fff; border:1px solid #115e59; padding:2px; border-radius:3px; font-size:10px; }
-.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--color-brand-500); cursor:pointer; }
-.number { width:55px; min-width:42px; font-size:11px; padding:3px; color:#cffafe; border:1px solid #0891b2; border-radius:3px; background:#0f172a; }
+.reference { display:inline-flex; gap:4px; align-items:center; background:#0f3b3a; color:#99f6e4; border:1px solid var(--abs-accent); border-radius:5px; padding:3px; font-size:10px; }
+.reference select { width:88px; background:var(--abs-surface); color:var(--abs-on-accent); border:1px solid #115e59; padding:2px; border-radius:3px; font-size:10px; }
+.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--abs-accent); cursor:pointer; }
+.number { width:55px; min-width:42px; font-size:11px; padding:3px; color:#cffafe; border:1px solid #0891b2; border-radius:3px; background:var(--abs-surface); }
 .clear, .reference button { color:#fda4af; font-size:13px; font-weight:bold; padding:0 3px; cursor:pointer; }
 @media (pointer: coarse) { .number, .reference select { touch-action:auto; } }
 

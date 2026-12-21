@@ -36,8 +36,8 @@ gap: calc(var(--spacing) * 2);
 border-radius: var(--radius-lg);
 border-style: var(--ui-border-style);
 border-width: 1px;
-border-color: var(--color-slate-800);
-background-color: var(--color-slate-950);
+border-color: var(--abs-muted);
+background-color: var(--abs-text);
 padding: calc(var(--spacing) * 2.5);
 -webkit-user-select: none;
 user-select: none;
@@ -52,11 +52,11 @@ width: 100%;
 justify-content: space-between;
 border-bottom-style: var(--ui-border-style);
 border-bottom-width: 1px;
-border-color: var(--color-slate-800);
+border-color: var(--abs-muted);
 padding-bottom: calc(var(--spacing) * 1);
 font-family: var(--font-mono);
 font-size: 11px;
-color: var(--color-slate-400);
+color: var(--abs-muted);
 
 }
 
@@ -97,7 +97,7 @@ gap: calc(var(--spacing) * 1);
 border-radius: 0.25rem;
 border-style: var(--ui-border-style);
 border-width: 1px;
-border-color: var(--color-slate-800);
+border-color: var(--abs-muted);
 background-color: var(--color-black);
 padding: calc(var(--spacing) * 1.5);
 --ui-shadow: inset 0 2px 4px 0 var(--ui-shadow-color, rgb(0 0 0 / 0.05));
@@ -130,11 +130,11 @@ box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-o
 }
 
 .state2 {
-border-color: var(--color-slate-900);
-background-color: var(--color-slate-800);
+border-color: var(--abs-text);
+background-color: var(--abs-muted);
 &:hover {
     @media (hover: hover) {
-      background-color: var(--color-slate-700);
+      background-color: var(--abs-muted);
     }
   }
 

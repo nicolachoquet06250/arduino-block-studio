@@ -66,7 +66,7 @@ align-items: center;
 justify-content: center;
 background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 80%, transparent);
 @supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--color-slate-950) 80%, transparent);
+    background-color: color-mix(in oklab, var(--abs-bg) 80%, transparent);
   }
 padding: calc(var(--spacing) * 4);
 --ui-backdrop-blur: blur(var(--blur-sm));
@@ -86,8 +86,8 @@ max-width: var(--container-md);
 border-radius: var(--radius-xl);
 border-style: var(--ui-border-style);
 border-width: 1px;
-border-color: var(--color-slate-800);
-background-color: var(--color-slate-900);
+border-color: var(--abs-muted);
+background-color: var(--abs-text);
 padding: calc(var(--spacing) * 5);
 --ui-shadow: 0 25px 50px -12px var(--ui-shadow-color, rgb(0 0 0 / 0.25));
 box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
@@ -100,7 +100,7 @@ align-items: center;
 justify-content: space-between;
 border-bottom-style: var(--ui-border-style);
 border-bottom-width: 1px;
-border-color: var(--color-slate-800);
+border-color: var(--abs-muted);
 padding-bottom: calc(var(--spacing) * 3);
 
 }
@@ -113,22 +113,22 @@ font-size: var(--text-sm);
 line-height: var(--ui-leading, var(--text-sm--line-height));
 --ui-font-weight: var(--font-weight-bold);
 font-weight: var(--font-weight-bold);
-color: var(--color-slate-100);
+color: var(--abs-text);
 
 }
 
 .i2 {
-color: var(--color-brand-500);
+color: var(--abs-accent);
 
 }
 
 .fermer1 {
 font-size: var(--text-sm);
 line-height: var(--ui-leading, var(--text-sm--line-height));
-color: var(--color-slate-400);
+color: var(--abs-muted);
 &:hover {
     @media (hover: hover) {
-      color: var(--color-slate-200);
+      color: var(--abs-muted);
     }
   }
 
@@ -158,20 +158,20 @@ border-style: var(--ui-border-style);
 border-width: 1px;
 border-color: color-mix(in srgb, oklch(37.2% 0.044 257.287) 60%, transparent);
 @supports (color: color-mix(in lab, red, red)) {
-    border-color: color-mix(in oklab, var(--color-slate-700) 60%, transparent);
+    border-color: color-mix(in oklab, var(--abs-surface-2) 60%, transparent);
   }
-background-color: var(--color-slate-800);
+background-color: var(--abs-muted);
 padding: calc(var(--spacing) * 2.5);
 text-align: left;
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-slate-200);
+color: var(--abs-muted);
 transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
 transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
 transition-duration: var(--ui-duration, var(--default-transition-duration));
 &:hover {
     @media (hover: hover) {
-      background-color: var(--color-slate-700);
+      background-color: var(--abs-muted);
     }
   }
 
@@ -193,23 +193,23 @@ padding-top: calc(var(--spacing) * 2);
 border-radius: var(--radius-lg);
 border-style: var(--ui-border-style);
 border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
+border-color: var(--abs-muted);
+background-color: var(--abs-muted);
 padding-inline: calc(var(--spacing) * 3);
 padding-block: calc(var(--spacing) * 1.5);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-slate-300);
+color: var(--abs-muted);
 &:hover {
     @media (hover: hover) {
-      background-color: var(--color-slate-700);
+      background-color: var(--abs-muted);
     }
   }
 
 }
 
 .actionIo { color:#2dd4bf; }
-.actionDigital { color:#fbbf24; }
+.actionDigital { color:var(--abs-amber-soft); }
 .actionMatrix { color:#f472b6; }
 .actionDelay { color:#f87171; }
 .actionMonitor { color:#60a5fa; }
@@ -217,6 +217,6 @@ color: var(--color-slate-300);
 .actionServo { color:#c084fc; }
 .actionLogic { color:#93c5fd; }
 .actionVar { color:#86efac; }
-.actionConst { color:#5eead4; }
+.actionConst { color:var(--abs-accent-soft); }
 </style>
 

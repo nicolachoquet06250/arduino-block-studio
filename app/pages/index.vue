@@ -109,14 +109,14 @@ const benefits = [
 
 <style module>
 .page {
-  --bg: #f6f8fb; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
-  --accent: #006963; --cta: #006b64; --on-cta: #fff; --mint: #cfeee6;
-  --surface: #f3f8f6; --badge: #fff0c9; --badge-text: #744108;
+  --bg: var(--abs-bg); --fg: var(--abs-text); --muted: var(--abs-muted); --line: var(--abs-line);
+  --accent: var(--abs-accent); --cta: var(--abs-accent); --on-cta: var(--abs-on-accent); --mint: var(--abs-hero-bg);
+  --surface: var(--abs-surface); --badge: var(--abs-amber-bg); --badge-text: var(--abs-amber-soft);
   --shadow: #163f3b4d;
-  --night-bg: #10191e; --night-fg: #f8f6ee; --night-muted: #d0dbdf;
-  --night-line: #3a4c55; --night-accent: #65e1ce; --night-cta: #54dfc9;
-  --night-on-cta: #092721; --night-mint: #15383b; --night-surface: #16252b;
-  --night-badge: #48361a; --night-badge-text: #ffe095; --night-shadow: #000a;
+  --night-bg: var(--abs-night); --night-fg: var(--abs-night-text); --night-muted: var(--abs-night-muted);
+  --night-line: var(--abs-night-line); --night-accent: var(--abs-night-accent); --night-cta: var(--abs-teal);
+  --night-on-cta: var(--abs-on-accent); --night-mint: var(--abs-night-accent); --night-surface: var(--abs-night-surface);
+  --night-badge: var(--abs-night-badge); --night-badge-text: var(--abs-night-badge-text); --night-shadow: var(--abs-shadow);
   color-scheme: light;
   min-height: 100vh;
   background: var(--bg);

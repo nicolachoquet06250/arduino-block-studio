@@ -27,11 +27,11 @@ defineProps<{ label: string }>()
 .spinner {
   width: 64px; height: 64px; border-radius: 50%;
   border: 6px solid rgba(94, 234, 212, .22);
-  border-top-color: #00979d; border-right-color: #5eead4;
+  border-top-color: var(--abs-brand); border-right-color: var(--abs-accent-soft);
   animation: admin-loader-spin .8s linear infinite;
 }
-.label { color: #f1f5f9; font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin: 0; }
-.hint { color: #94a3b8; font-size: 14.5px; margin: 0; }
+.label { color: var(--abs-text); font-size: 20px; font-weight: 800; letter-spacing: -.01em; margin: 0; }
+.hint { color: var(--abs-muted); font-size: 14.5px; margin: 0; }
 @keyframes admin-loader-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2.4s; }
