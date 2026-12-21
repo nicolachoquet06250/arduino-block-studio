@@ -162,6 +162,21 @@ describe('pipelines de déploiement manuels staging / production', () => {
     }
   })
 
+  it('installation Chromium Playwright retentee trois fois avant echec', () => {
+    // 2026-12-21, run Déployer staging #26 sur f08ed54 : le step
+    // « npx playwright install --with-deps chromium » a échoué en 9 s
+    // alors que le même commit passait 12 min plus tôt (apt/CDN
+    // transitoire), bloquant build, e2e, migrations et déploiement.
+    // Les trois workflows retentent donc l'installation, échec nommé
+    // après la troisième tentative.
+    for (const workflow of [auto, staging, production]) {
+      expect(workflow).toContain('Installer Chromium Playwright (3 tentatives)')
+      expect(workflow).toContain('for attempt in 1 2 3; do')
+      expect(workflow).toContain('if npx playwright install --with-deps chromium; then')
+      expect(workflow).toContain('a échoué 3 fois')
+    }
+  })
+
   it('aucun routage par tag ni script de sélection environnement', () => {
     // Le routage par tag est abandonné : script supprimé, aucun des
     // trois workflows ne le référence ni ne route par tag/job route.

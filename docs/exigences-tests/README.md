@@ -654,3 +654,4 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [E2E-SAAS-49 — chaque onglet du dashboard est une page distincte, refresh et avant/arrière](e2e-saas-49.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-50 — connexion et inscription déjà connecté redirigent selon l’arrivée](e2e-saas-50.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-51 — header documentation vignette profil, brand home, aide IA lien direct documentation](e2e-saas-51.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [UNIT-SAAS-DEPLOY-10 — installation Chromium Playwright retentée trois fois avant échec](unit-saas-deploy-10.md) — [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)
