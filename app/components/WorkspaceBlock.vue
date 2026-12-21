@@ -384,4 +384,5 @@ border-bottom-width:3px;
     line-height: 1.2;
   }
 }
+.blockCard{position:relative;border-radius:10px;margin-bottom:10px;overflow:visible}.blockCard::before{content:'';position:absolute;top:-1px;left:22px;width:34px;height:9px;background:var(--abs-bg,#0a0f1e);clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);opacity:.92;pointer-events:none}.blockCard::after{content:'';position:absolute;bottom:-9px;left:22px;width:34px;height:10px;background:inherit;border:inherit;border-top:0;clip-path:polygon(14% 0,86% 0,100% 100%,0 100%);pointer-events:none}.childrenDropZone{margin-inline:12px}.emptyChildren{margin:8px 12px;padding:10px 12px;border-radius:8px;text-align:center}.blockCard .blockCard{margin-bottom:12px}
 </style>

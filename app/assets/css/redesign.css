@@ -1,0 +1,112 @@
+:root {
+  --abs-brand: #00979d;
+  --abs-teal: #14b8a6;
+  --abs-amber: #d97706;
+  --abs-bg: #f6f8fb;
+  --abs-surface: #fff;
+  --abs-surface-2: #eef3f7;
+  --abs-slate: #0f172a;
+  --abs-fg: #0f172a;
+  --abs-muted: #64748b;
+  --abs-line: #e2e8f0;
+  --abs-radius: 14px;
+  --abs-shadow: 0 18px 45px rgba(15, 23, 42, 0.1);
+  --abs-font: Inter, system-ui, sans-serif;
+  --abs-mono: Fira Code, ui-monospace, monospace;
+  --block-structure: #00979d;
+  --block-logic: #2563eb;
+  --block-loops: #7c3aed;
+  --block-math: #db2777;
+  --block-text: #d97706;
+  --block-variables: #059669;
+  --block-functions: #4f46e5;
+  --block-io: #0891b2;
+  --block-sensors: #65a30d;
+  --block-actuators: #ea580c;
+  --block-serial: #475569;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --abs-bg: #0a0f1e;
+    --abs-surface: #0f172a;
+    --abs-surface-2: #16213a;
+    --abs-fg: #e2e8f0;
+    --abs-muted: #94a3b8;
+    --abs-line: #1e293b;
+    --abs-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --abs-bg: #0a0f1e;
+  --abs-surface: #0f172a;
+  --abs-surface-2: #16213a;
+  --abs-fg: #e2e8f0;
+  --abs-muted: #94a3b8;
+  --abs-line: #1e293b;
+  --abs-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  font-family: var(--abs-font);
+  background: var(--abs-bg);
+  color: var(--abs-fg);
+  -webkit-font-smoothing: antialiased;
+}
+code,
+pre,
+kbd {
+  font-family: var(--abs-mono);
+}
+::selection {
+  background: rgba(20, 184, 166, 0.35);
+}
+:focus-visible {
+  outline: 3px solid rgba(0, 151, 157, 0.55);
+  outline-offset: 2px;
+}
+main article article {
+  box-shadow: none;
+}
+main table {
+  border-collapse: collapse;
+  width: 100%;
+}
+main th {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--abs-muted);
+  text-align: left;
+}
+main th,
+main td {
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--abs-line);
+}
+main tbody tr:hover {
+  background: var(--abs-surface-2);
+}
+@media (max-width: 720px) {
+  main a,
+  main button {
+    min-height: 40px;
+  }
+  main th,
+  main td {
+    padding: 0.55rem 0.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

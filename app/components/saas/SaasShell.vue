@@ -123,7 +123,7 @@ onUnmounted(() => {
 }
 /* Pages publiques : mêmes variables et palette que la home (index.vue). */
 .pagePublic {
-  --bg: #fbfaf6; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
+  --bg: #f6f8fb; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
   --accent: #006963; --cta: #006b64; --on-cta: #fff; --mint: #cfeee6;
   --surface: #f3f8f6; --badge: #fff0c9; --badge-text: #744108; --shadow: #163f3b4d;
   --night-bg: #10191e; --night-fg: #f8f6ee; --night-muted: #d0dbdf;
@@ -168,7 +168,7 @@ onUnmounted(() => {
 .userChip { display: inline-flex; align-items: stretch; border: 1px solid var(--saas-input-line); border-radius: 999px; overflow: hidden; background: var(--saas-card); }
 .userName { display: inline-flex; align-items: center; padding: 8px 6px 8px 16px; min-height: 40px; color: var(--saas-link); font-weight: 650; text-decoration: none; }
 .userName:hover { text-decoration: underline; }
-.userName:focus-visible, .logout:focus-visible { outline: 2px solid #2dd4bf; outline-offset: -2px; }
+.userName:focus-visible, .logout:focus-visible { outline: 2px solid #14b8a6; outline-offset: -2px; }
 .logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid var(--saas-input-line); background: transparent; color: var(--saas-fg); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; }
 .logout:hover { background: rgba(20, 184, 166, .16); }
 .main { flex: 1; width: 100%; padding: 24px; background-image: radial-gradient(var(--saas-line) 1px, transparent 1px); background-size: 24px 24px; }
