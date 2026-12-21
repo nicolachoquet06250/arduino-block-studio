@@ -1,3 +1,18 @@
+---
+id: DOC-REDESIGN-FIGMA
+titre: Refonte SaaS maquettes Figma
+type: documentation
+statut: implemente
+mise_a_jour: 2026-12-21
+---
+
+## Contexte
+Refonte graphique SaaS depuis les maquettes Figma, branche feat/saas-nuxt4, PR 112.
+
+## Objectifs
+Tokens light/dark, blocs puzzle version A, pages home prix dashboard admin editeur.
+
+## Description
 # Refonte SaaS — suivi maquettes Figma
 
 Branche feat/saas-nuxt4, PR #112, main gelee, aucun merge ni deploiement.
@@ -16,3 +31,12 @@ Home dark + light, abonnements, connexion (redirection dashboard), editeur/blocs
 - Pixel perfect desktop non verifiable dans ce navigateur portrait; comparaison faite sur mobile et tokens.
 - Les sections existantes (hero, fonctionnalites, prix, FAQ, footer complet, NuxtLink) sont conservees et restylees, pas reecrites.
 - Icones SVG formats et donnees factices de maquette: non ajoutees quand le fonctionnel reel existe deja.
+
+## Contraintes et limites
+Main gelee, aucun merge, aucun deploiement, pas de workflows.
+
+## Validation
+Typecheck, build, unit, composants, agents, requirements, CI.
+
+## Références
+Maquettes Figma SaaS ArduinoBlock Studio Redesign, PR 112.
