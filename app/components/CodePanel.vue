@@ -82,7 +82,7 @@ justify-content: flex-end;
 border-bottom-style: var(--ui-border-style);
 border-bottom-width: 1px;
 border-color: var(--abs-muted);
-background-color: var(--abs-text);
+background-color: var(--abs-surface);
 padding: calc(var(--spacing) * 2);
 
 }
@@ -152,7 +152,7 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 .pre1 {
 flex: 1;
 overflow: auto;
-background-color: var(--abs-text);
+background-color: var(--abs-surface);
 padding: calc(var(--spacing) * 4);
 font-family: var(--font-mono);
 font-size: var(--text-xs);
@@ -162,4 +162,9 @@ line-height: var(--leading-relaxed);
 color: var(--abs-success);
 
 }
-</style>
+
+/* LOT2-A panneau code Light */
+:global([data-theme="light"]) .codePanel { background: var(--abs-surface); color: var(--abs-text); border-left: 1px solid var(--abs-line); }
+:global([data-theme="light"]) .pre { background: var(--abs-surface-2); color: var(--abs-text); }
+
+:global([data-theme=light]) .codeActions,:global([data-theme=light]) .pre{background:var(--abs-surface);color:var(--abs-text)}:global([data-theme=light]) .codeLine{color:var(--abs-text)}</style>

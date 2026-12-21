@@ -322,4 +322,15 @@ color: var(--abs-success);
   .referenceName { width: 68px; }
   .argument { gap: 3px; }
 }
+
+/* LOT2-A chips slots et champs */
+.field { gap: 6px; }
+.fieldInput, .fieldSelect { padding: 7px 10px; border-radius: 999px; background: rgba(255,255,255,.92); color: #0f172a; border: 1.5px solid rgba(255,255,255,.9); font-family: var(--abs-font-code); font-weight: 700; }
+.referenceInput { padding: 7px 10px; border-radius: 999px; border: 1.5px dashed rgba(255,255,255,.85); background: rgba(15,23,42,.18); color: #fff; font-family: var(--abs-font-code); }
+.referenceInput::placeholder { color: rgba(255,255,255,.85); font-style: italic; }
+.referenceInput[readonly] { border-style: solid; background: rgba(255,255,255,.28); opacity: .92; }
+.referenceBadge { padding: 3px 8px; border-radius: 999px; background: rgba(15,23,42,.35); color: #fff; font-size: 11px; font-weight: 800; }
+.fieldCaption { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .9; }
+.fieldUnit { font-family: var(--abs-font-code); font-weight: 700; }
+
 </style>

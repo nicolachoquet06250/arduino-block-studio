@@ -163,7 +163,7 @@ flex-direction: column;
 border-right-style: var(--ui-border-style);
 border-right-width: 1px;
 border-color: var(--abs-muted);
-background-color: var(--abs-text);
+background-color: var(--abs-surface);
 
 }
 
@@ -191,7 +191,7 @@ text-transform: uppercase;
   flex-shrink: 0;
   padding: 10px 12px;
   border-bottom: 1px solid var(--abs-line);
-  background-color: var(--abs-text);
+  background-color: var(--abs-surface);
 }
 .searchField {
   display: flex;
@@ -202,7 +202,7 @@ text-transform: uppercase;
   border: 1px solid var(--abs-surface-2);
   border-radius: var(--radius-lg);
   color: var(--abs-muted);
-  background-color: var(--abs-text);
+  background-color: var(--abs-surface);
   font-size: var(--text-xs);
 }
 .searchField:focus-within { border-color: var(--abs-accent); }
@@ -296,7 +296,7 @@ overflow-x: hidden;
 border-right-style: var(--ui-border-style);
 border-right-width: 1px;
 border-color: var(--abs-muted);
-background-color: var(--abs-text);
+background-color: var(--abs-surface);
 padding-block: calc(var(--spacing) * 2);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
@@ -454,4 +454,11 @@ color: var(--abs-muted);
     border-bottom: 1px solid var(--abs-line);
   }
 }
+
+/* LOT2-A palette categories et pieces */
+.paletteBlock { padding: 13.5px; border-radius: 14px; margin-bottom: 10px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+.searchInput { padding: 10px 13.5px; border-radius: 999px; background: var(--abs-surface); color: var(--abs-text); border: 1.5px solid var(--abs-line); }
+.categoryHeading { font-family: var(--abs-font); font-weight: 800; color: var(--abs-text); }
+.paletteBlockTitle { font-weight: 800; }
+
 </style>

@@ -219,7 +219,7 @@ function trashDrop(event: DragEvent) {
 .siteHeader {
   position:relative; z-index:40; display:flex; align-items:center; justify-content:space-between;
   flex-shrink:0; height:56px; min-height:56px; gap:10px; padding-inline:16px;
-  border-bottom:1px solid var(--abs-line); background-color: var(--abs-text);
+  border-bottom:1px solid var(--abs-line); background-color: var(--abs-surface);
 }
 .brandSection {
   display:flex; align-items:center; gap: 12px; flex-shrink:0; min-width:0; color:var(--abs-text);
@@ -318,4 +318,9 @@ function trashDrop(event: DragEvent) {
   .siteHeader { min-width:0; }
   .brandSection { gap:4px; min-width:0; }
 }
+
+/* LOT2-A chrome editeur Light */
+:global([data-theme="light"]) .siteHeader { background: var(--abs-surface); color: var(--abs-text); border-bottom: 1px solid var(--abs-line); }
+:global([data-theme="light"]) .siteHeader button { color: var(--abs-text); }
+
 </style>

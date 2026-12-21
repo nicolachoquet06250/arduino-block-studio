@@ -151,7 +151,7 @@ onUnmounted(() => {
 .classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#042f2e; color:#99f6e4; border-bottom:1px solid #115e59; font-size:13px; }
 .classBanner strong { text-transform:uppercase; letter-spacing:.04em; }
 .classBanner a { color:var(--abs-accent-soft); font-weight:700; }
-.appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color: var(--abs-text); color:var(--abs-text); }
+.appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color: var(--abs-surface); color:var(--abs-text); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
 .workspaceRegion { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
@@ -228,7 +228,7 @@ onUnmounted(() => {
   .workspaceRegion > main { min-width:0; }
   .editorModeBar { min-height:94px; padding:49px 8px 5px; }
   .drawerControls { position:absolute; display:flex; justify-content:space-between; top:12px; left:12px; right:12px; z-index:30; pointer-events:none; gap:8px; }
-  .drawerToggle { display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 10px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-lg); background-color: var(--abs-text); color: var(--abs-muted); font-size:var(--text-xs); box-shadow:0 2px 8px rgba(0,0,0,.2); pointer-events:auto; }
+  .drawerToggle { display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 10px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-lg); background-color: var(--abs-surface); color: var(--abs-muted); font-size:var(--text-xs); box-shadow:0 2px 8px rgba(0,0,0,.2); pointer-events:auto; }
   .mobileHistory { display:flex; align-items:center; gap:3px; pointer-events:auto; }
   .historyButton { display:flex; align-items:center; justify-content:center; width:32px; height:32px; flex-shrink:0;
     border:1px solid var(--abs-surface-2); border-radius:var(--radius-md); background:var(--abs-line); color:var(--abs-muted); font-size:12px; }
@@ -248,4 +248,4 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .leftDrawer, .rightDrawer, .mainLayout, .desktopPaletteToggle, .workspaceRegion > main > nav[role="tablist"] { transition:none; }
 }
-</style>
+/* LOT2-A chrome light */.appShell[data-theme=light]{background:var(--abs-bg);color:var(--abs-text)} .appShell[data-theme=light] .workspaceRegion,.appShell[data-theme=light] .workspacePanel{background:var(--abs-bg)}</style>

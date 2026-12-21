@@ -103,7 +103,7 @@ display: flex;
 flex: 1;
 flex-direction: column;
 overflow: auto;
-background-color: var(--abs-text);
+background-color: var(--abs-surface);
 background-size:20px 20px; background-image:radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1px);
 }
 
@@ -283,4 +283,4 @@ outline:2px dashed var(--abs-brand); background-color:rgba(0,151,157,.15)!import
 @media (max-width: 1024px) {
   .blockList { padding-left: 42px; }
 }
-</style>
+:global([data-theme=light]) .workspacePanel,:global([data-theme=light]) .workspaceViewport{background:var(--abs-bg);color:var(--abs-text)}</style>
