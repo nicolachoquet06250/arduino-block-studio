@@ -426,7 +426,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <p :class="$style.muted">Votre espace personnel — uniquement vos projets, votre usage et votre compte.</p>
             <div :class="$style.inline" style="margin-top:16px">
               <button type="button" :class="$style.primary" @click="goTab('projects')">+ Nouveau projet</button>
-              <button type="button" :class="$style.ghostBtn" @click="importOpen = true">📄 Importer .ino / .hex</button>
+              <button type="button" :class="$style.ghostBtn" @click="importOpen = true"><span aria-hidden="true">📄</span> Importer .ino / .hex</button>
               <!-- Boutons « Éditeur de câblage » et « Ouvrir l’éditeur »
                    retirés de la Vue d’ensemble (demande Nicolas
                    2026-12-18 ; la home, elle, garde ses boutons câblage). -->
