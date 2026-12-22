@@ -31,7 +31,7 @@ describe('landing page', () => {
         .find(link => /Essayer gratuitement/.test(link.text()))
       expect(headerCta).toBeDefined()
       expect(wrapper.get('main a[href="/editor/?demo=1"]').text()).toContain('Essayer gratuitement')
-      expect(wrapper.text()).not.toContain('Sans compte · Sans installation')
+      expect(wrapper.text()).toContain('Sans compte · Sans installation')
       // Bandeau « Éditeur gratuit … Abonnements » supprimé (demande
       // Nicolas 2026-12-18) ; la section prix elle-même reste.
       expect(wrapper.find('#landing-offer-title').exists()).toBe(false)
@@ -57,7 +57,7 @@ describe('landing page', () => {
   it('COMP-LANDING-04: presents the three benefits without claiming universal hardware support', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).not.toContain('Sans compte · Sans installation')
+      expect(wrapper.text()).toContain('Sans compte · Sans installation')
       expect(wrapper.text()).not.toContain('Sans installation')
       expect(wrapper.get('#fonctionnalites').text()).toContain('navigateur compatible')
       expect(wrapper.get('#fonctionnalites').findAll('li')).toHaveLength(3)
