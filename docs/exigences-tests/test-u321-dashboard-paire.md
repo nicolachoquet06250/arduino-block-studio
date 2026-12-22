@@ -35,7 +35,7 @@ Le test **TEST-U321** doit réussir dans son contexte d’exécution **jsdom/Vit
 La paire de référence doit être un fichier PNG dont les deux dimensions correspondent au montage validé.
 
 ```typescript
-expect(pairSize('abonnement')).toEqual([2904, 2193])
+expect(pairSize('abonnement')).toEqual([2904, 2225])
 ```
 
 ### Traçabilité

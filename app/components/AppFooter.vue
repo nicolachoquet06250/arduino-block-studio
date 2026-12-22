@@ -54,7 +54,7 @@ const copyrightYear = new Date().getFullYear()
 .footer {
   flex: none;
   padding: 6px 12px;
-  border-top: 1px solid var(--color-slate-800);
+  border:none;
   background-color: var(--color-slate-900);
   color: var(--color-slate-300);
   font-size: var(--text-xs);

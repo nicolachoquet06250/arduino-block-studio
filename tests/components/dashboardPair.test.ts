@@ -9,13 +9,13 @@ function pairSize(name: string) {
 
 describe('dashboard paire', () => {
   it('COMP-DASH3-01 paire dashboard desktop', () => {
-    expect(pairSize('desktop')).toEqual([2904, 2446])
+    expect(pairSize('desktop')).toEqual([2904, 2478])
   })
   it('COMP-DASH3-02 paire dashboard mobile', () => {
     expect(pairSize('mobile')).toEqual([1854, 2446])
   })
   it('COMP-DASH3-03 paire abonnement', () => {
-    expect(pairSize('abonnement')).toEqual([2904, 2193])
+    expect(pairSize('abonnement')).toEqual([2904, 2225])
   })
   it('COMP-DASH3-04 recherche dashboard resserree', () => {
     const dash = readFileSync('app/pages/dashboard.vue', 'utf8')

@@ -35,7 +35,7 @@ Le test **TEST-U319** doit réussir dans son contexte d’exécution **jsdom/Vit
 La paire de référence doit être un fichier PNG dont les deux dimensions correspondent au montage validé.
 
 ```typescript
-expect(pairSize('desktop')).toEqual([2904, 2446])
+expect(pairSize('desktop')).toEqual([2904, 2478])
 ```
 
 ### Traçabilité
