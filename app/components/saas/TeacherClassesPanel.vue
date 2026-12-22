@@ -91,19 +91,19 @@ const statusLabel = (session: any) => !session ? 'Aucune session'
 <style module>
 .wrap { display: grid; gap: 16px; }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.inline input, .inline select { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg, #e6f4f1); min-height: 46px; }
+.inline input, .inline select { background: var(--saas-input, var(--abs-surface)); border:none; border-radius: 10px; padding: 11px 14px; color: var(--saas-fg, #e6f4f1); min-height: 46px; }
 .inline input { flex: 1; min-width: 200px; }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; border: 0; cursor: pointer; }
-.inline button:not(.primary), .codeBox button { border: 1px solid #334155; border-radius: 10px; padding: 11px 16px; min-height: 46px; color: var(--saas-label, var(--abs-line)); background: transparent; cursor: pointer; }
-.classCard { border: 1px solid var(--saas-line, var(--abs-line)); border-radius: 12px; background: var(--saas-card, #111a2e); padding: 16px; display: grid; gap: 12px; }
+.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; border:none; cursor: pointer; }
+.inline button:not(.primary), .codeBox button { border:none; border-radius: 10px; padding: 11px 16px; min-height: 46px; color: var(--saas-label, var(--abs-line)); background: transparent; cursor: pointer; }
+.classCard { border:none; border-radius: 12px; background: var(--saas-card, #111a2e); padding: 16px; display: grid; gap: 12px; }
 .head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
-.badge { color: var(--saas-link, var(--abs-accent-soft)); border: 1px solid #1d5a55; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.badge { color: var(--saas-link, var(--abs-accent-soft)); border:none; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
 .status { color: var(--saas-muted, var(--abs-muted)); }
-.codeBox { border-left: 3px solid #2dd4bf; background: rgba(20, 184, 166, .1); padding: 12px 14px; display: grid; gap: 8px; justify-items: start; }
+.codeBox { border:none; background: rgba(20, 184, 166, .1); padding: 12px 14px; display: grid; gap: 8px; justify-items: start; }
 .code { font-size: 26px; letter-spacing: .12em; color: var(--saas-link, var(--abs-accent-soft)); }
 .list { display: grid; gap: 8px; list-style: none; margin-top: 8px; padding: 0; }
-.list li { display: flex; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding: 10px 2px; }
+.list li { display: flex; gap: 12px; flex-wrap: wrap; border:none; padding: 10px 2px; }
 .list span { color: var(--saas-muted, var(--abs-muted)); }
-.danger { color: #fca5a5; border: 1px solid #7f1d1d; border-radius: 10px; padding: 10px 14px; background: transparent; cursor: pointer; margin-top: 10px; }
+.danger { color: #fca5a5; border:none; border-radius: 10px; padding: 10px 14px; background: transparent; cursor: pointer; margin-top: 10px; }
 details { display: grid; gap: 10px; }
 </style>

@@ -26,7 +26,7 @@ defineProps<{ label: string }>()
 }
 .spinner {
   width: 64px; height: 64px; border-radius: 50%;
-  border: 6px solid rgba(94, 234, 212, .22);
+  border:none;
   border-top-color: var(--abs-brand); border-right-color: var(--abs-accent-soft);
   animation: admin-loader-spin .8s linear infinite;
 }

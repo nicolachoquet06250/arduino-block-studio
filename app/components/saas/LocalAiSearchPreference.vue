@@ -257,7 +257,7 @@ onUnmounted(() => {
   </section>
 </template>
 <style module>
-.section { border-top: 1px solid var(--saas-line, var(--abs-line)); padding-top: 26px; margin-top: 8px; display: grid; gap: 14px; }
+.section { border:none; padding-top: 26px; margin-top: 8px; display: grid; gap: 14px; }
 .title { font-size: 22px; font-weight: 800; color: var(--saas-fg, var(--abs-text)); }
 .text { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; max-width: 72ch; }
 .text code { font-size: .92em; }
@@ -274,7 +274,7 @@ onUnmounted(() => {
 .verdict-ko { color: var(--abs-danger); }
 .verdict-unknown { color: var(--saas-muted, var(--abs-muted)); }
 .bar { height: 12px; border-radius: 999px; background: var(--saas-line, var(--abs-surface-2)); overflow: hidden; }
-.barUnknown { background: repeating-linear-gradient(45deg, var(--saas-line, var(--abs-surface-2)) 0 8px, transparent 8px 16px); border: 1px dashed var(--saas-input-line, #334155); }
+.barUnknown { background: repeating-linear-gradient(45deg, var(--saas-line, var(--abs-surface-2)) 0 8px, transparent 8px 16px); border:none; }
 .barFill { display: block; height: 100%; border-radius: 999px; }
 .barFill-ok { background: var(--abs-success); }
 .barFill-ko { background: var(--abs-danger); }
@@ -282,7 +282,7 @@ onUnmounted(() => {
 .criterionValue { color: var(--saas-label, var(--abs-line)); line-height: 1.55; }
 .criterionDetail { color: var(--saas-muted, var(--abs-muted)); line-height: 1.55; font-size: 14px; }
 .downloadRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.download { background: var(--abs-accent-bg); color: #042f2e; font-weight: 800; font-size: 15px; border: 0; border-radius: 10px; padding: 12px 22px; min-height: 48px; cursor: pointer; }
+.download { background: var(--abs-accent-bg); color: #042f2e; font-weight: 800; font-size: 15px; border:none; border-radius: 10px; padding: 12px 22px; min-height: 48px; cursor: pointer; }
 .download:hover:not(:disabled) { background: #2dd4bf; }
 .download:disabled { background: var(--saas-line, var(--abs-surface-2)); color: var(--saas-muted, var(--abs-muted)); cursor: not-allowed; }
 .ready { color: #2dd4bf; font-weight: 800; }
@@ -295,9 +295,9 @@ onUnmounted(() => {
 .toggleDisabled { cursor: not-allowed; opacity: .65; }
 .toggleText { display: grid; gap: 3px; color: var(--saas-fg, var(--abs-text)); }
 .toggleText small { color: var(--saas-muted, var(--abs-muted)); font-size: 13.5px; }
-.switch { appearance: none; flex: none; width: 56px; height: 32px; border-radius: 999px; border: 1px solid var(--saas-input-line, #334155); background: var(--saas-input, var(--abs-surface)); position: relative; cursor: inherit; margin: 0; }
+.switch { appearance: none; flex: none; width: 56px; height: 32px; border-radius: 999px; border:none; background: var(--saas-input, var(--abs-surface)); position: relative; cursor: inherit; margin: 0; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--saas-muted, var(--abs-muted)); transition: transform .16s ease, background .16s ease; }
-.switch:checked { background: var(--abs-accent); border-color: #2dd4bf; }
+.switch:checked { background: var(--abs-accent); border:none; }
 .switch:checked::after { transform: translateX(24px); background: var(--abs-accent-bg); }
 .switch:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 3px; }
 .switch:disabled { cursor: not-allowed; }

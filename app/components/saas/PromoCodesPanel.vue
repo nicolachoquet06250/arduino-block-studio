@@ -76,15 +76,15 @@ const date = (v: string) => v ? new Date(v).toLocaleDateString('fr-FR') : ''
 .muted { color: var(--saas-muted, var(--abs-muted)); line-height: 1.65; max-width: 900px; }
 .form { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; }
 .form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label, var(--abs-line)); }
-.form input, .form select { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg, #e6f4f1); min-height: 46px; }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border: 0; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
+.form input, .form select { background: var(--saas-input, var(--abs-surface)); border:none; border-radius: 10px; padding: 11px 14px; color: var(--saas-fg, #e6f4f1); min-height: 46px; }
+.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border:none; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
 .list { display: grid; list-style: none; padding: 0; margin: 0; }
-.list li { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding: 16px 4px; }
+.list li { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; border:none; padding: 16px 4px; }
 .main { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; color: var(--saas-muted, var(--abs-muted)); }
 .main strong { color: var(--saas-fg, var(--abs-text)); letter-spacing: .04em; }
-.badge { border: 1px solid #1d5a55; color: var(--saas-link, var(--abs-accent-soft)); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; }
+.badge { border:none; color: var(--saas-link, var(--abs-accent-soft)); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.actions button { border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 10px 14px; background: transparent; color: var(--saas-label, var(--abs-line)); cursor: pointer; min-height: 44px; }
-.actions .danger { color: var(--saas-error, #fca5a5); border-color: var(--saas-error, #7f1d1d); }
+.actions button { border:none; border-radius: 10px; padding: 10px 14px; background: transparent; color: var(--saas-label, var(--abs-line)); cursor: pointer; min-height: 44px; }
+.actions .danger { color: var(--saas-error, #fca5a5); border:none; }
 .error { color: var(--saas-error, #fca5a5); }
 </style>

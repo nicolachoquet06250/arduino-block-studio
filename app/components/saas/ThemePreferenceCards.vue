@@ -43,24 +43,24 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
   </fieldset>
 </template>
 <style module>
-.fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fieldset { border:none; margin: 0; padding: 0; min-width: 0; }
 .legend { font-size: 22px; font-weight: 800; margin-bottom: 18px; color: var(--saas-fg, var(--abs-text)); }
 .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.card { position: relative; display: grid; gap: 18px; padding: 22px 18px 20px; border: 1.5px solid var(--saas-line, var(--abs-line)); border-radius: 14px; background: var(--saas-card, #0b1220); cursor: pointer; }
-.card:has(input:checked) { border-color: #2dd4bf; box-shadow: 0 0 0 1px #2dd4bf; }
+.card { position: relative; display: grid; gap: 18px; padding: 22px 18px 20px; border:none; border-radius: 14px; background: var(--saas-card, #0b1220); cursor: pointer; }
+.card:has(input:checked) { border:none; box-shadow: 0 0 0 1px #2dd4bf; }
 .card:has(input:focus-visible) { outline: 3px solid #2dd4bf; outline-offset: 3px; }
 .card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.preview { position: relative; display: block; aspect-ratio: 1.45; border-radius: 8px; overflow: hidden; border: 1px solid #33415555; }
+.preview { position: relative; display: block; aspect-ratio: 1.45; border-radius: 8px; overflow: hidden; border:none; }
 .mini { position: absolute; inset: 0; }
 .miniLight { background: var(--abs-surface); }
 .miniDark { background: #0b1220; }
 .miniHalf { left: 50%; }
-.miniChrome { position: absolute; top: 0; left: 0; right: 0; height: 17%; display: flex; align-items: center; gap: 4%; padding: 0 5%; border-bottom: 1px solid #64748b33; }
+.miniChrome { position: absolute; top: 0; left: 0; right: 0; height: 17%; display: flex; align-items: center; gap: 4%; padding: 0 5%; border:none; }
 .miniBrand { width: 18%; height: 45%; border-radius: 3px; background: var(--abs-accent); }
 .miniDot { width: 7%; aspect-ratio: 1; border-radius: 50%; background: var(--abs-muted); margin-inline-start: auto; }
 .miniDot + .miniDot { margin-inline-start: 0; }
 .miniAvatar { background: #2dd4bf; }
-.miniSide { position: absolute; left: 0; top: 17%; bottom: 0; width: 15%; display: grid; justify-items: center; align-content: start; gap: 9%; padding-top: 8%; border-right: 1px solid #64748b33; }
+.miniSide { position: absolute; left: 0; top: 17%; bottom: 0; width: 15%; display: grid; justify-items: center; align-content: start; gap: 9%; padding-top: 8%; border:none; }
 .miniSide i { width: 42%; aspect-ratio: 1; border-radius: 3px; background: var(--abs-muted); }
 .miniSide .miniGear { background: #2dd4bf; border-radius: 50%; }
 .miniMain { position: absolute; left: 15%; right: 0; top: 17%; bottom: 0; padding: 6% 6%; display: grid; align-content: start; gap: 8%; }

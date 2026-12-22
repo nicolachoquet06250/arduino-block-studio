@@ -100,9 +100,9 @@ const joined = () => props.state === 'connected' || props.state === 'listen-only
 .name { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
 .badge { font-size: 12px; font-weight: 800; background: rgba(2, 6, 23, .55); border-radius: 999px; padding: 3px 9px; }
 .controls { display: flex; gap: 10px; flex-wrap: wrap; }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 12px 20px; min-height: 48px; border: 0; cursor: pointer; justify-self: start; }
+.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 12px 20px; min-height: 48px; border:none; cursor: pointer; justify-self: start; }
 .primary:disabled { opacity: .6; cursor: wait; }
-.leave { border: 1px solid #7f1d1d; color: #fca5a5; background: transparent; border-radius: 10px; padding: 12px 18px; min-height: 48px; cursor: pointer; font-weight: 700; }
+.leave { border:none; color: #fca5a5; background: transparent; border-radius: 10px; padding: 12px 18px; min-height: 48px; cursor: pointer; font-weight: 700; }
 .notice { color: var(--saas-link, var(--abs-accent-soft)); }
 .error { color: #fca5a5; }
 </style>

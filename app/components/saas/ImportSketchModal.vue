@@ -115,27 +115,27 @@ async function submit() {
 
 <style module>
 .overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgb(2 6 23 / .72); padding: 16px; backdrop-filter: blur(4px); }
-.dialog { width: 100%; max-width: 560px; max-height: calc(100dvh - 32px); overflow-y: auto; display: grid; gap: 14px; padding: 22px; background: var(--saas-card, #111a2e); color: var(--saas-fg, var(--abs-text)); border: 1px solid var(--saas-line, var(--abs-line)); border-radius: 16px; box-shadow: 0 25px 50px -12px rgb(0 0 0 / .45); font-family: Inter, system-ui, sans-serif; }
+.dialog { width: 100%; max-width: 560px; max-height: calc(100dvh - 32px); overflow-y: auto; display: grid; gap: 14px; padding: 22px; background: var(--saas-card, #111a2e); color: var(--saas-fg, var(--abs-text)); border:none; border-radius: 16px; box-shadow: 0 25px 50px -12px rgb(0 0 0 / .45); font-family: Inter, system-ui, sans-serif; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .title { font-size: 20px; font-weight: 800; }
-.close { color: var(--saas-muted, var(--abs-muted)); background: transparent; border: 0; cursor: pointer; padding: 8px; min-width: 40px; min-height: 40px; }
+.close { color: var(--saas-muted, var(--abs-muted)); background: transparent; border:none; cursor: pointer; padding: 8px; min-width: 40px; min-height: 40px; }
 .close:hover { color: var(--saas-fg, var(--abs-text)); }
 .hint { color: var(--saas-muted, var(--abs-muted)); line-height: 1.55; font-size: 14.5px; }
 .form { display: grid; gap: 12px; }
 .fileLabel { font-weight: 700; color: var(--saas-label, var(--abs-line)); font-size: 14.5px; }
 /* Champ fichier stylisé dans l'UI (visible, jamais masqué) : zone en
    pointillés + bouton natif recoloré via ::file-selector-button. */
-.fileInput { width: 100%; padding: 18px 14px; border: 1.5px dashed var(--saas-input-line, #334155); border-radius: 12px; background: var(--saas-input, var(--abs-surface)); color: var(--saas-fg, var(--abs-text)); font-size: 14.5px; cursor: pointer; }
-.fileInput:hover { border-color: #2dd4bf; }
+.fileInput { width: 100%; padding: 18px 14px; border:none; border-radius: 12px; background: var(--saas-input, var(--abs-surface)); color: var(--saas-fg, var(--abs-text)); font-size: 14.5px; cursor: pointer; }
+.fileInput:hover { border:none; }
 .fileInput:focus-visible { outline: 2px solid #2dd4bf; outline-offset: 2px; }
-.fileInput::file-selector-button { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border: 0; border-radius: 9px; padding: 10px 16px; margin-right: 14px; cursor: pointer; font: inherit; }
+.fileInput::file-selector-button { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border:none; border-radius: 9px; padding: 10px 16px; margin-right: 14px; cursor: pointer; font: inherit; }
 .fileInput::file-selector-button:hover { background: #00b3ba; }
 .fileInput:disabled { opacity: .5; cursor: not-allowed; }
 .fileName { color: var(--saas-link, var(--abs-accent-soft)); font-size: 14px; overflow-wrap: anywhere; }
-.error { color: var(--saas-error, #fca5a5); border-left: 3px solid var(--saas-error, #fca5a5); padding: 4px 0 4px 12px; line-height: 1.55; font-size: 14.5px; overflow-wrap: anywhere; }
+.error { color: var(--saas-error, #fca5a5); border:none; padding: 4px 0 4px 12px; line-height: 1.55; font-size: 14.5px; overflow-wrap: anywhere; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border: 0; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
+.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border:none; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
 .primary:disabled { opacity: .5; cursor: not-allowed; }
-.secondary { background: transparent; color: var(--saas-label, var(--abs-line)); font-weight: 700; border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
+.secondary { background: transparent; color: var(--saas-label, var(--abs-line)); font-weight: 700; border:none; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
 .secondary:disabled { opacity: .5; cursor: not-allowed; }
 </style>

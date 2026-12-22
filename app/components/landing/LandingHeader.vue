@@ -77,7 +77,7 @@ function closeMenu(event: KeyboardEvent) {
 
 <style module>
 .shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
-.header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border-bottom: 1px solid var(--line); position: relative; }
+.header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border:none; position: relative; }
 /* Marque unique BrandMark (SPEC-91) : tailles logo/titre définies
    dans BrandMark.vue, identiques sur toutes les pages. */
 /* Marque non compressible (le titre avec suffixe reste entier) :
@@ -106,19 +106,19 @@ function closeMenu(event: KeyboardEvent) {
    desktop 280 px inchangé) ; le pseudo, en ellipsis à l'intérieur,
    absorbe le manque de place. min-width: 0 partout dans la chaîne flex
    est ce qui autorise le rétrécissement sous la taille du contenu. */
-.userChip { display: inline-flex; align-items: stretch; border: 1px solid #1d5a55; border-radius: 999px; overflow: hidden; background: #0a2e33; flex: 0 1 auto; min-width: 0; max-width: min(100%, 280px); }
+.userChip { display: inline-flex; align-items: stretch; border:none; border-radius: 999px; overflow: hidden; background: #0a2e33; flex: 0 1 auto; min-width: 0; max-width: min(100%, 280px); }
 .userName { display: inline-flex; align-items: center; flex: 1 1 auto; min-width: 0; padding: 8px 6px 8px 16px; min-height: 40px; color: var(--abs-accent-soft); font-weight: 650; text-decoration: none; }
 .userNameText { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .userName:hover { text-decoration: underline; }
 .userName:focus-visible, .logout:focus-visible { outline: 2px solid #2dd4bf; outline-offset: -2px; }
-.logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid #1d5a55; background: transparent; color: var(--abs-text); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; flex: none; }
+.logout { display: inline-flex; align-items: center; justify-content: center; border:none; border:none; background: transparent; color: var(--abs-text); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; flex: none; }
 .logout:hover { background: #123f45; }
 @media (max-width: 1100px) { .nav { gap: 12px; font-size: .875rem; } .header { gap: 16px; } .navCta { display: none; } }
-@media (max-width: 800px) { .shell { width: calc(100% - 32px); } .header { min-height: 64px; gap: 8px; } .navCta { display: none; } .menuButton { display: inline-grid; flex: none; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; } .headerActions { gap: 6px; }  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; } .nav[data-open="true"] { display: grid; } .nav a { display: flex; min-height: 44px; align-items: center; }
+@media (max-width: 800px) { .shell { width: calc(100% - 32px); } .header { min-height: 64px; gap: 8px; } .navCta { display: none; } .menuButton { display: inline-grid; flex: none; place-items: center; width: 44px; min-height: 44px; border:none; border-radius: 8px; } .headerActions { gap: 6px; }  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border:none; border-radius: 10px; } .nav[data-open="true"] { display: grid; } .nav a { display: flex; min-height: 44px; align-items: center; }
   /* Toggle de thème : hors de l'en-tête, dans le menu burger ouvert. */
   .headerActions .desktopTheme { display: none; }
-  .nav .mobileTheme { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 550; }
+  .nav .mobileTheme { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 4px; padding-top: 12px; border:none; font-weight: 550; }
 }
 @media (max-width: 360px) { .brand { flex: 0 1 auto; } .headerActions { gap: 4px; } }
-@media (forced-colors: active) { .button, .menuButton { border: 1px solid ButtonText; } }
+@media (forced-colors: active) { .button, .menuButton { border:none; } }
 </style>

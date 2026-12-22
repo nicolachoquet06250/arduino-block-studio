@@ -426,7 +426,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <p :class="$style.muted">Votre espace personnel — uniquement vos projets, votre usage et votre compte.</p>
             <div :class="$style.inline" style="margin-top:16px">
               <button type="button" :class="$style.primary" @click="goTab('projects')">+ Nouveau projet</button>
-              <button type="button" :class="$style.ghostBtn" @click="importOpen = true"><span aria-hidden="true">📄</span> Importer .ino / .hex</button><NuxtLink to="/editeur/cablage">Éditeur de câblage</NuxtLink><NuxtLink to="/editeur/cablage">Éditeur de câblage</NuxtLink>
+              <button type="button" :class="$style.ghostBtn" @click="importOpen = true"><span aria-hidden="true">📄</span> Importer .ino / .hex</button>
               <!-- Boutons « Éditeur de câblage » et « Ouvrir l’éditeur »
                    retirés de la Vue d’ensemble (demande Nicolas
                    2026-12-18 ; la home, elle, garde ses boutons câblage). -->
@@ -456,7 +456,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             </div>
             <p v-if="overview.classProjectCount" :class="$style.muted">{{ overview.classProjectCount }} projet(s) de classe, hors quota personnel.</p>
             <p :class="$style.muted">Historique de versions : {{ overview.plan.maxHistoryVersions ? overview.plan.maxHistoryVersions + ' versions' : 'illimité' }} · Sièges classe : {{ overview.plan.classesEnabled ? 'inclus dans Classe & Pro' : 'non inclus dans ' + overview.plan.name }}</p>
-          </SaasCard><SaasCard title="Activité récente"><ul><li v-for="p in overview?.projects" :key="p.id">Projet {{ p.name }} modifié</li></ul></SaasCard><SaasCard title="Activité récente"><ul><li v-for="p in overview?.projects" :key="p.id">Projet {{ p.name }} modifié</li></ul></SaasCard>
+          </SaasCard><SaasCard title="Activité récente"><ul><li v-for="p in overview?.projects" :key="p.id">Projet modifié récemment</li></ul></SaasCard>
         </template>
         <section v-else-if="tab === 'projects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes projets</h2>
           <p v-if="classSession?.status === 'active'" :class="$style.info" role="status">Session à plusieurs active ({{ classSession.className }}) : tout projet créé ici ou dans l'éditeur sera enregistré dans cette classe et visible par votre enseignant, sans consommer vos projets personnels.</p>

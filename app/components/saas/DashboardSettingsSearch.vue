@@ -98,7 +98,7 @@ async function runLocalAiSearch() {
         {{ loading ? 'Gemini répond…' : 'Rechercher avec Gemini (repli)' }}
       </button>
     </div>
-    <p v-if="query.trim()" :class="$style.note" role="status">
+    <div v-if="!query.trim() || engineChoice === 'off'" :class="$style.aiActions"><button type="button" :class="$style.aiButton" disabled>Rechercher avec l’IA locale</button></div><p v-if="query.trim()" :class="$style.note" role="status">
       <template v-if="engineChoice === 'off'">Recherche par IA désactivée dans les Préférences : réglages par mots-clés ci-dessous, aucun envoi.</template>
       <template v-else-if="engineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
       <template v-else-if="engineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur, rien n’est envoyé.</template>
