@@ -21,6 +21,8 @@ Valider automatiquement : Super admin Readonly — dashboard complet en lecture,
 
 ## Description
 
+Sur téléphone, ouvrir le menu pour vérifier les rubriques et les droits de navigation.
+
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)

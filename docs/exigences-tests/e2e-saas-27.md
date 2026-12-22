@@ -18,6 +18,8 @@ Vérifier le parcours navigateur complet décrit par le cas de test associé.
 
 ## Description
 
+Sur téléphone, ouvrir le menu avant de sélectionner une rubrique réservée à la barre latérale sur ordinateur.
+
 La consultation et le nom de l’élève sont vérifiés dans la région de la classe créée pour cette session, même si d’autres classes ont des élèves homonymes.
 
 ### Scénario associé

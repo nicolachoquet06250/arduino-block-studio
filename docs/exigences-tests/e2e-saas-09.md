@@ -18,6 +18,8 @@ Valider automatiquement : upgrade Maker simulé puis facture Abby visible.
 
 ## Description
 
+Sur téléphone, ouvrir le menu avant de sélectionner une rubrique réservée à la barre latérale sur ordinateur.
+
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)

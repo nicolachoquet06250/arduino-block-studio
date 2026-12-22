@@ -243,7 +243,7 @@ test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ pa
   await page.getByLabel('Code', { exact: true }).fill('123456')
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
   await login(page, email, devPassword('Eleve'))
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon abonnement', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Mon abonnement', exact: true }).click()
   await expect(page.getByText(/paiement simulé/)).toBeVisible()
   // Case CGV + renonciation rétractation obligatoire avant le paiement.
   await expect(page.getByRole('button', { name: 'Passer à Maker' })).toBeDisabled()
@@ -252,7 +252,7 @@ test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ pa
   await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await page.goto('dashboard')
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Factures', exact: true }).click()
   await expect(page.getByText(/9,00 €/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'PDF' })).toBeVisible()
 })
@@ -595,7 +595,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
     expect(plansRes.stripe.prices.some((pr: any) => pr.id === 'price_dev_maker_monthly_1200')).toBe(true)
     // UI administration : dropdowns par plan/période + lien Stripe nouvel onglet.
     await page.goto('admin')
-    await page.getByRole('button', { name: 'Plans & prix' }).click()
+    await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Plans & prix' }).click()
     await expect(page.getByLabel('Prix Stripe mensuel Maker')).toBeVisible()
     await expect(page.getByLabel('Prix Stripe annuel Classe & Pro')).toBeVisible()
     const stripeLink = page.locator('[data-stripe-products-link]')
@@ -637,7 +637,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
       ['support@exemple.fr', devPassword('Support'), true],
       ['marie@exemple.fr', devPassword('Maker'), false],
     ] as const) {
-      const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+      const ctx = await browser.newContext()
       const p2 = await ctx.newPage()
       await login(p2, email, password, totp)
       const r1 = await p2.request.patch(`api/admin/plans/${makerRow.id}`, { data: { stripePriceMonthlyId: 'price_dev_maker_monthly' } })
@@ -653,7 +653,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
         const samePlan = await p2.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })
         expect(samePlan.status()).toBe(409)
         // Checkout dev d'un compte frais : prix sélectionné + essai accordé.
-        const fresh = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+        const fresh = await browser.newContext()
         const p3 = await fresh.newPage()
         const freshEmail = `prix-essai-${Date.now()}@exemple.fr`
         await p3.goto('inscription')
@@ -911,11 +911,12 @@ test('E2E-SAAS-26: changement de plan immédiat avec prorata, jamais de second a
 // en bout, enseignant propriétaire -> élève Découverte -> projet de
 // classe au-delà du quota personnel -> désactivation.
 test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Projets par classe, désactivation', async ({ page, browser }) => {
+  test.setTimeout(120_000)
   const suffix = Date.now()
   const className = `Classe E2E ${suffix}`
   const projectName = `Projet session ${suffix}`
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Ma classe', exact: true }).click()
   await page.getByPlaceholder('Nom de la classe').fill(className)
   await page.getByRole('button', { name: 'Créer la classe' }).click()
   await expect(page.getByRole('heading', { name: className })).toBeVisible()
@@ -924,7 +925,7 @@ test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Proje
   await expect(classCard.getByText(/Code à fournir à vos élèves/)).toBeVisible()
   const code = (await classCard.locator('strong').filter({ hasText: /[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/ }).first().innerText()).trim()
   expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/)
-  await expect(page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Projets par classe', exact: true })).toBeVisible()
+  await expect((await openDashboardMenu(page)).getByRole('link', { name: 'Projets par classe', exact: true })).toBeVisible()
 
   const studentContext = await browser.newContext()
   const student = await studentContext.newPage()
@@ -939,8 +940,8 @@ test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Proje
   await student.getByRole('button', { name: 'Confirmer mon compte' }).click()
   await login(student, email, devPassword('Eleve'))
   await expect(student.getByText('Plan Découverte')).toBeVisible()
-  await expect(student.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true })).toHaveCount(0)
-  await expect(student.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Projets par classe', exact: true })).toHaveCount(0)
+  await expect((await openDashboardMenu(student)).getByRole('link', { name: 'Ma classe', exact: true })).toHaveCount(0)
+  await expect((await openDashboardMenu(student)).getByRole('link', { name: 'Projets par classe', exact: true })).toHaveCount(0)
   // Quota personnel Découverte déjà plein (3) avant la session.
   for (let i = 1; i <= 3; i++) {
     const res = await student.request.post('api/me/projects', { data: { name: `Personnel ${suffix}-${i}` } })
@@ -956,28 +957,28 @@ test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Proje
   await fillStable(student, /Code fourni par l'enseignant/, code.toLowerCase())
   await student.getByRole('button', { name: 'Rejoindre la session' }).click()
   await expect(student.getByText(new RegExp(`Session active : ${className}`))).toBeVisible()
-  await student.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mes projets', exact: true }).click()
+  await (await openDashboardMenu(student)).getByRole('link', { name: 'Mes projets', exact: true }).click()
   await expect(student.getByText(/Session à plusieurs active/)).toBeVisible()
   const creation = student.getByRole('button', { name: '+ Nouveau projet' })
   if (await creation.getAttribute('aria-expanded') === 'false') await creation.click()
   await student.getByPlaceholder('Nom du nouveau projet').fill(projectName)
   await student.getByRole('button', { name: 'Créer', exact: true }).click()
   await expect(student.getByText(/Projet créé dans la classe/)).toBeVisible()
-  await expect(student.getByText(projectName)).toBeVisible()
+  await expect(student.getByText(projectName, { exact: true })).toBeVisible()
   await expect(student.getByText(`Classe : ${className}`)).toBeVisible()
   // Cloisonnement : l'élève ne voit ni les classes ni les projets de classe.
   expect((await student.request.get('api/me/classes')).status()).toBe(403)
   expect((await student.request.get('api/me/class-projects')).status()).toBe(403)
 
   await page.reload()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Projets par classe', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Projets par classe', exact: true }).click()
   await expect(page.getByRole('heading', { name: new RegExp(className) })).toBeVisible()
   const classProjects = page.getByRole('region', { name: 'Projets de ' + className, exact: true })
-  await expect(classProjects.getByText(projectName)).toBeVisible()
+  await expect(classProjects.getByText(projectName, { exact: true })).toBeVisible()
   await expect(classProjects.getByText('par Élève Session')).toBeVisible()
   await classProjects.getByRole('button', { name: 'Consulter' }).click()
   await expect(page.getByText(/Consultation en lecture seule/)).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Ma classe', exact: true }).click()
   const teacherCard = page.locator('article').filter({ hasText: className })
   await expect(teacherCard.getByText('Élève Session')).toBeVisible()
   await teacherCard.getByRole('button', { name: 'Désactiver la session' }).click()
@@ -987,11 +988,11 @@ test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Proje
   // Refresh sur la page Mes projets (SPEC-89) : on y reste, puis la
   // Vue d’ensemble montre la session désactivée.
   await expect(student).toHaveURL(/\/dashboard\/projets$/)
-  await student.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Vue d’ensemble', exact: true }).click()
+  await (await openDashboardMenu(student)).getByRole('link', { name: 'Vue d’ensemble', exact: true }).click()
   await expect(student.getByText(/est désactivée/)).toBeVisible()
   await expect(student.getByText(/Vos projets existants sont conservés/)).toBeVisible()
-  await student.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mes projets', exact: true }).click()
-  await expect(student.getByText(projectName)).toBeVisible()
+  await (await openDashboardMenu(student)).getByRole('link', { name: 'Mes projets', exact: true }).click()
+  await expect(student.getByText(projectName, { exact: true })).toBeVisible()
   const after = await student.request.post('api/me/projects', { data: { name: 'Après session' } })
   expect(after.status()).toBe(403) // quota personnel de nouveau appliqué
   await studentContext.close()
@@ -1174,7 +1175,7 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
   // classe (règle conservée, bouton quand même visible chez lui).
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await expect(page.getByRole('button', { name: 'Rejoindre une session à plusieurs' })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Ma classe', exact: true }).click()
   await page.getByPlaceholder('Nom de la classe').fill(className)
   await page.getByRole('button', { name: 'Créer la classe' }).click()
   await expect(page.getByRole('heading', { name: className })).toBeVisible()
@@ -1204,7 +1205,9 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
   expect(checkout.ok()).toBeTruthy()
   await pro.page.reload()
   await expect(pro.page.getByText('Plan Classe & Pro')).toBeVisible()
-  await expect(pro.page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true })).toBeVisible()
+  await expect((await openDashboardMenu(pro.page)).getByRole('link', { name: 'Ma classe', exact: true })).toBeVisible()
+  const closeMenu = pro.page.getByRole('button', { name: 'Fermer le menu' })
+  if (await closeMenu.isVisible()) await closeMenu.click()
   await joinViaUi(pro.page, code, className)
   const proProject = await (await pro.page.request.post('api/me/projects', { data: { name: `Pro en session ${suffix}` } })).json()
   expect(proProject.scope).toBe('classe')
@@ -1371,7 +1374,7 @@ test('E2E-SAAS-34: profil, TVA et champs nullable vides si null, jamais « null 
   expect((await registrar.request.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
   await registrar.close()
   await login(page, email, password)
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon profil', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Mon profil', exact: true }).click()
   await expect(page.getByLabel(/Nom facturé/)).toHaveValue('')
   await expect(page.getByLabel(/TVA intracommunautaire/)).toHaveValue('')
   await expect(page.getByLabel(/Adresse de facturation/)).toHaveValue('')
@@ -1384,7 +1387,7 @@ test('E2E-SAAS-34: profil, TVA et champs nullable vides si null, jamais « null 
   expect(afterEmpty.user.billingAddress).toBeNull()
   expect(afterEmpty.user.billingVatNumber).toBeNull()
   await page.reload()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon profil', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Mon profil', exact: true }).click()
   await expect(page.getByLabel(/TVA intracommunautaire/)).toHaveValue('')
   // TVA renseignée puis effacée : retour à null, pas à « null ».
   await page.getByLabel(/TVA intracommunautaire/).fill('FR12345678901')
@@ -1396,7 +1399,7 @@ test('E2E-SAAS-34: profil, TVA et champs nullable vides si null, jamais « null 
   await expect(page.getByText('Profil enregistré.')).toBeVisible()
   expect((await (await page.request.get('api/me/profile')).json()).user.billingVatNumber).toBeNull()
   await page.reload()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon profil', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Mon profil', exact: true }).click()
   await expect(page.getByLabel(/TVA intracommunautaire/)).toHaveValue('')
 })
 
@@ -1428,7 +1431,7 @@ test('E2E-SAAS-35: IA locale téléchargeable, progression, toggle, recherche do
     }
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Préférences', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Préférences', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Recherche par IA', exact: true })).toBeVisible()
   // Libellé exact au chargement (Nicolas 2026-12-19).
   await expect(page.locator('[data-local-ai-status]')).toHaveText(
@@ -1442,7 +1445,7 @@ test('E2E-SAAS-35: IA locale téléchargeable, progression, toggle, recherche do
   await expect(page.getByText('Modèle prêt', { exact: true })).toBeVisible()
   await expect(toggle).toBeChecked()
   await page.reload()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Préférences', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Préférences', exact: true }).click()
   await expect(page.getByRole('switch', { name: 'Activer la recherche par IA' })).toBeChecked()
   await page.goto('docs/')
   const docsSearch = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
@@ -1470,7 +1473,7 @@ test('E2E-SAAS-36: IA locale incompatible, bouton désactivé, barres rouge/vert
     Object.defineProperty(navigator, 'hardwareConcurrency', { configurable: true, value: 8 })
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Préférences', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Préférences', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Recherche par IA', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Télécharger le modèle' })).toBeDisabled()
   await expect(page.getByRole('switch', { name: 'Activer la recherche par IA' })).toBeEnabled()
@@ -1522,7 +1525,7 @@ test('E2E-SAAS-37: RAG aide et recherche paramètres par IA locale, sources et n
   await page.getByRole('button', { name: /Ouvrir « Sécurité »/ }).click()
   await expect(page.getByRole('heading', { name: 'Sécurité' })).toBeVisible()
   // RAG Aide / Support : réponse fondée sur la FAQ réelle, source citée.
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Aide / Support', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Aide / Support', exact: true }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('mes élèves doivent-ils payer ?')
   await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
   await expect(page.getByText('Non, vos élèves ne paient pas.')).toBeVisible()
@@ -1560,7 +1563,7 @@ test('E2E-SAAS-44: IA locale sans progression signalée, message espace libre et
     }
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Préférences', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Préférences', exact: true }).click()
   await expect(page.locator('[data-local-ai-status]')).toHaveText(
     'Votre navigateur prend en charge l’IA locale. Chrome vérifiera si le modèle peut être installé.')
   await page.clock.install()
@@ -1624,7 +1627,7 @@ test('E2E-SAAS-42: Gemini streaming paramètres aide et documentation, sources r
   await expect(page.getByText('Réponse Gemini simulée en streaming.')).toBeVisible()
   await page.getByRole('button', { name: /Ouvrir « Sécurité »/ }).click()
   await expect(page.getByRole('heading', { name: 'Sécurité' })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Aide / Support', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Aide / Support', exact: true }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('mes élèves doivent-ils payer ?')
   await page.getByRole('button', { name: 'Demander à Gemini (repli)' }).click()
   await expect(page.locator('[data-help-ai-result]')).toContainText('Réponse Gemini simulée en streaming.')
@@ -1698,7 +1701,7 @@ test('E2E-SAAS-45: aide IA câblage SVG, Mermaid et bloc variable, paramètres b
   await expect(page.locator('[data-help-ai-artifacts]')).toHaveCount(0)
   await expect(page.getByText('Interdit ici')).toHaveCount(0)
   // Aide : câblage SVG rendu et sanitisé.
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Aide / Support', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Aide / Support', exact: true }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('exemple de câblage en SVG pour brancher une LED')
   await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
   const svgArtifact = page.locator('[data-help-ai-artifact="wiring"]')
@@ -1828,7 +1831,7 @@ test('E2E-SAAS-47: aide IA exemples de câblage sans SVG, artefact wiring garant
     }
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Aide / Support', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Aide / Support', exact: true }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('des exemples de câblage')
   await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()
   const artifacts = page.locator('[data-help-ai-artifact="wiring"]')
@@ -1862,7 +1865,7 @@ test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historiq
 
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
-  await page.getByRole('button', { name: 'Support & modération' }).click()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Support & modération' }).click()
   await expect(page.locator('[data-moderation-panel]')).toBeVisible()
   // Le propriétaire n'est pas suspendable.
   await expect(page.locator('[data-moderation-refusal="nicolas@exemple.fr"]'))
@@ -1911,6 +1914,8 @@ test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historiq
 })
 
 test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aperçu côte à côte, image locale, publication, refus autres rôles', async ({ page, request, browser, baseURL }, testInfo) => {
+  test.setTimeout(120_000)
+  const imageName = `clause-e2e-${Date.now()}.png`
   const marker = `Clause e2e ${testInfo.project.name} ${Date.now()}`
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   const original = (await (await page.request.get('api/admin/legal-pages/cgv')).json()).page
@@ -1918,9 +1923,10 @@ test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aper�
   try {
     await page.goto('admin')
     // Une page d'éditeur par page légale, propriétaire uniquement.
+    const adminMenu = await openDashboardMenu(page, true)
     for (const label of ['Mentions légales (éditeur)', 'CGV / CGU (éditeur)', 'Confidentialité (éditeur)'])
-      await expect(page.getByRole('button', { name: label })).toBeVisible()
-    await page.getByRole('button', { name: 'CGV / CGU (éditeur)' }).click()
+      await expect(adminMenu.getByRole('button', { name: label })).toBeVisible()
+    await adminMenu.getByRole('button', { name: 'CGV / CGU (éditeur)' }).click()
     const textarea = page.getByLabel('Contenu markdown CGV / CGU')
     await expect(textarea).toBeVisible()
     await expect(textarea).toHaveValue(/L221-28/)
@@ -1932,11 +1938,12 @@ test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aper�
     if (testInfo.project.name === 'desktop-chromium') expect(pvBox!.x).toBeGreaterThan(mdBox!.x + 100)
     // Upload d'image locale via l'éditeur (PNG 1x1), puis placement.
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64')
-    await page.locator('input[type="file"]').setInputFiles({ name: 'clause-e2e.png', mimeType: 'image/png', buffer: png })
+    await page.locator('input[type="file"]').setInputFiles({ name: imageName, mimeType: 'image/png', buffer: png })
     await expect(page.getByText(/téléversée/)).toBeVisible()
     await page.getByRole('button', { name: 'Images locales' }).click()
-    await expect(page.getByText(/clause-e2e\.png ·/)).toBeVisible()
-    await page.getByRole('button', { name: 'Placer', exact: true }).first().click()
+    const uploaded = page.locator('figure').filter({ hasText: imageName })
+    await expect(uploaded).toBeVisible()
+    await uploaded.getByRole('button', { name: 'Placer', exact: true }).click()
     await expect(textarea).toHaveValue(/\/api\/legal-images\/\d+/)
     imageId = Number((await textarea.inputValue()).match(/\/api\/legal-images\/(\d+)/)![1])
     // Image non publiée : invisible du public, visible en aperçu propriétaire.
@@ -1961,6 +1968,8 @@ test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aper�
     await expect(page.getByRole('heading', { name: marker })).toBeVisible()
     await expect(page.locator('article.legal-article script')).toHaveCount(0)
     const img = page.locator(`article.legal-article img[src="/api/legal-images/${imageId}"]`)
+    // Le navigateur attend l’approche du viewport pour une image loading=lazy.
+    await img.evaluate(el => el.scrollIntoView({ block: 'center' }))
     await expect(img).toBeVisible()
     expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
     // Audit : sauvegarde, publication et upload journalisés.
@@ -1985,6 +1994,8 @@ test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aper�
       })).status(), email).toBe(403)
       if (totp) {
         await p2.goto('admin')
+        await expect(p2.getByRole('alert').filter({ hasText: 'Accès administration refusé' }).or(p2.locator('#admin-sections'))).toHaveCount(1)
+        if (await p2.locator('#admin-sections').count()) await openDashboardMenu(p2, true)
         await expect(p2.getByRole('button', { name: 'CGV / CGU (éditeur)' })).toHaveCount(0)
       }
       await ctx.close()
@@ -2008,12 +2019,13 @@ test('E2E-SAAS-40: Super admin Readonly — dashboard complet en lecture, écrit
   await login(page, 'readonly@exemple.fr', devPassword('Readonly'), true)
   await page.goto('admin')
   await expect(page.getByText(/Super admin Readonly : accès en lecture seule/)).toBeVisible()
+  const adminMenu = await openDashboardMenu(page, true)
   for (const label of ['Vue d’ensemble plateforme', 'Utilisateurs & clients', 'Abonnements & paiements',
     'Plans & prix', 'Codes promo', 'Feature flags', 'Mentions légales (éditeur)', 'CGV / CGU (éditeur)',
     'Confidentialité (éditeur)', 'Support & modération', 'Super admins & rôles', 'Journal d’audit', 'Paramètres plateforme'])
-    await expect(page.getByRole('button', { name: label })).toBeVisible()
+    await expect(adminMenu.getByRole('button', { name: label })).toBeVisible()
   // Éditeur légal consultable : markdown + aperçu, aucune écriture UI.
-  await page.getByRole('button', { name: 'CGV / CGU (éditeur)' }).click()
+  await adminMenu.getByRole('button', { name: 'CGV / CGU (éditeur)' }).click()
   const textarea = page.getByLabel('Contenu markdown CGV / CGU')
   await expect(textarea).toBeVisible()
   await expect(textarea).toHaveAttribute('readonly', '')
@@ -2051,14 +2063,14 @@ test('E2E-SAAS-40: Super admin Readonly — dashboard complet en lecture, écrit
   for (const [label, run] of writes)
     expect((await run()).status(), label).toBe(403)
   // UI écriture absente : promo, flags, modération, désignation.
-  await page.getByRole('button', { name: 'Codes promo' }).click()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Codes promo' }).click()
   await expect(page.getByRole('button', { name: 'Créer le code promo' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Feature flags' }).click()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Feature flags' }).click()
   await expect(page.getByRole('button', { name: 'Enregistrer le flag' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Super admins & rôles' }).click()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Super admins & rôles' }).click()
   await expect(page.getByText('Super admin Readonly : tout le dashboard en lecture seule')).toBeVisible()
   // Le propriétaire peut assigner le rôle (idempotent sur le compte dev).
-  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+  const ctx = await browser.newContext()
   const owner = await ctx.newPage()
   await login(owner, 'nicolas@exemple.fr', devPassword('Owner'), true)
   const users = (await (await owner.request.get('api/admin/users')).json()).users
@@ -2160,7 +2172,7 @@ test('E2E-SAAS-43: désignation, changement et révocation de rôle synchronisen
   test.setTimeout(120_000)
   const email = `roles-sync-${Date.now()}-${testInfo.project.name}@exemple.fr`
   const password = devPassword('Roles')
-  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+  const ctx = await browser.newContext()
   const fresh = await ctx.newPage()
   expect((await fresh.request.post('api/auth/register', { data: { email, password, name: 'Rôles Sync' } })).ok()).toBeTruthy()
   expect((await fresh.request.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
@@ -2211,7 +2223,7 @@ test('E2E-SAAS-48: ajout de rôle lent affiche le loader plein écran libellé, 
   test.setTimeout(120_000)
   const email = `loader-admin-${Date.now()}-${testInfo.project.name}@exemple.fr`
   const password = devPassword('Loader')
-  const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+  const ctx = await browser.newContext()
   const fresh = await ctx.newPage()
   expect((await fresh.request.post('api/auth/register', { data: { email, password, name: 'Loader Admin' } })).ok()).toBeTruthy()
   expect((await fresh.request.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
@@ -2337,7 +2349,7 @@ test('E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et
 // du site -> home, arrivée depuis une page interne -> retour à cette
 // page, destination ?redirect= respectée (ancienne URL migrée),
 // destination externe rejetée.
-test('E2E-SAAS-50: connexion et inscription déjà connecté redirigent selon l’arrivée', async ({ page, context }, testInfo) => {
+test('E2E-SAAS-50: connexion et inscription déjà connecté redirigent selon l’arrivée', async ({ page, context, baseURL }, testInfo) => {
   test.setTimeout(120_000)
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page).toHaveURL(/\/dashboard\/vue-ensemble$/)
@@ -2345,17 +2357,17 @@ test('E2E-SAAS-50: connexion et inscription déjà connecté redirigent selon l�
   // page précédente) : home, pas de formulaire.
   const direct = await context.newPage()
   await direct.goto('connexion')
-  await expect(direct).toHaveURL(/127\.0\.0\.1:4173\/$/)
+  await expect(direct).toHaveURL(new URL('/', baseURL).href)
   await expect(direct.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
   await testInfo.attach('connexion-connecte-home.png', { body: await direct.screenshot(), contentType: 'image/png' })
   // Même logique pour l’inscription.
   const directInscription = await context.newPage()
   await directInscription.goto('inscription')
-  await expect(directInscription).toHaveURL(/127\.0\.0\.1:4173\/$/)
+  await expect(directInscription).toHaveURL(new URL('/', baseURL).href)
   // Destination externe rejetée : home, jamais hors du site.
   const external = await context.newPage()
   await external.goto('connexion?redirect=https%3A%2F%2Fevil.example%2Fphishing')
-  await expect(external).toHaveURL(/127\.0\.0\.1:4173\/$/)
+  await expect(external).toHaveURL(new URL('/', baseURL).href)
   await direct.close(); await directInscription.close(); await external.close()
   // Arrivée depuis une page interne (vrai lien) : retour à cette page.
   await page.goto('abonnements')
@@ -2372,7 +2384,7 @@ test('E2E-SAAS-50: connexion et inscription déjà connecté redirigent selon l�
   // Destination explicite : la page vers laquelle l’utilisateur allait.
   await page.goto('connexion?redirect=%2Fdashboard%2Fprojets')
   await expect(page).toHaveURL(/\/dashboard\/projets$/)
-  await expect(page.getByRole('heading', { name: 'Mes projets' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mes projets', exact: true })).toBeVisible()
   // Ancienne destination ?onglet= migrée vers la page de l’onglet.
   await page.goto('connexion?redirect=%2Fdashboard%3Fonglet%3Dfactures')
   await expect(page).toHaveURL(/\/dashboard\/factures$/)

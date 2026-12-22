@@ -22,6 +22,8 @@ Valider : connexion et inscription déjà connecté redirigent selon l’arrivé
 
 ## Description
 
+La redirection vers Mes projets cible le titre exact pour le distinguer de la sous-section mobile « Tous mes projets ».
+
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)

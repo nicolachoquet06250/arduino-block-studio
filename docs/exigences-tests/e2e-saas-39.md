@@ -21,7 +21,9 @@ Valider automatiquement : pages légales éditables propriétaire — markdown e
 
 ## Description
 
-La publication, la consultation et les refus d’accès sont vérifiés sur le serveur de la session de test courante.
+Sur téléphone, ouvrir le menu pour vérifier les rubriques et les droits de navigation.
+
+La publication, la consultation et les refus d’accès sont vérifiés sur le serveur de la session de test courante. Sur la page publique, faire défiler le texte jusqu’à l’image pour déclencher son chargement différé.
 
 ### Scénario associé
 
