@@ -1,5 +1,5 @@
 ---
-id: "TEST-U282"
+id: "TEST-U284"
 titre: Exigence de test - COMP-HOME-02 prix recommande icones formats import attenuees exclues
 type: "specification"
 statut: "implémenté"
@@ -20,7 +20,7 @@ Vérifier automatiquement le comportement : COMP-HOME-02 prix recommande icones 
 
 ### Exigence vérifiable
 
-Le test **TEST-U282** doit réussir dans son contexte d’exécution **jsdom/Vitest**, sans avertissement de divergence fonctionnelle. Tout comportement modifié doit entraîner une mise à jour simultanée de ce document et du test.
+Le test **TEST-U284** doit réussir dans son contexte d’exécution **jsdom/Vitest**, sans avertissement de divergence fonctionnelle. Tout comportement modifié doit entraîner une mise à jour simultanée de ce document et du test.
 
 ### Implémentation du test
 
