@@ -31,7 +31,7 @@ describe('landing page', () => {
         .find(link => /Essayer gratuitement/.test(link.text()))
       expect(headerCta).toBeDefined()
       expect(wrapper.get('main a[href="/editor/?demo=1"]').text()).toContain('Essayer gratuitement')
-      expect(wrapper.text()).not.toMatch(/sans compte/i)
+      expect(wrapper.text()).toMatch(/sans compte/i)
       // Bandeau « Éditeur gratuit … Abonnements » supprimé (demande
       // Nicolas 2026-12-18) ; la section prix elle-même reste.
       expect(wrapper.find('#landing-offer-title').exists()).toBe(false)
