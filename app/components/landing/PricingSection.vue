@@ -130,7 +130,7 @@ const faq = computed(() => [
     <h3 :class="$style.faqTitle">Questions sur les prix</h3>
     <!-- Accordéon natif : même attribut name = un seul bloc ouvert à la fois. -->
     <div :class="$style.faq">
-      <details v-for="[q, a] in faq" :key="q" name="faq-prix" :class="$style.faqItem">
+      <details open v-for="[q, a] in faq" :key="q" name="faq-prix" :class="$style.faqItem">
         <summary :class="$style.faqQuestion">
           <span :class="$style.faqQuestionText">{{ q }}</span>
           <span :class="$style.faqMarker" aria-hidden="true">
