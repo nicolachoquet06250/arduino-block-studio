@@ -517,4 +517,4 @@ const breadcrumbs = computed(() => {
   .markdown :global(.docs-diagram-toolbar) { padding:7px 9px; }
   .markdown :global(.docs-diagram-title) { font-size:9px; }
 }
-</style>
+.layout{gap:20px;padding:20px}.sidebar{border:1px solid var(--abs-line);border-radius:20px}.content{background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:20px;padding:28px}@media(max-width:820px){.layout{padding:12px;gap:12px}.content{padding:20px}}</style>
