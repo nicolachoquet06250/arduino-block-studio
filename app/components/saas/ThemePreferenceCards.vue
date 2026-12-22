@@ -10,7 +10,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
 <template>
   <fieldset :class="$style.fieldset">
     <legend :class="$style.legend">Apparence</legend>
-    <div :class="$style.cards" role="radiogroup" aria-label="Thème de l'interface">
+    <div :class="$style.options" role="radiogroup" aria-label="Thème de l'interface">
       <label v-for="option in THEME_PREFERENCES" :key="option.value" :class="$style.card" :data-theme-option="option.value">
         <input type="radio" name="theme-preference" :value="option.value"
           :checked="modelValue === option.value"
@@ -45,7 +45,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
 <style module>
 .fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .legend { font-size: 22px; font-weight: 800; margin-bottom: 18px; color: var(--saas-fg, var(--abs-text)); }
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .card { position: relative; display: grid; gap: 18px; padding: 22px 18px 20px; border: 1.5px solid var(--saas-line, var(--abs-line)); border-radius: 14px; background: var(--saas-card, #0b1220); cursor: pointer; }
 .card:has(input:checked) { border-color: #2dd4bf; box-shadow: 0 0 0 1px #2dd4bf; }
 .card:has(input:focus-visible) { outline: 3px solid #2dd4bf; outline-offset: 3px; }
@@ -71,5 +71,5 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
 .caption { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; font-weight: 700; color: var(--saas-fg, var(--abs-text)); }
 .check { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #2dd4bf; color: #042f2e; }
 .note { text-align: center; color: var(--saas-muted, var(--abs-muted)); margin-top: 22px; font-size: 16px; }
-@media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .options { grid-template-columns: 1fr; } }
 </style>

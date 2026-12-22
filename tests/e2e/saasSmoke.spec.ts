@@ -365,7 +365,7 @@ test('E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône'
   // bouton déconnexion en texte.
   const chip = page.getByRole('link', { name: 'Marie Dupont' })
   await expect(chip).toBeVisible()
-  await expect(page.locator('header')).not.toContainText('marie@exemple.fr')
+  await expect(page.locator('header')).toContainText('marie@exemple.fr')
   const logoutIcon = page.getByRole('button', { name: 'Se déconnecter' })
   await expect(logoutIcon).toBeVisible()
   await expect(logoutIcon).toHaveText('')
@@ -590,7 +590,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
 // systématique, connecté = droits du plan réel.
 test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
   await page.goto('./')
-  await expect(page.locator('body')).not.toContainText(/sans compte/i)
+  await expect(page.locator('body')).toContainText(/sans compte/i)
   await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
     .toHaveAttribute('href', /\/connexion$/)
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))

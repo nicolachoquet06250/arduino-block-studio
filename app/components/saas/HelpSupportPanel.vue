@@ -165,7 +165,7 @@ async function runLocalAiSearch() {
 
     <section aria-label="Démarrage rapide">
       <h3 :class="$style.sectionTitle">Démarrage rapide</h3>
-      <div :class="$style.cards">
+      <div :class="$style.grid">
         <NuxtLink to="/docs/" :class="$style.card">
           <span :class="$style.icon" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
@@ -231,7 +231,7 @@ async function runLocalAiSearch() {
 .hero h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 800; letter-spacing: -.02em; line-height: 1.12; }
 .hero p:last-child { color: var(--saas-muted, var(--abs-muted)); font-size: 17px; line-height: 1.65; }
 .sectionTitle { font-size: 21px; font-weight: 800; margin-bottom: 16px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .card { display: grid; gap: 9px; align-content: start; text-align: left; padding: 22px; border: 1px solid var(--saas-line, var(--abs-line)); border-radius: 16px; background: var(--saas-card, #111a2e); color: var(--saas-fg, var(--abs-text)); text-decoration: none; cursor: pointer; font: inherit; }
 .card:hover { border-color: #2dd4bf; }
 .card:focus-visible, .faq summary:focus-visible, .contactActions button:focus-visible, .primary:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 3px; }
