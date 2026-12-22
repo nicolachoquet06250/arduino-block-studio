@@ -101,13 +101,13 @@ const faq = computed(() => [
   ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
 ] as const)
 const comparisonRows = [
-  { label: 'Projets', values: ['3 projets cloud', 'Illimités, sauvegarde cloud', 'Illimités, sauvegarde cloud'] },
+  { label: 'Éditeur par blocs', values: ['✓', '✓', '✓'] },
+  { label: 'Compilation et téléversement USB', values: ['✓', '✓', '✓'] },
+  { label: 'Projets', values: ['3 projets cloud', 'Illimités', 'Illimités'] },
   { label: 'Historique de versions', values: ['5 versions', 'Illimité', 'Illimité'] },
-  { label: 'Import .ino et .hex', values: ['—', '✓', '✓'] },
-  { label: 'Partage par lien', values: ['—', '✓', '✓'] },
-  { label: 'Espaces classe', values: ['—', '—', '✓'] },
-  { label: 'Sièges élèves', values: ['—', '—', 'Selon les sièges du plan'] },
-  { label: 'Support', values: ['—', 'Prioritaire', 'Prioritaire'] },
+  { label: 'Import .ino/.hex et partage par lien', values: ['—', '✓', '✓'] },
+  { label: 'Espaces classe et sièges élèves', values: ['—', '—', 'Selon les sièges du plan'] },
+  { label: 'Support', values: ['Communauté', 'Prioritaire', 'Prioritaire'] },
 ]
 </script>
 
@@ -146,7 +146,7 @@ const comparisonRows = [
 <h3 :class="$style.faqTitle">Questions sur les prix</h3>
     <!-- Accordéon natif : même attribut name = un seul bloc ouvert à la fois. -->
     <div :class="$style.faq">
-      <details open v-for="[q, a] in faq" :key="q" name="faq-prix" :class="$style.faqItem">
+      <details open v-for="[q, a] in faq" :key="q" :class="$style.faqItem">
         <summary :class="$style.faqQuestion">
           <span :class="$style.faqQuestionText">{{ q }}</span>
           <span :class="$style.faqMarker" aria-hidden="true">
@@ -204,4 +204,5 @@ const comparisonRows = [
 @media (max-width: 980px) { .plans { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .faq { grid-template-columns: 1fr; } }
 .fmtIcons{display:inline-flex;gap:4px;align-items:center;margin-right:6px;vertical-align:middle}.fmtIno{color:var(--abs-teal,#14b8a6);font-weight:700}.fmtHex{font-family:var(--abs-font-code,monospace);font-size:10px;border:1px solid var(--abs-line,#e2e8f0);border-radius:4px;padding:0 3px}.off .fmtIcons{opacity:.45}.section{text-align:center}.toggle{background:var(--abs-night);border-color:transparent}.toggle button{color:#fff}.toggle button[aria-pressed=true]{background:var(--abs-teal);color:#fff}.cards{text-align:left}.card>p:first-of-type{display:none}.faqGrid{grid-template-columns:1fr;gap:0;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:8px 24px;text-align:left}.faqItem{border:0;border-bottom:1px solid var(--abs-line);border-radius:0;padding:18px 0}.faqItem:last-child{border-bottom:0}@media (max-width:800px){.faqGrid{padding:8px 16px}}.pricing{text-align:center}.pricing .sub{margin-inline:auto}.toggle{margin-inline:auto}.plans{text-align:left}.plan .tag{display:none}.faq{grid-template-columns:1fr;gap:0;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:8px 24px;text-align:left}.faqTitle{text-align:center}.comparison{box-sizing:border-box;min-width:0;max-width:1180px;margin:56px auto 0;padding:28px;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:20px}.comparison{text-align:left}.comparisonTitle{margin:0 0 18px;font-size:1.5rem}.comparisonHead,.comparisonRow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--abs-line);align-items:center}.comparisonHead{font-weight:700;border-top:0}.comparisonLabel{font-weight:600}.comparisonRow>span{min-width:0;overflow-wrap:anywhere}@media(max-width:760px){.comparison{padding:20px}.comparisonHead{display:none}.comparisonRow{grid-template-columns:1fr 1fr 1fr}.comparisonLabel{grid-column:1/-1}.comparisonRow span[data-plan]::before{content:attr(data-plan);display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--abs-muted);margin-bottom:4px}}
+.plans{max-width:1080px;margin-inline:auto;gap:24px}.card{padding:28px}.comparison{max-width:1080px}
 </style>

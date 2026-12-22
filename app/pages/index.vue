@@ -71,7 +71,7 @@ const benefits = [
             <NuxtLink v-if="!connected" :class="$style.link" :to="wiring">Voir le câblage</NuxtLink>
           </div>
         </div>
-        <p :class="$style.heroNote">Sans compte · Sans installation</p><figure :class="$style.heroVisual">
+      <figure :class="$style.heroVisual">
           <img :class="$style.blocksShot" :src="base + 'landing/editor-screenshot.png'"
             alt="Capture de l’éditeur ArduinoBlock Studio : blocs Setup et Loop à gauche, code C++ généré à droite"
             width="1440" height="900" fetchpriority="high" />
@@ -221,4 +221,5 @@ const benefits = [
   .button, .menuButton { border: 1px solid ButtonText; }
 }
 .hero{grid-template-columns:1fr;justify-items:center;text-align:center;background:var(--abs-hero-bg);padding:64px 24px}.hero::before{display:none}.heroCopy{display:grid;justify-items:center;max-width:900px}.hero h1{font-size:clamp(40px,5vw,58px)}.hero h1 span{display:inline}.lead{margin-inline:auto}.ctaRow{justify-content:center}.heroVisual{width:min(920px,92vw);margin-top:44px}.wiringVisual img{transform:none}@media (max-width:800px){.hero{padding:40px 16px}.hero h1{font-size:36px}.heroVisual{width:94vw}}.hero{overflow:hidden}.hero h1{white-space:nowrap}@media (max-width:800px){.hero h1{white-space:normal}.heroVisual{width:88vw}}.hero{border-radius:0;margin:0}.heroNote{color:var(--abs-muted);font-size:.9rem;margin-top:14px}.heroActions a{padding:16px 28px;font-size:1.05rem}.features,.wiring{max-width:1180px;margin-left:auto;margin-right:auto}@media(max-width:720px){.hero{text-align:left}.heroActions{flex-direction:column;align-items:stretch}.heroActions a{width:100%;text-align:center}}@media(min-width:1280px){.heroCopy{max-width:1020px;margin:0 auto;text-align:center}.heroCopy h1,.heroCopy>p{max-width:none;margin-left:auto;margin-right:auto}.heroCopy>p{white-space:nowrap}}
+.hero{width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);border-radius:0}.actions{gap:16px}.actions a{flex:none;width:auto;white-space:nowrap;min-height:56px;padding:16px 30px;border-radius:999px;font-size:1.05rem;font-weight:700}.actions a+a{background:var(--abs-surface);color:var(--abs-text);border:1.5px solid var(--abs-line);text-decoration:none}.benefits i{display:none}.benefits li{grid-template-columns:1fr}.benefits{gap:28px;margin-top:36px}.wiring{max-width:1180px;margin-inline:auto}
 </style>
