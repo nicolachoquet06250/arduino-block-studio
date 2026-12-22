@@ -81,7 +81,7 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
     const cta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
     const ctaBox = await cta.boundingBox()
-    expect(ctaBox?.height).toBe(44)
+    expect(ctaBox?.height).toBeGreaterThanOrEqual(56)
     expect(ctaBox?.width).toBeLessThan(200)
   }
 })
