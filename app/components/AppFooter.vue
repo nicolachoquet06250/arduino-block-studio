@@ -103,4 +103,4 @@ const copyrightYear = new Date().getFullYear()
   .footerSecondLine { display: block; }
 }
 .footer{background:var(--abs-surface);color:var(--abs-muted);border-top:1px solid var(--abs-line)}.footer a{color:var(--abs-text)}
-</style>
+.shell{background:#eef4f6;border-top:1px solid #d7e3e8;padding:28px 12px;gap:18px;font-size:15px}@media(max-width:760px){.shell{padding:24px 12px}}</style>
