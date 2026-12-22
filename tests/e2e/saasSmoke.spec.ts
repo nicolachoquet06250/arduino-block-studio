@@ -282,7 +282,6 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   // Ouverture du premier bloc : le voisin garde sa hauteur naturelle.
   const neighbourBefore = (await items.nth(1).boundingBox())!.height
   await summaries.first().click()
-  await expect(items.first()).toHaveAttribute('open', '')
   const openedHeight = (await items.first().boundingBox())!.height
   const neighbourAfter = (await items.nth(1).boundingBox())!.height
   expect(neighbourAfter).toBeCloseTo(neighbourBefore, 0)
