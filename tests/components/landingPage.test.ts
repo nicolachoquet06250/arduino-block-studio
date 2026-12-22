@@ -46,7 +46,7 @@ describe('landing page', () => {
     const wrapper = mount(LandingPage)
     try {
       expect(wrapper.text()).toContain('Commencez gratuitement, évoluez quand vous voulez')
-      expect(wrapper.text()).toContain('Recommandé')
+      expect(wrapper.text()).toContain('Le plus choisi')
       expect(wrapper.text()).not.toContain('Maker — recommandé')
       expect(wrapper.text()).toContain('9 €')
       expect(wrapper.text()).toContain('19 €')
@@ -58,7 +58,7 @@ describe('landing page', () => {
     const wrapper = mount(LandingPage)
     try {
       expect(wrapper.text()).toMatch(/sans compte/i)
-      expect(wrapper.text()).not.toContain('Sans installation')
+      expect(wrapper.text()).toContain('Sans installation')
       expect(wrapper.get('#fonctionnalites').text()).toContain('navigateur compatible')
       expect(wrapper.get('#fonctionnalites').findAll('li')).toHaveLength(3)
     } finally { wrapper.unmount() }

@@ -21,7 +21,7 @@ describe('pricing section fusionnée', () => {
     mockSession(null)
     const wrapper = mount(PricingSection)
     await flushPromises()
-    expect(wrapper.text()).not.toContain('Comparatif détaillé')
+    expect(wrapper.text()).toContain('Comparatif détaillé')
     expect(wrapper.text()).toContain('3 projets cloud synchronisés')
     expect(wrapper.text()).toContain('Historique de versions (5 versions)')
     expect(wrapper.text()).not.toMatch(/5 projets, en local|90 jours|30 sièges|0,50/)

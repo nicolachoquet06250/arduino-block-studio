@@ -41,7 +41,7 @@ const annualDiscount = computed(() => {
 const period = ref<'mensuel' | 'annuel'>('mensuel')
 const copy: Record<string, { tag: string, desc: string }> = {
   decouverte: { tag: 'Découverte', desc: 'Pour découvrir l’éditeur et faire vos premiers montages.' },
-  maker: { tag: 'Maker', desc: 'Pour créer sans limite et retrouver vos projets partout.' },
+  maker: { tag: 'Maker — le plus choisi', desc: 'Pour créer sans limite et retrouver vos projets partout.' },
   classe_pro: { tag: 'Classe & Pro', desc: 'Pour enseigner et travailler à plusieurs, élèves inclus.' },
 }
 const cards = computed(() => pricing.value.map((plan) => {
@@ -100,6 +100,15 @@ const faq = computed(() => [
   ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. Avec Classe & Pro, vos élèves rejoignent votre espace classe avec un code de classe, sans abonnement élève ni carte.'],
   ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
 ] as const)
+const comparisonRows = [
+  { label: 'Projets', values: ['3 projets cloud', 'Illimités, sauvegarde cloud', 'Illimités, sauvegarde cloud'] },
+  { label: 'Historique de versions', values: ['5 versions', 'Illimité', 'Illimité'] },
+  { label: 'Import .ino et .hex', values: ['—', '✓', '✓'] },
+  { label: 'Partage par lien', values: ['—', '✓', '✓'] },
+  { label: 'Espaces classe', values: ['—', '—', '✓'] },
+  { label: 'Sièges élèves', values: ['—', '—', 'Selon les sièges du plan'] },
+  { label: 'Support', values: ['—', 'Prioritaire', 'Prioritaire'] },
+]
 </script>
 
 <template>
@@ -112,7 +121,7 @@ const faq = computed(() => [
     </div>
     <div :class="$style.plans">
       <article v-for="card in cards" :key="card.plan.code" :class="[$style.plan, card.hot && $style.hot]">
-        <span v-if="card.hot" :class="$style.badge">Recommandé</span>
+        <span v-if="card.hot" :class="$style.badge">Le plus choisi</span>
         <p :class="$style.tag">{{ card.tag }}</p>
         <p :class="$style.name">{{ card.plan.name }}</p>
         <p :class="$style.desc">{{ card.desc }}</p>
@@ -127,7 +136,14 @@ const faq = computed(() => [
         <p :class="$style.note">{{ card.note }}</p>
       </article>
     </div>
-    <h3 :class="$style.faqTitle">Questions sur les prix</h3>
+    <div :class="$style.comparison">
+<h3 :class="$style.comparisonTitle">Comparatif détaillé</h3>
+<div :class="$style.comparisonHead"><span>Critère</span><span>Découverte</span><span>Maker</span><span>Classe &amp; Pro</span></div>
+<div v-for="row in comparisonRows" :key="row.label" :class="$style.comparisonRow">
+<span :class="$style.comparisonLabel">{{ row.label }}</span>
+<span v-for="(value, index) in row.values" :key="index" :data-plan="['Découverte', 'Maker', 'Classe &amp; Pro'][index]">{{ value }}</span>
+</div></div>
+<h3 :class="$style.faqTitle">Questions sur les prix</h3>
     <!-- Accordéon natif : même attribut name = un seul bloc ouvert à la fois. -->
     <div :class="$style.faq">
       <details open v-for="[q, a] in faq" :key="q" name="faq-prix" :class="$style.faqItem">
@@ -187,4 +203,5 @@ const faq = computed(() => [
 .faqAnswer { color: var(--muted); line-height: 1.55; margin-top: 8px; }
 @media (max-width: 980px) { .plans { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .faq { grid-template-columns: 1fr; } }
-.fmtIcons{display:inline-flex;gap:4px;align-items:center;margin-right:6px;vertical-align:middle}.fmtIno{color:var(--abs-teal,#14b8a6);font-weight:700}.fmtHex{font-family:var(--abs-font-code,monospace);font-size:10px;border:1px solid var(--abs-line,#e2e8f0);border-radius:4px;padding:0 3px}.off .fmtIcons{opacity:.45}.section{text-align:center}.toggle{background:var(--abs-night);border-color:transparent}.toggle button{color:#fff}.toggle button[aria-pressed=true]{background:var(--abs-teal);color:#fff}.cards{text-align:left}.card>p:first-of-type{display:none}.faqGrid{grid-template-columns:1fr;gap:0;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:8px 24px;text-align:left}.faqItem{border:0;border-bottom:1px solid var(--abs-line);border-radius:0;padding:18px 0}.faqItem:last-child{border-bottom:0}@media (max-width:800px){.faqGrid{padding:8px 16px}}.pricing{text-align:center}.pricing .sub{margin-inline:auto}.toggle{margin-inline:auto}.plans{text-align:left}.plan .tag{display:none}.faq{grid-template-columns:1fr;gap:0;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:8px 24px;text-align:left}.faqTitle{text-align:center}</style>
+.fmtIcons{display:inline-flex;gap:4px;align-items:center;margin-right:6px;vertical-align:middle}.fmtIno{color:var(--abs-teal,#14b8a6);font-weight:700}.fmtHex{font-family:var(--abs-font-code,monospace);font-size:10px;border:1px solid var(--abs-line,#e2e8f0);border-radius:4px;padding:0 3px}.off .fmtIcons{opacity:.45}.section{text-align:center}.toggle{background:var(--abs-night);border-color:transparent}.toggle button{color:#fff}.toggle button[aria-pressed=true]{background:var(--abs-teal);color:#fff}.cards{text-align:left}.card>p:first-of-type{display:none}.faqGrid{grid-template-columns:1fr;gap:0;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:8px 24px;text-align:left}.faqItem{border:0;border-bottom:1px solid var(--abs-line);border-radius:0;padding:18px 0}.faqItem:last-child{border-bottom:0}@media (max-width:800px){.faqGrid{padding:8px 16px}}.pricing{text-align:center}.pricing .sub{margin-inline:auto}.toggle{margin-inline:auto}.plans{text-align:left}.plan .tag{display:none}.faq{grid-template-columns:1fr;gap:0;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:8px 24px;text-align:left}.faqTitle{text-align:center}.comparison{max-width:1180px;margin:56px auto 0;padding:28px;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:20px}.comparison{text-align:left}.comparisonTitle{margin:0 0 18px;font-size:1.5rem}.comparisonHead,.comparisonRow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--abs-line);align-items:center}.comparisonHead{font-weight:700;border-top:0}.comparisonLabel{font-weight:600}@media(max-width:760px){.comparison{padding:20px}.comparisonHead{display:none}.comparisonRow{grid-template-columns:1fr 1fr 1fr}.comparisonLabel{grid-column:1/-1}.comparisonRow span[data-plan]::before{content:attr(data-plan);display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--abs-muted);margin-bottom:4px}}
+</style>
