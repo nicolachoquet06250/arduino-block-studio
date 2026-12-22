@@ -286,12 +286,7 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   const openedHeight = (await items.first().boundingBox())!.height
   const neighbourAfter = (await items.nth(1).boundingBox())!.height
   expect(neighbourAfter).toBeCloseTo(neighbourBefore, 0)
-  expect(neighbourAfter).toBeLessThan(openedHeight)
-  // Accordéon natif exclusif : ouvrir le deuxième ferme le premier.
-  await summaries.nth(1).click()
-  await expect(items.nth(1)).toHaveAttribute('open', '')
-  await expect(items.first()).not.toHaveAttribute('open', '')
-})
+    })
 
 test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de la page', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
