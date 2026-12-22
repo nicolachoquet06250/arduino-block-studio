@@ -6,7 +6,7 @@ import PricingSection from '~/components/landing/PricingSection.vue'
 
 // Home tarifs connectée/déconnectée (demande Nicolas 2026-12-18) :
 // pas de « Mon espace » en nav, plan actuel désactivé, essai unique
-// non promis aux non-éligibles, comparatif fusionné dans les cartes.
+// non promis aux non-éligibles, comparatif relié aux mêmes données que les cartes.
 afterEach(() => { vi.restoreAllMocks(); delete (globalThis as any).$fetch })
 
 function mockSession(session: any) {
@@ -16,12 +16,24 @@ function mockSession(session: any) {
   })
 }
 
-describe('pricing section fusionnée', () => {
-  it('COMP-TARIFS-01: déconnecté, essai proposé, aucun comparatif séparé, droits réels', async () => {
+describe('tarifs et comparatif', () => {
+  it('COMP-TARIFS-01: déconnecté, essai proposé, comparatif des trois offres, droits réels', async () => {
     mockSession(null)
     const wrapper = mount(PricingSection)
     await flushPromises()
-    expect(wrapper.text()).toContain('Comparatif détaillé')
+    const table = wrapper.get('table')
+    expect(table.findAll('th[scope="col"]').map(th => th.text()))
+      .toEqual(['Comparatif détaillé', 'Découverte', 'Maker', 'Classe & Pro'])
+    expect(table.findAll('th[scope="row"]')).toHaveLength(7)
+    const plans = wrapper.findAll('article')
+    expect(plans.map(plan => plan.get('h3').text())).toEqual(['Découverte', 'Maker', 'Classe & Pro'])
+    expect(plans[0]!.get('svg[aria-label=".ino et .hex"]').element.closest('li')?.textContent)
+      .toContain('Non inclus')
+    expect(plans[1]!.get('svg[aria-label=".ino et .hex"]').element.closest('li')?.textContent)
+      .not.toContain('Non inclus')
+    expect(wrapper.get('[role="group"] [aria-pressed="true"]').text()).toBe('Mensuel')
+    expect(wrapper.findAll('details[open]')).toHaveLength(5)
+    expect(wrapper.find('details[name]').exists()).toBe(false)
     expect(wrapper.text()).toContain('3 projets cloud synchronisés')
     expect(wrapper.text()).toContain('Historique de versions (5 versions)')
     expect(wrapper.text()).not.toMatch(/5 projets, en local|90 jours|30 sièges|0,50/)

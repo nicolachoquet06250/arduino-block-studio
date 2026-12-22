@@ -1,4 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700&display=swap');
+/* Même métrique pour le rendu local et les pages déployées, sans requête tierce. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fira Code';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('@fontsource-variable/fira-code/files/fira-code-latin-wght-normal.woff2') format('woff2');
+}
 /* Application-wide reset and design tokens. Component styles live in <style module>. */
 *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; border:0 solid; }
 html { font-family:Inter,sans-serif; line-height:1.5; -webkit-text-size-adjust:100%; }

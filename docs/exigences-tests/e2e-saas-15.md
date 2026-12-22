@@ -3,18 +3,18 @@ id: "E2E-SAAS-15"
 titre: "Exigence de test — lien Administration réservé au propriétaire"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — lien Administration réservé au propriétaire
 
 ## Contexte
 
-Demande de Nicolas le 2026-12-17 : « si je suis proprietaire il me faudrait un lien quelque part ! Pas dans les autres roles ». Le propriétaire ne devait pas avoir à taper `/admin` à la main. Le lien « Administration » apparaît dans la sidebar du dashboard uniquement quand `session.isOwner` (statut réel renvoyé par `/api/auth/session`) est vrai ; il est invisible pour les rôles support et finance, les super admins non-propriétaires et les clients. L'accès `/admin` reste vérifié côté serveur, et l'en-tête admin offre le lien retour « Mon espace ».
+Dans [le tableau de bord](../../app/pages/dashboard.vue), le serveur fournit le statut propriétaire via `/api/auth/session`. Le lien « Administration » apparaît dans le menu latéral et dans le menu mobile uniquement quand `session.isOwner` est vrai. La vignette du profil permet de revenir au tableau de bord depuis l’administration.
 
 ## Objectifs
 
-Valider automatiquement en navigateur réel : le propriétaire voit le lien, il mène à l'administration, le retour vers le dashboard fonctionne ; une cliente Maker et les comptes support/finance ne voient aucun lien Administration dans leur dashboard.
+Vérifier que le propriétaire peut rejoindre l’administration depuis son téléphone et que les liens disponibles suivent les droits du compte à toutes les largeurs.
 
 ## Description
 
@@ -22,11 +22,14 @@ Valider automatiquement en navigateur réel : le propriétaire voit le lien, il 
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-15: lien Administration réservé au propriétaire uniquement`
-- Résultat attendu : lien visible et fonctionnel pour le propriétaire seul, absent pour les autres rôles testés.
+- Les menus à 1 440 et 390 px donnent accès aux mêmes destinations pour un même compte. À 390 px, le contenu occupe les 358 px entre les deux marges de 16 px.
+- Le propriétaire dispose du raccourci « Ma classe ». Il peut atteindre « Administration » au bas du menu mobile défilant, ouvrir `/admin` et revenir au tableau de bord via son profil.
+- Une cliente Maker ne voit ni l’administration ni les onglets de gestion des classes. « Factures » ouvre `/dashboard/factures` et referme le menu. Le raccourci « Mon abonnement » mène à `/dashboard/abonnement`.
+- Les comptes support et finance ne voient aucun lien « Administration » dans leur tableau de bord.
 
 ## Contraintes et limites
 
-La visibilité du lien repose sur le statut propriétaire renvoyé par l'API, jamais sur un flag client modifiable ; masquer le lien ne remplace pas la vérification serveur de `/admin`, inchangée.
+Le serveur contrôle indépendamment l’accès à `/admin`.
 
 ## Validation
 

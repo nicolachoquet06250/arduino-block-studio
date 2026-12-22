@@ -3,7 +3,7 @@ id: "E2E-SAAS-13"
 titre: "Exigence de test — FAQ prix, exclusivité, marker aligné, hauteurs indépendantes"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — FAQ prix, exclusivité, marker aligné, hauteurs indépendantes
@@ -23,6 +23,8 @@ Valider automatiquement en navigateur réel : marker à droite et centré vertic
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indépendantes`
 - Résultat attendu : le voisin garde sa hauteur naturelle quand le premier bloc s'ouvre, et ouvrir le deuxième bloc retire l'attribut `open` du premier.
+
+Sur `/abonnements`, mesurer la hauteur du premier bloc avant et après ouverture, puis vérifier que le deuxième se déplie seul.
 
 ## Contraintes et limites
 

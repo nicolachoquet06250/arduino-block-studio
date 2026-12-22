@@ -1,16 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { canAdmin, type Capability } from '#shared/saas/permissions'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
 const mobileNavOpen = ref(false)
-function toggleMobileNav() { mobileNavOpen.value = !mobileNavOpen.value }
-function closeMobileNav() { mobileNavOpen.value = false }
+const menuButton = ref<HTMLButtonElement>()
+const menu = ref<HTMLElement>()
+
+function closeMobileNav() {
+  if (!mobileNavOpen.value) return
+  mobileNavOpen.value = false
+  menuButton.value?.focus({ preventScroll: true })
+}
+async function toggleMobileNav() {
+  if (mobileNavOpen.value) return closeMobileNav()
+  mobileNavOpen.value = true
+  await nextTick()
+  menu.value?.querySelector<HTMLButtonElement>('[data-active="true"]')?.focus()
+}
+
 useSeoMeta({ title: 'Administration — ArduinoBlock Studio', robots: 'noindex' })
 const route = useRoute()
-const exportKpi = () => { const rows = [["Indicateur","Valeur"],["Comptes",kpi.value.users],["Projets",kpi.value.projects],["MRR centimes",kpi.value.mrrCents]]; const blob = new Blob([rows.map(r=>r.join(";")).join(String.fromCharCode(10))],{type:"text/csv"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="kpi-admin.csv"; a.click(); URL.revokeObjectURL(a.href) }
-const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'kpi'); const session = ref<any>(null); const error = ref(''); const info = ref('')
+const session = ref<any>(null)
+const error = ref('')
+const info = ref('')
 const kpi = ref<any>(null); const users = ref<any[]>([]); const subs = ref<any>(null)
 const plans = ref<any[]>([]); const promos = ref<any[]>([]); const flags = ref<any[]>([])
-const admins = ref<any[]>([]); const auditEntries = ref<any[]>([]); const support = ref<any>(null); const projects = ref<any[]>([]); const search = ref(''); const auditFilter = ref('')
+const admins = ref<any[]>([]); const auditEntries = ref<any[]>([]); const support = ref<any>(null); const projects = ref<any[]>([]); const auditFilter = ref('')
+const search = ref('')
+watch(() => route.query.q, q => { search.value = typeof q === 'string' ? q.trim() : '' }, { immediate: true })
 
 const designate = ref({ userId: 0, role: 'support' })
 const pricing = ref<any>(null); const trialForm = ref({ trialDays: 14 })
@@ -36,20 +53,84 @@ const selectionStatus = (code: string, period: string) =>
   stripeCatalog.value?.selections?.find((x: any) => x.planCode === code && x.period === period)
 const priceOptionLabel = (pr: any) =>
   `${(pr.amountCents / 100).toFixed(2).replace('.', ',')} ${String(pr.currency).toUpperCase()} TTC / ${pr.interval === 'year' ? 'an' : 'mois'} — ${pr.nickname || pr.productName || 'Produit Stripe'} (${pr.id})${pr.taxBehavior && pr.taxBehavior !== 'inclusive' ? ` · taxe : ${pr.taxBehavior}` : ''}`
-// Pages légales (SPEC-84) : une page d'éditeur par page légale, proposées
-// au propriétaire uniquement (le serveur refuse aussi les autres rôles).
+// Le propriétaire peut modifier les pages légales. Le rôle lecture seule peut les consulter.
 const legalTabs = [
   ['legal-mentions', 'Mentions légales (éditeur)', 'mentions-legales', '/mentions-legales'],
   ['legal-cgv', 'CGV / CGU (éditeur)', 'cgv', '/cgv'],
   ['legal-confidentialite', 'Confidentialité (éditeur)', 'confidentialite', '/confidentialite'],
 ] as const
-const groups = computed(() => [
-  ['Plateforme', [['kpi', 'Vue d’ensemble plateforme'], ['users', 'Utilisateurs & clients'], ['subscriptions', 'Abonnements & paiements']]],
-  ['Offre & revenus', [['plans', 'Plans & prix'], ['promos', 'Codes promo'], ['flags', 'Feature flags']]],
-  ['Contenu & gouvernance', [['projects', 'Projets & contenu'],
-    ...(isOwner() || isReadonly() ? legalTabs.map(([key, label]) => [key, label] as const) : []),
-    ['support', 'Support & modération'], ['admins', 'Super admins & rôles'], ['audit', 'Journal d’audit'], ['settings', 'Paramètres plateforme']]],
-] as const)
+type AdminLink = readonly [key: string, label: string, capability?: Capability]
+type AdminGroup = readonly [title: string, links: readonly AdminLink[]]
+const sections: AdminGroup[] = [
+  ['Plateforme', [
+    ['kpi', 'Vue d’ensemble plateforme', 'kpi'],
+    ['users', 'Utilisateurs & clients', 'users'],
+    ['subscriptions', 'Abonnements & paiements', 'subscriptions'],
+  ]],
+  ['Offre & revenus', [
+    ['plans', 'Plans & prix', 'plans'],
+    ['promos', 'Codes promo', 'promo'],
+    ['flags', 'Feature flags', 'flags'],
+  ]],
+  ['Contenu & gouvernance', [
+    ['projects', 'Projets & contenu', 'support'],
+    ...legalTabs.map(([key, label]) => [key, label, 'legal_consult'] as const),
+    ['support', 'Support & modération', 'support'],
+    ['admins', 'Super admins & rôles'],
+    ['audit', 'Journal d’audit', 'audit'],
+    ['settings', 'Paramètres plateforme', 'plans'],
+  ]],
+]
+const groups = computed(() => sections
+  .map(([group, items]) => [group, items.filter(([, , cap]) => !cap || canAdmin(session.value?.adminRole, cap))] as const)
+  .filter(([, items]) => items.length))
+const tabKeys = computed(() => groups.value.flatMap(([, items]) => items.map(([key]) => key)))
+const quickLinks = [
+  ['kpi', 'Vue d’ensemble'], ['users', 'Utilisateurs'], ['subscriptions', 'Paiements'], ['support', 'Support'],
+] as const
+const shortcuts = computed(() => quickLinks.filter(([key]) => tabKeys.value.includes(key)))
+const tab = computed(() => {
+  const key = route.query.tab
+  return typeof key === 'string' && tabKeys.value.includes(key) ? key : tabKeys.value[0]
+})
+function openTab(key: string) {
+  closeMobileNav()
+  if (key !== tab.value) return navigateTo(key === 'kpi' ? '/admin' : `/admin?tab=${key}`)
+}
+watch(tab, closeMobileNav)
+
+// Les deux graphiques s'appuient sur les mêmes abonnements actifs que le serveur.
+const breakdown = computed(() => {
+  const entries = Object.entries<number>(kpi.value?.byPlan ?? {})
+  const total = entries.reduce((sum, [, count]) => sum + count, 0)
+  const max = Math.max(1, ...entries.map(([, count]) => count))
+  let end = 0
+  return entries.map(([code, count], i) => {
+    const start = end
+    const color = ['var(--abs-teal)', 'var(--abs-amber)', 'var(--abs-block-math)'][i % 3]
+    end += total ? 100 * count / total : 0
+    return {
+      code, label: plans.value.find(plan => plan.code === code)?.name ?? code, count, color,
+      height: 100 * count / max + '%', segment: `${color} ${start}% ${end}%`,
+    }
+  })
+})
+const donutFill = computed(() => breakdown.value.some(item => item.count)
+  ? `conic-gradient(${breakdown.value.map(item => item.segment).join(', ')})`
+  : 'var(--abs-line)')
+function exportKpi() {
+  if (!kpi.value) return
+  const rows = [
+    ['Indicateur', 'Valeur'], ['Comptes', kpi.value.users],
+    ['Projets', kpi.value.projects], ['MRR centimes', kpi.value.mrrCents],
+  ]
+  const csv = rows.map(row => row.join(';')).join('\r\n')
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  link.download = 'kpi-admin.csv'
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
 const filteredUsers = () => users.value.filter(u => !search.value || `${u.displayName} ${u.email} ${u.planCode} ${u.status}`.toLowerCase().includes(search.value.toLowerCase()))
 const filteredAudit = () => auditEntries.value.filter(e => !auditFilter.value || e.action.includes(auditFilter.value))
 const confirmAct = (message: string, fn: () => Promise<any>, done: string, pendingLabel?: string) => { if (window.confirm(message)) act(fn, done, pendingLabel) }
@@ -102,13 +183,22 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <p v-if="isReadonly()" :class="$style.info" role="note">Super admin Readonly : accès en lecture seule à tout le dashboard administrateur. Aucune fonction d’écriture n’est accessible (refus serveur sur toutes les routes d’écriture).</p>
     <div v-if="session?.adminRole && session?.totpEnabled" :class="$style.layout" :aria-busy="!!pendingLabel" :inert="!!pendingLabel || undefined">
-      <nav :class="$style.side" aria-label="Sections administration">
+      <button ref="menuButton" type="button" :class="$style.burgerButton" aria-controls="admin-sections"
+        :aria-expanded="mobileNavOpen" :aria-label="mobileNavOpen ? 'Fermer le menu' : 'Ouvrir le menu'"
+        @click="toggleMobileNav" @keydown.esc="closeMobileNav">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path :d="mobileNavOpen ? 'M6 6l12 12M6 18L18 6' : 'M3 5h18M3 12h18M3 19h18'" />
+        </svg>
+      </button>
+      <div v-if="mobileNavOpen" :class="$style.scrim" aria-hidden="true" @click="closeMobileNav" />
+      <nav id="admin-sections" ref="menu" :class="[$style.side, mobileNavOpen && $style.navSheet]"
+        aria-label="Sections administration" @keydown.esc="closeMobileNav">
         <template v-for="[group, items] in groups" :key="group">
           <h4 :class="$style.sideGroup">{{ group }}</h4>
-          <button v-for="[key, label] in items" :key="key" type="button" :data-active="tab === key" :aria-selected="tab === key" @click="tab = key">{{ label }}<span v-if="key === 'subscriptions' && kpi?.unpaid" :class="$style.badge">{{ kpi.unpaid }}</span><span v-if="key === 'support' && support?.suspended?.length" :class="$style.badge">{{ support.suspended.length }}</span></button>
+          <button v-for="[key, label] in items" :key="key" type="button" :data-active="tab === key" :aria-current="tab === key ? 'page' : undefined" @click="openTab(key)">{{ label }}<span v-if="key === 'subscriptions' && kpi?.unpaid" :class="$style.badge">{{ kpi.unpaid }}</span><span v-if="key === 'support' && support?.suspended?.length" :class="$style.badge">{{ support.suspended.length }}</span></button>
         </template>
       </nav>
-      <div :class="$style.content">
+      <div :class="$style.content" :data-admin-tab="tab">
         <div v-if="tab === 'kpi'" :class="$style.grid">
           <SaasCard title="Inscrits"><p :class="$style.big">{{ kpi?.users ?? '—' }}</p></SaasCard>
           <SaasCard title="Abonnés actifs"><p :class="$style.big">{{ kpi?.subscriptions ?? '—' }}</p></SaasCard>
@@ -119,13 +209,31 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <SaasCard title="Projets cloud"><p :class="$style.big">{{ kpi?.projects ?? '—' }}</p></SaasCard>
           <SaasCard title="Par plan"><p v-for="(n, code) in kpi?.byPlan" :key="code">{{ code }} : {{ n }}</p></SaasCard>
         </div>
-        <div v-if="tab === 'overview'" :class="$style.charts">
-<section :class="$style.chartCard"><h3>Abonnés par plan</h3><div :class="$style.bars"><div v-for="(count, code) in kpi.byPlan" :key="code" :class="$style.barCol"><span>{{ count }}</span><i :style="{height: Math.max(12, count * 28) + 'px'}"></i><small>{{ code }}</small></div></div></section>
-<section :class="$style.chartCard"><h3>Répartition des comptes</h3><div :class="$style.donut"><strong>{{ kpi.users }}</strong><span>comptes</span></div><button type="button" :class="$style.exportBtn" @click="exportKpi">⬇ Exporter CSV</button></section>
-</div>
-<section v-if="tab === 'users'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Utilisateurs & clients</h2>
+        <div v-if="tab === 'kpi' && kpi" :class="$style.charts">
+          <section :class="$style.chartCard">
+            <h2>Abonnés par plan</h2>
+            <div :class="$style.bars">
+              <div v-for="item in breakdown" :key="item.code" :class="$style.barCol">
+                <strong>{{ item.count }}</strong>
+                <div :class="$style.track" aria-hidden="true">
+                  <i :style="{ height: item.height, background: item.color }" />
+                </div>
+                <small>{{ item.label }}</small>
+              </div>
+            </div>
+          </section>
+          <section :class="$style.chartCard">
+            <h2>Répartition des abonnements</h2>
+            <div :class="$style.donut" :style="{ background: donutFill }">
+              <strong>{{ kpi.subscriptions }}</strong>
+              <span>abonnements</span>
+            </div>
+            <button type="button" :class="$style.exportBtn" @click="exportKpi">Exporter CSV</button>
+          </section>
+        </div>
+        <section v-if="tab === 'users'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Utilisateurs & clients</h2>
           <input v-model="search" :class="$style.search" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur" /><ul :class="$style.list"><li v-for="u in filteredUsers()" :key="u.id"><strong>{{ u.displayName }}</strong><span>{{ u.email }} · {{ u.planCode }} · {{ u.status }}{{ u.adminRole ? ` · ${u.adminRole}` : '' }}</span>
-            <button type="button" @click="tab = 'support'">Modérer…</button></li></ul>
+            <button type="button" @click="openTab('support')">Modérer…</button></li></ul>
         </section>
         <section v-else-if="tab === 'subscriptions'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Abonnements & paiements</h2>
           <ul :class="$style.list"><li v-for="s in subs?.subscriptions" :key="s.id"><strong>{{ s.email }}</strong><span>{{ s.planCode }} · {{ s.status }} · {{ s.billingPeriod }}</span></li></ul>
@@ -215,31 +323,154 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <button :class="$style.primary" :disabled="!isOwner()">Enregistrer les jours d’essai</button>
           </form>
           <p :class="$style.muted">Les prix Stripe se sélectionnent dans « Plans &amp; prix » (listes déroulantes depuis l’API Stripe, lien vers le dashboard Stripe pour créer/modifier les prix). Inscriptions, relances de paiement, mode maintenance, émetteur et code TVA Abby restent pilotés par les variables d’environnement du pipeline : ils ne sont pas éditables ici, pour ne pas afficher de réglage sans effet réel.</p>
-          <button type="button" :class="$style.primary" @click="tab = 'flags'">Ouvrir les feature flags</button>
+          <button v-if="tabKeys.includes('flags')" type="button" :class="$style.primary" @click="openTab('flags')">Ouvrir les feature flags</button>
         </section>
       </div>
+      <nav :class="$style.bottomBar" aria-label="Sections principales">
+        <button v-for="[key, label] in shortcuts" :key="key" type="button"
+          :aria-current="tab === key ? 'page' : undefined" @click="openTab(key)">{{ label }}</button>
+      </nav>
     </div>
     <AdminActionLoader :label="pendingLabel" />
-  <button type="button" :class="$style.burgerButton" aria-label="Ouvrir le menu" @click="toggleMobileNav">☰</button><div v-if="mobileNavOpen" :class="$style.navSheet"><NuxtLink to="/admin" @click="closeMobileNav">Vue d’ensemble</NuxtLink><NuxtLink to="/admin?tab=users" @click="closeMobileNav">Utilisateurs & clients</NuxtLink><NuxtLink to="/admin?tab=subscriptions" @click="closeMobileNav">Abonnements & paiements</NuxtLink><NuxtLink to="/admin?tab=plans" @click="closeMobileNav">Plans & prix</NuxtLink><NuxtLink to="/admin?tab=promos" @click="closeMobileNav">Codes promo</NuxtLink><NuxtLink to="/admin?tab=flags" @click="closeMobileNav">Feature flags</NuxtLink><NuxtLink to="/admin?tab=projects" @click="closeMobileNav">Projets & contenu</NuxtLink><NuxtLink to="/admin?tab=settings" @click="closeMobileNav">Pages légales</NuxtLink><NuxtLink to="/admin?tab=support" @click="closeMobileNav">Support & modération</NuxtLink><NuxtLink to="/admin?tab=admins" @click="closeMobileNav">Super admins & rôles</NuxtLink><NuxtLink to="/admin?tab=audit" @click="closeMobileNav">Journal d’audit</NuxtLink><NuxtLink to="/admin?tab=kpi" @click="closeMobileNav">Indicateurs</NuxtLink></div><nav :class="$style.bottomBar" aria-label="Sections principales"><NuxtLink to="/admin">Vue d’ensemble</NuxtLink><NuxtLink to="/admin?tab=users">Utilisateurs</NuxtLink><NuxtLink to="/admin?tab=subscriptions">Paiements</NuxtLink><NuxtLink to="/admin?tab=support">Support</NuxtLink></nav></SaasShell>
+  </SaasShell>
 </template>
 <style module>
-.layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
-.side { display: grid; gap: 6px; background: var(--abs-sidebar-admin); border: 1px solid var(--abs-line); border-radius: 12px; padding: 16px 12px; }
-.side button { text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--abs-muted); font-weight: 600; font-size: 14.5px; min-height: 40px; }
-.side button[data-active="true"] { background: rgba(0,151,157,.18); color: var(--abs-accent-soft); }
-.content { display: grid; gap: 20px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  margin: 24px -32px -32px;
+  align-items: start;
+}
+.side {
+  display: grid;
+  gap: 6px;
+  background: var(--abs-sidebar-admin);
+  min-height: 72vh;
+  padding: 24px 16px;
+  align-content: start;
+  align-self: stretch;
+}
+.side button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 8px;
+  color: var(--abs-text);
+  font-weight: 600;
+  font-size: 14.5px;
+  min-height: 44px;
+}
+.side button:hover { background: var(--abs-amber-bg); }
+.side button[data-active="true"] { background: var(--abs-amber-strong); color: var(--abs-on-accent); }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); margin: 16px 10px 8px; }
+.sideGroup:first-child { margin-top: 0; }
+.badge { margin-inline-start: auto; background: var(--abs-amber-bg); color: var(--abs-amber-soft); font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 1px 8px; }
+.side button[data-active="true"] .badge { background: var(--abs-surface); }
+.content { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 4px 32px 32px; overflow-wrap: anywhere; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.grid > section { margin: 0; min-width: 0; }
+.grid button { margin-top: 8px; color: var(--abs-amber-soft); text-decoration: underline; }
 .big { font-size: 28px; font-weight: 800; color: var(--abs-text); }
 .list { display: grid; gap: 10px; list-style: none; margin-top: 14px; }
 .list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding: 13px 4px; }
 .list span { color: var(--abs-muted); } .list button { margin-inline-start: auto; color: var(--abs-amber-soft); text-decoration: underline; }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-.inline input, .inline select { background: var(--abs-surface); border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: var(--abs-text); min-height: 46px; }
+.inline input, .inline select { min-width: 0; max-width: 100%; background: var(--abs-surface); border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: var(--abs-text); min-height: 46px; }
 .primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); margin: 16px 10px 8px; } .badge { margin-inline-start: auto; background: var(--abs-amber); color: #1c1005; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 1px 8px; } .side button { display: flex; align-items: center; gap: 10px; width: 100%; } .search { width: 100%; background: var(--abs-surface); border: 1px solid #334155; border-radius: 8px; padding: 11px 14px; color: var(--abs-text); min-height: 46px; margin-bottom: 12px; } .planForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; border: 1px solid var(--abs-line); border-radius: 12px; padding: 16px; margin-top: 14px; background: var(--abs-surface); } .planForm label { display: grid; gap: 6px; color: var(--abs-muted); font-weight: 600; min-width: 0; } .planForm > span { min-width: 0; overflow-wrap: anywhere; } .planForm input, .planForm select { background: var(--abs-surface); border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; color: var(--abs-text); min-height: 44px; width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.search { width: 100%; background: var(--abs-surface); border: 1px solid #334155; border-radius: 8px; padding: 11px 14px; color: var(--abs-text); min-height: 46px; margin-bottom: 12px; } .planForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; border: 1px solid var(--abs-line); border-radius: 12px; padding: 16px; margin-top: 14px; background: var(--abs-surface); } .planForm label { display: grid; gap: 6px; color: var(--abs-muted); font-weight: 600; min-width: 0; } .planForm > span { min-width: 0; overflow-wrap: anywhere; } .planForm input, .planForm select { background: var(--abs-surface); border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; color: var(--abs-text); min-height: 44px; width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
 .muted { color: var(--abs-muted); margin-top: 14px; }
-.error { color: #fca5a5; margin-top: 16px; } .info { color: var(--abs-accent-soft); margin-top: 16px; }
-@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
-.flatSection { display: grid; gap: 18px; align-content: start; }
+.error { color: var(--saas-error); margin-top: 16px; } .info { color: var(--abs-accent-soft); margin-top: 16px; }
+.flatSection { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); align-content: start; }
 .tabTitle { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
-.bottomBar,.burgerButton,.navSheet{display:none}:global([class*=card]:has([class*=card])){background:transparent!important;border:0!important;box-shadow:none!important}@media (max-width:760px){.side{display:none!important}.grid{grid-template-columns:repeat(2,1fr)!important}main{padding-bottom:84px}table{display:block;overflow-x:auto}tbody,tr,td{display:block;width:100%}.bottomBar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--abs-surface);border-top:2px solid var(--abs-amber,#d97706);padding:10px 6px}.bottomBar a{text-align:center;color:var(--abs-text);text-decoration:none;font-size:12px;padding:6px 2px}.burgerButton{display:block;position:fixed;top:64px;right:14px;z-index:61;width:44px;height:44px;border-radius:12px;border:2px solid var(--abs-amber,#d97706);background:var(--abs-surface);color:var(--abs-text);font-size:20px}.navSheet{display:grid;gap:4px;position:fixed;top:116px;right:14px;left:14px;z-index:61;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.18)}.navSheet a{color:var(--abs-text);text-decoration:none;padding:8px 10px;border-radius:10px}}.layout{margin:24px -32px -32px;grid-template-columns:240px minmax(0,1fr);gap:0}.side{background:var(--abs-sidebar-admin);border:0;border-radius:0;padding:24px 16px;min-height:72vh}.side button{color:var(--abs-text)}.side button[data-active=true]{background:var(--abs-amber);color:#fff}.content{padding:4px 32px 32px}@media (max-width:800px){.layout{margin:16px 0 0}.content{padding:0}}.side [data-active=true]{background:var(--abs-amber)!important;color:#fff!important}.charts{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-top:20px}.chartCard{background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:24px}.bars{display:flex;align-items:flex-end;gap:28px;min-height:180px;padding-top:16px}.barCol{display:grid;justify-items:center;gap:8px;flex:1}.barCol i{display:block;width:52px;border-radius:8px 8px 0 0;background:linear-gradient(180deg,var(--abs-teal),var(--abs-amber))}.donut{width:150px;height:150px;margin:16px auto;border-radius:50%;background:conic-gradient(var(--abs-teal) 0 55%,var(--abs-amber) 55% 82%,var(--abs-line) 82% 100%);display:grid;place-content:center;text-align:center;color:var(--abs-text)}.donut strong{font-size:30px}.exportBtn{width:100%;border:1px solid var(--abs-line);background:var(--abs-surface);color:var(--abs-text);border-radius:10px;padding:11px;font-weight:700;cursor:pointer}@media (max-width:800px){.charts{grid-template-columns:1fr}}</style>
+.charts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr); gap: 20px; }
+.chartCard { background: var(--abs-surface); border: 1px solid var(--abs-line); border-radius: 16px; padding: 24px; }
+.chartCard h2 { font-size: 17px; }
+.bars { display: flex; gap: 16px; margin-top: 24px; }
+.barCol { display: grid; grid-template-rows: auto 148px auto; justify-items: center; gap: 8px; flex: 1; text-align: center; }
+.track { width: min(52px, 100%); display: flex; align-items: end; border-bottom: 1px solid var(--abs-line); }
+.track i { width: 100%; border-radius: 8px 8px 0 0; }
+.donut { position: relative; width: 150px; height: 150px; margin: 16px auto; border-radius: 50%; display: grid; place-content: center; text-align: center; }
+.donut::before { content: ''; position: absolute; inset: 14px; background: var(--abs-surface); border-radius: 50%; }
+.donut strong { position: relative; font-size: 30px; }
+.donut span { position: relative; font-size: 13px; }
+.exportBtn { width: 100%; border: 1px solid var(--abs-line); color: var(--abs-text); border-radius: 10px; padding: 11px; font-weight: 700; }
+.exportBtn:hover { background: var(--abs-amber-bg); }
+.bottomBar, .burgerButton, .scrim { display: none; }
+@media (max-width: 1160px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .charts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 800px) {
+  .layout { margin: 16px 0 0; gap: 16px; grid-template-columns: 208px minmax(0, 1fr); }
+  .content { padding: 0; }
+  .side { padding: 16px 8px; }
+}
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .grid { gap: 12px; }
+  .grid > section { padding: 14px; }
+  .big { font-size: 22px; }
+  .chartCard { padding: 16px; }
+  .side { display: none; }
+  .burgerButton {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    top: 12px;
+    right: 14px;
+    z-index: 62;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--abs-amber);
+    background: var(--abs-surface);
+    color: var(--abs-text);
+  }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .34); }
+  .side.navSheet {
+    display: grid;
+    position: fixed;
+    inset: 64px 14px auto auto;
+    width: min(356px, 100vw - 28px);
+    z-index: 61;
+    min-height: 0;
+    max-height: calc(100dvh - 78px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--abs-surface);
+    border: 1px solid var(--abs-line);
+    border-radius: 16px;
+    padding: 14px;
+    box-shadow: var(--abs-shadow);
+  }
+  .bottomBar {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 59;
+    background: var(--abs-surface);
+    border-top: 2px solid var(--abs-amber);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  }
+  .bottomBar button {
+    color: var(--abs-text);
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 4px 2px;
+    border-radius: 8px;
+  }
+  .bottomBar button[aria-current="page"] { color: var(--abs-amber-soft); background: var(--abs-amber-bg); }
+}
+@media (max-width: 360px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .bottomBar button { font-size: 11px; }
+}
+</style>

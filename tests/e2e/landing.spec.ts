@@ -81,8 +81,21 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
     const cta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
     const ctaBox = await cta.boundingBox()
-    expect(ctaBox?.height).toBe(44)
-    expect(ctaBox?.width).toBeLessThan(200)
+    expect(ctaBox?.height).toBe(width <= 800 ? 44 : 54)
+    if (width <= 800) {
+      expect(ctaBox?.x).toBe(24)
+      expect(ctaBox?.width).toBe(width - 48)
+    } else {
+      expect(ctaBox!.width).toBeGreaterThan(200)
+      expect(ctaBox!.width).toBeLessThan(270)
+    }
+    const hero = page.getByRole('region', { name: /Vos idées/ })
+    await expect(hero).toHaveCSS('background-color', 'rgb(238, 247, 245)')
+    const lines = await hero.locator('h1, h1 + p').evaluateAll(nodes =>
+      nodes.map(node => Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight))),
+    )
+    if (width >= 1280) expect(lines).toEqual([1, 1])
+    if (width === 390) expect(lines).toEqual([2, 3])
   }
 })
 

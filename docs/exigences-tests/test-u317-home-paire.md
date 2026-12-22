@@ -35,14 +35,8 @@ Le test **TEST-U317** doit réussir dans son contexte d’exécution **jsdom/Vit
 Les vérifications observables du test associé comprennent :
 
 ```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
+expect(s).toMatch(/\.heroCopy > p\s*\{[^}]*font-size: 1\.1875rem/)
+expect(s).not.toMatch(/\.heroCopy > p\s*\{[^}]*white-space:\s*nowrap/)
 ```
 
 ### Traçabilité

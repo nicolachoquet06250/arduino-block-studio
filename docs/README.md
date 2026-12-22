@@ -3,7 +3,7 @@ id: GUIDE-DOCS
 titre: "Documentation ArduinoBlock Studio"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-12-16
+mise_a_jour: 2026-12-22
 ---
 
 # Documentation ArduinoBlock Studio
@@ -282,7 +282,7 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 
 ### Page d'accueil commerciale
 
-- [SPEC-68 — Landing page commerciale, page d'accueil du site](specifications/68-landing-page.md)
+- [SPEC-68 — Accueil, navigation, tarifs et comparatif](specifications/68-landing-page.md)
 - [ADR-0023 — Landing page en racine, éditeur sur /editor, routage par pathname](adr/0023-landing-page-accueil-editor.md)
 
 ### SaaS (branche feat/saas-nuxt4, en cours)

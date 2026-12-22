@@ -3,7 +3,7 @@ id: "GUIDE-EXIGENCES-TESTS"
 titre: "Registre des exigences de tests"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: 2026-12-22
 ---
 
 # Registre des exigences de tests
@@ -38,8 +38,8 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [E2E-SAAS-18 — première connexion, import des projets locaux sans perte](e2e-saas-18.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-19 — pages légales brouillon et liens footer](e2e-saas-19.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-20 — parcours vente complet en doubles dev](e2e-saas-20.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
-- [COMP-LANDING-08 — FAQ prix accordéon natif avec marker](comp-landing-08.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
-- [COMP-LANDING-09 — footer home = footer éditeur + documentation](comp-landing-09.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
+- [COMP-LANDING-08 — FAQ de l’accueil dépliée avec chevrons](comp-landing-08.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
+- [COMP-LANDING-09 — Liens du pied de page étendu de l’accueil](comp-landing-09.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [COMP-LANDING-12 — toggle thème mobile dans le burger et pseudo long dans la vignette](comp-landing-12.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [E2E-LAND-07 — thème mobile dans le burger, vignette adaptative pseudo en ellipsis](spec68-landing-e07.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 - [UNIT-SAAS-20 — le propriétaire reçoit Classe & Pro interne gratuit, idempotent](unit-saas-20.md) — [`tests/unit/saasOwnerPlan.test.ts`](../../tests/unit/saasOwnerPlan.test.ts)
@@ -84,7 +84,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [UNIT-SAAS-ESSAI-06 — persistance idempotente](unit-saas-essai-06.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
 - [UNIT-SAAS-ESSAI-07 — cartes fusionnées droits réels](unit-saas-essai-07.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
 - [UNIT-SAAS-ESSAI-08 — plafonds base source unique](unit-saas-essai-08.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
-- [COMP-TARIFS-01 — déconnecté sans comparatif séparé](comp-tarifs-01.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
+- [COMP-TARIFS-01 — Tarifs et comparatif des trois offres pour les visiteurs](comp-tarifs-01.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - [COMP-TARIFS-02 — Maker essai consommé plan actuel](comp-tarifs-02.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - [COMP-TARIFS-03 — Découverte éligible](comp-tarifs-03.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - [COMP-TARIFS-04 — propriétaire plan actuel](comp-tarifs-04.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)

@@ -92,7 +92,7 @@ onUnmounted(() => { void monitor.disconnect() })
 .secondary { background:var(--abs-line); color: var(--abs-muted); border:1px solid var(--abs-surface-2); }
 .primary:hover { background:var(--abs-accent); }
 .secondary:hover { background:var(--abs-surface-2); }
-button:disabled { opacity:.45; cursor:not-allowed; }
+.panel button:disabled { opacity:.45; cursor:not-allowed; }
 .log { flex:1; min-height:130px; overflow:auto; padding:10px; border:1px solid var(--abs-line); border-radius:var(--radius-md); background:var(--abs-bg); font-family:var(--font-mono); user-select:text; }
 .line { display:flex; gap:6px; padding:2px 0; overflow-wrap:anywhere; color:var(--abs-success); }
 .line time { flex-shrink:0; color:var(--abs-muted); }

@@ -8,8 +8,17 @@ import { profileFormValues } from '#shared/saas/profile'
 import { brandFooterTitle, brandHeaderLine, normalizeTitleSuffix, planAllowsTitleSuffix, validateTitleSuffix, TITLE_SUFFIX_MAX_LENGTH } from '#shared/saas/titleSuffix'
 import { setBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 const mobileNavOpen = ref(false)
-function toggleMobileNav() { mobileNavOpen.value = !mobileNavOpen.value }
+const menuButton = ref<HTMLButtonElement>()
 function closeMobileNav() { mobileNavOpen.value = false }
+function dismissMobileNav() {
+  if (!mobileNavOpen.value) return
+  closeMobileNav()
+  menuButton.value?.focus()
+}
+function onMenuFocusOut(event: FocusEvent) {
+  const menu = event.currentTarget as HTMLElement
+  if (event.relatedTarget instanceof Node && !menu.contains(event.relatedTarget)) closeMobileNav()
+}
 const route = useRoute()
 // Chaque onglet est une page distincte (SPEC-89, demande Nicolas
 // 2026-12-19) : /dashboard/vue-ensemble, /dashboard/projets,
@@ -69,8 +78,12 @@ async function validatePromo() {
 // calculée côté serveur quand elle est honnête, sinon mention Stripe).
 const pendingChange = ref<any>(null)
 // « Ma classe » masqué hors Classe & Pro / propriétaire (plan réel chargé).
+const canManageClasses = computed(() => planAllowsClasses(subInfo.value?.plan))
+const mobileShortcuts = computed(() => [
+  'overview', 'projects', canManageClasses.value ? 'classes' : 'subscription', 'profile',
+])
 const visibleGroups = computed(() => groups
-  .map(([group, items]) => [group, items.filter(([key]) => !['classes', 'classProjects'].includes(key) || planAllowsClasses(subInfo.value?.plan))] as const)
+  .map(([group, items]) => [group, items.filter(([key]) => !['classes', 'classProjects'].includes(key) || canManageClasses.value)] as const)
   .filter(([, items]) => items.length))
 // Navigation depuis la recherche paramètres / RAG aide : uniquement
 // vers un onglet visible pour ce compte (classe masquée hors
@@ -90,6 +103,7 @@ async function goTab(target: string, replace = false) {
 watch(() => [route.params.onglet, route.query.onglet, route.query.plan, route.query.periode], () => {
   const key = dashboardTabKeyFromSlug(route.params.onglet)
     ?? dashboardTabKeyFromLegacyOnglet(route.query.onglet)
+  closeMobileNav()
   if (key) tab.value = key
   preselectedPlan.value = String(route.query.plan ?? '')
   period.value = route.query.periode === 'annuel' ? 'annuel' : 'mensuel'
@@ -403,21 +417,29 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <div :class="$style.layout">
-      <nav :class="$style.side" aria-label="Sections de mon espace">
-        <template v-for="[group, items] in visibleGroups" :key="group">
-          <h4 :class="$style.sideGroup">{{ group }}</h4>
-          <NuxtLink v-for="[key, label] in items" :key="key" :to="dashboardTabPath(key)" :class="$style.sideTab" :data-active="tab === key" :aria-current="tab === key ? 'page' : undefined">{{ label }}</NuxtLink>
-        </template>
-        <!-- Lien Administration réservé au propriétaire uniquement
-             (session.isOwner renvoyé par /api/auth/session) : invisible
-             pour support, finance, super admin non-propriétaire et client.
-             L'accès /admin reste vérifié côté serveur. -->
-        <template v-if="session?.isOwner">
-          <h4 :class="$style.sideGroup">Propriétaire</h4>
-          <NuxtLink to="/admin" :class="$style.sideLink">Administration</NuxtLink>
-        </template>
-      </nav>
-      <div :class="$style.content">
+      <div :class="$style.navigation" @keydown.esc="dismissMobileNav" @focusout="onMenuFocusOut">
+        <button ref="menuButton" :class="$style.burgerButton" type="button" aria-controls="dashboard-navigation"
+          :aria-label="mobileNavOpen ? 'Fermer le menu' : 'Ouvrir le menu'" :aria-expanded="mobileNavOpen"
+          @click="mobileNavOpen = !mobileNavOpen">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path :d="mobileNavOpen ? 'M4 4l12 12M4 16L16 4' : 'M2 5h16M2 10h16M2 15h16'" />
+          </svg>
+        </button>
+        <div v-if="mobileNavOpen" :class="$style.scrim" aria-hidden="true" @click="dismissMobileNav" />
+        <nav id="dashboard-navigation" :class="[$style.side, mobileNavOpen && $style.navSheet]" aria-label="Sections de mon espace">
+          <template v-for="[group, items] in visibleGroups" :key="group">
+            <h4 :class="$style.sideGroup">{{ group }}</h4>
+            <NuxtLink v-for="[key, label] in items" :key="key" :to="dashboardTabPath(key)" :class="$style.sideTab"
+              :data-active="tab === key" :aria-current="tab === key ? 'page' : undefined" @click="closeMobileNav">{{ label }}</NuxtLink>
+          </template>
+          <!-- Le serveur contrôle aussi l'accès à /admin. -->
+          <template v-if="session?.isOwner">
+            <h4 :class="$style.sideGroup">Propriétaire</h4>
+            <NuxtLink to="/admin" :class="$style.sideLink" @click="closeMobileNav">Administration</NuxtLink>
+          </template>
+        </nav>
+      </div>
+      <div :class="$style.content" data-dashboard-content>
         <DashboardSettingsSearch :available-tabs="visibleGroups.flatMap(([, items]) => items.map(([key]) => key))"
           @navigate="navigateTab" />
         <template v-if="tab === 'overview' && overview">
@@ -602,23 +624,59 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
          matérialiser la route distincte de chaque onglet. -->
     <NuxtPage />
     <ImportSketchModal v-if="importOpen" :can-import="canImportSketch" :plan-name="session?.plan?.name" @close="importOpen = false" @imported="onSketchImported" />
-  <button :class="$style.burgerButton" type="button" aria-label="Ouvrir le menu" @click="toggleMobileNav">☰</button><div v-if="mobileNavOpen" :class="$style.navSheet"><NuxtLink to="/dashboard/vue-ensemble" @click="closeMobileNav">Vue d’ensemble</NuxtLink><NuxtLink to="/dashboard/projets" @click="closeMobileNav">Mes projets</NuxtLink><NuxtLink to="/dashboard/classe" @click="closeMobileNav">Ma classe</NuxtLink><NuxtLink to="/dashboard/projets-classe" @click="closeMobileNav">Projets de classe</NuxtLink><NuxtLink to="/dashboard/profil" @click="closeMobileNav">Mon profil</NuxtLink><NuxtLink to="/dashboard/abonnement" @click="closeMobileNav">Mon abonnement</NuxtLink><NuxtLink to="/dashboard/factures" @click="closeMobileNav">Mes factures</NuxtLink><NuxtLink to="/dashboard/securite" @click="closeMobileNav">Sécurité</NuxtLink><NuxtLink to="/dashboard/preferences" @click="closeMobileNav">Préférences</NuxtLink><NuxtLink to="/dashboard/aide" @click="closeMobileNav">Aide / Support</NuxtLink></div><nav :class="$style.bottomBar" aria-label="Sections principales"><NuxtLink to="/dashboard/vue-ensemble">Vue d’ensemble</NuxtLink><NuxtLink to="/dashboard/projets">Mes projets</NuxtLink><NuxtLink to="/dashboard/classe">Ma classe</NuxtLink><NuxtLink to="/dashboard/profil">Mon profil</NuxtLink></nav></SaasShell>
+    <nav :class="$style.bottomBar" aria-label="Sections principales">
+      <NuxtLink v-for="key in mobileShortcuts" :key="key" :to="dashboardTabPath(key)"
+        :aria-current="tab === key ? 'page' : undefined" @click="closeMobileNav">{{ dashboardTabLabel(key) }}</NuxtLink>
+    </nav>
+  </SaasShell>
 </template>
 <style module>
-.layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
-.side { display: grid; gap: 6px; background: var(--saas-card); border: 1px solid var(--saas-line); border-radius: 12px; padding: 16px 12px; }
-.sideTab { display: block; text-decoration: none; text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--saas-label); background: transparent; border: 0; cursor: pointer; font-weight: 600; font-size: 14.5px; min-height: 40px; }
-.sideTab[data-active="true"] { background: rgba(20,184,166,.18); color: var(--saas-link, var(--abs-accent-soft)); }
-.sideLink { display: block; text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--abs-amber-soft); font-weight: 700; font-size: 14.5px; min-height: 40px; text-decoration: none; }
-.sideLink:hover { background: rgba(251,191,36,.14); }
-.content { display: grid; gap: 20px; }
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  margin: 24px -32px -32px;
+  align-items: start;
+}
+.navigation { display: contents; }
+.bottomBar, .burgerButton, .scrim { display: none; }
+.side {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 24px 16px;
+  min-height: 72vh;
+  background: var(--abs-sidebar-client);
+}
+.sideTab, .sideLink {
+  display: block;
+  padding: 10px 11px;
+  min-height: 44px;
+  border-radius: 8px;
+  color: var(--saas-label);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.sideTab:hover { background: var(--abs-accent-bg); }
+.sideTab[data-active="true"] { background: var(--abs-teal); color: var(--abs-slate); }
+.sideLink { color: var(--abs-amber-soft); font-weight: 700; }
+.sideLink:hover { background: var(--abs-amber-bg); }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); margin: 16px 10px 8px; }
+.sideGroup:first-child { margin-top: 0; }
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: 4px 32px 32px;
+  overflow-wrap: anywhere;
+}
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
 .big { font-size: 28px; font-weight: 800; color: var(--saas-fg); }
 .list { display: grid; gap: 10px; list-style: none; margin-top: 14px; }
 .list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line); padding: 13px 4px; }
 .list span { color: var(--saas-muted); } .list a { color: var(--saas-link); margin-inline-start: auto; }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; }
-.inline input, .form input, .form select { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg); min-height: 46px; flex: 1; }
+.inline input, .form input, .form select { min-width: 0; background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg); min-height: 46px; flex: 1; }
 .form { display: grid; gap: 15px; margin-top: 8px; }
 .formSection { display: grid; gap: 15px; border: 0; border-top: 1px solid var(--saas-line); padding: 20px 0 4px; margin: 0; min-width: 0; }
 .formSection legend { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); font-weight: 700; padding: 0 6px; }
@@ -627,11 +685,10 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
 .linkBtn { color: var(--saas-link); background: transparent; border: 0; cursor: pointer; text-decoration: underline; padding: 6px 0; }
 .planHot { border: 2px solid #2dd4bf !important; box-shadow: 0 0 0 3px #2dd4bf33; }
-.plan { border: 1px solid #1d5a55; border-radius: 14px; padding: 18px; display: grid; gap: 8px; }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); margin: 16px 10px 8px; } .sideTab { width: 100%; box-sizing: border-box; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { background: transparent; cursor: pointer; font: inherit; border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: var(--abs-brand); }
+.plan { border: 1px solid #1d5a55; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.hello { font-size: 24px; font-weight: 800; } .ghostBtn { background: transparent; cursor: pointer; font: inherit; border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: var(--abs-brand); }
 .muted { color: var(--saas-muted); margin-top: 14px; } .muted a, .content a { color: var(--saas-link); }
 .error { color: var(--saas-error); margin-top: 16px; } .info { color: var(--saas-link); margin-top: 16px; }
-@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } }
 .changeConfirm{border:1px solid #2dd4bf;border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px;line-height:1.55}
 .terms{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0}.terms input{margin-top:3px;width:18px;height:18px;flex:none}.terms a{text-decoration:underline}
 .prefTitle { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
@@ -640,4 +697,86 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .prefSave:hover { background: #2dd4bf; }
 .flatSection { display: grid; gap: 18px; align-content: start; }
 .tabTitle { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
-/* LOT3 dashboard responsive */.flatSection{padding:0;background:transparent;border:0;box-shadow:none}.bottomBar,.burgerButton,.navSheet{display:none}.planBadgeFree{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#15803d;font-size:11px;font-weight:800;letter-spacing:.04em}.planBadgeCurrent{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--abs-teal);color:#fff;font-size:11px;font-weight:800}.plan{display:flex;flex-direction:column}.plan button{margin-top:auto;width:100%}.plan:first-child :global([class*=big]){color:#15803d;font-size:30px;font-weight:800}@media (max-width:760px){.bottomBar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);background:var(--abs-surface);border-top:1px solid var(--abs-line);padding:8px}.bottomBar a{text-align:center;font-size:11px;font-weight:700;color:var(--abs-text);text-decoration:none;padding:8px 2px}.burgerButton{position:fixed;top:14px;right:14px;z-index:61;display:block;width:44px;height:44px;border-radius:12px;border:1px solid var(--abs-line);background:var(--abs-surface);color:var(--abs-text);font-size:20px}.navSheet{position:fixed;inset:64px 12px auto 12px;z-index:61;display:grid;gap:4px;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:12px;box-shadow:0 18px 40px rgba(15,23,42,.22)}.navSheet a{padding:10px;color:var(--abs-text);font-weight:700;text-decoration:none}table{display:block;overflow-x:auto}tbody,tr,td{display:block;width:100%}}@media (max-width:760px){.side{display:none!important}.grid{grid-template-columns:repeat(2,1fr)!important}main{padding-bottom:84px}}:global([class*=card]:has([class*=card])){background:transparent!important;border:0!important;box-shadow:none!important}.planBadgeFree,.planBadgeCurrent{align-self:flex-start}@media (max-width:760px){.grid:has(>.plan){grid-template-columns:1fr!important}}.layout{margin:24px -32px -32px;grid-template-columns:240px minmax(0,1fr);gap:0}.side{background:var(--abs-sidebar-client);border:0;border-radius:0;padding:24px 16px;min-height:72vh}.side button{color:var(--abs-text)}.side button[data-active=true]{background:var(--abs-teal);color:#fff}.content{padding:4px 32px 32px}@media (max-width:800px){.layout{margin:16px 0 0}.content{padding:0}}.side [data-active=true]{background:var(--abs-teal)!important;color:#fff!important}</style>
+.planBadgeFree, .planBadgeCurrent {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.planBadgeFree { background: #dcfce7; color: #15803d; letter-spacing: .04em; }
+.planBadgeCurrent { background: var(--abs-teal); color: var(--abs-slate); }
+.plan button { margin-top: auto; width: 100%; }
+.plan:first-child .big { color: light-dark(#15803d, var(--abs-success)); font-size: 30px; }
+
+@media (max-width: 800px) {
+  .layout { margin: 16px -16px -20px; }
+  .content { padding: 4px 16px 20px; }
+}
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); margin: 16px 0 0; }
+  .content { padding: 0; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .side { display: none; }
+  .burgerButton {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 62;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--abs-line);
+    background: var(--abs-surface);
+    color: var(--abs-text);
+  }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, .34); }
+  .navSheet {
+    position: fixed;
+    inset: 64px 14px auto auto;
+    width: min(356px, 100vw - 28px);
+    z-index: 61;
+    display: grid;
+    gap: 4px;
+    min-height: 0;
+    max-height: calc(100dvh - 78px - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px;
+    border: 1px solid var(--abs-line);
+    border-radius: 16px;
+    background: var(--abs-surface);
+    box-shadow: var(--abs-shadow);
+  }
+  .navSheet .sideGroup { margin: 8px 10px 4px; }
+  .bottomBar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 59;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: var(--abs-surface);
+    border-top: 1px solid var(--abs-line);
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .bottomBar a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--abs-text);
+    text-decoration: none;
+    border-radius: 8px;
+    padding: 4px 2px;
+  }
+  .bottomBar a[aria-current="page"] { color: var(--abs-accent-soft); background: var(--abs-accent-bg); }
+}
+@media (min-width: 370px) and (max-width: 760px) {
+  .grid:not(:has(> .plan)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+</style>

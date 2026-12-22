@@ -1,20 +1,20 @@
 ---
 id: "TEST-U293"
-titre: Exigence de test - COMP-HOMEC-03 prix centres pilule sombre eyebrow masque
+titre: Exigence de test - COMP-HOMEC-03 prix centrés, période active sombre et libellés des offres visibles
 type: "specification"
 statut: "implémenté"
 mise_a_jour: "2026-10-14"
 ---
 
-# Exigence de test — COMP-HOMEC-03 prix centres pilule sombre eyebrow masque
+# Exigence de test — COMP-HOMEC-03 prix centrés, période active sombre et libellés des offres visibles
 
 ## Contexte
 
-Exigence associée au test de composants Vitest intitulé « COMP-HOMEC-03 prix centres pilule sombre eyebrow masque
+Exigence associée au test de composants Vitest intitulé « COMP-HOMEC-03 prix centrés, période active sombre et libellés des offres visibles
 
 ## Objectifs
 
-Vérifier automatiquement le comportement : COMP-HOMEC-03 prix centres pilule sombre eyebrow masque
+Vérifier automatiquement le comportement : COMP-HOMEC-03 prix centrés, période active sombre et libellés des offres visibles
 
 ## Description
 
@@ -25,7 +25,7 @@ Le test **TEST-U293** doit réussir dans son contexte d’exécution **jsdom/Vit
 ### Implémentation du test
 
 - Fichier de test : [`tests/components/homeCentered.test.ts`](../../tests/components/homeCentered.test.ts)
-- Nom / identification : `COMP-HOMEC-03 prix centres pilule sombre eyebrow masque`
+- Nom / identification : `COMP-HOMEC-03 prix centrés, période active sombre et libellés des offres visibles`
 - Classification : test de composants (Vitest + Vue Test Utils)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
 - Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
@@ -35,14 +35,11 @@ Le test **TEST-U293** doit réussir dans son contexte d’exécution **jsdom/Vit
 Les vérifications observables du test associé comprennent :
 
 ```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
+const pricing = read('app/components/landing/PricingSection.vue')
+expect(pricing).toMatch(/\.title\s*\{[^}]*text-align:\s*center/)
+expect(pricing).toMatch(/button\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--abs-text\)/)
+expect(pricing).toContain('$style.tag')
+expect(pricing).not.toMatch(/\.tag\s*\{[^}]*display:\s*none/)
 ```
 
 ### Traçabilité
@@ -56,7 +53,7 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm run test:components -- tests/components/homeCentered.test.ts` et contrôler le cas `COMP-HOMEC-03 prix centres pilule sombre eyebrow masque
+Exécuter `npm run test:components -- tests/components/homeCentered.test.ts` et contrôler le cas `COMP-HOMEC-03 prix centrés, période active sombre et libellés des offres visibles
 
 ## Références
 

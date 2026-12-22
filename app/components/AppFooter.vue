@@ -1,13 +1,6 @@
 <script setup lang="ts">
-// Footer unique du produit : celui de l'éditeur, réutilisé à l'identique
-// sur la home (avec le lien Documentation en plus, demande Nicolas
-// 2026-12-17). Quand Documentation est présent, Mentions légales,
-// CGV / CGU et Confidentialité sont placés du même côté qu'elle, à
-// droite (demande Nicolas 2026-12-18) ; sans Documentation (éditeur),
-// la ligne reste inchangée. Le groupe légal + Documentation est un
-// conteneur flex aligné à droite : en mobile, les liens qui
-// retournent à la ligne restent à droite, jamais ramenés à gauche
-// (demande Nicolas 2026-12-19, capture à l'appui).
+// Contenu partagé par l'éditeur, les pages publiques et les espaces
+// connectés. Seule la page d'accueil utilise la présentation étendue.
 import { computed } from 'vue'
 import { brandFooterTitle, normalizeTitleSuffix } from '#shared/saas/titleSuffix'
 import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
@@ -15,7 +8,7 @@ import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // suffixe (Classe & Pro / propriétaire), « Arduino Block Studio »
 // sans. Prop fournie (dashboard SSR) = valeur imposée ; sinon
 // suffixe du compte connecté, aucun pour un visiteur déconnecté.
-const props = withDefaults(defineProps<{ documentation?: boolean, titleSuffix?: string | null }>(),
+const props = withDefaults(defineProps<{ documentation?: boolean, home?: boolean, titleSuffix?: string | null }>(),
   { documentation: false, titleSuffix: undefined })
 const sessionSuffix = useBrandTitleSuffix()
 const footerTitle = computed(() => brandFooterTitle(
@@ -24,7 +17,7 @@ const copyrightYear = new Date().getFullYear()
 </script>
 
 <template>
-  <footer :class="$style.footer">
+  <footer :class="[$style.footer, home && $style.home]">
     <div :class="$style.footerCredits">
       <span>By Nicolas Choquet<span :class="$style.footerSeparator"> | </span><a :class="$style.footerSecondLine" href="https://nicovers06.fr">nicovers06.fr</a></span>
       <span :class="$style.footerCopyright">© {{ copyrightYear }}<span :class="$style.footerSeparator"> - </span><span :class="$style.footerSecondLine" data-footer-title>{{ footerTitle }}</span></span>
@@ -40,12 +33,16 @@ const copyrightYear = new Date().getFullYear()
         <i class="fa-brands fa-github" aria-hidden="true" />
         <span>nicolachoquet06250</span>
       </a>
-      <span :class="[$style.footerLegalGroup, documentation && $style.footerLegalGroupRight]">
+      <span :class="[$style.footerLegalGroup, documentation && !home && $style.footerLegalGroupRight]">
         <NuxtLink to="/mentions-legales">Mentions légales</NuxtLink>
         <NuxtLink to="/cgv">CGV / CGU</NuxtLink>
         <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>
         <NuxtLink v-if="documentation" to="/docs/">
-          <i class="fa-solid fa-book" aria-hidden="true" />
+          <svg v-if="home" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 18c0-2-1.6-3-3.5-3H1.7V2h4.8C8.4 2 10 3 10 5m0 13c0-2 1.6-3 3.5-3h4.8V2h-4.8C11.6 2 10 3 10 5v13Z" />
+          </svg>
+          <i v-else class="fa-solid fa-book" aria-hidden="true" />
           <span>Documentation</span>
         </NuxtLink>
       </span>
@@ -72,18 +69,8 @@ const copyrightYear = new Date().getFullYear()
 .footerLinks { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-top: 2px; }
 .footerLinks a { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; min-width: 24px; }
 .footerLinks i { font-size: 16px; }
-/* Demandes Nicolas 2026-12-18 et 2026-12-19 : Mentions légales,
-   CGV / CGU et Confidentialité du côté du lien Documentation, à
-   droite sur la 2e ligne (home / abonnements / dashboard), et le
-   groupe reste aligné à droite même quand il retourne à la ligne
-   en mobile : chaque ligne wrappée est collée au bord droit, le
-   retour à la ligne ne ramène jamais les liens à gauche. Le groupe
-   occupe l'espace restant à droite des liens sociaux et aligne ses
-   propres lignes à droite (justify-content: flex-end) ; flex-basis
-   0 le garde sur la ligne des liens sociaux au lieu de le renvoyer
-   entier à la ligne suivante. Sans
-   Documentation (éditeur), display: contents laisse les liens
-   participer directement à la ligne, inchangée. */
+/* Pages compactes avec documentation : garder le groupe aligné à
+   droite même quand il passe sur plusieurs lignes (E2E-SAAS-33). */
 .footerLegalGroup { display: contents; }
 .footerLegalGroupRight {
   display: flex;
@@ -103,4 +90,30 @@ const copyrightYear = new Date().getFullYear()
   .footerSecondLine { display: block; }
 }
 .footer{background:var(--abs-surface);color:var(--abs-muted);border-top:1px solid var(--abs-line)}.footer a{color:var(--abs-text)}
+
+.home {
+  padding: 24px max(4.4444%, (100% - 1312px) / 2) 26px;
+  background: light-dark(#eef4f6, var(--abs-surface));
+  color: light-dark(#334155, var(--abs-text));
+  font-size: .9375rem;
+  line-height: 24px;
+}
+.home .footerCredits { gap: 8px; flex-wrap: wrap; }
+.home .footerCopyright { margin: 0; text-align: start; overflow-wrap: anywhere; }
+.home .footerSeparator, .home .footerSecondLine { display: inline; }
+.home .footerLinks { margin-block-start: 14px; }
+.home .footerLinks a { gap: 8px; }
+.home .footerLinks > a { text-decoration: none; }
+.home .footerLinks > a span { text-decoration: underline; }
+.home .footerLinks i { font-size: 20px; }
+.home .footerLinks > a:first-child i { font-size: 22px; }
+.home .footerLegalGroup { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.home a { color: var(--abs-accent); text-underline-offset: .2em; }
+.home a:hover { color: var(--abs-accent-soft); }
+@media (max-width: 800px) {
+  .home { padding: 20px 24px; font-size: .875rem; line-height: 22px; }
+  .home .footerCredits { flex-direction: column; gap: 9px; }
+  .home .footerLinks { margin-block-start: 8px; row-gap: 10px; }
+  .home .footerLegalGroup { flex-basis: 100%; gap: 4px 18px; }
+}
 </style>

@@ -3,7 +3,7 @@ id: "E2E-SAAS-22"
 titre: "Exigence de test — home déconnectée et éditeur direct en démo"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — home déconnectée et éditeur direct en démo
@@ -27,6 +27,8 @@ Home déconnectée et éditeur direct en démo.
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo`
 - Résultat attendu : aucune mention sans compte, hrefs exacts, accès direct éditeur déconnecté en démo désactivée.
+
+Sur mobile, vérifier le lien de connexion dans le menu ouvert et la destination du bouton réservé au grand écran.
 
 ## Contraintes et limites
 

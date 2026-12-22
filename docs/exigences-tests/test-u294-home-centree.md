@@ -35,14 +35,9 @@ Le test **TEST-U294** doit réussir dans son contexte d’exécution **jsdom/Vit
 Les vérifications observables du test associé comprennent :
 
 ```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
+const pricing = read('app/components/landing/PricingSection.vue')
+expect(pricing).toMatch(/\$style\.details[\s\S]*<table[\s\S]*<\/table>[\s\S]*\$style\.faqTitle[\s\S]*<details v-for=/)
+expect(pricing).not.toMatch(/\.faq details\s*\{[^}]*border-radius/)
 ```
 
 ### Traçabilité

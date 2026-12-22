@@ -126,12 +126,14 @@ describe('landing page', () => {
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-08: pricing FAQ is a native exclusive accordion with a right marker', () => {
+  it('COMP-LANDING-08: home FAQ starts expanded with independent answers and right markers', () => {
     const wrapper = mount(LandingPage)
     try {
       const items = wrapper.findAll('details')
       expect(items).toHaveLength(5) // + FAQ changement de plan (ADR-0036)
       for (const item of items) {
+        expect(item.attributes('open')).toBeDefined()
+        expect(item.attributes('name')).toBeUndefined()
         const summary = item.get('summary')
         // Question à gauche, marker chevron à droite dans le summary.
         expect(summary.element.children).toHaveLength(2)
@@ -141,14 +143,13 @@ describe('landing page', () => {
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-09: home footer is the editor footer plus the documentation link', () => {
+  it('COMP-LANDING-09: the expanded home footer keeps the editor links and adds documentation', () => {
     const wrapper = mount(LandingPage)
     try {
       const footer = wrapper.get('footer')
       expect(footer.text()).toContain('By Nicolas Choquet | nicovers06.fr')
       expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block Studio`)
-      // Documentation en dernier de la 2e ligne (nav), poussé à droite par
-      // margin-left:auto (demande Nicolas 2026-12-17).
+      // L'accueil conserve tous les liens du pied de page compact.
       expect(footer.findAll('a').map(link => link.attributes('href'))).toEqual([
         'https://nicovers06.fr',
         'https://www.linkedin.com/in/nicolas-choquet-23323993',
@@ -162,7 +163,9 @@ describe('landing page', () => {
       ])
       const navLinks = footer.get('nav').findAll('a')
       expect(navLinks[navLinks.length - 1]?.attributes('href')).toBe('/docs/')
-      expect(footer.get('a[href="/docs/"]').text()).toContain('Documentation')
+      const documentation = footer.get('a[href="/docs/"]')
+      expect(documentation.text()).toContain('Documentation')
+      expect(documentation.get('svg').attributes('aria-hidden')).toBe('true')
     } finally { wrapper.unmount() }
   })
 

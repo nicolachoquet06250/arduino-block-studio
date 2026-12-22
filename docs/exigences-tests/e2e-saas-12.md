@@ -3,7 +3,7 @@ id: "E2E-SAAS-12"
 titre: "Exigence de test — home tarifs et page abonnements"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — home tarifs et page abonnements
@@ -22,7 +22,9 @@ Valider automatiquement : home tarifs et page abonnements.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné`
-- Résultat attendu : home tarifs et page abonnements : comportement vérifié, idempotence et refus sans configuration inclus.
+- Résultat attendu : le choix annuel met à jour le prix affiché. La page des abonnements porte un titre principal et la souscription redirige vers l’inscription avec le plan Maker.
+
+Sur téléphone, ouvrir le menu avant de suivre le lien Tarifs. Vérifier la route `/abonnements` avant la présélection du plan.
 
 ## Contraintes et limites
 

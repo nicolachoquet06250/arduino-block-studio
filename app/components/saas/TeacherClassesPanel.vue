@@ -105,5 +105,5 @@ const statusLabel = (session: any) => !session ? 'Aucune session'
 .list li { display: flex; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding: 10px 2px; }
 .list span { color: var(--saas-muted, var(--abs-muted)); }
 .danger { color: #fca5a5; border: 1px solid #7f1d1d; border-radius: 10px; padding: 10px 14px; background: transparent; cursor: pointer; margin-top: 10px; }
-details { display: grid; gap: 10px; }
+.wrap details { display: grid; gap: 10px; }
 </style>

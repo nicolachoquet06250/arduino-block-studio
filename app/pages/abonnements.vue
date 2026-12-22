@@ -69,5 +69,5 @@ useSeoMeta({
 }
 .page :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
-@media (max-width: 800px) { .shell { width: calc(100% - 32px); } }
+@media (max-width: 800px) { .shell { width: calc(100% - 48px); } }
 </style>

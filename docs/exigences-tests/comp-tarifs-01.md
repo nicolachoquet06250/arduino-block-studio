@@ -1,31 +1,28 @@
 ---
 id: "COMP-TARIFS-01"
-titre: "Exigence de test — déconnecté sans comparatif séparé"
+titre: "Exigence de test — Tarifs et comparatif des trois offres pour les visiteurs"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
-# Exigence de test — déconnecté sans comparatif séparé
+# Exigence de test — Tarifs et comparatif des trois offres pour les visiteurs
 
 ## Contexte
 
-Demande Nicolas 2026-12-18 : home connectée sans lien « Mon espace »
-(vignette pseudo), bouton du plan en cours désactivé, essai gratuit
-unique par compte (jamais redonné au changement de plan payant),
-comparatif fusionné dans les cartes prix sans doublon.
+La page d’accueil et la page des abonnements partagent les mêmes offres et reprennent les droits de chaque plan.
 
 ## Objectifs
 
-déconnecté sans comparatif séparé.
+Vérifier les trois cartes, les sept lignes du tableau et l’essai des offres payantes.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
-- Nom / identification : `COMP-TARIFS-01: déconnecté, essai proposé, aucun comparatif séparé, droits réels`
-- Résultat attendu : comportement vérifié par le cas associé.
+- Nom / identification : `COMP-TARIFS-01: déconnecté, essai proposé, comparatif des trois offres, droits réels`
+- Résultat attendu : Les titres et les droits reprennent les données du catalogue. Les formats d’import sont identifiés, y compris quand ils sont exclus du plan. La période initiale est mensuelle.
 
 ## Contraintes et limites
 

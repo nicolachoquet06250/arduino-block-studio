@@ -261,8 +261,11 @@ test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', asy
   await expect(page.getByText('Le plus choisi', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Annuel/ }).click()
   await expect(page.getByText('7,20 €').first()).toBeVisible()
+  const menu = page.getByRole('button', { name: 'Ouvrir le menu' })
+  if (await menu.isVisible()) await menu.click()
   await page.getByRole('link', { name: 'Tarifs' }).click()
-  await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
+  await expect(page).toHaveURL(/\/abonnements$/)
+  await expect(page.getByRole('heading', { level: 1, name: /Commencez gratuitement/ })).toBeVisible()
   await page.getByRole('link', { name: 'Essayer 14 jours gratuitement' }).first().click()
   await expect(page).toHaveURL(/inscription\?plan=maker/)
 })
@@ -280,18 +283,25 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   expect(markerBox!.x).toBeGreaterThan(summaryBox!.x + summaryBox!.width / 2)
   expect(Math.abs((markerBox!.y + markerBox!.height / 2) - (summaryBox!.y + summaryBox!.height / 2))).toBeLessThan(2)
   // Ouverture du premier bloc : le voisin garde sa hauteur naturelle.
+  const closedHeight = (await items.first().boundingBox())!.height
   const neighbourBefore = (await items.nth(1).boundingBox())!.height
   await summaries.first().click()
   const openedHeight = (await items.first().boundingBox())!.height
   const neighbourAfter = (await items.nth(1).boundingBox())!.height
+  expect(openedHeight).toBeGreaterThan(closedHeight)
   expect(neighbourAfter).toBeCloseTo(neighbourBefore, 0)
-    })
+  await summaries.nth(1).click()
+  await expect(items.nth(1)).toHaveJSProperty('open', true)
+  await expect(items.first()).toHaveJSProperty('open', false)
+})
 
 test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de la page', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   // Dashboard puis admin partagent le shell : ni header ni main ne doivent
   // former une carte englobante (bordure, radius, marges, largeur réduite).
+  const viewport = page.viewportSize()!
   for (const route of ['dashboard', 'admin']) {
+    await page.setViewportSize(viewport)
     await page.goto(route)
     const geometry = await page.evaluate(() => {
       const header = document.querySelector('header')!
@@ -325,16 +335,47 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
     // Le main n'a aucune bordure ; seul le header garde son filet bas.
     expect(geometry.main.borderBottom).toBe('0px')
     expect(geometry.header.borderBottom).toBe('1px')
+    // Un choix de thème explicite prévaut même sur un système sombre.
+    await page.emulateMedia({ colorScheme: 'dark' })
+    const shell = page.locator('[data-theme]').first()
+    await shell.evaluate(node => node.setAttribute('data-theme', 'light'))
+    await expect(page.locator('main')).toHaveCSS('background-color',
+      route === 'admin' ? 'rgb(255, 250, 240)' : 'rgb(243, 248, 246)')
+    await shell.evaluate(node => node.setAttribute('data-theme', 'system'))
+    await expect(page.locator('main')).toHaveCSS('background-color',
+      route === 'admin' ? 'rgb(13, 10, 5)' : 'rgb(10, 15, 30)')
+    // Le lien de fin de page reste cliquable au-dessus de la barre fixe.
+    await page.setViewportSize({ width: 390, height: 720 })
+    const docs = page.locator('footer').getByRole('link', { name: /Documentation/ })
+    await docs.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await expect(docs).toBeInViewport({ ratio: 1 })
+    await docs.click({ trial: true })
   }
 })
 
 test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', async ({ page }) => {
+  const desktop = { width: 1440, height: 900 }
+  const mobile = { width: 390, height: 640 }
+  await page.setViewportSize(desktop)
+  const menu = page.getByRole('navigation', { name: 'Sections de mon espace' })
+  const openMenu = page.getByRole('button', { name: 'Ouvrir le menu' })
+  const shortcuts = page.getByRole('navigation', { name: 'Sections principales' })
+  const destinations = () => menu.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))
   // Propriétaire : lien visible dans la sidebar du dashboard, mène à /admin ;
   // retour par la vignette pseudo (plus de lien « Mon espace », 2026-12-18).
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   const adminLink = page.getByRole('link', { name: 'Administration', exact: true })
   await expect(adminLink).toBeVisible()
+  await expect(adminLink).toHaveAttribute('href', '/admin')
+  const ownerLinks = await destinations()
+  await page.setViewportSize(mobile)
+  await expect(shortcuts.getByRole('link', { name: 'Ma classe' })).toBeVisible()
+  await openMenu.click()
+  expect(await destinations()).toEqual(ownerLinks)
+  // Le dernier lien reste accessible dans le panneau défilant.
   await adminLink.click()
+  await expect(page).toHaveURL(/\/admin(?:[/?#]|$)/)
+  await page.setViewportSize(desktop)
   await expect(page.getByText(/Super admin/).first()).toBeVisible()
   await expect(page.locator('header').getByRole('link', { name: 'Mon espace' })).toHaveCount(0)
   await page.locator('header').getByRole('link', { name: 'Nicolas Choquet' }).click()
@@ -344,6 +385,18 @@ test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', a
   // Cliente Maker : aucun lien Administration.
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0)
+  const makerLinks = await destinations()
+  await page.setViewportSize(mobile)
+  await expect(page.locator('[data-dashboard-content]')).toHaveCSS('width', '358px')
+  await openMenu.click()
+  expect(await destinations()).toEqual(makerLinks)
+  await expect(page.getByRole('link', { name: /Administration|Ma classe|Projets par classe/ })).toHaveCount(0)
+  await menu.getByRole('link', { name: 'Factures' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/factures$/)
+  await expect(menu).toBeHidden()
+  await shortcuts.getByRole('link', { name: 'Mon abonnement' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/abonnement$/)
+  await page.setViewportSize(desktop)
   await page.getByRole('button', { name: 'Se déconnecter' }).click()
   // Rôles support et finance : aucun lien Administration non plus.
   for (const [email, label] of [['support@exemple.fr', 'Support'], ['finance@exemple.fr', 'Finance']] as const) {
@@ -584,8 +637,12 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
 // systématique, connecté = droits du plan réel.
 test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
   await page.goto('./')
-  await expect(page.locator('body')).toContainText(/sans compte/i)
-  await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
+  await expect(page.locator('body')).not.toContainText(/sans compte/i)
+  const menu = page.getByRole('button', { name: 'Ouvrir le menu' })
+  if (await menu.isVisible()) await menu.click()
+  await expect(page.locator('header').getByRole('link', { name: 'Se connecter' }))
+    .toHaveAttribute('href', /\/connexion$/)
+  await expect(page.locator('header a[href="/connexion"]', { hasText: 'Essayer gratuitement' }))
     .toHaveAttribute('href', /\/connexion$/)
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))
     .toHaveAttribute('href', /\/editor\/\?demo=1$/)

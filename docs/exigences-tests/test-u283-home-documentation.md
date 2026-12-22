@@ -35,14 +35,12 @@ Le test **TEST-U283** doit réussir dans son contexte d’exécution **jsdom/Vit
 Les vérifications observables du test associé comprennent :
 
 ```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
+const page = read('app/pages/index.vue')
+expect(page).toMatch(/\.heroVisual\s*\{[^}]*position: relative/)
+expect(page).toMatch(/\.hardware\s*\{[^}]*width: 57%/)
+expect(page).toContain('rotate(3deg)')
+expect(page).toContain('rotate(-2.2deg)')
+expect(page).toMatch(/\.hero\s*\{[^}]*padding: [^;]* 24px /)
 ```
 
 ### Traçabilité

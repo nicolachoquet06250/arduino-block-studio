@@ -1,63 +1,36 @@
 ---
 id: "TEST-U279"
-titre: Exigence de test - COMP-ADMIN-01 couvre les douze vues admin reelles
+titre: "Exigence de test — COMP-ADMIN-01 affiche les quatorze sections autorisées et suit les URL"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
-# Exigence de test — COMP-ADMIN-01 couvre les douze vues admin reelles
+# Exigence de test — COMP-ADMIN-01 affiche les quatorze sections autorisées et suit les URL
 
 ## Contexte
 
-Exigence associée au test de composants Vitest intitulé « COMP-ADMIN-01 couvre les douze vues admin reelles
+La page `app/pages/admin.vue` dessert le menu mobile et la navigation sur ordinateur.
 
 ## Objectifs
 
-Vérifier automatiquement le comportement : COMP-ADMIN-01 couvre les douze vues admin reelles
+Les quatorze destinations du propriétaire sont accessibles depuis les paramètres de l’URL. Le menu indique la section active et sélectionne la première section permise pour une adresse inconnue. Le rôle Support accède aux utilisateurs sans voir les prix ni les pages légales.
 
 ## Description
 
-### Exigence vérifiable
-
-Le test **TEST-U279** doit réussir dans son contexte d’exécution **jsdom/Vitest**, sans avertissement de divergence fonctionnelle. Tout comportement modifié doit entraîner une mise à jour simultanée de ce document et du test.
-
-### Implémentation du test
-
 - Fichier de test : [`tests/components/adminRedesign.test.ts`](../../tests/components/adminRedesign.test.ts)
-- Nom / identification : `COMP-ADMIN-01 couvre les douze vues admin reelles`
-- Classification : test de composants (Vitest + Vue Test Utils)
-- Préconditions : application fraîchement chargée ou environnement de test isolé
-- Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
+- Nom / identification : `COMP-ADMIN-01 affiche les quatorze sections autorisées et suit les URL`
 
-### Assertions mesurables
-
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
-
-### Traçabilité
-
-Ce document doit correspondre à **un seul cas de test** et demeurer rattaché à son fichier source. Les tests paramétrés sont déclinés par valeur.
-
+Vue Test Utils monte la page avec une session, une route réactive et des réponses locales fournies par `tests/components/adminFixture.ts`.
 
 ## Contraintes et limites
 
-Le test ne prouve que les règles exprimées par ses assertions ; aucune validation d’appareils physiques ou navigateurs non configurés n’est présumée.
+Le test utilise jsdom. Les dimensions et le défilement du menu sont à vérifier dans un navigateur.
 
 ## Validation
 
-Exécuter `npm run test:components -- tests/components/adminRedesign.test.ts` et contrôler le cas `COMP-ADMIN-01 couvre les douze vues admin reelles
+Exécuter `npx vitest run tests/components/adminRedesign.test.ts`.
 
 ## Références
 
-[`tests/components/adminRedesign.test.ts`](../../tests/components/adminRedesign.test.ts) · [Index des exigences](README.md)
+[SPEC-76](../specifications/76-administration-super-admin.md) · [Index des exigences](README.md)

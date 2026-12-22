@@ -35,14 +35,8 @@ Le test **TEST-U318** doit réussir dans son contexte d’exécution **jsdom/Vit
 Les vérifications observables du test associé comprennent :
 
 ```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
+expect(pricing).toMatch(/\.comparison tr\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/)
+expect(pricing).toMatch(/\.comparison th:first-child\s*\{\s*grid-column:\s*1 \/ -1/)
 ```
 
 ### Traçabilité

@@ -3,7 +3,7 @@ id: "TEST-U290"
 titre: Exigence de test - COMP-SHELL-04 tokens sidebar contenu light dark
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — COMP-SHELL-04 tokens sidebar contenu light dark
@@ -32,18 +32,7 @@ Le test **TEST-U290** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+Le fond et le menu latéral suivent le thème actif. Les règles liées au système sont limitées à `[data-theme="system"]`. E2E-SAAS-14 vérifie aussi le style calculé dans Chromium.
 
 ### Traçabilité
 

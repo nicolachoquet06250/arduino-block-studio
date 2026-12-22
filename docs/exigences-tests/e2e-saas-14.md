@@ -3,7 +3,7 @@ id: "E2E-SAAS-14"
 titre: "Exigence de test — dashboard et admin sans carte racine"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — dashboard et admin sans carte racine
@@ -23,6 +23,8 @@ Valider automatiquement en navigateur réel, sur le dashboard et sur l'admin : h
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de la page`
 - Résultat attendu : géométrie header/main égale à la largeur du viewport, styles calculés sans carte racine sur les deux routes.
+
+Avec un système sombre, vérifier les couleurs des deux espaces en mode clair et en mode système. À 390 px de largeur, le lien Documentation reste visible et cliquable en bas du pied de page.
 
 ## Contraintes et limites
 

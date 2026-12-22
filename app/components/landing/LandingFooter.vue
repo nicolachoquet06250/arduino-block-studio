@@ -3,9 +3,9 @@ import AppFooter from '../AppFooter.vue'
 // Même footer que l'éditeur, lien Documentation en plus. Le suffixe
 // du titre (SPEC-91) est transmis quand la page le connaît déjà
 // (dashboard SSR) ; sinon AppFooter lit la session du compte.
-withDefaults(defineProps<{ titleSuffix?: string | null }>(), { titleSuffix: undefined })
+withDefaults(defineProps<{ titleSuffix?: string | null, home?: boolean }>(), { titleSuffix: undefined })
 </script>
 
 <template>
-  <AppFooter documentation :title-suffix="titleSuffix" />
+  <AppFooter documentation :home="home" :title-suffix="titleSuffix" />
 </template>

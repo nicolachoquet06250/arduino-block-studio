@@ -167,7 +167,7 @@ async function deleteImage(image: LegalEditorImage) {
   <AdminActionLoader :label="pendingLabel" />
 </template>
 <style module>
-.panel { display: grid; gap: 16px; align-content: start; }
+.panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
 .head { display: flex; flex-wrap: wrap; gap: 16px; align-items: start; justify-content: space-between; }
 .title { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
 .muted { color: var(--saas-muted, var(--abs-muted)); margin-top: 6px; line-height: 1.55; }
@@ -177,8 +177,8 @@ async function deleteImage(image: LegalEditorImage) {
 .actions button:disabled { opacity: .45; cursor: not-allowed; }
 .primary { background: var(--saas-primary, var(--abs-brand)) !important; color: var(--abs-on-accent) !important; border-color: transparent !important; }
 .meta { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 14px; }
-.meta label { display: grid; gap: 6px; color: var(--saas-label, var(--abs-line)); font-weight: 650; font-size: 13.5px; }
-.meta input { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 8px; padding: 11px 14px; color: var(--saas-fg, var(--abs-text)); min-height: 46px; }
+.meta label { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 6px; color: var(--saas-label, var(--abs-line)); font-weight: 650; font-size: 13.5px; }
+.meta input { min-width: 0; width: 100%; background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 8px; padding: 11px 14px; color: var(--saas-fg, var(--abs-text)); min-height: 46px; }
 .error { color: var(--saas-error, #fca5a5); }
 .info { color: var(--saas-link, var(--abs-accent-soft)); }
 .history { display: grid; gap: 10px; border-top: 1px solid var(--saas-line, var(--abs-line)); padding-top: 18px; }

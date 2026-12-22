@@ -80,7 +80,7 @@ async function navigate(id: string) {
 .primary { background:var(--abs-accent); color:var(--color-white); border-color:transparent; }
 .secondary { background:var(--abs-line); }
 .primary:hover,.secondary:hover { filter:brightness(1.15); }
-button:disabled { opacity:.35; cursor:not-allowed; }
+.panel button:disabled { opacity:.35; cursor:not-allowed; }
 .meta { display:flex; gap:10px; flex-wrap:wrap; color:var(--abs-muted); }
 .meta strong { color:var(--abs-text); }
 .current,.breakpoints { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:10px; border:1px solid var(--abs-line); border-radius:var(--radius-lg); background:var(--abs-bg); }
