@@ -28,6 +28,23 @@ Le sommaire précède l’article sur l’accueil mobile. Sur les fiches mobiles
 
 Le pied de page de chaque fiche mesure `45px` de hauteur, sans padding supérieur. Il centre verticalement son libellé et son lien vers la source Markdown, y compris lorsque la largeur impose un retour à la ligne.
 
+### Thème de lecture
+
+L’accueil, l’index et les fiches suivent les changements de `prefers-color-scheme` sans rechargement. Un choix explicite « Clair » ou « Sombre » sur les pages publiques prévaut sur le système. [usePublicTheme](../../app/composables/usePublicTheme.ts) lit la valeur `light` ou `dark` de la clé `arduino-block-studio.landing-theme` dans `localStorage`. En l’absence de préférence valide ou si le navigateur refuse la lecture, le portail suit le système.
+
+En mode sombre, les maquettes Figma `97:398` et `97:438` donnent les mêmes couleurs sur ordinateur et mobile.
+
+| Élément | Couleur |
+|---|---|
+| Fond de page et du pied de page public | `#0a0f1e` |
+| Fond du sommaire et du contenu | `#141e33` |
+| Titres et réponse de l’IA | `#e8eef7` |
+| Texte secondaire | `#9fb0c3` |
+| Fond du champ de recherche | `#0f172a` |
+| Onglet sélectionné et bouton de recherche IA | Fond `#2dd4bf`, texte `#042f2e` |
+| Liens de l’article et des sources, texte du profil | `#5eead4` |
+| Fond du profil | `#134e4a` |
+
 ## Contraintes et limites
 
 Le Markdown est rendu avec un parseur dédié et assaini avant injection dans le DOM pour interdire le JavaScript ou le HTML dangereux. Aucune modification des blocs, stores ou code Arduino. Aucun serveur de documentation distinct. Les autres ressources référencées hors `docs/` sont ouvertes sur GitHub.
@@ -35,6 +52,8 @@ Le Markdown est rendu avec un parseur dédié et assaini avant injection dans le
 ## Validation
 
 Contrôler le catalogue, les liens des guides et des familles, la sécurité du Markdown, le retour à la home et les parcours sur ordinateur, tablette et mobile. Vérifier la lisibilité et le défilement des réponses dans le sommaire.
+
+[E2E-DOCS-01](../exigences-tests/e2e-docs-01.md) vérifie les couleurs calculées lors du passage du système au mode sombre, la priorité des deux choix explicites et le maintien du mode sombre lors de la navigation vers une page Markdown.
 
 ## Références
 

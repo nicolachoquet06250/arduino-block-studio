@@ -14,9 +14,13 @@ test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navi
   expect(editorHtml).toContain('name="twitter:card" content="summary_large_image"')
   expect(docsHtml).toContain('property="og:image" content="/icons/icon-512.png"')
   expect(docsHtml).toContain('id="app-loading"')
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('docs/')
-  const overview = page.locator('#docs-main [data-docs-overview]')
-  await expect(overview.getByRole('heading', { level: 1 })).toHaveText('Documentation ArduinoBlock Studio')
+  const shell = page.locator('[data-theme]')
+  const main = page.locator('#docs-main')
+  const overview = main.locator('[data-docs-overview]')
+  const heading = overview.getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText('Documentation ArduinoBlock Studio')
   await expect(overview.getByRole('link', { name: 'Câblage' })).toHaveAttribute('href', '/docs/specifications/64-editeur-cablage/')
   const sidebar = page.locator('#docs-navigation')
   await expect(sidebar).toBeVisible()
@@ -29,6 +33,42 @@ test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navi
   expect(geometry.main.right).toBeLessThanOrEqual(geometry.width)
   if (geometry.mobile) expect(geometry.main.top - geometry.nav.bottom).toBeCloseTo(24, 0)
   else expect(geometry.main.left - geometry.nav.right).toBeCloseTo(24, 0)
+
+  const darkBackground = 'rgb(10, 15, 30)'
+  const darkSurface = 'rgb(20, 30, 51)'
+  const darkHeading = 'rgb(232, 238, 247)'
+  const expectLightOverview = async () => {
+    await expect(shell).toHaveCSS('background-color', 'rgb(246, 248, 251)')
+    await expect(main).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(heading).toHaveCSS('color', 'rgb(15, 23, 42)')
+  }
+  const expectDarkOverview = async () => {
+    await expect(shell).toHaveCSS('background-color', darkBackground)
+    await expect(sidebar).toHaveCSS('background-color', darkSurface)
+    await expect(main).toHaveCSS('background-color', darkSurface)
+    await expect(heading).toHaveCSS('color', darkHeading)
+    await expect(overview.locator('p').first()).toHaveCSS('color', 'rgb(159, 176, 195)')
+    await expect(sidebar.locator('div:has(> #docs-search-documentation)')).toHaveCSS('background-color', 'rgb(15, 23, 42)')
+    const activeTab = sidebar.getByRole('tab', { selected: true })
+    await expect(activeTab).toHaveCSS('background-color', 'rgb(45, 212, 191)')
+    await expect(activeTab).toHaveCSS('color', 'rgb(4, 47, 46)')
+    await expect(page.getByRole('contentinfo')).toHaveCSS('background-color', darkBackground)
+  }
+  // Sans préférence enregistrée, le changement de thème système s'applique en direct.
+  await expectLightOverview()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectDarkOverview()
+
+  // Chaque choix mémorisé sur l'accueil du site prime sur le réglage système opposé.
+  const themeKey = 'arduino-block-studio.landing-theme'
+  await page.evaluate(key => localStorage.setItem(key, 'light'), themeKey)
+  await page.reload()
+  await expectLightOverview()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.evaluate(key => localStorage.setItem(key, 'dark'), themeKey)
+  await page.reload()
+  await expectDarkOverview()
+
   await overview.getByRole('link', { name: 'Documentation', exact: true }).click()
   await expect(page.locator('#docs-main [data-docs-markdown] h1')).toContainText('Documentation')
   const firstInternal = page.locator('[data-docs-markdown] a[href^="/docs/"]').first()
@@ -36,7 +76,10 @@ test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navi
   const target = await firstInternal.getAttribute('href')
   await firstInternal.click()
   await expect(page).toHaveURL(new URL(target!, page.url()).href)
-  await expect(page.locator('[data-docs-markdown] h1').first()).toBeVisible()
+  const articleHeading = main.locator('[data-docs-markdown] h1').first()
+  await expect(articleHeading).toBeVisible()
+  await expect(main).toHaveCSS('background-color', darkSurface)
+  await expect(articleHeading).toHaveCSS('color', darkHeading)
   expect(target).toContain('/docs/')
 })
 

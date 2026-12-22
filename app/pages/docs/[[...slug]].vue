@@ -340,8 +340,8 @@ const breadcrumbs = computed(() => {
 <style module>
 body:has(.shell) { min-width:0; }
 .shell {
-  --docs-border:light-dark(#e2e8f0, var(--line));
-  --docs-link:light-dark(#0f766e, var(--accent));
+  --docs-border:light-dark(#e2e8f0, #263449);
+  --docs-link:light-dark(#0f766e, #5eead4);
   min-height:0;
   height:100dvh;
   max-height:100dvh;
@@ -418,6 +418,7 @@ body:has(.shell) { min-width:0; }
   padding:0 14px;
   min-height:51px;
   border:1px solid var(--line);
+  background:light-dark(var(--surface), #0f172a);
   border-radius:10px;
   color:var(--subtle);
   font-size:12px;
@@ -516,7 +517,8 @@ body:has(.shell) { min-width:0; }
   .brand { flex:1 0 180px; max-width:256px; }
   .headerRight { gap:6px; margin-left:auto; }
   .planName, .tryLink { display:none; }
-  .userName { max-width:24vw; }
+  .userChip { gap:4px; }
+  .userName { max-width:24vw; padding-inline:6px; }
   .loginLink { font-size:12px; }
 }
 @media (max-height:680px) {

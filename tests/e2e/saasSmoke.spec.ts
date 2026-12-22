@@ -1705,15 +1705,19 @@ test('E2E-SAAS-46: sidebar documentation bornée au viewport, résultat IA long 
     }
   }, longAnswer)
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('docs/')
   await expect(page.locator('#docs-navigation')).toBeAttached()
   const menu = page.getByRole('button', { name: 'Afficher le sommaire' })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
-  await page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true }).click()
+  const searchButton = page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true })
+  await expect(searchButton).toHaveCSS('background-color', 'rgb(45, 212, 191)')
+  await searchButton.click()
   const result = page.locator('[data-local-ai-result]')
   await expect(result).toBeVisible()
   await expect(result).toContainText('Ligne 1')
+  await expect(result.getByText('Ligne 1', { exact: false })).toHaveCSS('color', 'rgb(232, 238, 247)')
   // Géométrie stabilisée (chargement des polices) avant mesure.
   await expect.poll(async () => page.evaluate(() =>
     document.body.scrollHeight <= window.innerHeight + 1), { timeout: 10_000 }).toBe(true)
@@ -1754,6 +1758,7 @@ test('E2E-SAAS-46: sidebar documentation bornée au viewport, résultat IA long 
   await expect.poll(async () => result.evaluate(el => el.scrollTop)).toBeGreaterThan(200)
   const sourceLink = result.getByRole('link').first()
   await expect(sourceLink).toBeVisible()
+  await expect(sourceLink).toHaveCSS('color', 'rgb(94, 234, 212)')
   const sourceBox = await sourceLink.boundingBox()
   expect(sourceBox).not.toBeNull()
   expect(sourceBox!.y + sourceBox!.height).toBeLessThanOrEqual(geometry.innerHeight + 1)

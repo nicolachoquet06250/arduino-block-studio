@@ -3,7 +3,7 @@ id: "E2E-SAAS-46"
 titre: "Exigence de test — sidebar documentation bornée au viewport, résultat IA long scrollable sans dépassement"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-19"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — sidebar documentation bornée au viewport, résultat IA long scrollable sans dépassement
@@ -31,6 +31,10 @@ résultat IA défile à l'intérieur jusqu'aux sources.
 - Nom / identification : `E2E-SAAS-46: sidebar documentation bornée au viewport, résultat IA long scrollable sans dépassement`
 - Résultat attendu : bas de la sidebar, du résultat IA et de la navigation mots-clés dans le viewport, hauteur du body bornée au viewport, résultat IA en `overflow-y:auto` avec un contenu plus haut que sa zone visible, bande de résultats par mots-clés toujours visible, scroll interne jusqu'aux sources visibles sans défilement de la page.
 
+En thème système sombre, le bouton de recherche utilise le fond turquoise
+`#2dd4bf`. Le texte de la réponse apparaît en `#e8eef7` et les liens vers
+les sources en `#5eead4`, conformément à la [SPEC-54](../specifications/54-portail-documentation-web.md).
+
 ## Contraintes et limites
 
 Modèle simulé, aucune donnée réelle. Jamais de cartes imbriquées.
@@ -38,7 +42,7 @@ Modèle simulé, aucune donnée réelle. Jamais de cartes imbriquées.
 ## Validation
 
 Exécuter la suite du fichier associé sur les trois projets
-Playwright, puis les suites complètes et la CI de la PR #112.
+Playwright, puis les suites complètes et la CI de la branche.
 
 ## Références
 

@@ -3,19 +3,21 @@
 
 .figmaPublic {
   color-scheme: light;
-  --bg: light-dark(#f6f8fb, #0b1321);
-  --surface: light-dark(#fff, #111e30);
-  --fg: light-dark(#0f172a, #f8fafc);
-  --text: light-dark(#334155, #dce5ef);
-  --muted: light-dark(#475569, #c0cede);
-  --subtle: light-dark(#64748b, #adbcd1);
-  --line: light-dark(#cbd5e1, #42556a);
-  --accent: light-dark(#0d9488, #5eead4);
-  --cta: light-dark(#00979d, #5edbe0);
-  --on-cta: light-dark(#fff, #092328);
-  --mint: light-dark(#eef7f5, #102b31);
-  --band: light-dark(#eef4f6, #182738);
-  --divider: light-dark(#dbe7ea, #36485c);
+  --bg: light-dark(#f6f8fb, #0a0f1e);
+  --surface: light-dark(#fff, #141e33);
+  --fg: light-dark(#0f172a, #e8eef7);
+  --text: light-dark(#334155, #e2e8f0);
+  --muted: light-dark(#475569, #9fb0c3);
+  --subtle: light-dark(#64748b, #9fb0c3);
+  --line: light-dark(#cbd5e1, #334155);
+  --accent: light-dark(#0d9488, #2dd4bf);
+  --cta: #00979d;
+  --on-cta: light-dark(#fff, #042f2e);
+  --mint: light-dark(#eef7f5, #134e4a);
+  --band: light-dark(#eef4f6, #0b1220);
+  --divider: light-dark(#dbe7ea, #1e293b);
+  --footer-bg: light-dark(var(--band), var(--bg));
+  --footer-link: light-dark(var(--cta), #2dd4bf);
   --mono: 'Fira Code Variable', monospace;
   min-height: 100vh;
   font-family: 'Inter Variable', Inter, sans-serif;
@@ -31,21 +33,13 @@
 
 /* Accueil et abonnements partagent les mêmes surfaces, distinctes de la documentation. */
 .figmaPublic.marketing {
-  --bg: light-dark(#f6f8fb, #0a0f1e);
   --surface: light-dark(#fff, #0a0f1e);
   --fg: light-dark(#0f172a, #fff);
-  --text: light-dark(#334155, #e2e8f0);
   --muted: light-dark(#475569, #cbd5e1);
   --subtle: light-dark(#64748b, #94a3b8);
-  --line: light-dark(#cbd5e1, #334155);
   --accent: light-dark(#0d9488, #14b8a6);
-  --cta: #00979d;
   --on-cta: #fff;
   --mint: light-dark(#eef7f5, #0a0f1e);
-  --band: light-dark(#eef4f6, #0b1220);
-  --divider: light-dark(#dbe7ea, #1e293b);
-  --footer-bg: light-dark(var(--band), var(--bg));
-  --footer-link: light-dark(var(--cta), #2dd4bf);
 }
 
 @media (prefers-reduced-motion: no-preference) {
