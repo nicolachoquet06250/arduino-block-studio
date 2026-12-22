@@ -756,7 +756,7 @@ opacity: 40%;
   padding: 12px;
   border: 1px solid #263548;
   border-radius: var(--radius-lg);
-  background: #111c2a;
+  background: var(--abs-surface);
 }
 .controlHeader {
   display: flex;
@@ -800,7 +800,7 @@ opacity: 40%;
   padding: 9px 8px;
   border: 1px solid #344358;
   border-radius: 4px;
-  background: #172536;
+  background: var(--abs-surface);
   color: #9aabc0;
   cursor: pointer;
   transition: background .15s ease, border-color .15s ease;
@@ -809,7 +809,7 @@ opacity: 40%;
 .digitalInputButton:focus-visible,
 .serialCommand input:focus-visible,
 .serialCommand button:focus-visible {
-  outline: 2px solid #2dd4bf;
+  outline: 2px solid var(--abs-teal);
   outline-offset: 2px;
 }
 .digitalInputHigh {
@@ -891,7 +891,7 @@ opacity: 40%;
   height: 5px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #2dd4bf;
+  background: var(--abs-teal);
 }
 .serialHint kbd {
   margin-left: auto;
@@ -909,7 +909,7 @@ opacity: 40%;
   padding: 9px 10px;
   border: 1px solid #344358;
   border-radius: 4px;
-  background: #172536;
+  background: var(--abs-surface);
 }
 .buzzerSignal {
   display: flex;
