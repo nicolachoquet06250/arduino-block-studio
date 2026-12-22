@@ -29,7 +29,7 @@ Vérifier les raccourcis, les droits du compte, le filtre des projets et l’ouv
 4. Ouvrir la modale « Importer .ino / .hex ». Le focus arrive sur le bouton de fermeture et revient au bouton d’import après Échap. Rouvrir la modale. L’unique champ accepte les deux extensions. Un fichier `.hex` impossible à décompiler affiche une erreur et indique qu’aucun projet n’a été créé. Un `.ino` valide ferme la modale et fait apparaître le projet importé.
 5. Dupliquer le projet importé. Sur ordinateur et tablette, les deux aperçus montrent la pause de 500 ms du sketch. Confirmer le partage puis la suppression de la copie. Le projet original reste privé et disponible. Saisir « TRICOLORE » dans le filtre de « Mes projets ». Seul « Feu tricolore » doit rester dans la liste.
 6. Suivre le lien « Ouvrir » vers `/editor/?projet=<id>`, où `<id>` est l’identifiant numérique du projet. Après le chargement de l’éditeur, ouvrir les projets enregistrés depuis l’indicateur de synchronisation. « Feu tricolore » doit porter la mention « Actif ».
-7. Revenir aux projets du dashboard puis ouvrir « Factures ». Vérifier le montant de 9,00 € du compte de Marie.
+7. Revenir aux projets du dashboard puis ouvrir « Factures ». Attendre l’URL `/dashboard/factures` et le titre « Mes factures ». Vérifier le montant de 9,00 € sur la ligne de la facture du compte de Marie.
 
 ## Contraintes et limites
 
