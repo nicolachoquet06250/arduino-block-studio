@@ -3,7 +3,7 @@ id: "TEST-U267"
 titre: "Exigence de test — documentation pages also wait for the initial splash before rendering"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-18"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — documentation pages also wait for the initial splash before rendering
@@ -28,7 +28,7 @@ Le scénario **TEST-U267** doit satisfaire : Le chargement dynamique de DocsPage
 - Nom / identification : `documentation pages also wait for the initial splash before rendering`
 - Classification : E2E Playwright
 - Préconditions : chargement initial de la page ou contexte de test isolé
-- Résultat attendu : assertions du scénario satisfaites.
+- Résultat attendu : le chargement reste en position fixe au montage. Après au moins une seconde, le titre « Documentation ArduinoBlock Studio » est visible dans l’accueil et l’écran de chargement a disparu.
 
 ## Contraintes et limites
 

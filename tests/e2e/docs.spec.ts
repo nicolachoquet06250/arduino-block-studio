@@ -15,12 +15,27 @@ test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navi
   expect(docsHtml).toContain('property="og:image" content="/icons/icon-512.png"')
   expect(docsHtml).toContain('id="app-loading"')
   await page.goto('docs/')
+  const overview = page.locator('#docs-main [data-docs-overview]')
+  await expect(overview.getByRole('heading', { level: 1 })).toHaveText('Documentation ArduinoBlock Studio')
+  await expect(overview.getByRole('link', { name: 'Câblage' })).toHaveAttribute('href', '/docs/specifications/64-editeur-cablage/')
+  const sidebar = page.locator('#docs-navigation')
+  await expect(sidebar).toBeVisible()
+  const geometry = await page.evaluate(() => ({
+    nav: document.querySelector('#docs-navigation')!.getBoundingClientRect().toJSON(),
+    main: document.querySelector('#docs-main')!.getBoundingClientRect().toJSON(),
+    mobile: window.matchMedia('(max-width:850px)').matches,
+    width: window.innerWidth,
+  }))
+  expect(geometry.main.right).toBeLessThanOrEqual(geometry.width)
+  if (geometry.mobile) expect(geometry.main.top - geometry.nav.bottom).toBeCloseTo(24, 0)
+  else expect(geometry.main.left - geometry.nav.right).toBeCloseTo(24, 0)
+  await overview.getByRole('link', { name: 'Documentation', exact: true }).click()
   await expect(page.locator('#docs-main [data-docs-markdown] h1')).toContainText('Documentation')
-  const firstInternal = page.locator('[data-docs-markdown] a[href*="/docs/"]').first()
+  const firstInternal = page.locator('[data-docs-markdown] a[href^="/docs/"]').first()
   await expect(firstInternal).toBeVisible()
   const target = await firstInternal.getAttribute('href')
   await firstInternal.click()
-  await expect(page).toHaveURL(new RegExp('/docs/'))
+  await expect(page).toHaveURL(new URL(target!, page.url()).href)
   await expect(page.locator('[data-docs-markdown] h1').first()).toBeVisible()
   expect(target).toContain('/docs/')
 })
@@ -35,7 +50,9 @@ test('E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots', as
   await expect(article.locator('h1')).toContainText('Initialisation')
   await expect(article).toContainText('Conteneur exécuté une fois')
   const img = article.locator('img').first()
-  await expect(img).toHaveAttribute('src', /(?:assets|data:image)/)
+  // Nuxt sert les captures depuis /_nuxt en développement et peut les
+  // intégrer sous forme de données dans le bundle de production.
+  await expect(img).toHaveAttribute('src', /^(?:\/(?:_nuxt|assets)\/[^?#]+\.png(?:\?.*)?|data:image\/png;)/)
   await img.scrollIntoViewIfNeeded()
   await expect.poll(async () => img.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true)
   await expect(page.getByRole('link', { name: /Voir le Markdown source/ })).toHaveAttribute('href', /github\.com/)
@@ -49,27 +66,25 @@ test('E2E-DOCS-03: readers can search the whole tree and return home via the bra
   // SPEC-90 (Nicolas 2026-12-19) : titre / logo vers la home, plus
   // l'éditeur ; les 2 boutons de droite sont abandonnés, déconnecté
   // = Se connecter / Essayer gratuitement comme la home.
-  const brand = page.locator('header a[aria-label="Arduino Block Doc — Accueil"]')
+  const brand = page.locator('header a[aria-label="Arduino Block Studio — Accueil"]')
   await expect(brand).toHaveAttribute('href', '/')
   await expect(page.locator('header [data-docs-login]')).toBeVisible()
   await expect(page.locator('header [data-docs-user-chip]')).toHaveCount(0)
   await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
   await expect(page.locator('header').getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
-  await expect(brand).toContainText('Arduino Block')
-  await expect(brand).toContainText('Doc')
-  await expect(brand).not.toContainText('Studio')
-  // The text, not just its accessible label, must remain visible on 390px mobile.
-  await expect(brand.getByText('Doc', { exact: true })).toBeVisible()
-  await expect(brand.locator('img')).toBeVisible()
-  await expect(brand.locator('img')).toHaveAttribute('src', /brand\/pictogramme\.webp/)
-  const menu = page.getByRole('button', { name: 'Afficher le sommaire' })
-  if (await menu.isVisible()) {
-    await menu.click()
-    await expect(sidebar).toBeVisible()
-  }
+  await expect(brand.getByText('Arduino Block', { exact: true })).toBeVisible()
+  await expect(brand.getByText('Studio', { exact: true })).toBeVisible()
+  await expect(brand.getByText('Documentation et référence des blocs')).toBeVisible()
+  await expect(sidebar).toBeVisible()
   const docsSearch = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
-  await docsSearch.fill('architecture')
   const docsResults = page.getByRole('navigation', { name: 'Pages de documentation' })
+  await docsSearch.fill('allumer une LED')
+  await expect(docsResults.getByRole('link')).toHaveCount(2)
+  await expect(docsResults.getByRole('link', { name: 'Écrire sur une broche digitale' }))
+    .toHaveAttribute('href', '/docs/guides/allumer-une-led/ecrire/')
+  await expect(docsResults.getByRole('link', { name: 'Configurer une broche (entrée / sortie)' }))
+    .toHaveAttribute('href', '/docs/guides/allumer-une-led/configurer/')
+  await docsSearch.fill('architecture')
   await expect(docsResults.getByRole('link').first()).toBeVisible()
   await expect(docsResults.locator('a[href*="/docs/blocks/"]')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Blocs' }).click()

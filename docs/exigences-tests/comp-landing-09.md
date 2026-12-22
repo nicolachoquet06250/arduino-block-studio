@@ -3,7 +3,7 @@ id: "COMP-LANDING-09"
 titre: "Exigence de test — footer home identique à l'éditeur plus lien documentation"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — footer home identique à l'éditeur plus lien documentation
@@ -14,7 +14,7 @@ Demande de Nicolas le 2026-12-17 : « Je veux le meme footer sur la home que dan
 
 ## Objectifs
 
-Valider automatiquement : crédits, copyright et liens du footer éditeur présents sur la home, lien Documentation `/docs/` ajouté à droite sur la deuxième ligne du footer (fin de la nav, `margin-left: auto`, demande Nicolas 2026-12-17 : « mettre a droite sur la 2em ligne de footer »), ordre des liens stable.
+Vérifier que l’accueil conserve les crédits, le copyright et les liens de l’éditeur. Le lien Documentation vers `/docs/` clôt la navigation. Les icônes SVG de la maquette identifient les liens LinkedIn, GitHub et Documentation.
 
 ## Description
 
@@ -22,11 +22,11 @@ Valider automatiquement : crédits, copyright et liens du footer éditeur prése
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-09: home footer is the editor footer plus the documentation link`
-- Résultat attendu : même contenu que le footer de l'éditeur, plus le lien Documentation ; le footer éditeur sans la prop reste inchangé (couvert par le test existant de `components.test.ts`).
+- Résultat attendu : le contenu, les destinations, l’ordre des liens et les quatre icônes de l’accueil correspondent à la maquette et aux liens du projet.
 
 ## Contraintes et limites
 
-L'identité visuelle est prouvée par captures home/éditeur ; le test composant verrouille le contenu et les liens.
+La vérification du rendu du pied de page se fait dans le navigateur.
 
 ## Validation
 

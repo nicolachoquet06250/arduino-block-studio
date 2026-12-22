@@ -3,21 +3,18 @@ id: "E2E-SAAS-25"
 titre: "Exigence de test — essai unique de bout en bout"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — essai unique de bout en bout
 
 ## Contexte
 
-Demande Nicolas 2026-12-18 : home connectée sans lien « Mon espace »
-(vignette pseudo), bouton du plan en cours désactivé, essai gratuit
-unique par compte (jamais redonné au changement de plan payant),
-comparatif fusionné dans les cartes prix sans doublon.
+L’accueil d’un abonné distingue le plan en cours des offres disponibles. Un compte ne peut consommer l’essai qu’une fois.
 
 ## Objectifs
 
-essai unique de bout en bout.
+Contrôler la cohérence des cartes et du comparatif, les informations sur le prorata et les changements de plan pendant l’essai.
 
 ## Description
 
@@ -25,7 +22,7 @@ essai unique de bout en bout.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redonné au changement de plan`
-- Résultat attendu : comportement vérifié par le cas associé.
+- Résultat attendu : Le bouton du plan en cours est désactivé sur les deux pages. Le comparatif confirme les trois projets de Découverte et les projets illimités des offres payantes. La FAQ de l’abonné explique le prorata. Le changement de plan ou de période conserve le même abonnement et la date de fin de l’essai.
 
 ## Contraintes et limites
 

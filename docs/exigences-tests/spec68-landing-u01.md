@@ -3,7 +3,7 @@ id: "SPEC68-LANDING-U01"
 titre: "Exigence de test — COMP-LANDING-01"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-11
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — COMP-LANDING-01
@@ -18,7 +18,7 @@ Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-Le titre, le logo officiel et la capture réelle de l’éditeur sont présents.
+Le titre, le pictogramme, l’illustration décorative de la carte Uno et la capture réelle de l’éditeur avec son texte alternatif sont présents.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-01: renders the hero title with the real logo and the real editor screenshot`

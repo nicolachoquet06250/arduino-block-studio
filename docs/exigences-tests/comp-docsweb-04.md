@@ -3,7 +3,7 @@ id: "COMP-DOCSWEB-04"
 titre: "Exigence de test — sidebar documentation bornée à la hauteur de la page, résultat IA scrollable"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-19"
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — sidebar documentation bornée à la hauteur de la page, résultat IA scrollable
@@ -27,7 +27,7 @@ résultat IA scrollable, sans carte imbriquée.
 
 - Fichier de test : [`tests/components/docsPage.test.ts`](../../tests/components/docsPage.test.ts)
 - Nom / identification : `COMP-DOCSWEB-04: sidebar bornée à la hauteur de la page, résultat IA scrollable sans dépassement`
-- Résultat attendu : `.sidebar` en `max-height:100%` + `overflow:hidden`, panneau et section IA en `min-height:0`, résultat IA en `overflow-y:auto` avec `overscroll-behavior:contain`, section plate (ni fond ni coins arrondis), navigation mots-clés conservant une bande visible `clamp(48px, 15%, 120px)`, région résultat focusable au clavier.
+- Résultat attendu : La barre latérale est bornée à la hauteur de la fenêtre moins l’en-tête et les marges. La réponse IA défile au clavier dans sa propre région, sans carte imbriquée. La navigation par mots-clés conserve une bande visible.
 
 ## Contraintes et limites
 

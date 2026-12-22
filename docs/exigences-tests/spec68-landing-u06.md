@@ -3,7 +3,7 @@ id: "SPEC68-LANDING-U06"
 titre: "Exigence de test — COMP-LANDING-04"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-11
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — COMP-LANDING-04
@@ -18,7 +18,7 @@ Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-Les trois bénéfices sont présentés et le téléversement est limité aux navigateurs compatibles.
+La section « Des blocs au circuit » détaille les trois étapes de création, de simulation et de téléversement. Elle précise la nécessité d’un navigateur compatible.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-04: presents the three benefits without claiming universal hardware support`

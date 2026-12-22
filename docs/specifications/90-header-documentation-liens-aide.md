@@ -3,7 +3,7 @@ id: "SPEC-90"
 titre: "Header documentation vignette profil, brand vers la home, liens directs documentation dans l’aide IA"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-19"
+mise_a_jour: 2026-12-22
 ---
 
 # Header documentation et liens directs aide IA
@@ -41,9 +41,7 @@ portait aucun lien.
 
 ### Header documentation
 
-- À gauche, le titre / logo « Arduino Block Doc » pointe sur `/`
-  (home), plus sur l'éditeur. Libellé accessible « Arduino Block
-  Doc — Accueil ».
+- À gauche, la marque « Arduino Block Studio » avec le suffixe éventuel du compte renvoie à `/`. « Documentation et référence des blocs » apparaît en dessous.
 - À droite, les deux boutons Documentation / Éditeur sont
   abandonnés. Connecté : vignette profil / déconnexion identique à
   la home, au dashboard et à l'administration (`LandingHeader`,
@@ -54,7 +52,7 @@ portait aucun lien.
   IA documentation.
 - Déconnecté : cohérent avec la home — « Se connecter » et
   « Essayer gratuitement », tous deux vers `/connexion`, aucune
-  vignette ni déconnexion. Le bouton sommaire mobile est conservé.
+  vignette ni déconnexion. Sur mobile, le sommaire est visible sur l’accueil de la documentation et peut être déplié sur les fiches.
 
 ### Liens directs documentation dans l'aide
 

@@ -3,7 +3,7 @@ id: "SPEC-54"
 titre: "SPEC-54 — Consultation de la documentation sur le site"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-22
 ---
 
 # SPEC-54 — Consultation de la documentation sur le site
@@ -20,11 +20,11 @@ Exposer tous les fichiers `.md` de `docs/` (y compris ses sous-dossiers) sur `/d
 
 Le lecteur présente une navigation hiérarchique **sans répertoire dupliqué**, avec un nœud unique pour chaque chemin physique sous `docs/` (par exemple `blocks/programmation-et-logique/programme/`) : les familles contiennent leurs catégories, qui contiennent les fiches ; les noms d'affichage ne servent pas d'identifiants. Il comprend un filtre textuel, le rendu des titres, tableaux, listes, blocs de code, citations, liens internes, images et ancres. Le frontmatter sert au titre mais n'est pas rendu brut. Les images locales sont incluses dans le build et les liens vers les documents deviennent des URLs de consultation. Les liens source vers l'extérieur du répertoire pointent vers GitHub.
 
-La racine `docs/README.md` devient `/docs/`, le fichier `docs/technique/architecture.md` devient `/docs/technique/architecture/` et les `README.md` imbriqués deviennent la route du répertoire. Ces chemins sont relatifs au préfixe Vite `/arduino-block-studio/` sur GitHub Pages.
+Sur `/docs/`, [DocsOverview](../../app/components/DocsOverview.vue) affiche les guides, le nombre de fiches et les cinq familles de blocs. Son lien Documentation ouvre l’index Markdown complet `docs/README.md` sur `/docs/?index=1`. Les liens directs vers les ancres de cet index restent valables. Le fichier `docs/technique/architecture.md` devient `/docs/technique/architecture/` et les `README.md` imbriqués deviennent la route du répertoire.
 
-Le build crée une page HTML statique par route afin que l'accès direct aux URLs profondes fonctionne sans règle de réécriture côté serveur. Ce HTML comprend désormais aussi les balises Open Graph et X/Twitter correspondant au titre, au résumé et à l'URL de chaque document ([spécification sociale](opengraph-social-sharing.md)), utilisables sans exécuter Vue.
+La [page Nuxt](../../app/pages/docs/[[...slug]].vue) utilise le thème des pages publiques et leur pied de page. Son en-tête affiche la marque textuelle « Arduino Block Studio », le suffixe éventuel du compte et « Documentation et référence des blocs ». La marque renvoie à l’accueil. Les actions de connexion, de profil et de déconnexion suivent [SPEC-90](90-header-documentation-liens-aide.md).
 
-Le bandeau supérieur des pages de documentation réutilise le composant `BrandMark.vue` de l’éditeur avec le pictogramme officiel et « Arduino Block » sur la première ligne, mais « Doc » sur la deuxième. Depuis [SPEC-90](90-header-documentation-liens-aide.md) (Nicolas 2026-12-19), le lien de marque pointe sur la home, plus l'éditeur, et la droite du header porte la vignette profil / déconnexion (connecté) ou Se connecter / Essayer gratuitement (déconnecté), sans boutons Documentation / Éditeur. Le pictogramme et le mot-symbole « Arduino Block / Doc » restent visibles jusque sur les écrans de smartphone, tandis que l’éditeur conserve sa règle existante de masquage du mot-symbole sous 420 px pour préserver ses nombreuses actions.
+Le sommaire précède l’article sur l’accueil mobile. Sur les fiches mobiles, le bouton de l’en-tête le déplie à la demande. Les réponses et sources ne sont affichées qu’après une recherche réelle et selon les conditions de [SPEC-85](85-ia-gemini-serveur-interactions-streaming.md).
 
 Le pied de page de chaque fiche mesure `45px` de hauteur, sans padding supérieur. Il centre verticalement son libellé et son lien vers la source Markdown, y compris lorsque la largeur impose un retour à la ligne.
 
@@ -34,7 +34,7 @@ Le Markdown est rendu avec un parseur dédié et assaini avant injection dans le
 
 ## Validation
 
-Vérifier automatiquement l'exhaustivité du catalogue, les chemins relatifs, les images, la sécurité des liens et du HTML, la présence des pages dans `dist/` ainsi que les parcours desktop, tablette et mobile. Contrôler le pictogramme et le suffixe « Doc » sur les pages de documentation, le suffixe « Studio » dans l’éditeur, et le retour à la home depuis le lien de marque (SPEC-90).
+Contrôler le catalogue, les liens des guides et des familles, la sécurité du Markdown, le retour à la home et les parcours sur ordinateur, tablette et mobile. Vérifier la lisibilité et le défilement des réponses dans le sommaire.
 
 ## Références
 

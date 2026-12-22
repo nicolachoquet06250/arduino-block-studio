@@ -85,7 +85,7 @@ describe('CSS Modules migration', () => {
       expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
     }
     expect(header).toContain('<BrandMark section="Studio" />')
-    expect(read('app/pages/docs/[[...slug]].vue')).toContain('<BrandMark section="Doc" />')
+    expect(read('app/components/BrandMark.vue')).toContain('.publicBrand { gap: 12px; }')
     expect(header).toContain('gap: 12px;') // The navigation buttons keep their existing separation.
   })
 

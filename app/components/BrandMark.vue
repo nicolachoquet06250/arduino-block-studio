@@ -3,22 +3,15 @@ import { computed } from 'vue'
 import { brandHeaderTitle, normalizeTitleSuffix } from '#shared/saas/titleSuffix'
 import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 
-// Marque unique du produit (SPEC-91, demande Nicolas 2026-12-20 :
-// « la même taille de logo et de titre sur toutes les pages »).
-// Utilisée par TOUS les headers : home / abonnements / pages
-// publiques (LandingHeader), dashboard / admin (SaasShell), éditeur
-// (AppHeader, section « Studio ») et documentation (section
-// « Doc »). Dimensions fixes, identiques partout à largeur d'écran
-// égale : logo 44×44 px et titre 17 px en desktop, 36×36 px et
-// 14 px en mobile (≤ 800 px). Le texte reste visible en très petit
-// écran (ellipsis si le suffixe est long), il ne disparaît plus.
-//
+// Variante des pages publiques de la maquette. La taille et la typographie
+// historiques sont conservées dans l'éditeur et les espaces connectés.
 // Suffixe du titre (Classe & Pro / propriétaire, ex. « ICARE ») :
 // ligne 1 « Arduino Block - ICARE », sans suffixe « Arduino Block »
 // (aucun tiret). Prop `titleSuffix` fournie (dashboard SSR) =
 // valeur imposée, y compris null ; prop absente = suffixe du compte
 // connecté lu via la session (déconnecté : aucun suffixe).
 const props = withDefaults(defineProps<{
+  publicDesign?: boolean
   section?: 'Studio' | 'Doc'
   titleSuffix?: string | null
 }>(), { section: 'Studio', titleSuffix: undefined })
@@ -30,20 +23,17 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
 </script>
 
 <template>
-  <span :class="$style.brandLogo" data-brand-mark :aria-label="ariaLabel">
-    <img src="/brand/pictogramme.webp" :class="$style.brandIcon" data-brand-logo width="44" height="44" alt="" aria-hidden="true" />
+  <span :class="[$style.brandLogo, publicDesign && $style.publicBrand]" data-brand-mark :aria-label="ariaLabel">
+    <img :src="publicDesign ? '/figma-public/pictogramme.png' : '/brand/pictogramme.webp'" :class="$style.brandIcon" data-brand-logo width="44" height="44" alt="" aria-hidden="true" />
     <span :class="$style.brandWordmark">
-      <span :class="$style.brandWordmarkTitle" data-brand-title>Arduino <span :class="$style.brandAccent">Block</span><template v-if="suffix"> - {{ suffix }}</template></span>
+      <span :class="$style.brandWordmarkTitle" data-brand-title>{{ publicDesign ? 'Arduino' : 'Arduino ' }}<span :class="$style.brandAccent">Block</span><template v-if="suffix"> - {{ suffix }}</template></span>
       <span :class="$style.brandWordmarkSection" data-brand-section>{{ section }}</span>
     </span>
   </span>
 </template>
 
 <style module>
-/* Géométrie unique (SPEC-91) : ne pas redéfinir ces tailles dans les
-   headers parents, sinon les pages divergent à nouveau. La couleur
-   du texte hérite du header (clair/sombre), l'accent suit
-   --brand-accent quand le parent le pose. */
+
 .brandLogo {
   display: flex;
   align-items: center;
@@ -82,5 +72,17 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
   .brandIcon { width: 36px; height: 36px; }
   .brandWordmarkTitle,
   .brandWordmarkSection { font-size: 14px; max-width: 52vw; }
+}
+
+.publicBrand { gap: 12px; }
+.publicBrand .brandIcon { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
+.publicBrand .brandWordmark { line-height: 24px; gap: 0; }
+.publicBrand .brandWordmarkTitle, .publicBrand .brandWordmarkSection {
+  font-size: 17px;
+  max-width: min(100%, 22vw);
+  letter-spacing: normal;
+}
+@media (max-width: 800px) {
+  .publicBrand .brandWordmarkTitle, .publicBrand .brandWordmarkSection { max-width: 100%; }
 }
 </style>

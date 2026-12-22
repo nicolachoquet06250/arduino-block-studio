@@ -3,6 +3,7 @@ import { useId } from 'vue'
 
 type LandingTheme = 'light' | 'system' | 'dark'
 
+defineProps<{ publicDesign?: boolean }>()
 const theme = defineModel<LandingTheme>({ required: true })
 const groupName = useId()
 const options = [
@@ -13,12 +14,13 @@ const options = [
 </script>
 
 <template>
-  <div :class="$style.toggle" :data-selected-theme="theme" role="radiogroup" aria-label="Thème de la page">
+  <div :class="[$style.toggle, publicDesign && $style.publicToggle]" :data-selected-theme="theme" role="radiogroup" aria-label="Thème de la page">
     <span :class="$style.indicator" data-theme-indicator aria-hidden="true" />
     <label v-for="option in options" :key="option.value" :class="$style.segment" :title="option.label">
       <input v-model="theme" type="radio" :name="groupName" :value="option.value" :aria-label="option.label" />
       <span :class="$style.face">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+        <img v-if="publicDesign" :src="`/figma-public/${option.value}.svg`" alt="" aria-hidden="true" />
+        <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <template v-if="option.value === 'light'">
             <circle cx="12" cy="12" r="4" />
@@ -89,6 +91,11 @@ const options = [
   pointer-events: none;
   color: var(--muted);
 }
+.publicToggle { background: #f3f8f6; border-color: #d3e2df; }
+.publicToggle .indicator { background: #006b64; }
+.publicToggle .face img { filter: brightness(0) invert(24%); width: 17px; height: 17px; }
+.publicToggle .segment input:checked + .face img { filter: brightness(0) invert(1); }
+.publicToggle .segment:hover input:not(:checked) + .face { background: #d3e2df; }
 .face svg { width: 17px; height: 17px; }
 .segment input:checked + .face {
   color: var(--on-cta);

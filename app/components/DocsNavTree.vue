@@ -29,14 +29,14 @@ defineProps<{ folder: DocsFolder; activeRoute: string; depth?: number }>()
 
 <style module>
 .tree { display:flex; flex-direction:column; gap:3px; min-width:0; }
-.pageLink, .folderHeading { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; min-width:0; text-decoration:none; color:var(--color-slate-400); font-size:12px; line-height:1.4; border-left:2px solid transparent; }
+.pageLink, .folderHeading { display:flex; gap:10px; align-items:flex-start; padding:8px 10px; min-width:0; text-decoration:none; color:var(--muted); font-size:13px; line-height:1.4; border-left:2px solid transparent; }
 .pageLink span, .folderHeading span { min-width:0; flex:1; overflow-wrap:anywhere; }
-.pageLink > i, .folderHeading > i { flex-shrink:0; line-height:1.4; font-size:12px; }
-.pageLink:hover, .folderHeading:hover { color:var(--color-slate-100); background:var(--color-slate-800); }
-.active { border-left-color:var(--color-brand-500); color:var(--color-brand-400); background:color-mix(in srgb, var(--color-brand-500) 11%, transparent); }
-.folderHeading { cursor:pointer; list-style:none; font-weight:600; color:var(--color-slate-300); }
+.pageLink > i, .folderHeading > i { flex-shrink:0; line-height:1.4; font-size:13px; }
+.pageLink:hover, .folderHeading:hover { color:var(--fg); background:var(--docs-border); }
+.active { border-left-color:var(--accent); color:var(--docs-link); background:color-mix(in srgb, var(--accent) 11%, transparent); }
+.folderHeading { cursor:pointer; list-style:none; font-weight:600; color:var(--text); }
 .folderHeading::-webkit-details-marker { display:none; }
 .chevron { margin-left:auto; transition:transform .12s ease; opacity:.6; }
 details[open] > .folderHeading .chevron { transform:rotate(90deg); }
-.nested { padding-left:10px; margin-left:14px; border-left:1px solid var(--color-slate-800); }
+.nested { padding-left:10px; margin-left:14px; border-left:1px solid var(--docs-border); }
 </style>

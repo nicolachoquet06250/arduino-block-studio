@@ -16,7 +16,8 @@ describe('landing page', () => {
     const wrapper = mount(LandingPage)
     try {
       expect(wrapper.get('h1').text()).toBe('Vos idées prennent vie sur Arduino.')
-      expect(wrapper.get('header img').attributes('src')).toContain('brand/pictogramme.webp')
+      expect(wrapper.get('header [data-brand-logo]').attributes('src')).toBe('/figma-public/pictogramme.png')
+      expect(wrapper.get('img[src="/figma-public/uno-hero.png"]').attributes('alt')).toBe('')
       expect(wrapper.get('img[src$="/editor-screenshot.png"]').attributes('alt')).toContain('Setup et Loop')
     } finally { wrapper.unmount() }
   })
@@ -31,7 +32,7 @@ describe('landing page', () => {
         .find(link => /Essayer gratuitement/.test(link.text()))
       expect(headerCta).toBeDefined()
       expect(wrapper.get('main a[href="/editor/?demo=1"]').text()).toContain('Essayer gratuitement')
-      expect(wrapper.text()).not.toMatch(/sans compte/i)
+      expect(wrapper.get('section[aria-labelledby="landing-title"]').text()).toContain('Sans compte · Sans installation')
       // Bandeau « Éditeur gratuit … Abonnements » supprimé (demande
       // Nicolas 2026-12-18) ; la section prix elle-même reste.
       expect(wrapper.find('#landing-offer-title').exists()).toBe(false)
@@ -45,22 +46,25 @@ describe('landing page', () => {
   it('COMP-LANDING-03: shows the SaaS pricing section from the mockup', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).toContain('Commencez gratuitement, évoluez quand vous voulez')
-      expect(wrapper.text()).toContain('Recommandé')
-      expect(wrapper.text()).not.toContain('Maker — recommandé')
-      expect(wrapper.text()).toContain('9 €')
-      expect(wrapper.text()).toContain('19 €')
-      expect(wrapper.get('nav a[href="/abonnements"]').text()).toBe('Tarifs')
+      const pricing = wrapper.get('#tarifs')
+      expect(pricing.text()).toContain('Commencez gratuitement, évoluez quand vous voulez')
+      expect(pricing.text()).toContain('Maker — le plus choisi')
+      expect(pricing.text()).toContain('Le plus choisi')
+      expect(pricing.text()).toContain('9 €')
+      expect(pricing.text()).toContain('19 €')
+      expect(pricing.get('table[aria-label="Comparatif détaillé"]').text()).toContain('Maker')
+      expect(wrapper.get('nav a[href="#tarifs"]').text()).toBe('Tarifs')
     } finally { wrapper.unmount() }
   })
 
   it('COMP-LANDING-04: presents the three benefits without claiming universal hardware support', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).not.toMatch(/sans compte/i)
-      expect(wrapper.text()).not.toContain('Sans installation')
-      expect(wrapper.get('#fonctionnalites').text()).toContain('navigateur compatible')
-      expect(wrapper.get('#fonctionnalites').findAll('li')).toHaveLength(3)
+      const features = wrapper.get('#fonctionnalites')
+      expect(features.text()).not.toMatch(/sans compte|sans installation/i)
+      expect(features.text()).toContain('navigateur compatible')
+      expect(features.findAll('li h3').map(title => title.text()))
+        .toEqual(['Créez avec des blocs', 'Testez sans matériel', 'Passez sur votre carte'])
     } finally { wrapper.unmount() }
   })
 
@@ -69,14 +73,14 @@ describe('landing page', () => {
     try {
       const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
       expect(section.get('h2').text()).toBe('Visualisez vos branchements')
-      expect(section.get('img').attributes('src')).toContain('landing/wiring-screenshot.png')
+      expect(section.attributes('id')).toBe('cablage')
+      expect(section.get('a img').attributes('src')).toContain('landing/wiring-screenshot.png')
       expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
-      const heroWiring = wrapper.findAll('a').find(link => link.text() === 'Voir le câblage')
-      expect(heroWiring?.attributes('href')).toBe(editor + '&mode=wiring')
+      expect(wrapper.get('a[href="#cablage"]').text()).toBe('Voir le câblage')
       // Déconnecté inchangé : pas de « Créer un projet », section
       // branchements conservée.
       expect(wrapper.findAll('a').filter(link => /Créer un projet/.test(link.text()))).toHaveLength(0)
-      expect(section.get('a').text()).toContain('Ouvrir l’éditeur de câblage')
+      expect(section.get('a').attributes('aria-label')).toContain('Ouvrir l’éditeur de câblage')
     } finally { wrapper.unmount() }
   })
 
@@ -94,7 +98,9 @@ describe('landing page', () => {
       const group = groups[0]!
       const options = group.findAll<HTMLInputElement>('input[type=radio]')
       expect(options.map(option => option.attributes('aria-label'))).toEqual(['Clair', 'Système', 'Sombre'])
-      expect(group.findAll('svg[aria-hidden=true]')).toHaveLength(3)
+      expect(group.findAll('img[aria-hidden=true]').map(icon => icon.attributes('src'))).toEqual([
+        '/figma-public/light.svg', '/figma-public/system.svg', '/figma-public/dark.svg',
+      ])
       expect(options.map(option => option.element.checked)).toEqual([false, true, false])
       expect(group.attributes('data-selected-theme')).toBe('system')
       expect(group.get('[data-theme-indicator]').attributes('aria-hidden')).toBe('true')
@@ -126,12 +132,20 @@ describe('landing page', () => {
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-LANDING-08: pricing FAQ is a native exclusive accordion with a right marker', () => {
+  it('COMP-LANDING-08: homepage shows four independently expandable pricing answers with a right marker', () => {
     const wrapper = mount(LandingPage)
     try {
-      const items = wrapper.findAll('details[name="faq-prix"]')
-      expect(items).toHaveLength(5) // + FAQ changement de plan (ADR-0036)
+      const items = wrapper.findAll('#tarifs details')
+      expect(items).toHaveLength(4)
+      expect(items.map(item => item.get('summary').text())).toEqual([
+        'Puis-je annuler quand je veux ?',
+        'Comment fonctionne l’essai de 14 jours ?',
+        'Et si je suis enseignant, mes élèves paient-ils ?',
+        'Les prix incluent-ils la TVA ?',
+      ])
       for (const item of items) {
+        expect(item.element.hasAttribute('open')).toBe(true)
+        expect(item.element.hasAttribute('name')).toBe(false)
         const summary = item.get('summary')
         // Question à gauche, marker chevron à droite dans le summary.
         expect(summary.element.children).toHaveLength(2)
@@ -147,8 +161,6 @@ describe('landing page', () => {
       const footer = wrapper.get('footer')
       expect(footer.text()).toContain('By Nicolas Choquet | nicovers06.fr')
       expect(footer.text()).toContain(`© ${new Date().getFullYear()} - Arduino Block Studio`)
-      // Documentation en dernier de la 2e ligne (nav), poussé à droite par
-      // margin-left:auto (demande Nicolas 2026-12-17).
       expect(footer.findAll('a').map(link => link.attributes('href'))).toEqual([
         'https://nicovers06.fr',
         'https://www.linkedin.com/in/nicolas-choquet-23323993',
@@ -161,6 +173,9 @@ describe('landing page', () => {
         '/docs/',
       ])
       const navLinks = footer.get('nav').findAll('a')
+      // Les SVG peuvent être intégrés au bundle par Vite.
+      expect(footer.findAll('nav a[aria-label] img[alt=""]')).toHaveLength(3)
+      expect(footer.get('a[href="/docs/"] img').attributes('alt')).toBe('')
       expect(navLinks[navLinks.length - 1]?.attributes('href')).toBe('/docs/')
       expect(footer.get('a[href="/docs/"]').text()).toContain('Documentation')
     } finally { wrapper.unmount() }
@@ -206,10 +221,10 @@ describe('landing page', () => {
       // « Voir le câblage » ; en-tête vignette inchangée.
       expect(main.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))).toHaveLength(0)
       expect(wrapper.findAll('a').filter(link => link.text() === 'Voir le câblage')).toHaveLength(0)
+      expect(main.text()).not.toContain('Sans compte · Sans installation')
       expect(wrapper.get('header a[href="/dashboard/profil"]').text()).toBe('Marie Dupont')
-      // Section branchements conservée telle quelle (non mentionnée).
       const section = wrapper.get('section[aria-labelledby="landing-wiring-title"]')
-      expect(section.get('a').text()).toContain('Ouvrir l’éditeur de câblage')
+      expect(section.get('a').attributes('aria-label')).toContain('Ouvrir l’éditeur de câblage')
       expect(section.get('a').attributes('href')).toBe(editor + '&mode=wiring')
     } finally { wrapper.unmount(); vi.unstubAllGlobals() }
   })

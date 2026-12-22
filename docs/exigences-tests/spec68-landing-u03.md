@@ -3,7 +3,7 @@ id: "SPEC68-LANDING-U03"
 titre: "Exigence de test — COMP-LANDING-03"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-11
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — COMP-LANDING-03
@@ -18,7 +18,7 @@ Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-Les offres futures sont identifiées sans tarif ni assertion de popularité.
+« Tarifs » cible `#tarifs`. La section présente les prix mensuels de Maker et Classe & Pro, le badge « Le plus choisi » de Maker et le tableau « Comparatif détaillé ».
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-03: shows the SaaS pricing section from the mockup`

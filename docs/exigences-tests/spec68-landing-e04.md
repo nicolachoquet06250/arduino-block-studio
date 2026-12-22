@@ -3,7 +3,7 @@ id: "SPEC68-LANDING-E04"
 titre: "Exigence de test — E2E-LAND-04"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-11
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — E2E-LAND-04
@@ -18,7 +18,7 @@ Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-Le lien câblage ouvre l’éditeur dans le mode correspondant, sans altérer le mode par défaut.
+« Voir le câblage » fait défiler la page jusqu’à `#cablage`. Un clic sur la capture ouvre la démo en mode câblage. La compilation et le téléversement sont désactivés et l’éditeur sans paramètre reste en mode Blocs.
 
 - Fichier de test : [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 - Nom / identification : `E2E-LAND-04: the wiring call to action opens the editor with wiring mode preselected`

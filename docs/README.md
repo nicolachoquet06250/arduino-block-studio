@@ -22,6 +22,11 @@ Rendre accessibles les guides, décisions et spécifications par liens relatifs.
 
 Les fichiers de ce répertoire sont consultables directement dans le thème d'ArduinoBlock Studio : [ouvrir le portail de documentation](https://nicolachoquet06250.github.io/arduino-block-studio/docs/). Les dossiers et fiches sont accessibles via `/docs/*` ; voir [SPEC-54](specifications/54-portail-documentation-web.md).
 
+### Allumer une LED
+
+1. [Configurer une broche (entrée / sortie)](guides/allumer-une-led/configurer.md)
+2. [Écrire sur une broche digitale](guides/allumer-une-led/ecrire.md)
+
 ### Partage des liens
 
 La page d’accueil et les fiches de la documentation possèdent des balises Open Graph et X/Twitter dans leur HTML statique, avec le pictogramme officiel et des URL canoniques individuelles : [spécification des aperçus de partage](specifications/opengraph-social-sharing.md).
@@ -310,7 +315,7 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [SPEC-88 — Loader plein écran pendant les actions d'administration](specifications/88-loader-plein-ecran-actions-administration.md)
 - [SPEC-89 — Navigation : chaque onglet du dashboard est une page distincte, connexion déjà connecté redirige selon l’arrivée](specifications/89-navigation-dashboard-pages-onglets-connexion-connecte.md)
 - [SPEC-90 — Header documentation vignette profil, brand vers la home, liens directs documentation dans l’aide IA](specifications/90-header-documentation-liens-aide.md)
-- [SPEC-91 — Marque unique même taille partout, suffixe du titre Classe & Pro, dashboard chargé en SSR](specifications/91-marque-unique-suffixe-titre-dashboard-ssr.md)
+- [SPEC-91 — Marque et suffixe du titre Classe & Pro, dashboard chargé en SSR](specifications/91-marque-unique-suffixe-titre-dashboard-ssr.md)
 - [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
 - [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
 - [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)

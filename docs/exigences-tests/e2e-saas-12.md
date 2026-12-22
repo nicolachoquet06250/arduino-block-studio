@@ -3,18 +3,18 @@ id: "E2E-SAAS-12"
 titre: "Exigence de test — home tarifs et page abonnements"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — home tarifs et page abonnements
 
 ## Contexte
 
-Lot 3 SaaS : Stripe Billing mode test et facturation légale Abby (SPEC-77), doubles en mode développement documenté (NUXT_AUTH_DEV_MODE=true), aucun paiement réel.
+La navigation de l’accueil mène à la section tarifaire. La page `/abonnements` donne également accès aux offres.
 
 ## Objectifs
 
-Valider automatiquement : home tarifs et page abonnements.
+Vérifier le passage du tarif mensuel au tarif annuel, le repli indépendant des réponses sur l’accueil et la présélection à l’inscription.
 
 ## Description
 
@@ -22,7 +22,7 @@ Valider automatiquement : home tarifs et page abonnements.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné`
-- Résultat attendu : home tarifs et page abonnements : comportement vérifié, idempotence et refus sans configuration inclus.
+- Résultat attendu : « Tarifs » cible `#tarifs`. Maker affiche 9 € par mois ou 7,20 € par mois avec un règlement annuel de 86,40 €. La période du lien d’inscription suit le choix. Sur `/abonnements`, l’essai de Maker présélectionne ce plan au tarif mensuel.
 
 ## Contraintes et limites
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
 import { docsEntries, docsHomeHref, findDocsPage, makeDocsTree } from '~/services/docsCatalog'
 import { renderDocsMarkdown } from '~/services/docsMarkdown'
@@ -7,30 +7,32 @@ import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, resolveAiEngine, type LocalA
 import { checkLocalAiState, searchWithLocalAi, selectLocalAiCandidates, type LocalAiCandidate } from '~/services/localAiSearch'
 import { searchWithGemini } from '~/services/geminiSearch'
 import { clearBrandTitleSuffix, useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
-import { brandFooterTitle } from '#shared/saas/titleSuffix'
+import { usePublicTheme } from '~/composables/usePublicTheme'
+import { brandFooterTitle, brandHeaderLine } from '#shared/saas/titleSuffix'
 
+const { theme } = usePublicTheme()
 const docsTitleSuffix = useBrandTitleSuffix()
 const article = ref<HTMLElement | null>(null)
-const enhancementController = new AbortController()
-onMounted(() => {
-  if (!article.value) return
-  // Heavy parsers are loaded only if this is a documentation page.
+// L’article peut apparaître sans remontage de la route (ouverture de l’index).
+watch(article, (element, _previous, onCleanup) => {
+  if (!element) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
   void import('~/services/docsCodeEnhancements').then(({ enhanceDocsCode }) => {
-    if (!enhancementController.signal.aborted && article.value) {
-      return enhanceDocsCode(article.value, enhancementController.signal)
-    }
+    if (!controller.signal.aborted) return enhanceDocsCode(element, controller.signal)
   }).catch(error => {
     // Failed optional rendering never prevents reading the original Markdown code.
     console.error('Documentation code enhancement failed:', error)
   })
 })
-onUnmounted(() => enhancementController.abort())
 
 const route = useRoute()
 const slug = Array.isArray(route.params.slug) ? route.params.slug.join('/') : (route.params.slug ?? '')
 const page = findDocsPage('/docs/' + (slug ? slug + '/' : ''))
 useSeoMeta({ title: page ? page.title + ' — Documentation ArduinoBlock Studio' : 'Documentation — ArduinoBlock Studio', ogTitle: page?.title, ogImage: '/icons/icon-512.png' })
-const html = page ? renderDocsMarkdown(page) : ''
+// L’index Markdown complet reste accessible, y compris via les ancres existantes.
+const showOverview = computed(() => page?.route === '' && route.query.index !== '1' && !route.hash)
+const html = computed(() => page ? renderDocsMarkdown(page) : '')
 const activeRoute = page?.route ?? ''
 const isBlockRoute = (route: string) => route === 'blocks' || route.startsWith('blocks/')
 const tabs = [
@@ -75,6 +77,7 @@ const aiEngineChoice = computed(() => resolveAiEngine(localAiEnabled.value, loca
 // confirmé (ou si déconnecté), aucune UI IA dans la documentation.
 const connected = ref(false)
 const displayName = ref('')
+const planName = ref('')
 const docsAiVisible = computed(() => connected.value && localAiEnabled.value)
 async function refreshLocalAi() {
   localAiEnabled.value = readLocalAiEnabled(window.localStorage)
@@ -84,10 +87,10 @@ async function refreshConnected() {
   try {
     const response = await fetch('/api/auth/session')
     connected.value = response.ok
-    displayName.value = response.ok
-      ? ((await response.json().catch(() => null))?.user?.displayName ?? '')
-      : ''
-  } catch { connected.value = false; displayName.value = '' }
+    const session = response.ok ? await response.json().catch(() => null) : null
+    displayName.value = session?.user?.displayName ?? ''
+    planName.value = session?.plan?.name ?? ''
+  } catch { connected.value = false; displayName.value = ''; planName.value = '' }
 }
 // Vignette profil / déconnexion du header (Nicolas 2026-12-19),
 // identique aux autres pages (LandingHeader, SaasShell) : pseudo
@@ -193,109 +196,105 @@ const breadcrumbs = computed(() => {
 </script>
 
 <template>
-  <div :class="$style.shell">
-    <header :class="$style.header">
-      <!-- Header documentation (Nicolas 2026-12-19) : à gauche le
-           titre / logo pointe sur la home, plus l'éditeur ; à droite
-           les deux boutons Documentation / Éditeur sont abandonnés
-           au profit de la vignette profil / déconnexion comme les
-           autres pages (connecté), Se connecter / Essayer
-           gratuitement (déconnecté, comme la home). -->
-      <NuxtLink to="/" :class="$style.brand" aria-label="Arduino Block Doc — Accueil" data-docs-brand>
-        <BrandMark section="Doc" />
-      </NuxtLink>
-      <div :class="$style.headerRight">
-        <span v-if="connected" :class="$style.userChip" data-docs-user-chip>
-          <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}</NuxtLink>
-          <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
-          </button>
-        </span>
-        <template v-else>
-          <NuxtLink to="/connexion" :class="$style.loginLink" data-docs-login>Se connecter</NuxtLink>
-          <NuxtLink to="/connexion" :class="$style.tryLink" data-docs-try>Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
-        </template>
-        <button type="button" :class="$style.menuToggle" aria-label="Afficher le sommaire"
-          :aria-expanded="sidebarOpen" @click="sidebarOpen = !sidebarOpen">
-          <i class="fa-solid fa-bars" aria-hidden="true" />
-        </button>
-      </div>
-    </header>
-    <div :class="$style.layout">
-      <button v-if="sidebarOpen" type="button" :class="$style.backdrop"
-        aria-label="Fermer le sommaire" @click="sidebarOpen = false" />
-      <aside id="docs-navigation" :class="[$style.sidebar, sidebarOpen ? $style.sidebarOpen : '']" aria-label="Navigation de la documentation">
-        <div :class="$style.sideHeader">
-          <div :class="$style.sideHeading"><i class="fa-solid fa-book-open" aria-hidden="true" /><span>Sommaire</span></div>
-        </div>
-        <div role="tablist" aria-label="Sections du sommaire" :class="$style.tabs" @keydown="switchTab">
-          <button v-for="tab in tabs" :id="'docs-tab-' + tab.id" :key="tab.id" type="button" role="tab"
-            :aria-selected="activeTab === tab.id" :aria-controls="'docs-panel-' + tab.id"
-            :tabindex="activeTab === tab.id ? 0 : -1" @click="activeTab = tab.id">
-            {{ tab.label }}
+  <div :class="['figmaPublic', $style.shell]" :data-theme="theme">
+    <div :class="$style.scrollArea">
+      <header :class="$style.header">
+        <NuxtLink to="/" :class="$style.brand" :aria-label="brandHeaderLine(docsTitleSuffix) + ' Studio — Accueil'" data-docs-brand>
+          <span><span data-brand-title>{{ brandHeaderLine(docsTitleSuffix) }}</span> <span data-brand-section>Studio</span></span>
+          <span :class="$style.subtitle" data-docs-subtitle>Documentation et référence des blocs</span>
+        </NuxtLink>
+        <div :class="$style.headerRight">
+          <span v-if="connected" :class="$style.userChip" data-docs-user-chip>
+            <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}<span v-if="planName" :class="$style.planName"> · {{ planName }}</span></NuxtLink>
+            <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+            </button>
+          </span>
+          <template v-else>
+            <NuxtLink to="/connexion" :class="$style.loginLink" data-docs-login>Se connecter</NuxtLink>
+            <NuxtLink to="/connexion" :class="$style.tryLink" data-docs-try>Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
+          </template>
+          <button v-if="!showOverview" type="button" :class="$style.menuToggle" aria-controls="docs-navigation"
+            :aria-label="sidebarOpen ? 'Fermer le sommaire' : 'Afficher le sommaire'"
+            :aria-expanded="sidebarOpen" @click="sidebarOpen = !sidebarOpen">
+            <i class="fa-solid fa-bars" aria-hidden="true" />
           </button>
         </div>
-        <div v-for="section in sections" v-show="activeTab === section.id" :id="'docs-panel-' + section.id"
-          :key="section.id" role="tabpanel" :aria-labelledby="'docs-tab-' + section.id" :class="$style.panel">
-          <label :class="$style.searchField">
-            <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
-            <input v-model="section.query.value" type="search" autocomplete="off"
-              :aria-label="section.searchLabel" :placeholder="section.placeholder" />
-            <button v-if="section.query.value" type="button" aria-label="Effacer la recherche" @click="section.query.value = ''">
-              <i class="fa-solid fa-xmark" aria-hidden="true" />
+      </header>
+      <div :class="$style.layout">
+        <aside id="docs-navigation" :class="[$style.sidebar, !showOverview && !sidebarOpen && $style.collapsible]"
+          aria-label="Navigation de la documentation">
+          <h2 :class="$style.sideHeading">Sommaire</h2>
+          <div role="tablist" aria-label="Sections du sommaire" :class="$style.tabs" @keydown="switchTab">
+            <button v-for="tab in tabs" :id="'docs-tab-' + tab.id" :key="tab.id" type="button" role="tab"
+              :aria-selected="activeTab === tab.id" :aria-controls="'docs-panel-' + tab.id"
+              :tabindex="activeTab === tab.id ? 0 : -1" @click="activeTab = tab.id">
+              {{ tab.label }}
             </button>
-          </label>
-          <div v-if="docsAiVisible && section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
-            <button v-if="aiEngineChoice === 'local'" type="button" :class="$style.localAiButton"
-              :disabled="localAiLoading" data-local-ai-run @click="runLocalAiSearch(section)">
-              <i class="fa-solid fa-laptop" aria-hidden="true" />
-              {{ localAiLoading ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale' }}
-            </button>
-            <button v-else-if="aiEngineChoice === 'gemini'" type="button" :class="$style.localAiButton"
-              :disabled="localAiLoading" data-gemini-run @click="runGeminiSearch(section)">
-              <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />
-              {{ localAiLoading ? 'Gemini répond…' : 'Rechercher avec Gemini (repli)' }}
-            </button>
-            <p :class="$style.localAiNote" data-ai-engine-note>
-              <template v-if="aiEngineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
-              <template v-else-if="aiEngineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur.</template>
-              <template v-else>IA locale indisponible : Gemini prend le relais (toggle activé), question et extraits pertinents envoyés à notre serveur, puis à Google Gemini.</template>
-            </p>
-            <div v-if="localAiFor === section.id + ':' + section.query.value.trim() && (localAiAnswer || localAiError)"
-              :class="$style.localAiResult" data-local-ai-result tabindex="0" role="region"
-              aria-label="Résultat de la recherche IA">
-              <p :class="$style.localAiCaption">{{ aiEngine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible)' : 'Réponse de l’IA locale (Gemini Nano, dans votre navigateur)' }}</p>
-              <p v-if="localAiAnswer" :class="$style.localAiAnswer">{{ localAiAnswer }}</p>
-              <p v-if="localAiError" :class="$style.localAiError" role="alert">{{ localAiError }}</p>
-              <template v-if="localAiSources.length">
-                <p :class="$style.localAiCaption">Sources du catalogue utilisées</p>
-                <NuxtLink v-for="source in localAiSources" :key="source.sourcePath" :to="source.href"
-                  :class="$style.searchResult">
-                  <i class="fa-solid fa-file-lines" aria-hidden="true" />
-                  <span>{{ source.title }}<small>{{ source.sourcePath.slice(5) }}</small></span>
-                </NuxtLink>
-              </template>
-            </div>
           </div>
-          <nav :aria-label="section.id === 'blocks' ? 'Fiches des blocs' : 'Pages de documentation'" :class="$style.navigation">
-            <template v-if="section.query.value.trim()">
-              <div :class="$style.resultCaption">Résultats de recherche ({{ section.matches.value.length }})</div>
-              <NuxtLink v-for="result in section.matches.value" :key="result.sourcePath" :to="result.href"
-                :class="[$style.searchResult, result.route === activeRoute ? $style.resultActive : '']"
-                :aria-current="result.route === activeRoute ? 'page' : undefined">
-                <i class="fa-solid fa-file-lines" aria-hidden="true" />
-                <span>{{ result.title }}<small>{{ result.sourcePath.slice(5) }}</small></span>
-              </NuxtLink>
-              <p v-if="!section.matches.value.length" role="status" :class="$style.noResults">Aucun document trouvé.</p>
-            </template>
-            <DocsNavTree v-else :folder="section.tree" :active-route="activeRoute" />
-          </nav>
-        </div>
-      </aside>
+          <div v-for="section in sections" v-show="activeTab === section.id" :id="'docs-panel-' + section.id"
+            :key="section.id" role="tabpanel" :aria-labelledby="'docs-tab-' + section.id" :class="$style.panel">
+            <label :for="'docs-search-' + section.id" :class="$style.searchLabel">{{ section.searchLabel }}</label>
+            <div :class="$style.searchField">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
+              <input :id="'docs-search-' + section.id" v-model="section.query.value" type="search" autocomplete="off"
+                :placeholder="section.placeholder" :aria-describedby="'docs-hint-' + section.id" />
+              <button v-if="section.query.value" type="button" aria-label="Effacer la recherche" @click="section.query.value = ''">
+                <i class="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+            <p :id="'docs-hint-' + section.id" :class="$style.hint">
+              {{ section.id === 'blocks' ? 'Recherchez un bloc par nom ou par catégorie. Pour les guides, ouvrez l’onglet Documentation.' : 'Recherchez une page par titre ou par dossier. Pour les fiches des blocs, ouvrez l’onglet Blocs.' }}
+            </p>
+            <div v-if="docsAiVisible && section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
+              <button v-if="aiEngineChoice === 'local'" type="button" :class="$style.localAiButton"
+                :disabled="localAiLoading" data-local-ai-run @click="runLocalAiSearch(section)">
+                {{ localAiLoading ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale' }}
+              </button>
+              <button v-else-if="aiEngineChoice === 'gemini'" type="button" :class="$style.localAiButton"
+                :disabled="localAiLoading" data-gemini-run @click="runGeminiSearch(section)">
+                {{ localAiLoading ? 'Gemini répond…' : 'Rechercher avec Gemini (repli)' }}
+              </button>
+              <p :class="$style.localAiNote" data-ai-engine-note>
+                <template v-if="aiEngineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
+                <template v-else-if="aiEngineChoice === 'local'">L’IA locale répond en priorité, entièrement dans votre navigateur. Vous pouvez désactiver la recherche par IA dans vos Préférences et continuer à chercher par mots-clés. Gemini prend le relais uniquement si l’IA locale est indisponible.</template>
+                <template v-else>IA locale indisponible : Gemini prend le relais. Votre question et les extraits pertinents seront envoyés à notre serveur, puis à Google Gemini.</template>
+              </p>
+              <div v-if="localAiFor === section.id + ':' + section.query.value.trim() && (localAiAnswer || localAiError)"
+                :class="$style.localAiResult" data-local-ai-result tabindex="0" role="region"
+                aria-label="Résultat de la recherche IA" aria-live="polite">
+                <p :class="$style.localAiCaption">{{ aiEngine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible)' : 'Réponse de l’IA locale (Gemini Nano, dans votre navigateur)' }}</p>
+                <p v-if="localAiAnswer" :class="$style.localAiAnswer">{{ localAiAnswer }}</p>
+                <p v-if="localAiError" :class="$style.localAiError" role="alert">{{ localAiError }}</p>
+                <template v-if="localAiSources.length">
+                  <p :class="$style.localAiCaption">Sources du catalogue utilisées</p>
+                  <p :class="$style.sources">
+                    <template v-for="(source, index) in localAiSources" :key="source.sourcePath">
+                      <span v-if="index"> · </span><NuxtLink :to="source.href" :title="source.sourcePath">{{ source.title }}</NuxtLink>
+                    </template>
+                  </p>
+                </template>
+              </div>
+            </div>
+            <nav :aria-label="section.id === 'blocks' ? 'Fiches des blocs' : 'Pages de documentation'" :class="$style.navigation">
+              <template v-if="section.query.value.trim()">
+                <div :class="$style.resultCaption" aria-live="polite">Résultats de recherche ({{ section.matches.value.length }})</div>
+                <NuxtLink v-for="result in section.matches.value" :key="result.sourcePath" :to="result.href"
+                  :class="[$style.searchResult, result.route === activeRoute ? $style.resultActive : '']"
+                  :aria-current="result.route === activeRoute ? 'page' : undefined"
+                  :title="result.sourcePath">
+                  {{ result.title }}
+                </NuxtLink>
+                <p v-if="!section.matches.value.length" role="status" :class="$style.noResults">Aucun document trouvé.</p>
+              </template>
+              <DocsNavTree v-else :folder="section.tree" :active-route="activeRoute" />
+            </nav>
+          </div>
+        </aside>
 
-      <main :class="$style.main" id="docs-main">
-        <div :class="$style.articleArea">
-          <div v-if="page" :class="$style.content">
+        <main :class="$style.main" id="docs-main">
+          <DocsOverview v-if="showOverview && page" :title="page.title" :ai-visible="docsAiVisible" />
+          <template v-else-if="page">
             <nav :class="$style.breadcrumb" aria-label="Fil d’Ariane">
               <NuxtLink :to="docsHomeHref"><i class="fa-solid fa-house" aria-hidden="true" /> Documentation</NuxtLink>
               <template v-for="(crumb, index) in breadcrumbs" :key="index">
@@ -316,94 +315,147 @@ const breadcrumbs = computed(() => {
                 <i class="fa-brands fa-github" aria-hidden="true" /> Voir le Markdown source
               </a>
             </footer>
-          </div>
+          </template>
           <div v-else :class="$style.missing" role="status">
             <i class="fa-solid fa-file-circle-question" aria-hidden="true" />
             <h1>Document introuvable</h1>
             <p>Cette page n'existe pas dans la documentation du projet.</p>
             <NuxtLink :to="docsHomeHref">Retour au sommaire</NuxtLink>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
+      <AppFooter documentation public-design />
     </div>
   </div>
 </template>
 
 <style module>
-.shell { display:flex; flex-direction:column; height:100vh; height:100dvh; max-height:100dvh; overflow:hidden; min-width:0; background:var(--color-slate-950); color:var(--color-slate-100); }
-.header { height:56px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 22px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
-.brand { display:flex; align-items:center; text-decoration:none; min-width:0; color:var(--color-slate-100); }
-.brand:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:3px; }
-.headerRight { display:flex; gap:9px; align-items:center; }
-/* Vignette profil/déconnexion : mêmes couleurs et géométrie que
-   LandingHeader / SaasShell (dashboard, admin, home). */
-.userChip { display:inline-flex; align-items:stretch; border:1px solid #1d5a55; border-radius:999px; overflow:hidden; background:#0a2e33; max-width:min(46vw,280px); }
-.userName { display:inline-flex; align-items:center; padding:8px 6px 8px 16px; min-height:40px; color:#5eead4; font-weight:650; font-size:14px; text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.userName:hover { text-decoration:underline; }
-.userName:focus-visible, .logout:focus-visible, .loginLink:focus-visible, .tryLink:focus-visible { outline:2px solid #2dd4bf; outline-offset:-2px; }
-.logout { display:inline-flex; align-items:center; justify-content:center; border:none; border-left:1px solid #1d5a55; background:transparent; color:#f1f5f9; padding:8px 12px; min-height:40px; min-width:44px; cursor:pointer; flex:none; }
-.logout:hover { background:#123f45; }
-/* Déconnecté : cohérent avec la home (Se connecter + CTA vers la
-   connexion, jamais de vignette ni de déconnexion). */
-.loginLink { display:inline-flex; align-items:center; min-height:40px; padding:8px 6px; font-size:14px; font-weight:550; color:var(--color-slate-100); text-decoration:none; white-space:nowrap; }
-.loginLink:hover { text-decoration:underline; }
-.tryLink { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 14px; font-size:14px; font-weight:700; color:#fff; background:#006b64; border-radius:8px; text-decoration:none; white-space:nowrap; }
-.tryLink:hover { filter:brightness(1.12); }
-.menuToggle { display:none; padding:9px; color:var(--color-slate-200); }
-.layout { display:flex; flex:1; min-height:0; min-width:0; position:relative; }
-/* Hauteur max = hauteur de la page (Nicolas 2026-12-19) : la sidebar
-   ne dépasse jamais le viewport, le contenu long défile à l'intérieur. */
-.sidebar { width:290px; flex-shrink:0; min-width:0; min-height:0; max-height:100%; overflow:hidden; display:flex; flex-direction:column; border-right:1px solid var(--color-slate-800); background:var(--color-slate-900); }
-.sideHeader { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; padding:20px 17px 12px; gap:8px; }
-.sideHeading { display:flex; align-items:center; gap:10px; color:var(--color-slate-100); font-weight:700; font-size:13px; }
-.sideHeading i { color:var(--color-brand-400); }
-.tabs { flex-shrink:0; display:flex; gap:4px; margin:0 14px 12px; padding:3px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-950); }
-.tabs button { flex:1; padding:8px 6px; border-radius:var(--radius-sm); color:var(--color-slate-400); font-size:12px; font-weight:600; }
-.tabs button:hover { color:var(--color-slate-100); }
-.tabs button[aria-selected="true"] { background:var(--color-slate-800); color:var(--color-brand-400); }
-.tabs button:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:-2px; }
-.panel { display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; }
-.searchField { flex-shrink:0; display:flex; align-items:center; gap:9px; padding:9px 11px; margin:0 14px 12px; border:1px solid var(--color-slate-700); background:var(--color-slate-950); border-radius:var(--radius-md); color:var(--color-slate-400); font-size:12px; }
-.searchField:focus-within { border-color:var(--color-brand-500); }
-.searchField input { min-width:0; flex:1; outline:none; color:var(--color-slate-100); }
-.searchField input::placeholder { color:var(--color-slate-500); }
-.searchField button { flex-shrink:0; }
-.localAi { margin:0 14px 12px; display:flex; flex-direction:column; gap:10px; flex:0 1 auto; min-height:0; }
-.localAiButton { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:9px; padding:10px 12px; border:1px solid color-mix(in srgb, var(--color-brand-500) 55%, transparent); background:var(--color-slate-950); color:var(--color-brand-400); border-radius:var(--radius-md); font-size:12px; font-weight:700; cursor:pointer; }
-.localAiButton:hover:not(:disabled) { color:var(--color-white); border-color:var(--color-brand-500); }
+.shell {
+  --docs-border:light-dark(#e2e8f0, var(--line));
+  --docs-link:light-dark(#0f766e, var(--accent));
+  min-height:0;
+  height:100dvh;
+  max-height:100dvh;
+  overflow:hidden;
+  color:var(--fg);
+  background:var(--bg);
+  line-height:1.45;
+  user-select:text;
+}
+.scrollArea { display:flex; flex-direction:column; height:100%; overflow:auto; }
+.header {
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:16px max(40px, (100% - 1360px) / 2);
+  background:var(--surface);
+  border:1px solid var(--docs-border);
+}
+.brand { display:grid; gap:2px; min-width:0; color:inherit; font-size:16px; font-weight:800; line-height:23px; text-decoration:none; overflow-wrap:anywhere; }
+.subtitle { font-weight:400; font-size:12px; line-height:17px; color:var(--subtle); }
+.headerRight, .userChip { display:flex; align-items:center; gap:12px; }
+.headerRight a { text-decoration:none; }
+.headerRight a:hover { text-decoration:underline; }
+.userChip { gap:6px; color:var(--docs-link); font-size:11px; font-weight:600; line-height:15px; }
+.userName { padding:4px 10px; max-width:32vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:inherit; background:light-dark(#ccfbf1, var(--mint)); border-radius:999px; }
+.logout, .menuToggle { display:grid; place-items:center; min-width:32px; min-height:36px; border-radius:8px; }
+.logout:hover, .menuToggle:hover { background:var(--mint); }
+.menuToggle { display:none; }
+.loginLink, .tryLink { color:inherit; white-space:nowrap; font-size:14px; font-weight:600; }
+.tryLink { padding:10px 16px; border-radius:10px; background:var(--accent); color:var(--on-cta); }
+.layout {
+  flex:1 0 auto;
+  display:grid;
+  grid-template-columns:clamp(310px, 30vw, 380px) minmax(0, 900px);
+  align-items:start;
+  width:100%;
+  max-width:1440px;
+  margin:0 auto;
+  gap:24px;
+  padding:40px;
+}
+.sidebar, .main { min-width:0; background:var(--surface); border-radius:16px; border:1px solid var(--docs-border); }
+.sidebar {
+  position:sticky;
+  top:24px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  padding:16px;
+  min-height:0;
+  max-height:calc(100dvh - 132px);
+  overflow:hidden;
+}
+.sidebar p { margin:0; line-height:1.45; }
+.sideHeading { font-size:15px; font-weight:700; }
+.tabs { display:flex; flex:none; gap:8px; }
+.tabs, .localAiButton { width:calc(100% - 6px); }
+.tabs button, .localAiButton { font-size:14px; font-weight:600; padding:11px 6px; border-radius:10px; }
+.tabs button { flex:1; box-shadow:inset 0 0 0 1px var(--line); }
+.tabs button:hover { background:var(--mint); }
+.tabs button[aria-selected="true"], .localAiButton { background:var(--accent); color:var(--on-cta); box-shadow:none; }
+.panel { display:flex; flex-direction:column; gap:12px; min-height:0; overflow:hidden; }
+.searchLabel { font-size:13px; font-weight:700; }
+.searchField {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex:none;
+  padding:0 14px;
+  min-height:51px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  color:var(--subtle);
+  font-size:12px;
+}
+.searchField:focus-within { outline:2px solid var(--accent); outline-offset:-2px; }
+.searchField input { flex:1; min-width:0; font-size:13.5px; }
+.searchField input:focus { outline:none; }
+.searchField input::placeholder { opacity:1; color:var(--subtle); }
+.searchField input::-webkit-search-cancel-button { display:none; }
+.searchField button { width:28px; height:34px; }
+.hint { color:var(--subtle); font-size:11.5px; }
+.localAi { display:flex; flex-direction:column; gap:12px; min-height:0; }
+.localAiButton { flex:none; }
+.localAiButton:hover:not(:disabled) { background:var(--docs-link); }
 .localAiButton:disabled { opacity:.65; cursor:wait; }
-.localAiNote { flex-shrink:0; color:var(--color-slate-400); font-size:12px; line-height:1.55; }
-/* Au-delà de la hauteur disponible dans la sidebar, la section
-   résultat IA devient scrollable (jamais de dépassement en bas,
-   sources atteignables au scroll, section plate sans carte). */
-.localAiResult { border-top:1px solid var(--color-slate-700); padding-top:10px; padding-right:4px; display:grid; gap:8px; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
-.localAiResult:focus-visible { outline:2px solid var(--color-brand-400); outline-offset:-2px; }
-.localAiCaption { color:var(--color-slate-500); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
-.localAiAnswer { color:var(--color-slate-200); font-size:13px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
-.localAiError { color:#fca5a5; font-size:12px; line-height:1.55; }
-.navigation { flex:1; min-height:clamp(48px, 15%, 120px); overflow-y:auto; overflow-x:hidden; padding:6px 10px 30px; }
-.resultCaption { padding:7px 10px; font-size:11px; color:var(--color-slate-500); }
-.searchResult { display:flex; align-items:flex-start; gap:9px; padding:10px; font-size:12px; color:var(--color-slate-300); text-decoration:none; border-left:2px solid transparent; }
-.searchResult i { margin-top:2px; color:var(--color-slate-500); }
-.searchResult span { min-width:0; overflow-wrap:anywhere; }
-.searchResult small { display:block; color:var(--color-slate-500); font-size:10px; margin-top:3px; }
-.searchResult:hover, .resultActive { background:var(--color-slate-800); color:var(--color-brand-400); }
-.noResults { color:var(--color-slate-400); font-size:12px; padding:12px; }
-.main { display:flex; flex:1; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden; background:var(--color-slate-950); }
-.articleArea { width:100%; min-width:0; padding:32px clamp(20px, 5vw, 74px) 64px; }
-.content { max-width:980px; margin:0 auto; }
-.breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--color-slate-500); font-size:11px; line-height:1.5; margin-bottom:33px; }
-.breadcrumb a { color:var(--color-slate-400); text-decoration:none; }
-.breadcrumb a:hover { color:var(--color-brand-400); }
+.localAiNote { flex:none; color:var(--subtle); font-size:12px; }
+.localAiResult {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+}
+.localAiResult:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.localAiCaption { color:var(--subtle); font-size:11px; font-weight:600; text-transform:uppercase; }
+.localAiAnswer { font-size:13px; white-space:pre-wrap; }
+.localAiError { color:var(--fg); font-size:12px; border-left:3px solid var(--color-red-500); padding-left:8px; }
+.sources { font-size:12.5px; color:var(--docs-link); }
+.sources a { color:inherit; text-decoration:none; }
+.sources a:hover { text-decoration:underline; }
+.navigation { min-height:clamp(48px, 15%, 120px); overflow-y:auto; overflow-x:hidden; }
+.resultCaption { font-size:12px; color:var(--subtle); font-weight:600; }
+.searchResult { display:block; margin-top:12px; font-weight:600; font-size:13px; color:inherit; text-decoration:none; overflow-wrap:anywhere; }
+.searchResult:hover, .resultActive { color:var(--docs-link); text-decoration:underline; }
+.noResults { color:var(--subtle); font-size:12px; margin-top:12px; }
+.main { padding:28px; overflow-wrap:anywhere; }
+.breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--subtle); font-size:12px; font-weight:600; margin-bottom:20px; }
+.breadcrumb a { color:var(--docs-link); text-decoration:none; }
+.breadcrumb a:hover { text-decoration:underline; }
 .breadcrumb > i { font-size:8px; }
-.documentMeta { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:9px; border-bottom:1px solid var(--color-slate-800); padding-bottom:13px; margin-bottom:28px; color:var(--color-slate-500); font-size:10px; }
-.documentMeta > span:first-child { color:var(--color-brand-400); font-weight:700; letter-spacing:.13em; }
+.documentMeta { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:9px; border-bottom:1px solid var(--docs-border); padding-bottom:13px; margin-bottom:20px; color:var(--subtle); font-size:10px; }
+.documentMeta > span:first-child { color:var(--docs-link); font-weight:700; letter-spacing:.13em; }
 .documentMeta i { margin-right:7px; }
-.documentMeta > span:last-child { word-break:break-word; text-align:right; }
-.markdown { font-size:14px; line-height:1.8; color:var(--color-slate-300); overflow-wrap:anywhere; }
-.markdown :global(h1), .markdown :global(h2), .markdown :global(h3), .markdown :global(h4) { color:var(--color-slate-100); font-weight:700; line-height:1.3; scroll-margin-top:20px; }
+.markdown { font-size:14px; line-height:1.8; color:var(--text); overflow-wrap:anywhere; }
+.markdown :global(code), .markdown :global(pre) { font-family:var(--mono); }
+.markdown :global(h1), .markdown :global(h2), .markdown :global(h3), .markdown :global(h4) { color:var(--fg); font-weight:700; line-height:1.3; scroll-margin-top:20px; }
 .markdown :global(h1) { font-size:clamp(25px, 3vw, 36px); letter-spacing:-.025em; margin:0 0 25px; }
-.markdown :global(h2) { font-size:21px; border-bottom:1px solid var(--color-slate-800); padding-bottom:12px; margin:38px 0 17px; }
+.markdown :global(h2) { font-size:21px; border-bottom:1px solid var(--docs-border); padding-bottom:12px; margin:38px 0 17px; }
 .markdown :global(h3) { font-size:17px; margin:27px 0 13px; }
 .markdown :global(h4) { font-size:15px; margin:22px 0 10px; }
 .markdown :global(p), .markdown :global(ul), .markdown :global(ol), .markdown :global(blockquote), .markdown :global(table), .markdown :global(pre) { margin:0 0 19px; }
@@ -412,47 +464,54 @@ const breadcrumbs = computed(() => {
 .markdown :global(ol) { list-style:decimal; }
 .markdown :global(li) { padding-left:3px; margin:4px 0; }
 .markdown :global(li > ul), .markdown :global(li > ol) { margin:6px 0; }
-.markdown :global(a) { color:var(--color-brand-400); text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--color-brand-400) 40%, transparent); text-underline-offset:3px; }
-.markdown :global(a:hover) { color:var(--color-white); }
-.markdown :global(strong) { color:var(--color-slate-100); }
-.markdown :global(code) { font-size:12px; color:#9de1d9; background:var(--color-slate-900); border:1px solid var(--color-slate-800); padding:2px 5px; border-radius:3px; }
-.markdown :global(pre) { padding:17px 20px; overflow-x:auto; border:1px solid var(--color-slate-800); border-left:3px solid var(--color-brand-500); background:#101827; border-radius:var(--radius-md); line-height:1.6; }
+.markdown :global(a) { color:var(--docs-link); text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--docs-link) 40%, transparent); text-underline-offset:3px; }
+.markdown :global(a:hover) { color:var(--fg); }
+.markdown :global(strong) { color:var(--fg); }
+.markdown :global(code) { font-size:12px; color:var(--docs-link); background:var(--bg); border:1px solid var(--docs-border); padding:2px 5px; border-radius:3px; }
+.markdown :global(pre) { padding:17px 20px; overflow-x:auto; border:1px solid var(--docs-border); border-left:3px solid var(--color-brand-500); background:#101827; border-radius:var(--radius-md); line-height:1.6; }
 .markdown :global(pre code) { border:0; padding:0; color:var(--color-slate-200); background:transparent; font-size:12px; white-space:pre; }
-.markdown :global(blockquote) { padding:10px 17px; border-left:3px solid var(--color-brand-500); background:var(--color-slate-900); color:var(--color-slate-400); }
+.markdown :global(blockquote) { padding:10px 17px; border-left:3px solid var(--color-brand-500); background:var(--bg); color:var(--muted); }
 .markdown :global(blockquote p:last-child) { margin-bottom:0; }
 .markdown :global(table) { display:block; width:100%; overflow-x:auto; border-collapse:collapse; font-size:12px; }
-.markdown :global(th), .markdown :global(td) { padding:10px 13px; border:1px solid var(--color-slate-700); text-align:left; }
-.markdown :global(th) { background:var(--color-slate-900); color:var(--color-slate-100); font-weight:700; }
-.markdown :global(tr:nth-child(even)) { background:rgba(30,41,59,.3); }
-.markdown :global(img) { display:block; max-width:100%; height:auto; margin:20px 0; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); }
-.markdown :global(hr) { border-top:1px solid var(--color-slate-800); margin:30px 0; }
+.markdown :global(th), .markdown :global(td) { padding:10px 13px; border:1px solid var(--line); text-align:left; }
+.markdown :global(th) { background:var(--bg); color:var(--fg); font-weight:700; }
+.markdown :global(tr:nth-child(even)) { background:var(--bg); }
+.markdown :global(img) { display:block; max-width:100%; height:auto; margin:20px 0; border:1px solid var(--docs-border); border-radius:var(--radius-md); }
+.markdown :global(hr) { border-top:1px solid var(--docs-border); margin:30px 0; }
 .markdown :global(input[type="checkbox"]) { margin-right:7px; }
-.docFooter { display:flex; align-items:center; justify-content:space-between; column-gap:16px; row-gap:4px; flex-wrap:wrap; height:45px; border-top:1px solid var(--color-slate-800); margin-top:55px; font-size:11px; color:var(--color-slate-500); }
-.docFooter a { color:var(--color-slate-400); text-decoration:none; }
-.docFooter a:hover { color:var(--color-brand-400); }
-.missing { max-width:700px; margin:100px auto; text-align:center; }
-.missing > i { font-size:32px; color:var(--color-brand-400); }
+.docFooter { display:flex; align-items:center; justify-content:space-between; gap:4px 16px; flex-wrap:wrap; min-height:45px; border-top:1px solid var(--docs-border); margin-top:40px; font-size:11px; color:var(--subtle); }
+.docFooter a, .missing a { color:var(--docs-link); }
+.missing { max-width:700px; margin:40px auto; text-align:center; }
+.missing > i { font-size:32px; color:var(--docs-link); }
 .missing h1 { margin:18px 0 9px; font-size:24px; }
-.missing p { color:var(--color-slate-400); margin-bottom:22px; }
-.missing a { color:var(--color-brand-400); }
-.backdrop { display:none; }
-@media (max-width:850px) {
-  .sidebar { position:absolute; top:0; bottom:0; left:0; z-index:22; width:min(310px,calc(100vw - 45px)); transform:translateX(-103%); visibility:hidden; transition:transform .18s ease; box-shadow:0 10px 30px rgb(0 0 0 / .28); }
-  .sidebarOpen { transform:translateX(0); visibility:visible; }
-  .backdrop { display:block; position:absolute; inset:0; z-index:21; background:rgba(2,6,23,.65); }
-  .menuToggle { display:block; }
-  .articleArea { padding:22px 20px 45px; }
-  .breadcrumb { margin-bottom:24px; }
+.missing p { color:var(--subtle); margin-bottom:22px; }
+@media (max-width:1050px) {
+  .layout { padding:24px; }
+  .header { padding-inline:24px; }
 }
-@media (max-width:480px) {
-  .header { padding:0 11px; }
-  .tryLink { display:none; }
-  .userName { padding-left:12px; }
-  .headerRight { gap:5px; }
-  .documentMeta > span:last-child { text-align:left; }
+@media (max-width:850px) {
+  .header { padding-inline:16px; }
+  .layout { grid-template-columns:minmax(0, 1fr); align-content:start; padding:16px; }
+  .main { padding:16px; }
+  .sidebar { position:static; }
+  .collapsible { display:none; }
+  .menuToggle { display:grid; }
+  .breadcrumb { margin-bottom:16px; }
   .markdown :global(pre) { padding:12px; }
 }
-@media (prefers-reduced-motion:reduce) { .sidebar { transition:none; } }
+@media (max-width:600px) {
+  .brand { max-width:200px; }
+  .headerRight { gap:6px; }
+  .planName, .tryLink { display:none; }
+  .userName { max-width:24vw; }
+  .loginLink { font-size:12px; }
+}
+@media (max-height:680px) {
+  .sidebar { overflow-y:auto; }
+  .panel { overflow:visible; flex:none; }
+  .localAiResult { max-height:40dvh; }
+  .navigation { max-height:45dvh; }
+}
 
 /* Markdown fenced-code highlighting: same palette as the documentation site. */
 .markdown :global(.docs-code-panel) { margin:0 0 19px; border:1px solid var(--color-slate-800); border-left:3px solid var(--color-brand-500); background:#101827; border-radius:var(--radius-md); overflow:hidden; }

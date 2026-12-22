@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test'
 
+const lightBackground = 'rgb(246, 248, 251)'
+const darkBackground = 'rgb(11, 19, 33)'
+
 test('E2E-LAND-01: the homepage is the landing page and its calls to action open the editor', async ({ page }) => {
   // Verify the HTTP response head itself: social crawlers do not run client-side Vue.
   const landingResponse = await page.request.get('./')
@@ -20,7 +23,8 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
   const logo = page.locator('header a[aria-label="ArduinoBlock Studio — Accueil"] img')
   await expect(logo).toBeVisible()
-  await expect(logo).toHaveAttribute('src', /brand\/pictogramme\.webp$/)
+  await expect(logo).toHaveAttribute('src', /figma-public\/pictogramme\.png$/)
+  await expect(page.locator('img[src$="/figma-public/uno-hero.png"]')).toBeVisible()
   const screenshot = page.locator('img[src$="/editor-screenshot.png"]')
   await expect(screenshot).toBeVisible()
   await expect(screenshot).toHaveAttribute('src', /landing\/editor-screenshot\.png$/)
@@ -39,7 +43,6 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   // Bouton dans la page : démo de l'éditeur.
   const pageCta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
   await expect(pageCta).toHaveAttribute('href', /\/editor\/\?demo=1$/)
-  await expect(page.locator('body')).not.toContainText(/sans compte/i)
   await pageCta.click()
   await expect(page).toHaveURL(/\/editor\/\?demo=1$/)
   await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
@@ -48,15 +51,36 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
 test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page }) => {
   // Revue Codex PR #106 : entre 1101 et 1503 px, la colonne texte (560 px)
   // et l'aperçu (832 px) non rétrécissables débordaient, y compris à 1440 px.
-  for (const width of [1440, 1280, 1101, 834, 801, 701, 390, 320]) {
+  for (const width of [1440, 1280, 1101, 834, 801, 800, 701, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('./')
     await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
-    const overflow = await page.evaluate(() => {
+    const overflow = await page.evaluate(async () => {
+      await document.fonts.ready
       const root = document.documentElement
       return { scrollWidth: root.scrollWidth, innerWidth: window.innerWidth }
     })
     expect(overflow.scrollWidth, `débordement horizontal à ${width}px`).toBeLessThanOrEqual(overflow.innerWidth)
+    const note = page.getByText('Sans compte · Sans installation', { exact: true })
+    const cta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
+    await expect(cta).toBeVisible()
+    await expect(cta).toHaveCSS('height', width <= 800 ? '42px' : '52px')
+    if (width <= 800) await expect(note).toBeVisible()
+    else await expect(note).toBeHidden()
+    // Dimensions des deux maquettes, avant ouverture du menu.
+    if (width === 390 || width === 1440) {
+      await expect(page.locator('header')).toHaveCSS('height', width === 390 ? '140px' : '88px')
+      await expect(page.locator('h1')).toHaveCSS('font-size', width === 390 ? '34px' : '56px')
+      const ctaBox = await cta.boundingBox()
+      expect(Math.abs(ctaBox!.width - (width === 390 ? 342 : 241))).toBeLessThan(2)
+      const editor = await page.locator('img[src$="/editor-screenshot.png"]').boundingBox()
+      const uno = await page.locator('img[src$="/uno-hero.png"]').boundingBox()
+      // Dimensions englobantes après rotation et superposition de la carte.
+      expect([editor!.width, editor!.height, uno!.width, uno!.height].map(Math.round))
+        .toEqual(width === 390 ? [350, 227, 219, 146] : [990, 648, 614, 410])
+      expect(uno!.x).toBeGreaterThan(editor!.x)
+      expect(uno!.y).toBeLessThan(editor!.y + editor!.height)
+    }
     // Mobile (≤ 800 px, demande Nicolas 2026-12-20) : le toggle de thème
     // n'est plus dans l'en-tête, il est dans le menu burger.
     if (width <= 800) {
@@ -79,10 +103,6 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
       return box?.x ?? -1
     }))
     expect(positions).toEqual([...positions].sort((a, b) => a - b))
-    const cta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
-    const ctaBox = await cta.boundingBox()
-    expect(ctaBox?.height).toBe(44)
-    expect(ctaBox?.width).toBeLessThan(200)
   }
 })
 
@@ -105,8 +125,11 @@ test('E2E-LAND-03: mobile navigation opens and exposes the features anchor', asy
 
 test('E2E-LAND-04: the wiring call to action opens the editor with wiring mode preselected', async ({ page }) => {
   await page.goto('./')
-  const wiringSection = page.locator('section[aria-labelledby="landing-wiring-title"]')
-  await wiringSection.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }).click()
+  await page.getByRole('link', { name: 'Voir le câblage' }).click()
+  await expect(page).toHaveURL(/\/#cablage$/)
+  const wiringSection = page.locator('#cablage')
+  await expect(wiringSection.getByRole('heading', { name: 'Visualisez vos branchements' })).toBeInViewport()
+  await wiringSection.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }).locator('img').click()
   await expect(page).toHaveURL(/\/editor\/\?demo=1&mode=wiring$/)
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   // Mode câblage déjà sélectionné : commutateur coché, vue câblage visible,
@@ -140,27 +163,31 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
   const dark = theme.getByRole('radio', { name: 'Sombre' })
   const surface = page.locator('[data-theme]')
   await expect(system).toBeChecked()
-  await expect(surface).toHaveCSS('color-scheme', 'dark')
+  // En mode système, le navigateur choisit la couleur rendue parmi
+  // les deux valeurs de light-dark() selon la préférence de l'OS.
+  await expect(surface).toHaveCSS('background-color', darkBackground)
   await page.emulateMedia({ colorScheme: 'light' })
-  await expect(surface).toHaveCSS('color-scheme', 'light')
+  await expect(surface).toHaveCSS('background-color', lightBackground)
   await system.focus()
   await page.keyboard.press('ArrowRight')
   await expect(dark).toBeFocused()
   await expect(dark).toBeChecked()
   await expect(surface).toHaveCSS('color-scheme', 'dark')
+  await expect(surface).toHaveCSS('background-color', darkBackground)
   await page.reload()
   await openBurgerIfMobile()
   await expect(dark).toBeChecked()
   await light.check()
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(surface).toHaveCSS('color-scheme', 'light')
+  await expect(surface).toHaveCSS('background-color', lightBackground)
   // A click/tap anywhere on the centre segment, not just on the SVG.
   await system.check()
-  await expect(surface).toHaveCSS('color-scheme', 'dark')
+  await expect(surface).toHaveCSS('background-color', darkBackground)
   await page.reload()
   await openBurgerIfMobile()
   await expect(system).toBeChecked()
-  await expect(surface).toHaveCSS('color-scheme', 'dark')
+  await expect(surface).toHaveCSS('background-color', darkBackground)
 })
 
 test('E2E-LAND-06: the theme indicator slides without delaying the theme and respects reduced motion', async ({ page }) => {
@@ -176,7 +203,7 @@ test('E2E-LAND-06: the theme indicator slides without delaying the theme and res
   // The OS changes the surface, not the selected theme or the indicator position.
   const transform = await indicator.evaluate(element => getComputedStyle(element).transform)
   await page.emulateMedia({ colorScheme: 'light' })
-  await expect(surface).toHaveCSS('color-scheme', 'light')
+  await expect(surface).toHaveCSS('background-color', lightBackground)
   await expect(indicator).toHaveCSS('transform', transform)
   expect(await indicator.evaluate(element => element.getAnimations().length)).toBe(0)
 

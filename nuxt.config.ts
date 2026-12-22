@@ -8,6 +8,7 @@ export default defineNuxtConfig({
   css: [
     '@fortawesome/fontawesome-free/css/all.min.css',
     '~/assets/css/global.css',
+    '~/assets/css/public.css',
   ],
   // Auto-import des composants sans préfixe de dossier
   // (app/components/landing/LandingHeader.vue -> <LandingHeader />).

@@ -9,7 +9,7 @@ import { docsEntries, docsHomeHref } from '~/services/docsCatalog'
 
 describe('documentation web Vue', () => {
   afterEach(() => { vi.unstubAllGlobals() })
-  it('COMP-DOCSWEB-01: renders documentation with the original theme, Markdown links and images', async () => {
+  it('COMP-DOCSWEB-01: renders documentation with the public header, Markdown links and images', async () => {
     const entry = docsEntries.find(page => page.sourcePath ===
       'docs/blocks/programmation-et-logique/programme/initialisation-setup.md')!
     expect(entry).toBeDefined()
@@ -23,14 +23,16 @@ describe('documentation web Vue', () => {
       expect(wrapper.find('aside[aria-label="Navigation de la documentation"]').exists()).toBe(true)
       // SPEC-90 (Nicolas 2026-12-19) : titre / logo vers la home,
       // plus l'éditeur ; les 2 boutons de droite ont disparu.
-      const brand = wrapper.get('header a[aria-label="Arduino Block Doc — Accueil"]')
+      const brand = wrapper.get('header [data-docs-brand]')
       expect(brand.attributes('href')).toBe('/')
-      expect(brand.text()).toContain('Arduino Block')
-      expect(brand.text()).toContain('Doc')
-      expect(brand.text()).not.toContain('Studio')
-      expect(brand.find('[aria-label="Arduino Block Doc"]').exists()).toBe(true)
-      expect(brand.get('img').attributes('src')).toContain('/brand/pictogramme.webp')
-      expect(brand.get('img').attributes('alt')).toBe('')
+      expect(brand.attributes('aria-label')).toBe('Arduino Block Studio — Accueil')
+      expect(brand.get('[data-brand-title]').text()).toBe('Arduino Block')
+      expect(brand.get('[data-brand-section]').text()).toBe('Studio')
+      expect(brand.get('[data-docs-subtitle]').text()).toBe('Documentation et référence des blocs')
+      await wrapper.get('button[aria-label="Afficher le sommaire"]').trigger('click')
+      expect(wrapper.get('[aria-controls="docs-navigation"]').attributes('aria-expanded')).toBe('true')
+      await wrapper.get('button[aria-label="Fermer le sommaire"]').trigger('click')
+      expect(wrapper.get('[aria-controls="docs-navigation"]').attributes('aria-expanded')).toBe('false')
       const header = wrapper.get('header')
       expect(header.findAll('a').map(a => a.text().trim()))
         .not.toContain('Documentation')
@@ -39,16 +41,29 @@ describe('documentation web Vue', () => {
     } finally { wrapper.unmount() }
   })
 
-  it('COMP-DOCSWEB-02: filters all documentation and opens the mobile sidebar', async () => {
+  it('COMP-DOCSWEB-02: shows the documentation overview and filters both sections independently', async () => {
     window.history.replaceState(null, '', docsHomeHref)
     const wrapper = mount(DocsPage, { attachTo: document.body })
     try {
+      await nextTick()
+      const overview = wrapper.get('[data-docs-overview]')
+      expect(overview.get('h1').text()).toBe('Documentation ArduinoBlock Studio')
+      expect(overview.text()).toContain('75 blocs')
+      expect(overview.findAll('a[href^="/docs/blocks/"]')).toHaveLength(6)
+      const links = overview.findAll('a')
+      expect(links).toHaveLength(11)
+      for (const link of links) {
+        const path = link.attributes('href')?.split('?')[0]
+        expect(docsEntries.some(entry => entry.href === path), path).toBe(true)
+      }
       const docsTab = wrapper.get('#docs-tab-documentation')
       const blocksTab = wrapper.get('#docs-tab-blocks')
       const docsPanel = wrapper.get('#docs-panel-documentation')
       const blocksPanel = wrapper.get('#docs-panel-blocks')
       const docsSearch = docsPanel.get<HTMLInputElement>('input[type="search"]')
       const blocksSearch = blocksPanel.get<HTMLInputElement>('input[type="search"]')
+      expect(docsSearch.attributes('placeholder')).toBe('Rechercher une page…')
+      expect(blocksSearch.attributes('placeholder')).toBe('Rechercher un bloc…')
       expect(docsTab.attributes('aria-selected')).toBe('true')
       expect(docsPanel.find('a[href*="/docs/blocks/"]').exists()).toBe(false)
       await docsSearch.setValue('architecture')
@@ -74,10 +89,6 @@ describe('documentation web Vue', () => {
       await blocksPanel.get('button[aria-label="Effacer la recherche"]').trigger('click')
       expect(blocksSearch.element.value).toBe('')
       expect(docsSearch.element.value).toBe('architecture')
-      await wrapper.find('button[aria-label="Afficher le sommaire"]').trigger('click')
-      expect(wrapper.find('button[aria-label="Afficher le sommaire"]').attributes('aria-expanded')).toBe('true')
-      await wrapper.find('button[aria-label="Fermer le sommaire"]').trigger('click')
-      expect(wrapper.find('button[aria-label="Afficher le sommaire"]').attributes('aria-expanded')).toBe('false')
     } finally { wrapper.unmount() }
   })
 
@@ -91,7 +102,7 @@ describe('documentation web Vue', () => {
       return source.slice(start, source.indexOf('}', start))
     }
     // Sidebar : jamais plus haute que la page, rien ne dépasse en bas.
-    expect(rule('sidebar')).toContain('max-height:100%')
+    expect(rule('sidebar')).toMatch(/max-height:calc\(100dvh - \d+px\)/)
     expect(rule('sidebar')).toContain('min-height:0')
     expect(rule('sidebar')).toContain('overflow:hidden')
     expect(rule('shell')).toContain('max-height:100dvh')
@@ -134,14 +145,16 @@ describe('documentation web Vue', () => {
       expect(header.get('[data-docs-try]').text()).toContain('Essayer gratuitement')
       expect(header.find('[data-docs-user-chip]').exists()).toBe(false)
       expect(header.find('button[aria-label="Se déconnecter"]').exists()).toBe(false)
-      // Sommaire mobile conservé.
-      expect(header.find('button[aria-label="Afficher le sommaire"]').exists()).toBe(true)
+      // Sur la page d’accueil le sommaire reste en ligne, même sur mobile.
+      expect(header.find('button[aria-controls="docs-navigation"]').exists()).toBe(false)
+      expect(wrapper.get('#docs-navigation').isVisible()).toBe(true)
+      expect(wrapper.get('[data-docs-overview]').text()).not.toContain('IA')
     } finally { wrapper.unmount() }
   })
 
   it('COMP-DOCSWEB-06: header connecté, vignette profil et déconnexion comme les autres pages', async () => {
     const fetchMock = vi.fn(async (url: string) => url === '/api/auth/session'
-      ? new Response(JSON.stringify({ user: { displayName: 'Marie Maker' } }),
+      ? new Response(JSON.stringify({ user: { displayName: 'Marie' }, plan: { name: 'Maker' } }),
         { status: 200, headers: { 'content-type': 'application/json' } })
       : new Response('{}', { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -158,7 +171,7 @@ describe('documentation web Vue', () => {
       expect(header.get('[data-docs-brand]').attributes('href')).toBe('/')
       const chip = header.get('[data-docs-user-chip]')
       expect(chip.get('a').attributes('href')).toBe('/dashboard/profil')
-      expect(chip.get('a').text()).toBe('Marie Maker')
+      expect(chip.get('a').text()).toBe('Marie · Maker')
       expect(header.find('[data-docs-login]').exists()).toBe(false)
       expect(header.find('[data-docs-try]').exists()).toBe(false)
       expect(header.findAll('a').map(a => a.text().trim())).not.toContain('Éditeur')

@@ -3,7 +3,7 @@ id: "SPEC68-LANDING-E01"
 titre: "Exigence de test — E2E-LAND-01"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-11
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — E2E-LAND-01
@@ -18,7 +18,7 @@ Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-La landing, ses métadonnées et ses liens vers les deux modes de l’éditeur sont corrects.
+La page d’accueil expose les métadonnées sociales, le logo, la carte Uno et les captures de l’éditeur. Le bouton d’en-tête mène à la connexion, celui du contenu ouvre la démo.
 
 - Fichier de test : [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
 - Nom / identification : `E2E-LAND-01: the homepage is the landing page and its calls to action open the editor`

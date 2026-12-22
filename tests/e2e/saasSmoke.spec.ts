@@ -49,6 +49,8 @@ async function submitUntil(page: any, buttonName: string, headingName: string, r
 }
 async function login(page: any, email: string, password: string, totp = false) {
   await page.goto('connexion')
+  // Vue doit avoir lié les champs du formulaire SSR à son modèle.
+  await page.waitForFunction(() => !!document.querySelector('#__nuxt')?.hasOwnProperty('__vue_app__'))
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Mot de passe').fill(password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
@@ -257,14 +259,40 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
 
 test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', async ({ page }) => {
   await page.goto('./')
-  await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
-  await expect(page.getByText('Recommandé', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: /Annuel/ }).click()
-  await expect(page.getByText('7,20 €').first()).toBeVisible()
-  await page.getByRole('link', { name: 'Tarifs' }).click()
-  await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Essayer 14 jours gratuitement' }).first().click()
-  await expect(page).toHaveURL(/inscription\?plan=maker/)
+  if ((page.viewportSize()?.width ?? 0) <= 800)
+    await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  await page.locator('header').getByRole('link', { name: 'Tarifs' }).click()
+  await expect(page).toHaveURL(/\/#tarifs$/)
+  const pricing = page.locator('#tarifs')
+  const heading = pricing.getByRole('heading', { name: /Commencez gratuitement/ })
+  await expect(heading).toBeInViewport()
+  const maker = pricing.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Maker', exact: true }) })
+  await expect(maker.getByText('Le plus choisi', { exact: true })).toBeVisible()
+  const period = pricing.getByRole('group', { name: 'Période de facturation' })
+  const annual = period.getByRole('button', { name: 'Annuel −20 %' })
+  const monthly = period.getByRole('button', { name: 'Mensuel' })
+  await expect(monthly).toHaveAttribute('aria-pressed', 'true')
+  await annual.click()
+  await expect(annual).toHaveAttribute('aria-pressed', 'true')
+  await expect(pricing.getByRole('heading', { name: 'Tarifs — Annuel −20 %' })).toBeVisible()
+  await expect(maker.getByText('7,20 € / mois')).toBeVisible()
+  await expect(maker.getByText(/86,40 €.*une fois par an/)).toBeVisible()
+  const trial = maker.getByRole('link', { name: 'Essayer 14 jours gratuitement' })
+  await expect(trial).toHaveAttribute('href', '/inscription?plan=maker&periode=annuel')
+  await monthly.click()
+  await expect(annual).toHaveAttribute('aria-pressed', 'false')
+  await expect(maker.getByText('9 € / mois')).toBeVisible()
+  // Sur l'accueil, refermer une réponse laisse les trois autres visibles.
+  const questions = pricing.locator('details')
+  await expect(questions).toHaveCount(4)
+  await expect(pricing.locator('details[open]')).toHaveCount(4)
+  await questions.first().locator('summary').click()
+  await expect(questions.first()).not.toHaveAttribute('open', '')
+  await expect(pricing.locator('details[open]')).toHaveCount(3)
+  await page.goto('abonnements')
+  await expect(heading).toBeVisible()
+  await trial.click()
+  await expect(page).toHaveURL(/\/inscription\?plan=maker&periode=mensuel$/)
 })
 
 test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indépendantes', async ({ page }) => {
@@ -588,15 +616,20 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
 
 // Démo/droits par plan (demande Nicolas 2026-12-17) : déconnecté = démo
 // systématique, connecté = droits du plan réel.
-test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
+test('E2E-SAAS-22: accueil déconnecté, connexion, ancre câblage et accès direct à la démo', async ({ page }) => {
   await page.goto('./')
-  await expect(page.locator('body')).not.toContainText(/sans compte/i)
-  await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
-    .toHaveAttribute('href', /\/connexion$/)
+  const header = page.locator('header')
+  if ((page.viewportSize()?.width ?? 0) <= 800)
+    await header.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  const login = header.getByRole('link', { name: 'Se connecter' })
+  await expect(login).toBeVisible()
+  await expect(login).toHaveAttribute('href', '/connexion')
+  await expect(header.getByRole('link', { name: /Essayer gratuitement/, includeHidden: true }))
+    .toHaveAttribute('href', '/connexion')
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))
     .toHaveAttribute('href', /\/editor\/\?demo=1$/)
   await expect(page.getByRole('link', { name: 'Voir le câblage' }))
-    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+    .toHaveAttribute('href', '#cablage')
   await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
     .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
   // Accès direct éditeur déconnecté : démo aussi, sans passer par la home.
@@ -636,6 +669,7 @@ test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais imp
   // câblage » absent, section branchements conservée.
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Voir le câblage' })).toHaveCount(0)
+  await expect(page.getByText('Sans compte · Sans installation', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
     .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
   const createProject = page.getByRole('main').getByRole('link', { name: 'Créer un projet' })
@@ -707,15 +741,21 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   const same = await page.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })
   expect(same.status()).toBe(409)
   // Home connectée : pas de « Mon espace », Maker « Plan actuel » désactivé,
-  // aucun essai promis, comparatif fusionné (pas de tableau séparé).
+  // aucun essai promis, quotas cohérents entre cartes et comparatif.
   await page.goto('./')
   await expect(page.locator('header').getByRole('link', { name: 'Essai Unique' })).toBeVisible()
   await expect(page.locator('header').getByRole('link', { name: 'Mon espace' })).toHaveCount(0)
   const tarifs = page.locator('#tarifs')
   await expect(tarifs.getByRole('button', { name: 'Plan actuel', exact: true })).toBeDisabled()
   await expect(tarifs.getByText(/Essayer \d+ jours gratuitement/)).toHaveCount(0)
-  await expect(tarifs.getByText('Comparatif détaillé')).toHaveCount(0)
+  const comparison = tarifs.getByRole('table', { name: 'Comparatif détaillé' })
+  await expect(comparison).toBeVisible()
+  await expect(comparison.getByRole('columnheader')).toHaveText(['Comparatif détaillé', 'Découverte', 'Maker', 'Classe & Pro'])
+  const projects = comparison.getByRole('row').filter({ hasText: 'stockage cloud synchronisé' })
+  await expect(projects.getByRole('cell')).toHaveText(['3', 'Illimités', 'Illimités'])
   await expect(tarifs.getByText('3 projets cloud synchronisés')).toBeVisible()
+  const planChange = tarifs.locator('details[open]').filter({ hasText: 'Puis-je changer de plan ou de période ?' })
+  await expect(planChange.getByText(/Stripe applique un prorata/)).toBeVisible()
   await expect(tarifs.getByText(/Changement immédiat avec prorata Stripe · sans nouvel essai/).first()).toBeVisible()
   await expect(tarifs.getByRole('link', { name: 'Changer pour Classe & Pro' })).toBeVisible()
   // /abonnements : même section, même état.
@@ -1199,10 +1239,8 @@ test('E2E-SAAS-32: première connexion crée le profil Découverte, reconnexions
 })
 
 test('E2E-SAAS-33: footer mobile, liens légaux et Documentation restent à droite après retour à la ligne', async ({ page }) => {
-  // Demande Nicolas 2026-12-19 (capture) : en mobile, Mentions légales
-  // et CGV / CGU sont à droite, mais Confidentialité et Documentation
-  // retournés à la ligne passaient à gauche. Chaque ligne du groupe
-  // doit rester collée au bord droit du footer, à toute largeur mobile.
+  // La variante publique suit le cadre Figma, celle du dashboard garde
+  // l’alignement à droite du groupe de liens sur chaque ligne.
   await page.goto('abonnements')
   const footer = page.locator('footer')
   const box = async (name: string | RegExp) => {
@@ -1210,6 +1248,32 @@ test('E2E-SAAS-33: footer mobile, liens légaux et Documentation restent à droi
     expect(b).not.toBeNull()
     return b!
   }
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320, 390, 430, 1440]) {
+    await page.setViewportSize({ width, height: 915 })
+    await footer.scrollIntoViewIfNeeded()
+    const social = await box('Profil GitHub de nicolachoquet06250')
+    const mentions = await box('Mentions légales')
+    const privacy = await box('Confidentialité')
+    const documentation = await box(/Documentation/)
+    if (width === 1440) {
+      expect((await footer.boundingBox())!.height).toBeCloseTo(113, 0)
+      expect(Math.abs(mentions.y - social.y)).toBeLessThan(3)
+      expect(Math.abs(documentation.y - social.y)).toBeLessThan(3)
+    } else {
+      expect(mentions.x).toBeCloseTo(24, 0)
+      expect(mentions.y).toBeGreaterThan(social.y + social.height)
+      expect(documentation.y).toBeGreaterThan(mentions.y)
+      if (width === 390) {
+        expect((await footer.boundingBox())!.height).toBeCloseTo(188, 0)
+        expect(privacy.y).toBeCloseTo(mentions.y, 0)
+        expect(documentation.x).toBeCloseTo(24, 0)
+      }
+    }
+    for (const link of [mentions, privacy, documentation]) expect(link.x + link.width).toBeLessThanOrEqual(width)
+  }
+
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
   for (const width of [360, 412, 430]) {
     await page.setViewportSize({ width, height: 915 })
     await footer.scrollIntoViewIfNeeded()
@@ -2323,12 +2387,13 @@ test('E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lie
   await page.screenshot({ path: 'test-results/docs-header-deconnecte.png' })
   // Brand → home.
   await page.locator('header [data-docs-brand]').click()
-  await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
+  await expect(page).toHaveURL(new URL('/', page.url()).href)
+  await expect(page.getByRole('heading', { level: 1, name: 'Vos idées prennent vie sur Arduino.' })).toBeVisible()
 })
 
 // Marque unique, suffixe du titre Classe & Pro et dashboard SSR
-// (SPEC-91, demandes Nicolas 2026-12-20) : même taille de logo/titre
-// sur toutes les pages ; champ suffixe en Préférences, « - ICARE »
+// (SPEC-91) : déclinaisons de la marque par page,
+// champ suffixe en Préférences, « - ICARE »
 // header / « ICARE » footer, aucun tiret sans suffixe, refus serveur
 // Maker ; onglets du dashboard présents dans le HTML initial (SSR),
 // aucun chargement visible après l'affichage.
@@ -2381,7 +2446,7 @@ test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis 
   expect(ssrHtml).toContain('Arduino Block ICARE Studio')
   // Même suffixe sur home, éditeur et documentation.
   await page.goto('./')
-  await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
+  await expect(page.locator('header [data-brand-title]')).toHaveText('ArduinoBlock - ICARE')
   await expect(page.locator('footer [data-footer-title]')).toHaveText('Arduino Block ICARE Studio')
   await testInfo.attach('home-suffixe-icare.png', { body: await page.screenshot(), contentType: 'image/png' })
   await page.goto('editor/')
@@ -2389,7 +2454,8 @@ test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis 
   await expect(page.locator('footer [data-footer-title]')).toHaveText('Arduino Block ICARE Studio')
   await page.goto('docs/')
   await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
-  await expect(page.locator('header [data-brand-section]')).toHaveText('Doc')
+  await expect(page.locator('header [data-brand-section]')).toHaveText('Studio')
+  await expect(page.locator('header [data-docs-subtitle]')).toHaveText('Documentation et référence des blocs')
   // Effacer le suffixe : retour à l'affichage par défaut, sans tiret.
   await page.goto('dashboard/preferences')
   await page.locator('[data-title-suffix-input]').fill('')
@@ -2400,36 +2466,42 @@ test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis 
   expect(clearedHtml).not.toContain('Arduino Block - ICARE')
 })
 
-test('E2E-SAAS-53: même taille de logo et de titre sur toutes les pages, suffixe refusé en Maker', async ({ page }, testInfo) => {
+test('E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker', async ({ page }, testInfo) => {
   test.setTimeout(180_000)
-  const measure = async () => page.evaluate(() => {
-    const logo = document.querySelector('[data-brand-logo]')!.getBoundingClientRect()
-    const title = document.querySelector('[data-brand-title]')!
-    const section = document.querySelector('[data-brand-section]')!
-    return {
-      logoWidth: Math.round(logo.width), logoHeight: Math.round(logo.height),
-      titleFont: getComputedStyle(title).fontSize,
-      sectionFont: getComputedStyle(section).fontSize,
-      titleText: title.textContent?.trim(),
-    }
-  })
-  const measures: Record<string, Awaited<ReturnType<typeof measure>>> = {}
-  for (const [name, url] of [['home', './'], ['abonnements', 'abonnements'], ['connexion', 'connexion'], ['documentation', 'docs/'], ['editeur', 'editor/']] as const) {
+  const mobile = (page.viewportSize()?.width ?? 0) <= 800
+  const checkBrand = async (url: string, publicDesign = false) => {
     await page.goto(url)
-    await expect(page.locator('[data-brand-logo]').first()).toBeVisible()
-    measures[name] = await measure()
-    expect(measures[name]!.titleText, name).toBe('Arduino Block')
+    const logo = page.locator('[data-brand-logo]').first()
+    const compact = mobile && !publicDesign
+    await expect(logo).toBeVisible()
+    await expect(logo).toHaveCSS('width', compact ? '36px' : '44px')
+    await expect(logo).toHaveCSS('height', compact ? '36px' : '44px')
+    const title = page.locator('[data-brand-title]').first()
+    await expect(title).toHaveText(publicDesign ? 'ArduinoBlock' : 'Arduino Block')
+    await expect(title).toHaveCSS('font-size', compact ? '14px' : '17px')
+    await expect(page.locator('[data-brand-section]').first()).toHaveCSS('font-size', compact ? '14px' : '17px')
   }
+  await checkBrand('./', true)
+  await checkBrand('abonnements', true)
+  await checkBrand('connexion')
+  await checkBrand('editor/')
+  await page.goto('docs/')
+  const docs = page.locator('header [data-docs-brand]')
+  await expect(docs).toBeVisible()
+  await expect(docs.locator('[data-brand-logo]')).toHaveCount(0)
+  await expect(docs.locator('[data-brand-title]')).toHaveText('Arduino Block')
+  await expect(docs.locator('[data-brand-section]')).toHaveText('Studio')
+  for (const selector of ['[data-brand-title]', '[data-brand-section]']) {
+    await expect(docs.locator(selector)).toHaveCSS('font-size', '16px')
+    await expect(docs.locator(selector)).toHaveCSS('font-weight', '800')
+  }
+  const subtitle = docs.locator('[data-docs-subtitle]')
+  await expect(subtitle).toBeVisible()
+  await expect(subtitle).toHaveText('Documentation et référence des blocs')
+  await expect(subtitle).toHaveCSS('font-size', '12px')
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
-  for (const [name, url] of [['dashboard', 'dashboard/preferences'], ['admin', 'admin']] as const) {
-    await page.goto(url)
-    await expect(page.locator('[data-brand-logo]').first()).toBeVisible()
-    measures[name] = await measure()
-  }
-  const sizes = Object.values(measures).map(m => [m.logoWidth, m.logoHeight, m.titleFont, m.sectionFont].join('/'))
-  expect(new Set(sizes).size, JSON.stringify(measures)).toBe(1)
-  const viewportWidth = page.viewportSize()?.width ?? 0
-  expect(sizes[0]).toBe(viewportWidth > 800 ? '44/44/17px/17px' : '36/36/14px/14px')
+  await checkBrand('dashboard/preferences')
+  await checkBrand('admin')
   // Maker : champ verrouillé dans les Préférences, refus serveur 403,
   // aucun suffixe affiché.
   await page.goto('dashboard/preferences')

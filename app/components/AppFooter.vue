@@ -1,13 +1,5 @@
 <script setup lang="ts">
-// Footer unique du produit : celui de l'éditeur, réutilisé à l'identique
-// sur la home (avec le lien Documentation en plus, demande Nicolas
-// 2026-12-17). Quand Documentation est présent, Mentions légales,
-// CGV / CGU et Confidentialité sont placés du même côté qu'elle, à
-// droite (demande Nicolas 2026-12-18) ; sans Documentation (éditeur),
-// la ligne reste inchangée. Le groupe légal + Documentation est un
-// conteneur flex aligné à droite : en mobile, les liens qui
-// retournent à la ligne restent à droite, jamais ramenés à gauche
-// (demande Nicolas 2026-12-19, capture à l'appui).
+// Le contenu est commun à l'éditeur et aux pages publiques.
 import { computed } from 'vue'
 import { brandFooterTitle, normalizeTitleSuffix } from '#shared/saas/titleSuffix'
 import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
@@ -15,7 +7,7 @@ import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // suffixe (Classe & Pro / propriétaire), « Arduino Block Studio »
 // sans. Prop fournie (dashboard SSR) = valeur imposée ; sinon
 // suffixe du compte connecté, aucun pour un visiteur déconnecté.
-const props = withDefaults(defineProps<{ documentation?: boolean, titleSuffix?: string | null }>(),
+const props = withDefaults(defineProps<{ documentation?: boolean, publicDesign?: boolean, titleSuffix?: string | null }>(),
   { documentation: false, titleSuffix: undefined })
 const sessionSuffix = useBrandTitleSuffix()
 const footerTitle = computed(() => brandFooterTitle(
@@ -24,20 +16,23 @@ const copyrightYear = new Date().getFullYear()
 </script>
 
 <template>
-  <footer :class="$style.footer">
+  <footer :class="[$style.footer, publicDesign && $style.publicFooter]">
     <div :class="$style.footerCredits">
       <span>By Nicolas Choquet<span :class="$style.footerSeparator"> | </span><a :class="$style.footerSecondLine" href="https://nicovers06.fr">nicovers06.fr</a></span>
       <span :class="$style.footerCopyright">© {{ copyrightYear }}<span :class="$style.footerSeparator"> - </span><span :class="$style.footerSecondLine" data-footer-title>{{ footerTitle }}</span></span>
     </div>
     <nav :class="$style.footerLinks" aria-label="Liens de Nicolas Choquet et du projet">
       <a href="https://www.linkedin.com/in/nicolas-choquet-23323993" aria-label="Nicolas Choquet sur LinkedIn">
-        <i class="fa-brands fa-linkedin" aria-hidden="true" />
+        <img v-if="publicDesign" src="/figma-public/linkedin.svg" alt="" width="20" height="20" />
+        <i v-else class="fa-brands fa-linkedin" aria-hidden="true" />
       </a>
       <a href="https://github.com/nicolachoquet06250/arduino-block-studio" aria-label="Dépôt GitHub du projet">
-        <i class="fa-brands fa-github" aria-hidden="true" />
+        <img v-if="publicDesign" src="/figma-public/github.svg" alt="" width="20" height="20" />
+        <i v-else class="fa-brands fa-github" aria-hidden="true" />
       </a>
       <a href="https://github.com/nicolachoquet06250" aria-label="Profil GitHub de nicolachoquet06250">
-        <i class="fa-brands fa-github" aria-hidden="true" />
+        <img v-if="publicDesign" src="/figma-public/github.svg" alt="" width="20" height="20" />
+        <i v-else class="fa-brands fa-github" aria-hidden="true" />
         <span>nicolachoquet06250</span>
       </a>
       <span :class="[$style.footerLegalGroup, documentation && $style.footerLegalGroupRight]">
@@ -45,7 +40,8 @@ const copyrightYear = new Date().getFullYear()
         <NuxtLink to="/cgv">CGV / CGU</NuxtLink>
         <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>
         <NuxtLink v-if="documentation" to="/docs/">
-          <i class="fa-solid fa-book" aria-hidden="true" />
+          <img v-if="publicDesign" src="/figma-public/documentation.svg" alt="" width="20" height="20" />
+          <i v-else class="fa-solid fa-book" aria-hidden="true" />
           <span>Documentation</span>
         </NuxtLink>
       </span>
@@ -101,5 +97,28 @@ const copyrightYear = new Date().getFullYear()
   .footerCredits { flex-wrap: nowrap; gap: 16px; }
   .footerSeparator { display: none; }
   .footerSecondLine { display: block; }
+}
+
+.publicFooter {
+  padding: 28px max(4.4444vw, (100% - 1312px) / 2);
+  background: var(--band);
+  color: var(--text);
+  border-color: light-dark(#d7e3e8, var(--divider));
+  font-size: 15px;
+  line-height: 18px;
+}
+.publicFooter a { color: var(--cta); text-decoration: underline; text-underline-offset: 2px; }
+.publicFooter a:hover { color: var(--fg); }
+.publicFooter .footerCredits { gap: 6px; flex-wrap: wrap; }
+.publicFooter .footerCopyright { margin-left: 0; text-align: left; }
+.publicFooter .footerLinks { gap: 16px; margin-top: 18px; align-items: center; }
+.publicFooter .footerLinks a { gap: 8px; min-height: auto; min-width: auto; }
+.publicFooter .footerLegalGroup { flex: 0 1 auto; gap: 28px; justify-content: flex-start; align-items: center; }
+@media (max-width: 800px) {
+  .publicFooter { padding: 22px 24px; font-size: 14px; line-height: 17px; }
+  .publicFooter .footerCredits { flex-direction: column; gap: 14px; }
+  .publicFooter .footerSeparator, .publicFooter .footerSecondLine { display: inline; }
+  .publicFooter .footerLinks { gap: 14px 16px; margin-top: 14px; }
+  .publicFooter .footerLegalGroup { flex-basis: 100%; gap: 10px 18px; }
 }
 </style>

@@ -3,26 +3,19 @@ id: "E2E-SAAS-33"
 titre: "Exigence de test — footer mobile, liens légaux et Documentation restent à droite après retour à la ligne"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — footer mobile, liens légaux et Documentation restent à droite après retour à la ligne
 
 ## Contexte
 
-Demande Nicolas le 2026-12-19, capture à l'appui : « Dans le footer, les
-liens de la 2em ligne à droite en mode mobile doivent rester à droite
-même si ils retournent à la ligne ! Le retour à la ligne ne doit pas les
-amener à gauche ! » Mentions légales et CGV / CGU étaient à droite, mais
-Confidentialité et Documentation, retournés à la ligne, passaient à
-gauche. Le footer est le composant partagé `AppFooter.vue` (home,
-abonnements, dashboard via `LandingFooter` ; éditeur sans Documentation,
-ligne inchangée).
+La variante publique de `app/components/AppFooter.vue` suit les cadres Figma. La règle d’alignement à droite est conservée sur le dashboard.
 
 ## Objectifs
 
 Valider automatiquement la géométrie réelle du footer en viewports
-mobiles 360, 412 et 430 px puis desktop 1440 px.
+mobiles de 320 à 430 px puis sur ordinateur à 1440 px.
 
 ## Description
 
@@ -30,7 +23,8 @@ mobiles 360, 412 et 430 px puis desktop 1440 px.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-33: footer mobile, liens légaux et Documentation restent à droite après retour à la ligne`
-- Résultat attendu : en mobile, chaque ligne du groupe a son bord droit
+- Sur la page abonnements, les liens légaux commencent à 24 px du bord gauche en mobile. À 390 px, les trois liens tiennent sur une ligne et Documentation est en dessous. Le pied mesure 188 px de haut à 390 px et 113 px à 1440 px.
+- Sur le dashboard mobile, chaque ligne du groupe a son bord droit
   aligné sur le bord intérieur droit du footer (composition exacte des
   lignes wrappées selon les métriques de police, alignement à droite
   invariant), Mentions légales reste sur la ligne des liens sociaux,

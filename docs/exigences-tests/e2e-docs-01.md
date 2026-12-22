@@ -3,7 +3,7 @@ id: "E2E-DOCS-01"
 titre: "Exigence de test — direct /docs/* URLs render Markdown, tables and internal navigation"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — direct /docs/* URLs render Markdown, tables and internal navigation
@@ -22,7 +22,7 @@ Valider automatiquement : direct /docs/* URLs render Markdown, tables and intern
 
 - Fichier de test : [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
 - Nom / identification : `E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navigation`
-- Résultat attendu : les parcours Markdown fonctionnent et le HTML des réponses éditeur/documentation contient des métadonnées Open Graph/X distinctes, l’image officielle et des URLs correctes.
+- Résultat attendu : Le sommaire et l’accueil se placent côte à côte sur ordinateur et se superposent verticalement sur mobile, avec un espacement de 24 px. Le lien Documentation ouvre l’index Markdown complet. La navigation interne et les métadonnées sociales fonctionnent.
 
 ## Contraintes et limites
 

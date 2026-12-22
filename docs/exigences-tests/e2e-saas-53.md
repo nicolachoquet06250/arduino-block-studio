@@ -1,12 +1,12 @@
 ---
 id: "E2E-SAAS-53"
-titre: "Exigence de test — même taille de logo et de titre sur toutes les pages, suffixe refusé en Maker"
+titre: "Exigence de test — dimensions de la marque par page et suffixe refusé en Maker"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-20"
+mise_a_jour: "2026-12-22"
 ---
 
-# Exigence de test — même taille de logo et de titre sur toutes les pages, suffixe refusé en Maker
+# Exigence de test — dimensions de la marque par page et suffixe refusé en Maker
 
 ## Contexte
 
@@ -15,18 +15,15 @@ Marque unique, suffixe du titre Classe & Pro et dashboard SSR
 
 ## Objectifs
 
-Valider automatiquement : même taille de logo et de titre sur toutes les pages, suffixe refusé en Maker.
+Mesurer la marque de chaque en-tête et vérifier que le plan Maker ne permet pas de définir de suffixe.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
-- Nom / identification : `E2E-SAAS-53: même taille de logo et de titre sur toutes les pages, suffixe refusé en Maker`
-- Résultat attendu : comportement décrit par le titre, vérifié par le
-  test associé (même taille de logo/titre partout, suffixe réservé
-  Classe & Pro / propriétaire, aucun tiret sans suffixe, onglets du
-  dashboard présents dans le HTML initial SSR).
+- Nom / identification : `E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker`
+- Résultat attendu : Accueil et abonnements conservent le logo de 44 px et le titre en 17 px. Les autres pages avec logo passent de 44 et 17 px à 36 et 14 px sur mobile. La documentation emploie une marque textuelle en 16 px et un sous-titre en 12 px. Le champ de suffixe est désactivé en Maker et le serveur répond 403.
 
 ## Contraintes et limites
 
@@ -35,8 +32,7 @@ imbriquées.
 
 ## Validation
 
-Exécuter la suite du fichier associé, puis les suites complètes et la
-CI de la PR #112.
+Exécuter le scénario Playwright associé et `npm run test:requirements:check`.
 
 ## Références
 
