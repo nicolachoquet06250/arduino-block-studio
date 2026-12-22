@@ -220,4 +220,4 @@ const benefits = [
 @media (forced-colors: active) {
   .button, .menuButton { border: 1px solid ButtonText; }
 }
-</style>
+.hero{grid-template-columns:1fr;justify-items:center;text-align:center;background:var(--abs-hero-bg);padding:64px 24px}.hero::before{display:none}.heroCopy{display:grid;justify-items:center;max-width:900px}.hero h1{font-size:clamp(40px,5vw,58px)}.hero h1 span{display:inline}.lead{margin-inline:auto}.ctaRow{justify-content:center}.heroVisual{width:min(920px,92vw);margin-top:44px}.wiringVisual img{transform:none}@media (max-width:800px){.hero{padding:40px 16px}.hero h1{font-size:36px}.heroVisual{width:94vw}}.hero{overflow:hidden}.hero h1{white-space:nowrap}@media (max-width:800px){.hero h1{white-space:normal}.heroVisual{width:88vw}}</style>
