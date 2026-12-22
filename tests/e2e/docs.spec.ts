@@ -87,7 +87,8 @@ test('E2E-DOCS-03: readers can search the whole tree and return home via the bra
   await expect(page.locator('[data-docs-markdown]')).toContainText('EEPROM')
   // Le titre / logo ramène à la home (plus l'éditeur).
   await brand.click()
-  await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Vos idées prennent vie sur Arduino.' })).toBeVisible()
 })
 
 test('E2E-DOCS-04: directory levels are unique and nested correctly in the navigation', async ({ page }) => {

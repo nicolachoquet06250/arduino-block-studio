@@ -20,6 +20,8 @@ Valider automatiquement : header documentation vignette profil, brand home, aide
 
 ## Description
 
+Après un clic sur la marque de la documentation, vérifier la navigation vers la racine avant de contrôler la visibilité du titre de l’accueil.
+
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)

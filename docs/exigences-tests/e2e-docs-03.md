@@ -18,6 +18,8 @@ Valider automatiquement : readers can search the whole tree and return home via 
 
 ## Description
 
+Après un clic sur la marque de la documentation, vérifier la navigation vers la racine avant de contrôler la visibilité du titre de l’accueil.
+
 Le contrôle vérifie les dimensions du sommaire sur téléphone, les résultats locaux lors d’une requête de plusieurs mots et la conservation des deux onglets.
 
 ### Scénario associé

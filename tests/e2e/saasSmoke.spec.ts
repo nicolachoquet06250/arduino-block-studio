@@ -2460,7 +2460,8 @@ test('E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lie
   await page.screenshot({ path: 'test-results/docs-header-deconnecte.png' })
   // Brand → home.
   await page.locator('header [data-docs-brand]').click()
-  await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('heading', { level: 1, name: 'Vos idées prennent vie sur Arduino.' })).toBeVisible()
 })
 
 // Marque unique, suffixe du titre Classe & Pro et dashboard SSR
