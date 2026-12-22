@@ -3,7 +3,7 @@ id: "SPEC68-LANDING-E07"
 titre: "Exigence de test — E2E-LAND-07"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-20
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — E2E-LAND-07
@@ -23,7 +23,9 @@ un pseudo volontairement très long (session simulée par interception de
 
 ## Description
 
-À 801, 390 et 320 px connecté avec un pseudo très long : aucun
+Le test combine un nom affiché long et un suffixe d’établissement de 40 caractères sans espace. À 320, 390, 801, 960 et 1101 px, le bouton de déconnexion doit rester entièrement dans la vignette et le pied de page doit pouvoir couper le nom sans provoquer de défilement horizontal.
+
+Aucun
 débordement horizontal (`scrollWidth` du document et du body ≤ largeur du
 viewport), vignette entièrement dans l'écran et ≤ 280 px, pseudo
 réellement tronqué (`scrollWidth > clientWidth`, `text-overflow:

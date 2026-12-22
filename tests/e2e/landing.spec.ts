@@ -248,20 +248,22 @@ test('E2E-LAND-07: mobile theme toggle in the burger menu and long pseudo ellips
   // dépasse horizontalement, pseudo en ellipsis à l'intérieur,
   // déconnexion toujours accessible.
   const longName = 'PseudoVraimentTresLongQuiDepasseLargementLaVignetteMobile'
+  const titleSuffix = 'EcoleSuperieureElectroniqueEtInformatique'.slice(0, 40)
   await page.route('**/api/auth/session', route => route.fulfill({
     contentType: 'application/json',
-    body: JSON.stringify({ user: { displayName: longName } }),
+    body: JSON.stringify({ user: { displayName: longName, titleSuffix }, plan: { code: 'classe_pro' } }),
   }))
   await page.route('**/api/auth/logout', route => route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify({ loggedOut: true }),
   }))
 
-  for (const width of [801, 390, 320]) {
+  for (const width of [1101, 960, 801, 390, 320]) {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('./')
     const chip = page.locator('header [data-user-chip]')
     await expect(chip).toBeVisible()
+    await expect(page.locator('header [data-brand-title]')).toContainText(titleSuffix)
     await expect(chip.getByRole('link', { name: longName })).toHaveAttribute('href', /\/dashboard\/profil$/)
 
     // Aucun dépassement horizontal, vignette entièrement dans l'écran.
@@ -301,6 +303,7 @@ test('E2E-LAND-07: mobile theme toggle in the burger menu and long pseudo ellips
     const logoutBox = await logout.boundingBox()
     expect(logoutBox).not.toBeNull()
     expect(logoutBox!.width).toBeGreaterThanOrEqual(44)
+    expect(logoutBox!.x + logoutBox!.width).toBeLessThanOrEqual(chipBox!.x + chipBox!.width)
     expect(logoutBox!.x + logoutBox!.width).toBeLessThanOrEqual(width)
 
     if (width <= 800) {

@@ -79,7 +79,9 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
 .publicBrand .brandWordmark { line-height: 24px; gap: 0; }
 .publicBrand .brandWordmarkTitle, .publicBrand .brandWordmarkSection {
   font-size: 17px;
-  max-width: min(100%, 22vw);
+  /* Une limite indépendante du parent empêche le suffixe de réserver
+     sa largeur complète avant que le navigateur n’applique l’ellipse. */
+  max-width: min(22vw, 360px);
   letter-spacing: normal;
 }
 @media (max-width: 800px) {

@@ -110,7 +110,7 @@ const copyrightYear = new Date().getFullYear()
 .publicFooter a { color: var(--cta); text-decoration: underline; text-underline-offset: 2px; }
 .publicFooter a:hover { color: var(--fg); }
 .publicFooter .footerCredits { gap: 6px; flex-wrap: wrap; }
-.publicFooter .footerCopyright { margin-left: 0; text-align: left; }
+.publicFooter .footerCopyright { margin-left: 0; text-align: left; overflow-wrap: anywhere; }
 .publicFooter .footerLinks { gap: 16px; margin-top: 18px; align-items: center; }
 .publicFooter .footerLinks a { gap: 8px; min-height: auto; min-width: auto; }
 .publicFooter .footerLegalGroup { flex: 0 1 auto; gap: 28px; justify-content: flex-start; align-items: center; }
