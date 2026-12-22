@@ -119,8 +119,8 @@ const faq = computed(() => [
         <p :class="$style.price">{{ formatPrice(card.perMonth) }} <small>/ mois TTC</small></p>
         <p :class="$style.billed">{{ card.billed }}</p>
         <ul>
-          <li v-for="feat in card.feats" :key="feat">{{ feat }}</li>
-          <li v-for="feat in card.off" :key="feat" :class="$style.off">{{ feat }}</li>
+          <li v-for="feat in card.feats" :key="feat"><span v-if="feat.startsWith('Import')" :class="$style.fmtIcons" aria-hidden="true"><span :class="$style.fmtIno">∞</span><span :class="$style.fmtHex">hex</span></span>{{ feat }}</li>
+          <li v-for="feat in card.off" :key="feat" :class="$style.off"><span v-if="feat.startsWith('Import')" :class="$style.fmtIcons" aria-hidden="true"><span :class="$style.fmtIno">∞</span><span :class="$style.fmtHex">hex</span></span>{{ feat }}</li>
         </ul>
         <button v-if="!card.href" type="button" :class="[$style.cta, $style.ctaDisabled]" disabled aria-disabled="true">{{ card.cta }}</button>
         <NuxtLink v-else :class="$style.cta" :to="card.href">{{ card.cta }}</NuxtLink>
@@ -187,4 +187,4 @@ const faq = computed(() => [
 .faqAnswer { color: var(--muted); line-height: 1.55; margin-top: 8px; }
 @media (max-width: 980px) { .plans { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .faq { grid-template-columns: 1fr; } }
-</style>
+.fmtIcons{display:inline-flex;gap:4px;align-items:center;margin-right:6px;vertical-align:middle}.fmtIno{color:var(--abs-teal,#14b8a6);font-weight:700}.fmtHex{font-family:var(--abs-font-code,monospace);font-size:10px;border:1px solid var(--abs-line,#e2e8f0);border-radius:4px;padding:0 3px}.off .fmtIcons{opacity:.45}</style>

@@ -157,7 +157,7 @@ const benefits = [
 .button:hover { filter: brightness(.92); }
 .link { font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
 .link i { margin-inline-start: .4em; }
-.hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(22px, 4vw, 68px); align-items: center; padding: clamp(30px, 5vw, 76px) 0 clamp(37px, 5vw, 76px); }
+.hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(22px, 4vw, 68px); align-items: center; padding: clamp(30px, 5vw, 76px) 0; }
 .hero::before { content: ''; position: absolute; z-index: -1; inset: 34% -1.5% 0 5%; background: var(--mint); border-radius: 58% 40% 2% 2% / 80% 56% 2% 2%; }
 .heroCopy { min-width: 0; align-self: center; position: relative; z-index: 1; }
 .heroCopy h1 { font-size: clamp(2.6rem, 5.25vw, 5.1rem); line-height: .99; letter-spacing: -.06em; font-weight: 850; max-width: 13ch; }
@@ -189,7 +189,7 @@ const benefits = [
   .heroCopy > p { max-width: 44ch; }
   .heroVisual { width: min(96%, 695px); margin-inline: auto; }
   .blocksShot { transform: rotate(-2.2deg); }
-  .hardware { width: 61%; }
+  .hardware { width: 64%; }
   .wiring { grid-template-columns: 1fr; }
   .wiringVisual img { transform: rotate(2deg); }
 }
@@ -203,7 +203,7 @@ const benefits = [
   .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
   .nav[data-open="true"] { display: grid; }
   .nav a { display: flex; min-height: 44px; align-items: center; }
-  .hero { padding-block: 26px 28px; gap: 22px; }
+  .hero { padding-block: 26px; gap: 22px; }
   .heroCopy h1 { font-size: clamp(2.1rem, 8.5vw, 3.5rem); }
   .heroCopy > p { margin: 12px 0 15px; }
   .actions { display: grid; text-align: center; gap: 8px; }
