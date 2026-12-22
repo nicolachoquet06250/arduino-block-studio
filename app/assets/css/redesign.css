@@ -138,3 +138,4 @@ main td { color: var(--abs-text); border-bottom: 1px solid var(--abs-line); padd
 main tbody tr:hover { background: var(--abs-surface-2); }
 :root { --abs-night-accent: #5eead4; --abs-night-surface: #12262c; --abs-night-badge: #48361a; --abs-night-badge-text: #ffe9a8; }
 :root { --abs-diagram-text: #f8fafc; }
+:root{--abs-sidebar-client:#e9f6f2;--abs-sidebar-admin:#fff5d6;--abs-content-client:#f3f8f6;--abs-content-admin:#fffaf0}[data-theme=dark],body:has([data-theme=dark]){--abs-sidebar-client:#0f172a;--abs-sidebar-admin:#1a1408;--abs-content-client:#0a0f1e;--abs-content-admin:#0d0a05}@media (prefers-color-scheme:dark){:root{--abs-sidebar-client:#0f172a;--abs-sidebar-admin:#1a1408;--abs-content-client:#0a0f1e;--abs-content-admin:#0d0a05}}

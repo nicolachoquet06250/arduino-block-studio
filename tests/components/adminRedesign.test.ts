@@ -14,7 +14,7 @@ describe('admin redesign lot 4', () => {
   })
   it('COMP-ADMIN-03 garde bandeau super admin et accent amber', () => {
     const s = admin()
-    expect(readFileSync('app/components/saas/SaasShell.vue', 'utf8')).toContain('SUPER ADMIN'); expect(s).toContain('--abs-amber')
+    expect(readFileSync('app/components/saas/SaasShell.vue', 'utf8')).toContain('Super admin'); expect(s).toContain('--abs-amber')
   })
   it('COMP-ADMIN-04 garde recherches admin sans IA', () => {
     const s = admin()
