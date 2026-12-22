@@ -72,7 +72,7 @@ onUnmounted(() => {
         <!-- Vignette compacte (demande Nicolas 2026-12-17) : display name
              cliquable vers Mon profil, déconnexion en icône SVG seule
              collée à droite, action distincte. Jamais l'email affiché. -->
-        <NuxtLink v-if="admin" to="/" :class="$style.editorLink">Voir le site</NuxtLink><NuxtLink v-else-if="!hideEditorLink" to="/editor" :class="$style.editorLink">Ouvrir l’éditeur</NuxtLink><span :class="$style.userChip">
+        <NuxtLink v-if="admin" to="/" :class="$style.editorLink">Voir le site</NuxtLink><NuxtLink v-else to="/editor" :class="$style.editorLink">Ouvrir l’éditeur</NuxtLink><span :class="$style.userChip">
           <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil"><span :class="$style.avatar" aria-hidden="true">{{ (displayName || 'M').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase() }}</span><span :class="$style.userMeta"><span>{{ displayName?.trim() || 'Mon profil' }}</span><span :class="$style.userBadge">{{ admin ? 'Super admin' : 'Espace client' }}</span></span></NuxtLink>
           <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>

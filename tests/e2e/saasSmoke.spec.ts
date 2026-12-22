@@ -2302,7 +2302,7 @@ test('E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lie
   const chip = header.locator('[data-docs-user-chip]')
   await expect(chip).toBeVisible()
   await expect(chip.getByRole('link')).toHaveAttribute('href', '/dashboard/profil')
-  await expect(header.getByRole('link', { name: /éditeur/i }).first()).toBeVisible()
+  await expect(header.getByRole('link', { name: /éditeur/i }).first()).toHaveCount(0)
   await expect(header.getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
   await expect(header.locator('[data-docs-login]')).toHaveCount(0)
   await testInfo.attach('docs-header-connecte.png', {
