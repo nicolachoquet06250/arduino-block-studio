@@ -10,8 +10,8 @@ const excluded = ref<string[]>([])
 const displayed = computed(() => metrics.value.filter(name => !excluded.value.includes(name)))
 const windowSize = ref(120)
 const frame = computed(() => plotFrame(samples.value, displayed.value, windowSize.value))
-const swatches = ['var(--abs-accent-soft)', 'var(--color-blue-400)', 'var(--abs-amber-soft)',
-  'var(--abs-success)', 'var(--color-pink-400)', 'var(--abs-amber-soft)']
+const swatches = ['var(--color-brand-400)', 'var(--color-blue-400)', 'var(--color-amber-400)',
+  'var(--color-emerald-400)', 'var(--color-pink-400)', 'var(--color-orange-400)']
 function color(name: string) { return swatches[metrics.value.indexOf(name) % swatches.length] }
 function toggle(name: string) {
   excluded.value = excluded.value.includes(name) ?
@@ -59,7 +59,7 @@ function exportCsv() {
     <div :class="$style.chartBox">
       <svg v-if="frame.lines.length" :class="$style.chart" viewBox="0 0 360 200" role="img"
         aria-label="Courbes des mesures série avec échelle automatique">
-        <g stroke="var(--abs-surface-2)" stroke-width=".7" opacity=".7">
+        <g stroke="var(--color-slate-700)" stroke-width=".7" opacity=".7">
           <line v-for="row in [32, 68, 104, 140, 176]" :key="row" x1="32" x2="342" :y1="row" :y2="row" />
           <line x1="32" x2="32" y1="32" y2="176" />
         </g>
@@ -84,29 +84,29 @@ function exportCsv() {
 </template>
 
 <style module>
-.panel { display:flex; flex:1; flex-direction:column; gap:12px; overflow-y:auto; padding:12px; color: var(--abs-muted); background:var(--abs-surface); font-size:var(--text-xs); }
+.panel { display:flex; flex:1; flex-direction:column; gap:12px; overflow-y:auto; padding:12px; color:var(--color-slate-200); background:var(--color-slate-900); font-size:var(--text-xs); }
 .heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .heading h3 { display:flex; align-items:center; gap:8px; font-weight:var(--font-weight-semibold); }
-.heading i { color:var(--abs-accent); }
-.status,.help { color:var(--abs-muted); font-size:11px; }
-.help code { color:var(--abs-success); }
+.heading i { color:var(--color-brand-500); }
+.status,.help { color:var(--color-slate-400); font-size:11px; }
+.help code { color:var(--color-emerald-400); }
 .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.actions label { color:var(--abs-muted); }
-.actions select { border:1px solid var(--abs-surface-2); background:var(--abs-bg); border-radius:var(--radius-md); padding:7px; }
-.secondary { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-md); background:var(--abs-line); }
-.secondary:hover { background:var(--abs-surface-2); }
+.actions label { color:var(--color-slate-400); }
+.actions select { border:1px solid var(--color-slate-700); background:var(--color-slate-950); border-radius:var(--radius-md); padding:7px; }
+.secondary { display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-800); }
+.secondary:hover { background:var(--color-slate-700); }
 .secondary:disabled { opacity:.4; cursor:not-allowed; }
 .metrics { display:flex; flex-wrap:wrap; gap:7px; }
-.metric { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--abs-surface-2); background:var(--abs-bg); border-radius:var(--radius-md); padding:5px 7px; cursor:pointer; }
-.metric input { accent-color:var(--abs-accent); }
+.metric { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--color-slate-700); background:var(--color-slate-950); border-radius:var(--radius-md); padding:5px 7px; cursor:pointer; }
+.metric input { accent-color:var(--color-brand-500); }
 .swatch { display:inline-block; width:9px; height:9px; border-radius:2px; flex-shrink:0; }
-.chartBox { border:1px solid var(--abs-line); border-radius:var(--radius-lg); background:var(--abs-bg); padding:10px; min-height:215px; }
+.chartBox { border:1px solid var(--color-slate-800); border-radius:var(--radius-lg); background:var(--color-slate-950); padding:10px; min-height:215px; }
 .chart { width:100%; height:auto; max-height:330px; overflow:visible; }
-.axisLabel { fill:var(--abs-muted); font-size:9px; font-family:var(--font-mono); }
-.empty { min-height:190px; display:flex; align-items:center; justify-content:center; text-align:center; padding:14px; color:var(--abs-muted); }
+.axisLabel { fill:var(--color-slate-400); font-size:9px; font-family:var(--font-mono); }
+.empty { min-height:190px; display:flex; align-items:center; justify-content:center; text-align:center; padding:14px; color:var(--color-slate-400); }
 .summary { display:flex; flex-direction:column; gap:6px; }
-.result { display:grid; grid-template-columns:1fr auto; gap:4px; padding:9px; border:1px solid var(--abs-line); background:var(--abs-bg); border-radius:var(--radius-md); }
+.result { display:grid; grid-template-columns:1fr auto; gap:4px; padding:9px; border:1px solid var(--color-slate-800); background:var(--color-slate-950); border-radius:var(--radius-md); }
 .result span { display:flex; align-items:center; gap:7px; }
-.result strong { color:var(--abs-text); }
-.result small { grid-column:1/-1; color:var(--abs-muted); }
+.result strong { color:var(--color-slate-100); }
+.result small { grid-column:1/-1; color:var(--color-slate-400); }
 </style>

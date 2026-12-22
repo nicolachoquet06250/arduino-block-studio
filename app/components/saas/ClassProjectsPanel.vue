@@ -33,11 +33,11 @@ const date = (value: string) => value ? new Date(value).toLocaleString('fr-FR', 
 </template>
 <style module>
 .wrap { display: grid; gap: 18px; }
-.group h3 span { color: var(--saas-muted, var(--abs-muted)); font-weight: 500; }
+.group h3 span { color: var(--saas-muted, #94a3b8); font-weight: 500; }
 .list { display: grid; gap: 10px; list-style: none; margin-top: 10px; padding: 0; }
-.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border:none; border-radius: 12px; background: var(--saas-card, #111a2e); padding: 13px 16px; }
-.list span { color: var(--saas-muted, var(--abs-muted)); }
-.list button { border:none; border-radius: 10px; padding: 9px 14px; color: var(--saas-label, var(--abs-line)); background: transparent; cursor: pointer; margin-inline-start: auto; }
-.list a, .primary { color: var(--saas-link, var(--abs-accent-soft)); font-weight: 700; }
-.consult { border:none; border-radius: 12px; padding: 16px; display: grid; gap: 10px; justify-items: start; }
+.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border: 1px solid var(--saas-line, #1e293b); border-radius: 12px; background: var(--saas-card, #111a2e); padding: 13px 16px; }
+.list span { color: var(--saas-muted, #94a3b8); }
+.list button { border: 1px solid #334155; border-radius: 10px; padding: 9px 14px; color: var(--saas-label, #cbd5e1); background: transparent; cursor: pointer; margin-inline-start: auto; }
+.list a, .primary { color: var(--saas-link, #5eead4); font-weight: 700; }
+.consult { border: 1px solid #2dd4bf; border-radius: 12px; padding: 16px; display: grid; gap: 10px; justify-items: start; }
 </style>

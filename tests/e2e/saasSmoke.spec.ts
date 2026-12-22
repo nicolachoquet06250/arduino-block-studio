@@ -93,7 +93,7 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
   await expect(page.getByRole('link', { name: 'Éditeur de câblage', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Ouvrir l’éditeur →', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Importer .ino / .hex', exact: true })).toBeVisible()
-  await expect(page.locator('header').getByRole('link', { name: /éditeur/i }).first()).toBeVisible()
+  await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
   // Documentation déjà dans le footer : pas de doublon dans la navigation
   // du dashboard (demande Nicolas 2026-12-18).
   await expect(page.locator('header').getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
@@ -165,10 +165,10 @@ test('E2E-SAAS-06: un client ne peut pas accéder à l’administration', async 
 test('E2E-SAAS-07: super admin propriétaire avec TOTP voit KPI et audit', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
-  await expect(page.getByText(/Super admin/).first()).toBeVisible()
+  await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
   // Le retrait du lien « Éditeur » ne vise que le dashboard client :
   // l'administration le conserve.
-  await expect(page.locator('header').getByRole('link', { name: /éditeur/i }).first()).toBeVisible()
+  await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toBeVisible()
   await expect(page.getByText('Inscrits')).toBeVisible()
   await page.getByRole('button', { name: 'Journal d’audit' }).click()
   await expect(page.getByText('admin.designate')).toBeVisible()
@@ -258,7 +258,7 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
 test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
-  await expect(page.getByText('Le plus choisi', { exact: true })).toBeVisible()
+  await expect(page.getByText('Recommandé', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Annuel/ }).click()
   await expect(page.getByText('7,20 €').first()).toBeVisible()
   await page.getByRole('link', { name: 'Tarifs' }).click()
@@ -270,7 +270,7 @@ test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', asy
 test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indépendantes', async ({ page }) => {
   await page.goto('abonnements')
   await page.getByRole('heading', { name: 'Questions sur les prix' }).scrollIntoViewIfNeeded()
-  const items = page.locator('details')
+  const items = page.locator('details[name="faq-prix"]')
   await expect(items).toHaveCount(5) // + FAQ changement de plan (ADR-0036)
   const summaries = items.locator('summary')
   // Marker à droite, centré verticalement sur la question.
@@ -282,10 +282,16 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   // Ouverture du premier bloc : le voisin garde sa hauteur naturelle.
   const neighbourBefore = (await items.nth(1).boundingBox())!.height
   await summaries.first().click()
+  await expect(items.first()).toHaveAttribute('open', '')
   const openedHeight = (await items.first().boundingBox())!.height
   const neighbourAfter = (await items.nth(1).boundingBox())!.height
   expect(neighbourAfter).toBeCloseTo(neighbourBefore, 0)
-    })
+  expect(neighbourAfter).toBeLessThan(openedHeight)
+  // Accordéon natif exclusif : ouvrir le deuxième ferme le premier.
+  await summaries.nth(1).click()
+  await expect(items.nth(1)).toHaveAttribute('open', '')
+  await expect(items.first()).not.toHaveAttribute('open', '')
+})
 
 test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de la page', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
@@ -324,7 +330,7 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
     }
     // Le main n'a aucune bordure ; seul le header garde son filet bas.
     expect(geometry.main.borderBottom).toBe('0px')
-    expect(geometry.header.borderBottom).toBe('0px')
+    expect(geometry.header.borderBottom).toBe('1px')
   }
 })
 
@@ -335,7 +341,7 @@ test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', a
   const adminLink = page.getByRole('link', { name: 'Administration', exact: true })
   await expect(adminLink).toBeVisible()
   await adminLink.click()
-  await expect(page.getByText(/Super admin/).first()).toBeVisible()
+  await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
   await expect(page.locator('header').getByRole('link', { name: 'Mon espace' })).toHaveCount(0)
   await page.locator('header').getByRole('link', { name: 'Nicolas Choquet' }).click()
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
@@ -359,7 +365,7 @@ test('E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône'
   // bouton déconnexion en texte.
   const chip = page.getByRole('link', { name: 'Marie Dupont' })
   await expect(chip).toBeVisible()
-  await expect(page.locator('header')).toContainText('marie@exemple.fr')
+  await expect(page.locator('header')).not.toContainText('marie@exemple.fr')
   const logoutIcon = page.getByRole('button', { name: 'Se déconnecter' })
   await expect(logoutIcon).toBeVisible()
   await expect(logoutIcon).toHaveText('')
@@ -584,7 +590,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
 // systématique, connecté = droits du plan réel.
 test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
   await page.goto('./')
-  await expect(page.locator('body')).toContainText('Sans compte · Sans installation')
+  await expect(page.locator('body')).not.toContainText(/sans compte/i)
   await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
     .toHaveAttribute('href', /\/connexion$/)
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))
@@ -708,7 +714,7 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   const tarifs = page.locator('#tarifs')
   await expect(tarifs.getByRole('button', { name: 'Plan actuel', exact: true })).toBeDisabled()
   await expect(tarifs.getByText(/Essayer \d+ jours gratuitement/)).toHaveCount(0)
-  await expect(tarifs.getByText('Comparatif détaillé')).toHaveCount(1)
+  await expect(tarifs.getByText('Comparatif détaillé')).toHaveCount(0)
   await expect(tarifs.getByText('3 projets cloud synchronisés')).toBeVisible()
   await expect(tarifs.getByText(/Changement immédiat avec prorata Stripe · sans nouvel essai/).first()).toBeVisible()
   await expect(tarifs.getByRole('link', { name: 'Changer pour Classe & Pro' })).toBeVisible()
@@ -1496,7 +1502,7 @@ test('E2E-SAAS-42: Gemini streaming paramètres aide et documentation, sources r
   await page.goto('docs/')
   await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
   await expect(page.getByRole('button', { name: 'Rechercher avec Gemini (repli)' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true })).toHaveCount(0)
   await expect(page.getByRole('navigation', { name: 'Pages de documentation' }).getByRole('link').first()).toBeVisible()
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.getByLabel('Rechercher un réglage').fill('activer la double authentification')
@@ -2296,7 +2302,7 @@ test('E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lie
   const chip = header.locator('[data-docs-user-chip]')
   await expect(chip).toBeVisible()
   await expect(chip.getByRole('link')).toHaveAttribute('href', '/dashboard/profil')
-  await expect(header.getByRole('link', { name: /éditeur/i }).first()).toHaveCount(0)
+  await expect(header.getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
   await expect(header.getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
   await expect(header.locator('[data-docs-login]')).toHaveCount(0)
   await testInfo.attach('docs-header-connecte.png', {

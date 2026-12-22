@@ -71,7 +71,7 @@ const benefits = [
             <NuxtLink v-if="!connected" :class="$style.link" :to="wiring">Voir le câblage</NuxtLink>
           </div>
         </div>
-      <p :class="$style.heroNote">Sans compte · Sans installation</p><figure :class="$style.heroVisual">
+        <figure :class="$style.heroVisual">
           <img :class="$style.blocksShot" :src="base + 'landing/editor-screenshot.png'"
             alt="Capture de l’éditeur ArduinoBlock Studio : blocs Setup et Loop à gauche, code C++ généré à droite"
             width="1440" height="900" fetchpriority="high" />
@@ -109,14 +109,14 @@ const benefits = [
 
 <style module>
 .page {
-  --bg: var(--abs-bg); --fg: var(--abs-text); --muted: var(--abs-muted); --line: var(--abs-line);
-  --accent: var(--abs-accent); --cta: var(--abs-accent); --on-cta: var(--abs-on-accent); --mint: var(--abs-hero-bg);
-  --surface: var(--abs-surface); --badge: var(--abs-amber-bg); --badge-text: var(--abs-amber-soft);
+  --bg: #fbfaf6; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
+  --accent: #006963; --cta: #006b64; --on-cta: #fff; --mint: #cfeee6;
+  --surface: #f3f8f6; --badge: #fff0c9; --badge-text: #744108;
   --shadow: #163f3b4d;
-  --night-bg: var(--abs-night); --night-fg: var(--abs-night-text); --night-muted: var(--abs-night-muted);
-  --night-line: var(--abs-night-line); --night-accent: var(--abs-night-accent); --night-cta: var(--abs-teal);
-  --night-on-cta: var(--abs-on-accent); --night-mint: var(--abs-night-accent); --night-surface: var(--abs-night-surface);
-  --night-badge: var(--abs-night-badge); --night-badge-text: var(--abs-night-badge-text); --night-shadow: var(--abs-shadow);
+  --night-bg: #10191e; --night-fg: #f8f6ee; --night-muted: #d0dbdf;
+  --night-line: #3a4c55; --night-accent: #65e1ce; --night-cta: #54dfc9;
+  --night-on-cta: #092721; --night-mint: #15383b; --night-surface: #16252b;
+  --night-badge: #48361a; --night-badge-text: #ffe095; --night-shadow: #000a;
   color-scheme: light;
   min-height: 100vh;
   background: var(--bg);
@@ -144,7 +144,7 @@ const benefits = [
 .skip { position: absolute; z-index: 4; left: 16px; top: 16px; padding: 10px 14px; background: var(--bg); color: var(--fg); transform: translateY(-180%); }
 .skip:focus { transform: none; }
 .shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
-.header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border:none; position: relative; }
+.header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border-bottom: 1px solid var(--line); position: relative; }
 .brand { display: inline-flex; gap: 10px; align-items: center; font-weight: 800; color: var(--fg); text-decoration: none; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
 .brand img { width: clamp(34px, 4vw, 50px); height: auto; }
 .accent, .link { color: var(--accent); }
@@ -157,7 +157,7 @@ const benefits = [
 .button:hover { filter: brightness(.92); }
 .link { font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
 .link i { margin-inline-start: .4em; }
-.hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(22px, 4vw, 68px); align-items: center; padding: clamp(30px, 5vw, 76px) 0; }
+.hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(22px, 4vw, 68px); align-items: center; padding: clamp(30px, 5vw, 76px) 0 clamp(37px, 5vw, 76px); }
 .hero::before { content: ''; position: absolute; z-index: -1; inset: 34% -1.5% 0 5%; background: var(--mint); border-radius: 58% 40% 2% 2% / 80% 56% 2% 2%; }
 .heroCopy { min-width: 0; align-self: center; position: relative; z-index: 1; }
 .heroCopy h1 { font-size: clamp(2.6rem, 5.25vw, 5.1rem); line-height: .99; letter-spacing: -.06em; font-weight: 850; max-width: 13ch; }
@@ -165,7 +165,7 @@ const benefits = [
 .heroCopy > p { font-size: clamp(1.05rem, 1.55vw, 1.35rem); line-height: 1.45; color: var(--muted); margin: 20px 0; max-width: 33ch; }
 .actions { flex-wrap: wrap; gap: 12px 20px; }
 .heroVisual { min-width: 0; position: relative; margin: 0 1.5% 0 0; padding: 0 1% 8%; }
-.blocksShot, .wiringVisual img { width: 100%; height: auto; display: block; border:none; border-radius: 12px; background: #101820; box-shadow: 0 14px 28px var(--shadow), 0 3px 4px #0005; }
+.blocksShot, .wiringVisual img { width: 100%; height: auto; display: block; border: 1px solid #61767d; border-radius: 12px; background: #101820; box-shadow: 0 14px 28px var(--shadow), 0 3px 4px #0005; }
 .blocksShot { transform: rotate(3deg); }
 .hardware { position: absolute; z-index: 1; width: 64%; right: -3%; bottom: -7%; height: auto; pointer-events: none; }
 .features { padding: clamp(20px, 3vw, 39px) 0; scroll-margin-top: 18px; }
@@ -176,7 +176,7 @@ const benefits = [
 .benefits h3 { font-size: 1rem; line-height: 1.22; }
 .benefits p, .wiring p { color: var(--muted); line-height: 1.45; }
 .benefits p { margin-top: 4px; }
-.wiring { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: clamp(20px, 4vw, 65px); align-items: center; padding: clamp(22px, 3vw, 46px) 0; border:none; }
+.wiring { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: clamp(20px, 4vw, 65px); align-items: center; padding: clamp(22px, 3vw, 46px) 0; border-top: 1px solid var(--line); }
 .wiring p { margin: 14px 0 12px; max-width: 31ch; }
 .wiringVisual { min-width: 0; }
 .wiringVisual img { transform: rotate(-3.5deg); }
@@ -189,7 +189,7 @@ const benefits = [
   .heroCopy > p { max-width: 44ch; }
   .heroVisual { width: min(96%, 695px); margin-inline: auto; }
   .blocksShot { transform: rotate(-2.2deg); }
-  .hardware { width: 64%; }
+  .hardware { width: 61%; }
   .wiring { grid-template-columns: 1fr; }
   .wiringVisual img { transform: rotate(2deg); }
 }
@@ -197,13 +197,13 @@ const benefits = [
   .shell { width: calc(100% - 32px); }
   .header { min-height: 64px; gap: 8px; }
   .navCta { display: none; }
-  .menuButton { display: inline-grid; place-items: center; width: 44px; min-height: 44px; border:none; border-radius: 8px; }
+  .menuButton { display: inline-grid; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; }
   .headerActions { gap: 6px; }
   .brand { gap: 6px; font-size: clamp(16px, 4.5vw, 21px); }
-  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border:none; border-radius: 10px; }
+  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
   .nav[data-open="true"] { display: grid; }
   .nav a { display: flex; min-height: 44px; align-items: center; }
-  .hero { padding-block: 26px; gap: 22px; }
+  .hero { padding-block: 26px 28px; gap: 22px; }
   .heroCopy h1 { font-size: clamp(2.1rem, 8.5vw, 3.5rem); }
   .heroCopy > p { margin: 12px 0 15px; }
   .actions { display: grid; text-align: center; gap: 8px; }
@@ -218,8 +218,6 @@ const benefits = [
   .headerActions { gap: 4px; }
 }
 @media (forced-colors: active) {
-  .button, .menuButton { border:none; }
+  .button, .menuButton { border: 1px solid ButtonText; }
 }
-.hero{grid-template-columns:1fr;justify-items:center;text-align:center;background:var(--abs-hero-bg);padding:64px 24px}.hero::before{display:none}.heroCopy{display:grid;justify-items:center;max-width:900px}.hero h1{font-size:clamp(40px,5vw,58px)}.hero h1 span{display:inline}.lead{margin-inline:auto}.ctaRow{justify-content:center}.heroVisual{width:min(920px,92vw);margin-top:44px}.wiringVisual img{transform:none}@media (max-width:800px){.hero{padding:40px 16px}.hero h1{font-size:36px}.heroVisual{width:94vw}}.hero{overflow:hidden}.hero h1{white-space:nowrap}@media (max-width:800px){.hero h1{white-space:normal}.heroVisual{width:88vw}}.hero{border-radius:0;margin:0}.heroNote{color:var(--abs-muted);font-size:.9rem;margin-top:14px}.heroActions a{padding:16px 28px;font-size:1.05rem}.features,.wiring{max-width:1180px;margin-left:auto;margin-right:auto}@media(max-width:720px){.hero{text-align:left}.heroActions{flex-direction:column;align-items:stretch}.heroActions a{width:100%;text-align:center}}@media(min-width:1280px){.heroCopy{max-width:1020px;margin:0 auto;text-align:center}.heroCopy h1,.heroCopy>p{max-width:none;margin-left:auto;margin-right:auto}.heroCopy>p{white-space:nowrap}}
-.hero{width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);border-radius:0}.actions{gap:16px}.actions a{flex:none;width:auto;white-space:nowrap;min-height:56px;padding:16px 30px;border-radius:999px;font-size:1.05rem;font-weight:700}.actions a+a{background:var(--abs-surface);color:var(--abs-text);border:none;text-decoration:none}.benefits i{display:none}.benefits li{grid-template-columns:1fr}.benefits{gap:28px;margin-top:36px}.wiring{max-width:1180px;margin-inline:auto}
-.hero{padding:72px 24px}.heroCopy h1{font-size:64px;line-height:78px}.heroCopy>p{margin:24px auto}.actions a{min-height:54px}.heroVisual{width:min(1337px,100%)}.heroNote{display:none}@media(max-width:760px){.hero{padding:48px 24px}.heroCopy h1{font-size:40px;line-height:48px}.actions a{min-height:44px;width:100%}.heroNote{display:block;margin:20px 0 0}}.hero{padding:72px 64px;gap:24px}.hero h1{font-size:64px;line-height:78px}.actions{gap:16px}.actions a{padding:15px 28px;border-radius:10px;min-height:54px}.heroVisual{width:min(1337px,100%);height:700px}.heroVisual .blocksShot{width:960px;max-width:100%}.features{background:#eef4f6;padding:72px 64px 72px 160px;gap:36px;width:100vw;margin-inline:calc(50% - 50vw)}.features h2{font-size:36px;line-height:1.4}.features .hardware{width:100%;max-width:100%;margin:0;gap:0;grid-template-columns:repeat(3,minmax(0,1fr))}.features .hardware li{padding:0 32px}.wiring{background:var(--abs-surface);padding:72px 64px;gap:56px;width:100vw;margin-inline:calc(50% - 50vw)}.wiringCopy{width:420px;gap:20px}.wiring h2{font-size:36px}.wiringVisual img{width:800px;max-width:100%;height:500px;border-radius:16px;object-fit:cover}@media(max-width:760px){.hero{padding:48px 24px;gap:20px}.hero h1{font-size:40px;line-height:48px}.actions a{min-height:44px;padding:12px 20px}.heroVisual{height:auto}.features{padding:48px 24px;gap:24px}.features .hardware{grid-template-columns:minmax(0,1fr)}.wiring{padding:48px 24px;gap:16px}.wiringCopy{width:auto}.wiringVisual img{height:auto}}.features{padding:72px 64px}.features>*{max-width:1216px;margin-inline:auto}@media(max-width:760px){.features{padding:48px 24px}}.page{width:100%;margin:0}.hero,.features,.wiring{width:auto;max-width:none;margin-inline:0}@media(max-width:1100px){.hero{padding:56px 24px}.heroVisual{height:auto}.features{padding:56px 24px}.wiring{padding:56px 24px;flex-direction:column}.wiringCopy{width:auto}}@media(max-width:1100px){.hero h1{font-size:48px;line-height:58px;white-space:normal}}.actions a{min-height:56px}</style>
+</style>

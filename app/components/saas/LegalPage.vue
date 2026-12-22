@@ -34,8 +34,8 @@ const draft = computed(() => legalHasPlaceholders(props.markdown))
 </template>
 <style module>
 .wrap { max-width: 820px; margin: 32px auto 0; display: grid; gap: 18px; padding: 8px 4px 28px; }
-.draft { border:none; color: var(--saas-fg); border-radius: 12px; padding: 14px 16px; line-height: 1.55; }
-.versionLine { color: var(--saas-muted); font-size: 13.5px; border:none; padding-top: 14px; }
-.legalNav { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 14px; border:none; }
+.draft { border: 1px solid var(--saas-error); color: var(--saas-fg); border-radius: 12px; padding: 14px 16px; line-height: 1.55; }
+.versionLine { color: var(--saas-muted); font-size: 13.5px; border-top: 1px solid var(--saas-input-line); padding-top: 14px; }
+.legalNav { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 14px; border-top: 1px solid var(--saas-input-line); }
 .legalNav a { color: var(--saas-link); }
 </style>

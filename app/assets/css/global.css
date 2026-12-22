@@ -57,7 +57,7 @@ pre { white-space:pre; }
   --color-slate-900: oklch(20.8% 0.042 265.755);
   --color-slate-950: oklch(12.9% 0.042 264.695);
   --color-black: #000;
-  --color-white: var(--abs-on-accent);
+  --color-white: #fff;
   --spacing: 0.25rem;
   --container-md: 28rem;
   --text-xs: 0.75rem;
@@ -83,9 +83,9 @@ pre { white-space:pre; }
   --blur-sm: 8px;
   --default-transition-duration: 150ms;
   --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  --color-brand-400: var(--abs-accent);
-  --color-brand-500: var(--abs-accent);
-  --color-brand-600: var(--abs-accent);
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #00979d;
+  --color-brand-600: #008184;
 }
 @property --ui-translate-x {
   syntax: "*";
@@ -207,7 +207,7 @@ pre { white-space:pre; }
 @property --ui-ring-offset-color {
   syntax: "*";
   inherits: false;
-  initial-value: var(--abs-surface);
+  initial-value: #fff;
 }
 @property --ui-ring-offset-shadow {
   syntax: "*";
@@ -334,25 +334,25 @@ pre { white-space:pre; }
 /* Pages légales éditables (SPEC-84) : rendu markdown client, aperçu et
    mode visuel de l'éditeur partagent exactement ce thème. Conteneur plat,
    jamais de carte imbriquée. */
-.legal-article { display: grid; gap: 14px; line-height: 1.65; color: var(--saas-fg, var(--abs-text)); overflow-wrap: anywhere; }
+.legal-article { display: grid; gap: 14px; line-height: 1.65; color: var(--saas-fg, #f1f5f9); overflow-wrap: anywhere; }
 .legal-article h1 { font-size: 1.7rem; line-height: 1.2; margin-top: 10px; }
 .legal-article h2 { font-size: 1.25rem; line-height: 1.3; margin-top: 16px; }
 .legal-article h3 { font-size: 1.08rem; margin-top: 12px; }
 .legal-article h4, .legal-article h5, .legal-article h6 { font-size: 1rem; margin-top: 10px; }
-.legal-article p, .legal-article li { color: var(--saas-muted, var(--abs-muted)); }
-.legal-article strong { color: var(--saas-fg, var(--abs-text)); }
-.legal-article a { color: var(--saas-link, var(--abs-accent-soft)); text-decoration: underline; text-underline-offset: 3px; }
+.legal-article p, .legal-article li { color: var(--saas-muted, #94a3b8); }
+.legal-article strong { color: var(--saas-fg, #f1f5f9); }
+.legal-article a { color: var(--saas-link, #5eead4); text-decoration: underline; text-underline-offset: 3px; }
 .legal-article ul, .legal-article ol { padding-left: 22px; display: grid; gap: 6px; }
-.legal-article li input[type="checkbox"] { margin-right: 8px; accent-color: var(--saas-primary, var(--abs-brand)); }
-.legal-article blockquote { border-left: 3px solid var(--saas-primary, var(--abs-brand)); padding: 4px 0 4px 16px; color: var(--saas-muted, var(--abs-muted)); font-style: italic; }
-.legal-article code { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-line, var(--abs-line)); border-radius: 6px; padding: 1px 6px; font-size: .92em; color: var(--saas-link, var(--abs-accent-soft)); }
-.legal-article pre { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-line, var(--abs-line)); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
-.legal-article pre code { background: transparent; border: 0; padding: 0; color: var(--saas-fg, var(--abs-text)); }
+.legal-article li input[type="checkbox"] { margin-right: 8px; accent-color: var(--saas-primary, #00979d); }
+.legal-article blockquote { border-left: 3px solid var(--saas-primary, #00979d); padding: 4px 0 4px 16px; color: var(--saas-muted, #94a3b8); font-style: italic; }
+.legal-article code { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-line, #1e293b); border-radius: 6px; padding: 1px 6px; font-size: .92em; color: var(--saas-link, #5eead4); }
+.legal-article pre { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-line, #1e293b); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+.legal-article pre code { background: transparent; border: 0; padding: 0; color: var(--saas-fg, #f1f5f9); }
 .legal-article hr { border: 0; border-top: 1px solid var(--saas-input-line, #334155); margin: 10px 0; }
 .legal-article mark { background: rgba(0, 151, 157, .38); color: inherit; border-radius: 3px; padding: 0 2px; }
 .legal-article table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
 .legal-article th, .legal-article td { border: 1px solid var(--saas-input-line, #334155); padding: 8px 12px; text-align: left; }
-.legal-article th { background: var(--saas-card, #111a2e); color: var(--saas-fg, var(--abs-text)); }
+.legal-article th { background: var(--saas-card, #111a2e); color: var(--saas-fg, #f1f5f9); }
 .legal-article .legal-align { display: grid; gap: 14px; }
 .legal-article .legal-align--gauche { text-align: left; }
 .legal-article .legal-align--centre { text-align: center; justify-items: center; }

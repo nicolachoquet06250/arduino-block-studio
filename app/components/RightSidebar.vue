@@ -33,8 +33,8 @@ flex-shrink: 0;
 flex-direction: column;
 border-left-style: var(--ui-border-style);
 border-left-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-text);
+border-color: var(--color-slate-800);
+background-color: var(--color-slate-900);
 
 }
 
@@ -42,8 +42,8 @@ background-color: var(--abs-text);
 display: flex;
 border-bottom-style: var(--ui-border-style);
 border-bottom-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-text);
+border-color: var(--color-slate-800);
+background-color: var(--color-slate-950);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
 --ui-font-weight: var(--font-weight-semibold);
@@ -52,10 +52,10 @@ min-width: 0;
 overflow-x: auto;
 overflow-y: hidden;
 scrollbar-width: thin;
-scrollbar-color: var(--abs-muted) transparent;
+scrollbar-color: var(--color-slate-600) transparent;
 }
 .inspectorTabs::-webkit-scrollbar { height: 3px; }
-.inspectorTabs::-webkit-scrollbar-thumb { background: var(--abs-muted); border-radius: 3px; }
+.inspectorTabs::-webkit-scrollbar-thumb { background: var(--color-slate-600); border-radius: 3px; }
 .inspectorTabs::-webkit-scrollbar-track { background: transparent; }
 
 .simulatorTab {
@@ -88,36 +88,36 @@ padding-block: calc(var(--spacing) * 3);
 .inspectorTabs span { white-space: nowrap; }
 
 .state1 {
-border-color: var(--abs-accent);
-background-color: var(--abs-text);
-color: var(--abs-accent-soft);
+border-color: var(--color-brand-500);
+background-color: var(--color-slate-900);
+color: var(--color-brand-400);
 
 }
 
 .state2 {
 border-color: transparent;
-color: var(--abs-muted);
+color: var(--color-slate-400);
 &:hover {
     @media (hover: hover) {
-      color: var(--abs-muted);
+      color: var(--color-slate-200);
     }
   }
 
 }
 
 .state3 {
-border-color: var(--abs-accent);
-background-color: var(--abs-text);
-color: var(--abs-accent-soft);
+border-color: var(--color-brand-500);
+background-color: var(--color-slate-900);
+color: var(--color-brand-400);
 
 }
 
 .state4 {
 border-color: transparent;
-color: var(--abs-muted);
+color: var(--color-slate-400);
 &:hover {
     @media (hover: hover) {
-      color: var(--abs-muted);
+      color: var(--color-slate-200);
     }
   }
 
