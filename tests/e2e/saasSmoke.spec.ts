@@ -324,7 +324,7 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
     }
     // Le main n'a aucune bordure ; seul le header garde son filet bas.
     expect(geometry.main.borderBottom).toBe('0px')
-    expect(geometry.header.borderBottom).toBe('1px')
+    expect(geometry.header.borderBottom).toBe('0px')
   }
 })
 

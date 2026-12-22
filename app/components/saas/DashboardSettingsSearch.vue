@@ -88,10 +88,10 @@ async function runLocalAiSearch() {
         data-settings-search-input
         @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
     </label>
-    <div v-if="query.trim() && (engineChoice === 'local' || engineChoice === 'gemini')" :class="$style.aiActions">
-      <button v-if="engineChoice === 'local'" type="button" :class="$style.aiButton"
-        :disabled="loading" data-settings-ai-run @click="runLocalAiSearch">
-        {{ loading ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale' }}
+    <div v-if="query.trim() && engineChoice !== 'off'" :class="$style.aiActions">
+      <button v-if="engineChoice !== 'gemini'" type="button" :class="$style.aiButton"
+        :disabled="loading || engineChoice === 'checking'" data-settings-ai-run @click="runLocalAiSearch">
+        {{ loading ? 'Recherche par IA locale en cours…' : "Rechercher avec l’IA locale" }}
       </button>
       <button v-else type="button" :class="$style.aiButton"
         :disabled="loading" data-settings-gemini-run @click="runGeminiSearch">
