@@ -271,7 +271,7 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   await page.goto('abonnements')
   await page.getByRole('heading', { name: 'Questions sur les prix' }).scrollIntoViewIfNeeded()
   const items = page.locator('details')
-  await expect(items).toHaveCount(4) // + FAQ changement de plan (ADR-0036)
+  await expect(items).toHaveCount(5) // + FAQ changement de plan (ADR-0036)
   const summaries = items.locator('summary')
   // Marker à droite, centré verticalement sur la question.
   const summaryBox = await summaries.first().boundingBox()
