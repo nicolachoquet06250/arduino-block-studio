@@ -57,7 +57,7 @@ describe('landing page', () => {
   it('COMP-LANDING-04: presents the three benefits without claiming universal hardware support', () => {
     const wrapper = mount(LandingPage)
     try {
-      expect(wrapper.text()).not.toMatch(/sans compte/i)
+      expect(wrapper.text()).toMatch(/sans compte/i)
       expect(wrapper.text()).not.toContain('Sans installation')
       expect(wrapper.get('#fonctionnalites').text()).toContain('navigateur compatible')
       expect(wrapper.get('#fonctionnalites').findAll('li')).toHaveLength(3)
