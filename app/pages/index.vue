@@ -89,6 +89,9 @@ const benefits = [
 .actions { display: flex; align-items: center; gap: 16px; }
 .button, .link { border-radius: 10px; padding: 15px 28px; font-size: 16px; line-height: 22px; font-weight: 600; text-decoration: none; }
 .button { display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--cta); color: var(--on-cta); }
+@media (min-width: 801px) {
+  .button { width: 241px; flex: none; white-space: nowrap; }
+}
 .button span { font-family: system-ui, sans-serif; font-weight: 700; }
 .button:hover { filter: brightness(.92); }
 .link { border: 1px solid var(--line); color: var(--fg); }

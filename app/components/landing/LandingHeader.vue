@@ -137,7 +137,7 @@ function closeMenu(event: KeyboardEvent) {
 .publicHeader .nav a { font-weight: 500; color: var(--text); white-space: nowrap; }
 .publicHeader .nav .signIn { font-weight: 600; color: var(--fg); }
 .publicHeader .button span { font-family: system-ui, sans-serif; font-weight: 700; }
-.publicHeader .button { max-inline-size: none; min-height: 42px; padding: 11px 20px; font-weight: 600; border-radius: 10px; gap: 4px; white-space: nowrap; }
+.publicHeader .button { width: 202px; flex: none; max-inline-size: none; min-height: 42px; padding: 11px 20px; font-weight: 600; border-radius: 10px; gap: 4px; white-space: nowrap; }
 @media (min-width: 801px) {
   .publicHeader .nav { flex: 1; gap: clamp(16px, 50vw - 548px, 172px); }
   .publicHeader .navLinks { flex: 1; display: flex; justify-content: center; gap: clamp(12px, 5vw - 44px, 28px); }
