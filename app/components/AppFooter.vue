@@ -23,15 +23,15 @@ const copyrightYear = new Date().getFullYear()
     </div>
     <nav :class="$style.footerLinks" aria-label="Liens de Nicolas Choquet et du projet">
       <a href="https://www.linkedin.com/in/nicolas-choquet-23323993" aria-label="Nicolas Choquet sur LinkedIn">
-        <img v-if="publicDesign" src="/figma-public/linkedin.svg" alt="" width="20" height="20" />
+        <PublicIcon v-if="publicDesign" name="linkedin" />
         <i v-else class="fa-brands fa-linkedin" aria-hidden="true" />
       </a>
       <a href="https://github.com/nicolachoquet06250/arduino-block-studio" aria-label="Dépôt GitHub du projet">
-        <img v-if="publicDesign" src="/figma-public/github.svg" alt="" width="20" height="20" />
+        <PublicIcon v-if="publicDesign" name="github" />
         <i v-else class="fa-brands fa-github" aria-hidden="true" />
       </a>
       <a href="https://github.com/nicolachoquet06250" aria-label="Profil GitHub de nicolachoquet06250">
-        <img v-if="publicDesign" src="/figma-public/github.svg" alt="" width="20" height="20" />
+        <PublicIcon v-if="publicDesign" name="github" />
         <i v-else class="fa-brands fa-github" aria-hidden="true" />
         <span>nicolachoquet06250</span>
       </a>
@@ -40,7 +40,7 @@ const copyrightYear = new Date().getFullYear()
         <NuxtLink to="/cgv">CGV / CGU</NuxtLink>
         <NuxtLink to="/confidentialite">Confidentialité</NuxtLink>
         <NuxtLink v-if="documentation" to="/docs/">
-          <img v-if="publicDesign" src="/figma-public/documentation.svg" alt="" width="20" height="20" />
+          <PublicIcon v-if="publicDesign" name="documentation" />
           <i v-else class="fa-solid fa-book" aria-hidden="true" />
           <span>Documentation</span>
         </NuxtLink>
@@ -101,13 +101,13 @@ const copyrightYear = new Date().getFullYear()
 
 .publicFooter {
   padding: 28px max(4.4444vw, (100% - 1312px) / 2);
-  background: var(--band);
+  background: var(--footer-bg, var(--band));
   color: var(--text);
   border-color: light-dark(#d7e3e8, var(--divider));
   font-size: 15px;
   line-height: 18px;
 }
-.publicFooter a { color: var(--cta); text-decoration: underline; text-underline-offset: 2px; }
+.publicFooter a { color: var(--footer-link, var(--cta)); text-decoration: underline; text-underline-offset: 2px; }
 .publicFooter a:hover { color: var(--fg); }
 .publicFooter .footerCredits { gap: 6px; flex-wrap: wrap; }
 .publicFooter .footerCopyright { margin-left: 0; text-align: left; overflow-wrap: anywhere; }

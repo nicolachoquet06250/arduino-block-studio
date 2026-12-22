@@ -255,8 +255,12 @@ const faq = computed(() => {
 
 <style module>
 .pricing {
-  --divider: light-dark(#e2e8f0, var(--line));
-  --highlight: light-dark(#14b8a6, var(--accent));
+  --fg: light-dark(#0f172a, #e8eef7);
+  --surface: light-dark(#fff, #141e33);
+  --subtle: light-dark(#64748b, #9fb0c3);
+  --divider: light-dark(#e2e8f0, #1b2740);
+  --line: light-dark(#cbd5e1, #2c3d59);
+  --highlight: #14b8a6;
   background: var(--bg);
   color: var(--fg);
   display: flex;
@@ -274,7 +278,7 @@ const faq = computed(() => {
 .toggle { display: flex; padding: 4px; gap: 4px; background: var(--divider); border-radius: 999px; }
 .toggle button { color: var(--subtle); font-weight: 600; font-size: 14px; line-height: 20px; padding: 9px 21.5px; border-radius: inherit; }
 .toggle button:hover { color: var(--fg); }
-.toggle button[aria-pressed="true"] { color: var(--surface); background: var(--fg); }
+.toggle button[aria-pressed="true"] { color: #fff; background: light-dark(var(--fg), var(--band)); }
 
 .annual { display: flex; flex-direction: column; align-items: flex-start; width: min(100%, 760px); padding: 40px; gap: 20px; }
 .annual h3 { font-weight: 800; font-size: 24px; line-height: 34px; }
@@ -298,7 +302,7 @@ const faq = computed(() => {
   align-items: start;
 }
 .plan,
-.details { border: 1px solid var(--divider); background: var(--surface); border-radius: 20px; }
+.details { border: 1px solid light-dark(var(--divider), #263449); background: var(--surface); border-radius: 20px; }
 .plan {
   display: flex;
   flex-direction: column;
@@ -328,7 +332,8 @@ const faq = computed(() => {
 .plan ul { display: grid; list-style: none; gap: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .plan li { display: flex; align-items: baseline; gap: 10px; }
 .indicator { flex: 0 0 13px; color: var(--highlight); font-weight: 700; }
-.off, .off .indicator { color: light-dark(#94a3b8, var(--subtle)); font-weight: 400; }
+.off { color: #94a3b8; font-weight: 400; }
+.off .indicator { color: light-dark(#94a3b8, #cbd5e1); font-weight: 400; }
 .imports { display: inline-flex; gap: 6px; align-items: center; }
 .cta {
   display: block;

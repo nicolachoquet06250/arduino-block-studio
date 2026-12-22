@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 const lightBackground = 'rgb(246, 248, 251)'
-const darkBackground = 'rgb(11, 19, 33)'
+const darkBackground = 'rgb(10, 15, 30)'
 
 test('E2E-LAND-01: the homepage is the landing page and its calls to action open the editor', async ({ page }) => {
   // Verify the HTTP response head itself: social crawlers do not run client-side Vue.
@@ -151,10 +151,9 @@ test('E2E-LAND-04: the wiring call to action opens the editor with wiring mode p
 test('E2E-LAND-05: system theme reacts live, and a manual override survives reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('./')
-  // Mobile : le toggle de thème vit dans le menu burger (2026-12-20).
+  const mobile = (page.viewportSize()?.width ?? 0) <= 800
   const openBurgerIfMobile = async () => {
-    if ((page.viewportSize()?.width ?? 0) <= 800)
-      await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+    if (mobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
   }
   await openBurgerIfMobile()
   const theme = page.getByRole('radiogroup', { name: 'Thème de la page' })
@@ -162,12 +161,36 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
   const system = theme.getByRole('radio', { name: 'Système' })
   const dark = theme.getByRole('radio', { name: 'Sombre' })
   const surface = page.locator('[data-theme]')
+  const hero = page.locator('section[aria-labelledby="landing-title"]')
+  const cta = hero.getByRole('link', { name: 'Essayer gratuitement' })
+  const banner = page.getByText('Éditeur gratuit', { exact: true })
+  const wiringLabel = page.locator('#cablage a').getByText(/Ouvrir l’éditeur de câblage/)
+  const expectDarkLanding = async () => {
+    const white = 'rgb(255, 255, 255)'
+    const band = 'rgb(11, 18, 32)'
+    for (const section of [surface, page.locator('header'), hero, page.locator('#tarifs')])
+      await expect(section).toHaveCSS('background-color', darkBackground)
+    await expect(page.locator('#fonctionnalites')).toHaveCSS('background-color', band)
+    await expect(page.getByRole('button', { name: 'Mensuel', pressed: true })).toHaveCSS('background-color', band)
+    await expect(hero.locator('h1')).toHaveCSS('color', white)
+    await expect(hero.getByText('prennent vie', { exact: true })).toHaveCSS('color', mobile ? white : 'rgb(20, 184, 166)')
+    await expect(cta).toHaveCSS('background-color', 'rgb(0, 151, 157)')
+    await expect(cta).toHaveCSS('color', white)
+    await expect(banner).toBeVisible({ visible: !mobile })
+    await expect(wiringLabel).toBeVisible({ visible: mobile })
+  }
+  const expectLightLanding = async () => {
+    await expect(surface).toHaveCSS('background-color', lightBackground)
+    await expect(hero).toHaveCSS('background-color', 'rgb(238, 247, 245)')
+    await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(15, 23, 42)')
+    await expect(banner).toBeHidden()
+    await expect(wiringLabel).toBeHidden()
+  }
   await expect(system).toBeChecked()
-  // En mode système, le navigateur choisit la couleur rendue parmi
-  // les deux valeurs de light-dark() selon la préférence de l'OS.
-  await expect(surface).toHaveCSS('background-color', darkBackground)
+  await expectDarkLanding()
+  await expect(page.locator('#cablage a')).toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
   await page.emulateMedia({ colorScheme: 'light' })
-  await expect(surface).toHaveCSS('background-color', lightBackground)
+  await expectLightLanding()
   await system.focus()
   await page.keyboard.press('ArrowRight')
   await expect(dark).toBeFocused()
@@ -177,10 +200,11 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
   await page.reload()
   await openBurgerIfMobile()
   await expect(dark).toBeChecked()
+  await expectDarkLanding()
   await light.check()
   await page.emulateMedia({ colorScheme: 'dark' })
   await expect(surface).toHaveCSS('color-scheme', 'light')
-  await expect(surface).toHaveCSS('background-color', lightBackground)
+  await expectLightLanding()
   // A click/tap anywhere on the centre segment, not just on the SVG.
   await system.check()
   await expect(surface).toHaveCSS('background-color', darkBackground)
@@ -220,16 +244,18 @@ test('E2E-LAND-06: the theme indicator slides without delaying the theme and res
       animation instanceof CSSTransition && animation.transitionProperty === 'transform')
     if (!transition) return null
     const immediateScheme = getComputedStyle(element).colorScheme
+    const immediateBackground = getComputedStyle(element.closest('[data-theme]')!).backgroundColor
     transition.pause()
     transition.currentTime = 90
     const middle = x()
     transition.finish()
-    return { start, middle, end: x(), immediateScheme }
+    return { start, middle, end: x(), immediateScheme, immediateBackground }
   })
   expect(slide).not.toBeNull()
   expect(slide!.middle).toBeGreaterThan(slide!.start)
   expect(slide!.middle).toBeLessThan(slide!.end)
   expect(slide!.immediateScheme).toBe('dark')
+  expect(slide!.immediateBackground).toBe(darkBackground)
   await expect(theme.getByRole('radio', { name: 'Sombre' })).toBeChecked()
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -240,6 +266,7 @@ test('E2E-LAND-06: the theme indicator slides without delaying the theme and res
     animations: element.getAnimations().length,
   }))).toEqual({ x: 0, animations: 0 })
   await expect(surface).toHaveCSS('color-scheme', 'light')
+  await expect(surface).toHaveCSS('background-color', lightBackground)
 })
 
 test('E2E-LAND-07: mobile theme toggle in the burger menu and long pseudo ellipsised inside the chip', async ({ page }) => {

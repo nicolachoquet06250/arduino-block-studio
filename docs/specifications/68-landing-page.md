@@ -11,7 +11,7 @@ mise_a_jour: "2026-12-22"
 ## Contexte
 
 La page d’accueil présente la programmation par blocs, la simulation, le câblage et les abonnements ArduinoBlock Studio.
-Les [maquettes Figma](https://www.figma.com/design/sP4LQxKBlgLJ14WOjWWbs3?node-id=0-1) décrivent l’accueil sur ordinateur (3:2) et mobile (3:304), ainsi que la présentation du tarif annuel (3:451).
+Les maquettes Figma décrivent l’accueil sur ordinateur, la version mobile et la présentation du tarif annuel. Les cadres correspondants sont 3:2, 3:304 et 3:451 [en clair](https://www.figma.com/design/sP4LQxKBlgLJ14WOjWWbs3?node-id=0-1), puis 14:3940, 14:4241 et 14:4388 [en sombre](https://www.figma.com/design/sP4LQxKBlgLJ14WOjWWbs3?node-id=14-3939).
 
 ## Objectifs
 
@@ -32,10 +32,10 @@ Donner aux utilisateurs connectés un accès direct à leurs projets et à la ge
 
 ### Parcours selon la session
 
-- Sans session, le bouton « Essayer gratuitement » de l’en-tête mène à `/connexion`. Celui de l’introduction ouvre `/editor/?demo=1`. Le message « Sans compte · Sans installation » accompagne l’introduction uniquement sur mobile.
+- Sans session, le bouton « Essayer gratuitement » de l’en-tête mène à `/connexion`. Celui de l’introduction ouvre `/editor/?demo=1`. Le message « Sans compte · Sans installation » accompagne l’introduction sur mobile dans les deux thèmes et sur ordinateur en thème sombre.
 - La démo permet de manipuler les blocs et le câblage. La compilation, le téléversement et la synchronisation cloud sont désactivés ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)).
 - Après connexion, la vignette du profil remplace les actions de connexion. Le pseudo pointe vers `/dashboard/profil` et la déconnexion reste accessible. La vignette s’adapte à la place disponible jusqu’à 280 px. Un pseudo long est tronqué visuellement avec le texte entier dans l’attribut `title`.
-- « Créer un projet » ouvre `/dashboard/projets`. Le lien « Voir le câblage » et la mention mobile disparaissent. La capture de câblage reste cliquable. Les droits de l’éditeur dépendent du plan réel.
+- « Créer un projet » ouvre `/dashboard/projets`. Le lien « Voir le câblage » et la mention « Sans compte · Sans installation » disparaissent. La capture de câblage reste cliquable. Les droits de l’éditeur dépendent du plan réel.
 
 ### Tarifs et FAQ
 
@@ -50,6 +50,13 @@ Les trois options « Clair », « Système » et « Sombre » sont illustrées p
 
 Par défaut, « Système » suit les changements de `prefers-color-scheme` sans déplacer le témoin. Une action manuelle applique le thème immédiatement et déplace le témoin en 180 ms, sans transition si la réduction des animations est demandée. `app/composables/usePublicTheme.ts` mémorise les choix clair et sombre sur l’accueil et les abonnements. Revenir à « Système » efface la préférence. Si le navigateur refuse le stockage, le choix reste valable pour la visite en cours.
 
+En sombre, l’en-tête, l’introduction et les tarifs reprennent le fond de page `#0a0f1e`. La section « Des blocs au circuit » affiche trois étapes numérotées sur le même fond `#0b1220` que la période de facturation sélectionnée. Le bouton principal affiche du texte blanc sur `#00979d`.
+
+- Au-delà de 800 px, « prennent vie » apparaît en `#14b8a6` dans le titre blanc. Le bandeau « Éditeur gratuit » précède les tarifs.
+- Jusqu’à 800 px, le titre reste entièrement blanc. Le lien de câblage affiche « Ouvrir l’éditeur de câblage → » sous la capture.
+
+En clair, l’introduction conserve son fond `#eef7f5`. Le bandeau et le libellé sous la capture restent masqués à toutes les largeurs.
+
 ## Contraintes et limites
 
 - La page reste utilisable à 320 px sans défilement horizontal, y compris avec un pseudo long.
@@ -60,7 +67,7 @@ Par défaut, « Système » suit les changements de `prefers-color-scheme` sans 
 ## Validation
 
 Les tests de composants vérifient les contenus, les destinations, les variantes de session, les tarifs et le choix du thème.
-Playwright vérifie les dimensions des deux maquettes, les largeurs intermédiaires, la navigation par ancre, l’entrée dans l’éditeur, les changements de thème, le comparatif et les droits des comptes.
+Playwright vérifie les dimensions sur ordinateur et mobile, les largeurs intermédiaires, la navigation par ancre, l’entrée dans l’éditeur, les couleurs et les éléments propres au thème sombre, le comparatif et les droits des comptes.
 
 Exécuter `npm run test:requirements:check`, `npm run typecheck`, `npm run test:components`, `npm run test:coverage`, `npm run build` et `npm run test:e2e`.
 

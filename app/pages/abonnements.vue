@@ -10,7 +10,7 @@ useSeoMeta({
 </script>
 
 <template>
-  <div class="figmaPublic" :data-theme="theme">
+  <div class="figmaPublic marketing" :data-theme="theme">
     <LandingHeader public-design :theme="theme" features-href="/#fonctionnalites" @update:theme="setTheme" />
     <main>
       <PricingSection exclusive-faq />

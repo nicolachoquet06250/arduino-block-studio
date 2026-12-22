@@ -19,7 +19,7 @@ const options = [
     <label v-for="option in options" :key="option.value" :class="$style.segment" :title="option.label">
       <input v-model="theme" type="radio" :name="groupName" :value="option.value" :aria-label="option.label" />
       <span :class="$style.face">
-        <img v-if="publicDesign" :src="`/figma-public/${option.value}.svg`" alt="" aria-hidden="true" />
+        <PublicIcon v-if="publicDesign" :name="option.value" :size="17" />
         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <template v-if="option.value === 'light'">
@@ -91,11 +91,19 @@ const options = [
   pointer-events: none;
   color: var(--muted);
 }
-.publicToggle { background: #f3f8f6; border-color: #d3e2df; }
-.publicToggle .indicator { background: #006b64; }
-.publicToggle .face img { filter: brightness(0) invert(24%); width: 17px; height: 17px; }
-.publicToggle .segment input:checked + .face img { filter: brightness(0) invert(1); }
-.publicToggle .segment:hover input:not(:checked) + .face { background: #d3e2df; }
+.publicToggle { background: light-dark(#f3f8f6, #16252b); border-color: light-dark(#d3e2df, #3a4c55); }
+.publicToggle .indicator { background: light-dark(#006b64, #54dfc9); }
+.publicToggle[data-selected-theme="light"] .face img { filter: brightness(0) invert(24%); }
+.publicToggle[data-selected-theme="light"] input:checked + .face img { filter: brightness(0) invert(1); }
+@media (prefers-color-scheme: light) {
+  .publicToggle[data-selected-theme="system"] .face img { filter: brightness(0) invert(24%); }
+  .publicToggle[data-selected-theme="system"] input:checked + .face img { filter: brightness(0) invert(1); }
+}
+@media (prefers-color-scheme: dark) {
+  .publicToggle[data-selected-theme="system"] input:checked + .face img { filter: brightness(0); }
+  .publicToggle[data-selected-theme="system"] input[value="dark"] + .face img { filter: brightness(0) invert(1); }
+}
+.publicToggle .segment:hover input:not(:checked) + .face { background: light-dark(#d3e2df, #3a4c55); }
 .face svg { width: 17px; height: 17px; }
 .segment input:checked + .face {
   color: var(--on-cta);

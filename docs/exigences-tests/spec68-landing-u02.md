@@ -18,7 +18,7 @@ Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-En mode déconnecté, le bouton d’en-tête mène à `/connexion` et le bouton du contenu à `/editor/?demo=1`. Le message mobile « Sans compte · Sans installation » figure dans l’introduction. « Fonctionnalités » pointe vers la section de la même page.
+En mode déconnecté, le bouton d’en-tête mène à `/connexion` et le bouton du contenu à `/editor/?demo=1`. Le message « Sans compte · Sans installation » figure dans l’introduction. « Fonctionnalités » pointe vers la section de la même page et le bandeau « Éditeur gratuit » relie « Abonnements » aux tarifs. Le test E2E-LAND-05 vérifie leur visibilité selon le thème et la largeur.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-02: header CTA goes to login when disconnected, page CTA opens the demo editor`

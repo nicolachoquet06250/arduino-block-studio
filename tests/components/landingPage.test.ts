@@ -33,10 +33,9 @@ describe('landing page', () => {
       expect(headerCta).toBeDefined()
       expect(wrapper.get('main a[href="/editor/?demo=1"]').text()).toContain('Essayer gratuitement')
       expect(wrapper.get('section[aria-labelledby="landing-title"]').text()).toContain('Sans compte · Sans installation')
-      // Bandeau « Éditeur gratuit … Abonnements » supprimé (demande
-      // Nicolas 2026-12-18) ; la section prix elle-même reste.
-      expect(wrapper.find('#landing-offer-title').exists()).toBe(false)
-      expect(wrapper.text()).not.toContain('Éditeur gratuit')
+      const offer = wrapper.get('section[aria-labelledby="landing-offer-title"]')
+      expect(offer.get('h2').text()).toBe('Éditeur gratuit')
+      expect(offer.get('a[href="#tarifs"]').text()).toBe('Abonnements')
       expect(wrapper.find('#tarifs').exists()).toBe(true)
       expect(wrapper.get('nav a[href="#fonctionnalites"]').text()).toBe('Fonctionnalités')
       expect(wrapper.get('#fonctionnalites h2').text()).toBe('Des blocs au circuit')

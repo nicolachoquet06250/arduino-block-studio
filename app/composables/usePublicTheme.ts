@@ -1,6 +1,7 @@
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, provide, ref, type InjectionKey, type Ref } from 'vue'
 
 type Theme = 'system' | 'light' | 'dark'
+export const publicThemeKey: InjectionKey<Readonly<Ref<Theme>>> = Symbol('publicTheme')
 const themeKey = 'arduino-block-studio.landing-theme'
 
 function readTheme(): Theme {
@@ -13,6 +14,7 @@ function readTheme(): Theme {
 
 export function usePublicTheme() {
   const theme = ref<Theme>('system')
+  provide(publicThemeKey, theme)
 
   function setTheme(value: Theme) {
     theme.value = value

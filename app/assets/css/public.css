@@ -29,6 +29,25 @@
 .figmaPublic[data-theme="system"] { color-scheme: light dark; }
 .figmaPublic :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
+/* Accueil et abonnements partagent les mêmes surfaces, distinctes de la documentation. */
+.figmaPublic.marketing {
+  --bg: light-dark(#f6f8fb, #0a0f1e);
+  --surface: light-dark(#fff, #0a0f1e);
+  --fg: light-dark(#0f172a, #fff);
+  --text: light-dark(#334155, #e2e8f0);
+  --muted: light-dark(#475569, #cbd5e1);
+  --subtle: light-dark(#64748b, #94a3b8);
+  --line: light-dark(#cbd5e1, #334155);
+  --accent: light-dark(#0d9488, #14b8a6);
+  --cta: #00979d;
+  --on-cta: #fff;
+  --mint: light-dark(#eef7f5, #0a0f1e);
+  --band: light-dark(#eef4f6, #0b1220);
+  --divider: light-dark(#dbe7ea, #1e293b);
+  --footer-bg: light-dark(var(--band), var(--bg));
+  --footer-link: light-dark(var(--cta), #2dd4bf);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:has(.figmaPublic) { scroll-behavior: smooth; }
 }
