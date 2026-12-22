@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
+const mobileNavOpen = ref(false)
+function toggleMobileNav() { mobileNavOpen.value = !mobileNavOpen.value }
+function closeMobileNav() { mobileNavOpen.value = false }
 useSeoMeta({ title: 'Administration — ArduinoBlock Studio', robots: 'noindex' })
 const route = useRoute()
 const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'kpi'); const session = ref<any>(null); const error = ref(''); const info = ref('')
@@ -93,7 +96,7 @@ async function act(fn: () => Promise<any>, message: string, label = 'Action en c
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
 <template>
-  <SaasShell admin title="Administration de la plateforme" :subtitle="session ? `${session.user.displayName} · ${session.adminRole}` : 'Chargement…'" :display-name="session?.user.displayName">
+  <SaasShell admin site-footer title="Administration de la plateforme" :subtitle="session ? `${session.user.displayName} · ${session.adminRole}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <p v-if="isReadonly()" :class="$style.info" role="note">Super admin Readonly : accès en lecture seule à tout le dashboard administrateur. Aucune fonction d’écriture n’est accessible (refus serveur sur toutes les routes d’écriture).</p>
@@ -212,7 +215,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
       </div>
     </div>
     <AdminActionLoader :label="pendingLabel" />
-  </SaasShell>
+  <button type="button" :class="$style.burgerButton" aria-label="Ouvrir le menu" @click="toggleMobileNav">☰</button><div v-if="mobileNavOpen" :class="$style.navSheet"><NuxtLink to="/admin" @click="closeMobileNav">Vue d’ensemble</NuxtLink><NuxtLink to="/admin?tab=users" @click="closeMobileNav">Utilisateurs & clients</NuxtLink><NuxtLink to="/admin?tab=subscriptions" @click="closeMobileNav">Abonnements & paiements</NuxtLink><NuxtLink to="/admin?tab=plans" @click="closeMobileNav">Plans & prix</NuxtLink><NuxtLink to="/admin?tab=promos" @click="closeMobileNav">Codes promo</NuxtLink><NuxtLink to="/admin?tab=flags" @click="closeMobileNav">Feature flags</NuxtLink><NuxtLink to="/admin?tab=projects" @click="closeMobileNav">Projets & contenu</NuxtLink><NuxtLink to="/admin?tab=settings" @click="closeMobileNav">Pages légales</NuxtLink><NuxtLink to="/admin?tab=support" @click="closeMobileNav">Support & modération</NuxtLink><NuxtLink to="/admin?tab=admins" @click="closeMobileNav">Super admins & rôles</NuxtLink><NuxtLink to="/admin?tab=audit" @click="closeMobileNav">Journal d’audit</NuxtLink><NuxtLink to="/admin?tab=kpi" @click="closeMobileNav">Indicateurs</NuxtLink></div><nav :class="$style.bottomBar" aria-label="Sections principales"><NuxtLink to="/admin">Vue d’ensemble</NuxtLink><NuxtLink to="/admin?tab=users">Utilisateurs</NuxtLink><NuxtLink to="/admin?tab=subscriptions">Paiements</NuxtLink><NuxtLink to="/admin?tab=support">Support</NuxtLink></nav></SaasShell>
 </template>
 <style module>
 .layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
@@ -234,4 +237,4 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
 .flatSection { display: grid; gap: 18px; align-content: start; }
 .tabTitle { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
-</style>
+.bottomBar,.burgerButton,.navSheet{display:none}:global([class*=card]:has([class*=card])){background:transparent!important;border:0!important;box-shadow:none!important}@media (max-width:760px){.side{display:none!important}.grid{grid-template-columns:repeat(2,1fr)!important}main{padding-bottom:84px}table{display:block;overflow-x:auto}tbody,tr,td{display:block;width:100%}.bottomBar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--abs-surface);border-top:2px solid var(--abs-amber,#d97706);padding:10px 6px}.bottomBar a{text-align:center;color:var(--abs-text);text-decoration:none;font-size:12px;padding:6px 2px}.burgerButton{display:block;position:fixed;top:64px;right:14px;z-index:61;width:44px;height:44px;border-radius:12px;border:2px solid var(--abs-amber,#d97706);background:var(--abs-surface);color:var(--abs-text);font-size:20px}.navSheet{display:grid;gap:4px;position:fixed;top:116px;right:14px;left:14px;z-index:61;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.18)}.navSheet a{color:var(--abs-text);text-decoration:none;padding:8px 10px;border-radius:10px}}</style>
