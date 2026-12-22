@@ -53,6 +53,7 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
   // et l'aperçu (832 px) non rétrécissables débordaient, y compris à 1440 px.
   for (const width of [1440, 1280, 1101, 834, 801, 800, 701, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('./')
     await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
     const overflow = await page.evaluate(async () => {
@@ -67,6 +68,10 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
     await expect(cta).toHaveCSS('height', width <= 800 ? '42px' : '52px')
     if (width <= 800) await expect(note).toBeVisible()
     else await expect(note).toBeHidden()
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expect(note).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `débordement en sombre à ${width}px`)
+      .toBeLessThanOrEqual(width)
     // Dimensions des deux maquettes, avant ouverture du menu.
     if (width === 390 || width === 1440) {
       await expect(page.locator('header')).toHaveCSS('height', width === 390 ? '140px' : '88px')
@@ -165,12 +170,15 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
   const cta = hero.getByRole('link', { name: 'Essayer gratuitement' })
   const banner = page.getByText('Éditeur gratuit', { exact: true })
   const wiringLabel = page.locator('#cablage a').getByText(/Ouvrir l’éditeur de câblage/)
+  const footerIcon = page.locator('footer img[src$="/linkedin.svg"]')
   const expectDarkLanding = async () => {
     const white = 'rgb(255, 255, 255)'
     const band = 'rgb(11, 18, 32)'
     for (const section of [surface, page.locator('header'), hero, page.locator('#tarifs')])
       await expect(section).toHaveCSS('background-color', darkBackground)
     await expect(page.locator('#fonctionnalites')).toHaveCSS('background-color', band)
+    await expect(page.locator('#fonctionnalites li > span:visible')).toHaveText(['01', '02', '03'])
+    await expect(footerIcon).toHaveJSProperty('currentSrc', new URL('/figma-public/dark/linkedin.svg', page.url()).href)
     await expect(page.getByRole('button', { name: 'Mensuel', pressed: true })).toHaveCSS('background-color', band)
     await expect(hero.locator('h1')).toHaveCSS('color', white)
     await expect(hero.getByText('prennent vie', { exact: true })).toHaveCSS('color', mobile ? white : 'rgb(20, 184, 166)')
@@ -183,6 +191,8 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
     await expect(surface).toHaveCSS('background-color', lightBackground)
     await expect(hero).toHaveCSS('background-color', 'rgb(238, 247, 245)')
     await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(15, 23, 42)')
+    await expect(page.locator('#fonctionnalites li > span:visible')).toHaveCount(0)
+    await expect(footerIcon).toHaveJSProperty('currentSrc', new URL('/figma-public/linkedin.svg', page.url()).href)
     await expect(banner).toBeHidden()
     await expect(wiringLabel).toBeHidden()
   }
