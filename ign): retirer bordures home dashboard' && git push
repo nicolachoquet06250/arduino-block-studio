@@ -1,8 +1,0 @@
- app/components/AppFooter.vue     |  2 [32m+[m[31m-[m
- .../landing/PricingSection.vue   | 16 [32m+++[m[31m----[m
- .../DashboardSettingsSearch.vue  | 10 [32m++[m[31m---[m
- app/components/saas/SaasCard.vue |  2 [32m+[m[31m-[m
- .../saas/SaasShell.vue           |  8 [32m++[m[31m--[m
- app/pages/dashboard.vue          | 24 [32m+++++[m[31m------[m
- app/pages/index.vue              | 14 [32m+++[m[31m---[m
- 7 files changed, 38 insertions(+), 38 deletions(-)

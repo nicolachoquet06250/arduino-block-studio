@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
-const mobileNavOpen = ref(false)
-function toggleMobileNav() { mobileNavOpen.value = !mobileNavOpen.value }
-function closeMobileNav() { mobileNavOpen.value = false }
 useSeoMeta({ title: 'Administration — ArduinoBlock Studio', robots: 'noindex' })
 const route = useRoute()
-const exportKpi = () => { const rows = [["Indicateur","Valeur"],["Comptes",kpi.value.users],["Projets",kpi.value.projects],["MRR centimes",kpi.value.mrrCents]]; const blob = new Blob([rows.map(r=>r.join(";")).join(String.fromCharCode(10))],{type:"text/csv"}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="kpi-admin.csv"; a.click(); URL.revokeObjectURL(a.href) }
 const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'kpi'); const session = ref<any>(null); const error = ref(''); const info = ref('')
 const kpi = ref<any>(null); const users = ref<any[]>([]); const subs = ref<any>(null)
 const plans = ref<any[]>([]); const promos = ref<any[]>([]); const flags = ref<any[]>([])
@@ -97,7 +93,7 @@ async function act(fn: () => Promise<any>, message: string, label = 'Action en c
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
 </script>
 <template>
-  <SaasShell admin site-footer title="Administration de la plateforme" :subtitle="session ? `${session.user.displayName} · ${session.adminRole}` : 'Chargement…'" :display-name="session?.user.displayName">
+  <SaasShell admin title="Administration de la plateforme" :subtitle="session ? `${session.user.displayName} · ${session.adminRole}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <p v-if="isReadonly()" :class="$style.info" role="note">Super admin Readonly : accès en lecture seule à tout le dashboard administrateur. Aucune fonction d’écriture n’est accessible (refus serveur sur toutes les routes d’écriture).</p>
@@ -119,11 +115,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <SaasCard title="Projets cloud"><p :class="$style.big">{{ kpi?.projects ?? '—' }}</p></SaasCard>
           <SaasCard title="Par plan"><p v-for="(n, code) in kpi?.byPlan" :key="code">{{ code }} : {{ n }}</p></SaasCard>
         </div>
-        <div v-if="tab === 'overview'" :class="$style.charts">
-<section :class="$style.chartCard"><h3>Abonnés par plan</h3><div :class="$style.bars"><div v-for="(count, code) in kpi.byPlan" :key="code" :class="$style.barCol"><span>{{ count }}</span><i :style="{height: Math.max(12, count * 28) + 'px'}"></i><small>{{ code }}</small></div></div></section>
-<section :class="$style.chartCard"><h3>Répartition des comptes</h3><div :class="$style.donut"><strong>{{ kpi.users }}</strong><span>comptes</span></div><button type="button" :class="$style.exportBtn" @click="exportKpi">⬇ Exporter CSV</button></section>
-</div>
-<section v-if="tab === 'users'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Utilisateurs & clients</h2>
+        <section v-else-if="tab === 'users'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Utilisateurs & clients</h2>
           <input v-model="search" :class="$style.search" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur" /><ul :class="$style.list"><li v-for="u in filteredUsers()" :key="u.id"><strong>{{ u.displayName }}</strong><span>{{ u.email }} · {{ u.planCode }} · {{ u.status }}{{ u.adminRole ? ` · ${u.adminRole}` : '' }}</span>
             <button type="button" @click="tab = 'support'">Modérer…</button></li></ul>
         </section>
@@ -220,26 +212,26 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
       </div>
     </div>
     <AdminActionLoader :label="pendingLabel" />
-  <button type="button" :class="$style.burgerButton" aria-label="Ouvrir le menu" @click="toggleMobileNav">☰</button><div v-if="mobileNavOpen" :class="$style.navSheet"><NuxtLink to="/admin" @click="closeMobileNav">Vue d’ensemble</NuxtLink><NuxtLink to="/admin?tab=users" @click="closeMobileNav">Utilisateurs & clients</NuxtLink><NuxtLink to="/admin?tab=subscriptions" @click="closeMobileNav">Abonnements & paiements</NuxtLink><NuxtLink to="/admin?tab=plans" @click="closeMobileNav">Plans & prix</NuxtLink><NuxtLink to="/admin?tab=promos" @click="closeMobileNav">Codes promo</NuxtLink><NuxtLink to="/admin?tab=flags" @click="closeMobileNav">Feature flags</NuxtLink><NuxtLink to="/admin?tab=projects" @click="closeMobileNav">Projets & contenu</NuxtLink><NuxtLink to="/admin?tab=settings" @click="closeMobileNav">Pages légales</NuxtLink><NuxtLink to="/admin?tab=support" @click="closeMobileNav">Support & modération</NuxtLink><NuxtLink to="/admin?tab=admins" @click="closeMobileNav">Super admins & rôles</NuxtLink><NuxtLink to="/admin?tab=audit" @click="closeMobileNav">Journal d’audit</NuxtLink><NuxtLink to="/admin?tab=kpi" @click="closeMobileNav">Indicateurs</NuxtLink></div><nav :class="$style.bottomBar" aria-label="Sections principales"><NuxtLink to="/admin">Vue d’ensemble</NuxtLink><NuxtLink to="/admin?tab=users">Utilisateurs</NuxtLink><NuxtLink to="/admin?tab=subscriptions">Paiements</NuxtLink><NuxtLink to="/admin?tab=support">Support</NuxtLink></nav></SaasShell>
+  </SaasShell>
 </template>
 <style module>
 .layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
-.side { display: grid; gap: 6px; background: var(--abs-sidebar-admin); border: 1px solid var(--abs-line); border-radius: 12px; padding: 16px 12px; }
-.side button { text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--abs-muted); font-weight: 600; font-size: 14.5px; min-height: 40px; }
-.side button[data-active="true"] { background: rgba(0,151,157,.18); color: var(--abs-accent-soft); }
+.side { display: grid; gap: 6px; background: #0b1220; border: 1px solid #1e293b; border-radius: 12px; padding: 16px 12px; }
+.side button { text-align: left; padding: 10px 11px; border-radius: 8px; color: #cbd5e1; font-weight: 600; font-size: 14.5px; min-height: 40px; }
+.side button[data-active="true"] { background: rgba(0,151,157,.18); color: #5eead4; }
 .content { display: grid; gap: 20px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
-.big { font-size: 28px; font-weight: 800; color: var(--abs-text); }
+.big { font-size: 28px; font-weight: 800; color: #f1f5f9; }
 .list { display: grid; gap: 10px; list-style: none; margin-top: 14px; }
-.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding: 13px 4px; }
-.list span { color: var(--abs-muted); } .list button { margin-inline-start: auto; color: var(--abs-amber-soft); text-decoration: underline; }
+.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line, #1e293b); padding: 13px 4px; }
+.list span { color: #94a3b8; } .list button { margin-inline-start: auto; color: #fbbf24; text-decoration: underline; }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-.inline input, .inline select { background: var(--abs-surface); border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: var(--abs-text); min-height: 46px; }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); margin: 16px 10px 8px; } .badge { margin-inline-start: auto; background: var(--abs-amber); color: #1c1005; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 1px 8px; } .side button { display: flex; align-items: center; gap: 10px; width: 100%; } .search { width: 100%; background: var(--abs-surface); border: 1px solid #334155; border-radius: 8px; padding: 11px 14px; color: var(--abs-text); min-height: 46px; margin-bottom: 12px; } .planForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; border: 1px solid var(--abs-line); border-radius: 12px; padding: 16px; margin-top: 14px; background: var(--abs-surface); } .planForm label { display: grid; gap: 6px; color: var(--abs-muted); font-weight: 600; min-width: 0; } .planForm > span { min-width: 0; overflow-wrap: anywhere; } .planForm input, .planForm select { background: var(--abs-surface); border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; color: var(--abs-text); min-height: 44px; width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
-.muted { color: var(--abs-muted); margin-top: 14px; }
-.error { color: #fca5a5; margin-top: 16px; } .info { color: var(--abs-accent-soft); margin-top: 16px; }
+.inline input, .inline select { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 11px 14px; color: #e6f4f1; min-height: 46px; }
+.primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .badge { margin-inline-start: auto; background: #f59e0b; color: #1c1005; font-size: 11.5px; font-weight: 800; border-radius: 999px; padding: 1px 8px; } .side button { display: flex; align-items: center; gap: 10px; width: 100%; } .search { width: 100%; background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 11px 14px; color: #f1f5f9; min-height: 46px; margin-bottom: 12px; } .planForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-top: 14px; background: #111a2e; } .planForm label { display: grid; gap: 6px; color: #cbd5e1; font-weight: 600; min-width: 0; } .planForm > span { min-width: 0; overflow-wrap: anywhere; } .planForm input, .planForm select { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; color: #f1f5f9; min-height: 44px; width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.muted { color: #94a3b8; margin-top: 14px; }
+.error { color: #fca5a5; margin-top: 16px; } .info { color: #5eead4; margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
 .flatSection { display: grid; gap: 18px; align-content: start; }
 .tabTitle { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
-.bottomBar,.burgerButton,.navSheet{display:none}:global([class*=card]:has([class*=card])){background:transparent!important;border:0!important;box-shadow:none!important}@media (max-width:760px){.side{display:none!important}.grid{grid-template-columns:repeat(2,1fr)!important}main{padding-bottom:84px}table{display:block;overflow-x:auto}tbody,tr,td{display:block;width:100%}.bottomBar{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--abs-surface);border-top:2px solid var(--abs-amber,#d97706);padding:10px 6px}.bottomBar a{text-align:center;color:var(--abs-text);text-decoration:none;font-size:12px;padding:6px 2px}.burgerButton{display:block;position:fixed;top:64px;right:14px;z-index:61;width:44px;height:44px;border-radius:12px;border:2px solid var(--abs-amber,#d97706);background:var(--abs-surface);color:var(--abs-text);font-size:20px}.navSheet{display:grid;gap:4px;position:fixed;top:116px;right:14px;left:14px;z-index:61;background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,.18)}.navSheet a{color:var(--abs-text);text-decoration:none;padding:8px 10px;border-radius:10px}}.layout{margin:24px -32px -32px;grid-template-columns:240px minmax(0,1fr);gap:0}.side{background:var(--abs-sidebar-admin);border:0;border-radius:0;padding:24px 16px;min-height:72vh}.side button{color:var(--abs-text)}.side button[data-active=true]{background:var(--abs-amber);color:#fff}.content{padding:4px 32px 32px}@media (max-width:800px){.layout{margin:16px 0 0}.content{padding:0}}.side [data-active=true]{background:var(--abs-amber)!important;color:#fff!important}.charts{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-top:20px}.chartCard{background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:16px;padding:24px}.bars{display:flex;align-items:flex-end;gap:28px;min-height:180px;padding-top:16px}.barCol{display:grid;justify-items:center;gap:8px;flex:1}.barCol i{display:block;width:52px;border-radius:8px 8px 0 0;background:linear-gradient(180deg,var(--abs-teal),var(--abs-amber))}.donut{width:150px;height:150px;margin:16px auto;border-radius:50%;background:conic-gradient(var(--abs-teal) 0 55%,var(--abs-amber) 55% 82%,var(--abs-line) 82% 100%);display:grid;place-content:center;text-align:center;color:var(--abs-text)}.donut strong{font-size:30px}.exportBtn{width:100%;border:1px solid var(--abs-line);background:var(--abs-surface);color:var(--abs-text);border-radius:10px;padding:11px;font-weight:700;cursor:pointer}@media (max-width:800px){.charts{grid-template-columns:1fr}}</style>
+</style>

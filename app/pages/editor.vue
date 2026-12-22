@@ -15,8 +15,6 @@ const history = useHistoryStore()
 const ui = useUiStore()
 const access = useEditorAccessStore()
 const desktopPaletteOpen = ref(false)
-const editorTheme = ref('light')
-onMounted(() => { const stored = window.localStorage.getItem('arduino-block-studio.landing-theme'); if (stored === 'dark' || stored === 'system' || stored === 'light') editorTheme.value = stored })
 // `?mode=wiring` (lien de la section câblage de la landing) ouvre
 // directement la vue câblage ; sinon mode Blocs par défaut.
 // `?demo=1` est le point d'entrée démo de la home, mais la règle est
@@ -62,7 +60,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :class="$style.appShell" :data-theme="editorTheme" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
+  <div :class="$style.appShell" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
     <AppHeader />
     <div v-if="access.resolved && access.demo" :class="$style.demoBanner" role="status">
       <strong>Mode démo</strong>
@@ -147,28 +145,28 @@ onUnmounted(() => {
 <style module>
 .demoBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#3b2f0b; color:#fde68a; border-bottom:1px solid #92600e; font-size:13px; }
 .demoBanner strong { text-transform:uppercase; letter-spacing:.04em; }
-.demoBanner a { color:var(--abs-accent-soft); font-weight:700; }
+.demoBanner a { color:#5eead4; font-weight:700; }
 .classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#042f2e; color:#99f6e4; border-bottom:1px solid #115e59; font-size:13px; }
 .classBanner strong { text-transform:uppercase; letter-spacing:.04em; }
-.classBanner a { color:var(--abs-accent-soft); font-weight:700; }
-.appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color: var(--abs-surface); color:var(--abs-text); }
+.classBanner a { color:#5eead4; font-weight:700; }
+.appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
 .workspaceRegion { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
-.cloudIndicator { position:absolute; right:12px; display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid var(--abs-surface-2); border-radius:99px; background:var(--abs-surface); color:var(--abs-muted); font-size:11px; white-space:nowrap; }
-.cloudIndicator[data-cloud-state="enregistre"] { color:var(--abs-success); border-color:var(--color-emerald-700, var(--abs-surface-2)); }
-.cloudIndicator[data-cloud-state="erreur"], .cloudIndicator[data-cloud-state="hors-ligne"] { color:var(--abs-amber-soft); }
+.cloudIndicator { position:absolute; right:12px; display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid var(--color-slate-700); border-radius:99px; background:var(--color-slate-900); color:var(--color-slate-300); font-size:11px; white-space:nowrap; }
+.cloudIndicator[data-cloud-state="enregistre"] { color:var(--color-emerald-400); border-color:var(--color-emerald-700, var(--color-slate-700)); }
+.cloudIndicator[data-cloud-state="erreur"], .cloudIndicator[data-cloud-state="hors-ligne"] { color:var(--color-amber-400); }
 @media (max-width: 720px) { .cloudIndicator span { display:none; } }
-.editorModeBar { position:relative; display:flex; justify-content:center; align-items:center; flex:none; min-height:46px; padding:5px 52px; border-bottom:1px solid var(--abs-line); background:var(--abs-surface); }
-.editorSwitch { display:flex; align-items:center; padding:5px 9px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-lg); background:var(--abs-surface); }
-.modeControl { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--abs-muted); cursor:pointer; white-space:nowrap; }
-.modeActive { color:var(--abs-accent-soft); font-weight:600; }
+.editorModeBar { position:relative; display:flex; justify-content:center; align-items:center; flex:none; min-height:46px; padding:5px 52px; border-bottom:1px solid var(--color-slate-800); background:var(--color-slate-900); }
+.editorSwitch { display:flex; align-items:center; padding:5px 9px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background:var(--color-slate-900); }
+.modeControl { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--color-slate-400); cursor:pointer; white-space:nowrap; }
+.modeActive { color:var(--color-brand-400); font-weight:600; }
 .modeControl input { position:absolute; width:1px; height:1px; opacity:0; }
-.switchTrack { display:flex; align-items:center; width:34px; height:19px; padding:2px; border-radius:99px; background:var(--abs-muted); transition:background .15s; }
+.switchTrack { display:flex; align-items:center; width:34px; height:19px; padding:2px; border-radius:99px; background:var(--color-slate-600); transition:background .15s; }
 .switchThumb { width:15px; height:15px; background:white; border-radius:50%; transition:transform .15s; }
-.modeControl input:checked + .switchTrack { background:var(--abs-accent); }
+.modeControl input:checked + .switchTrack { background:var(--color-brand-600); }
 .modeControl input:checked + .switchTrack .switchThumb { transform:translateX(15px); }
-.modeControl input:focus-visible + .switchTrack { outline:2px solid var(--abs-accent-soft); outline-offset:3px; }
+.modeControl input:focus-visible + .switchTrack { outline:2px solid var(--color-brand-400); outline-offset:3px; }
 
 
 
@@ -206,15 +204,15 @@ onUnmounted(() => {
     justify-content: center;
     width: 32px;
     height: 32px;
-    border: 1px solid var(--abs-surface-2);
+    border: 1px solid var(--color-slate-700);
     border-radius: var(--radius-md);
-    background: var(--abs-surface);
-    color: var(--abs-muted);
+    background: var(--color-slate-900);
+    color: var(--color-slate-300);
     transition: left .28s cubic-bezier(.2, .8, .2, 1), border-color .15s ease, color .15s ease;
   }
   .desktopPaletteToggle:hover, .desktopPaletteToggle:focus-visible {
-    border-color: var(--abs-accent);
-    color: var(--abs-accent-soft);
+    border-color: var(--color-brand-500);
+    color: var(--color-brand-400);
   }
   .paletteCollapsed .desktopPaletteToggle { left: 12px; }
   .workspaceRegion > main > nav[role="tablist"] {
@@ -228,13 +226,13 @@ onUnmounted(() => {
   .workspaceRegion > main { min-width:0; }
   .editorModeBar { min-height:94px; padding:49px 8px 5px; }
   .drawerControls { position:absolute; display:flex; justify-content:space-between; top:12px; left:12px; right:12px; z-index:30; pointer-events:none; gap:8px; }
-  .drawerToggle { display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 10px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-lg); background-color: var(--abs-surface); color: var(--abs-muted); font-size:var(--text-xs); box-shadow:0 2px 8px rgba(0,0,0,.2); pointer-events:auto; }
+  .drawerToggle { display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background-color:var(--color-slate-900); color:var(--color-slate-200); font-size:var(--text-xs); box-shadow:0 2px 8px rgba(0,0,0,.2); pointer-events:auto; }
   .mobileHistory { display:flex; align-items:center; gap:3px; pointer-events:auto; }
   .historyButton { display:flex; align-items:center; justify-content:center; width:32px; height:32px; flex-shrink:0;
-    border:1px solid var(--abs-surface-2); border-radius:var(--radius-md); background:var(--abs-line); color:var(--abs-muted); font-size:12px; }
+    border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-800); color:var(--color-slate-300); font-size:12px; }
   .historyButton:disabled { opacity:.35; cursor:not-allowed; }
-  .historyButton[aria-expanded="true"], .historyButton:hover:not(:disabled) { border-color:var(--abs-accent); color:var(--abs-accent-soft); }
-  .drawerToggle[aria-expanded="true"] { color:var(--abs-accent-soft); border-color:var(--abs-accent); }
+  .historyButton[aria-expanded="true"], .historyButton:hover:not(:disabled) { border-color:var(--color-brand-500); color:var(--color-brand-400); }
+  .drawerToggle[aria-expanded="true"] { color:var(--color-brand-400); border-color:var(--color-brand-500); }
   .drawerBackdrop { display:block; position:absolute; inset:0; z-index:27; background:rgba(2,6,23,.5); }
   .leftDrawer, .rightDrawer { position:absolute !important; top:0; bottom:0; height:100%; overflow:hidden; z-index:28 !important; padding-top:44px; transition:transform .18s ease; }
   .leftDrawer { left:0; width:min(448px, calc(100vw - 30px)) !important; transform:translateX(-102%); visibility:hidden; }
@@ -248,4 +246,4 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .leftDrawer, .rightDrawer, .mainLayout, .desktopPaletteToggle, .workspaceRegion > main > nav[role="tablist"] { transition:none; }
 }
-/* LOT2-A chrome light */.appShell[data-theme=light]{background:var(--abs-bg);color:var(--abs-text)} .appShell[data-theme=light] .workspaceRegion,.appShell[data-theme=light] .workspacePanel{background:var(--abs-bg)}</style>
+</style>

@@ -41,7 +41,7 @@ const annualDiscount = computed(() => {
 const period = ref<'mensuel' | 'annuel'>('mensuel')
 const copy: Record<string, { tag: string, desc: string }> = {
   decouverte: { tag: 'Découverte', desc: 'Pour découvrir l’éditeur et faire vos premiers montages.' },
-  maker: { tag: 'Maker — le plus choisi', desc: 'Pour créer sans limite et retrouver vos projets partout.' },
+  maker: { tag: 'Maker', desc: 'Pour créer sans limite et retrouver vos projets partout.' },
   classe_pro: { tag: 'Classe & Pro', desc: 'Pour enseigner et travailler à plusieurs, élèves inclus.' },
 }
 const cards = computed(() => pricing.value.map((plan) => {
@@ -100,15 +100,6 @@ const faq = computed(() => [
   ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. Avec Classe & Pro, vos élèves rejoignent votre espace classe avec un code de classe, sans abonnement élève ni carte.'],
   ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
 ] as const)
-const comparisonRows = [
-  { label: 'Éditeur par blocs', values: ['✓', '✓', '✓'] },
-  { label: 'Compilation et téléversement USB', values: ['✓', '✓', '✓'] },
-  { label: 'Projets', values: ['3 projets cloud', 'Illimités', 'Illimités'] },
-  { label: 'Historique de versions', values: ['5 versions', 'Illimité', 'Illimité'] },
-  { label: 'Import .ino/.hex et partage par lien', values: ['—', '✓', '✓'] },
-  { label: 'Espaces classe et sièges élèves', values: ['—', '—', 'Selon les sièges du plan'] },
-  { label: 'Support', values: ['Communauté', 'Prioritaire', 'Prioritaire'] },
-]
 </script>
 
 <template>
@@ -121,32 +112,25 @@ const comparisonRows = [
     </div>
     <div :class="$style.plans">
       <article v-for="card in cards" :key="card.plan.code" :class="[$style.plan, card.hot && $style.hot]">
-        <span v-if="card.hot" :class="$style.badge">Le plus choisi</span>
+        <span v-if="card.hot" :class="$style.badge">Recommandé</span>
         <p :class="$style.tag">{{ card.tag }}</p>
         <p :class="$style.name">{{ card.plan.name }}</p>
         <p :class="$style.desc">{{ card.desc }}</p>
         <p :class="$style.price">{{ formatPrice(card.perMonth) }} <small>/ mois TTC</small></p>
         <p :class="$style.billed">{{ card.billed }}</p>
         <ul>
-          <li v-for="feat in card.feats" :key="feat"><span v-if="feat.startsWith('Import')" :class="$style.fmtIcons" aria-hidden="true"><span :class="$style.fmtIno">∞</span><span :class="$style.fmtHex">hex</span></span>{{ feat }}</li>
-          <li v-for="feat in card.off" :key="feat" :class="$style.off"><span v-if="feat.startsWith('Import')" :class="$style.fmtIcons" aria-hidden="true"><span :class="$style.fmtIno">∞</span><span :class="$style.fmtHex">hex</span></span>{{ feat }}</li>
+          <li v-for="feat in card.feats" :key="feat">{{ feat }}</li>
+          <li v-for="feat in card.off" :key="feat" :class="$style.off">{{ feat }}</li>
         </ul>
         <button v-if="!card.href" type="button" :class="[$style.cta, $style.ctaDisabled]" disabled aria-disabled="true">{{ card.cta }}</button>
         <NuxtLink v-else :class="$style.cta" :to="card.href">{{ card.cta }}</NuxtLink>
         <p :class="$style.note">{{ card.note }}</p>
       </article>
     </div>
-    <div :class="$style.comparison">
-<h3 :class="$style.comparisonTitle">Comparatif détaillé</h3>
-<div :class="$style.comparisonHead"><span>Critère</span><span>Découverte</span><span>Maker</span><span>Classe &amp; Pro</span></div>
-<div v-for="row in comparisonRows" :key="row.label" :class="$style.comparisonRow">
-<span :class="$style.comparisonLabel">{{ row.label }}</span>
-<span v-for="(value, index) in row.values" :key="index" :data-plan="['Découverte', 'Maker', 'Classe &amp; Pro'][index]">{{ value }}</span>
-</div></div>
-<h3 :class="$style.faqTitle">Questions sur les prix</h3>
+    <h3 :class="$style.faqTitle">Questions sur les prix</h3>
     <!-- Accordéon natif : même attribut name = un seul bloc ouvert à la fois. -->
     <div :class="$style.faq">
-      <details open v-for="[q, a] in faq" :key="q" :class="$style.faqItem">
+      <details v-for="[q, a] in faq" :key="q" name="faq-prix" :class="$style.faqItem">
         <summary :class="$style.faqQuestion">
           <span :class="$style.faqQuestionText">{{ q }}</span>
           <span :class="$style.faqMarker" aria-hidden="true">
@@ -164,14 +148,14 @@ const comparisonRows = [
 .pricing h2 { font-size: clamp(1.7rem, 3.2vw, 3.15rem); line-height: 1.02; letter-spacing: -.052em; }
 .accent { color: var(--accent); }
 .sub { color: var(--muted); font-size: 1.05rem; line-height: 1.5; margin: 14px 0 22px; max-width: 62ch; }
-.toggle { display: inline-flex; background: var(--surface); border:none; border-radius: 9px; padding: 4px; gap: 4px; margin-bottom: 24px; }
+.toggle { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 4px; gap: 4px; margin-bottom: 24px; }
 .toggle button { padding: 9px 20px; border-radius: 6px; font-weight: 700; color: var(--muted); font-size: 15px; min-height: 44px; }
 .toggle button[aria-pressed="true"] { background: var(--cta); color: var(--on-cta); }
 .save { color: var(--accent); font-weight: 800; }
 .toggle button[aria-pressed="true"] .save { color: inherit; }
 .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: stretch; }
-.plan { background: var(--surface); border:none; border-radius: 18px; padding: 28px; display: flex; flex-direction: column; position: relative; color: var(--fg); }
-.hot { border:none; }
+.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; position: relative; color: var(--fg); }
+.hot { border: 2px solid var(--accent); }
 .badge { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: var(--badge); color: var(--badge-text); font-weight: 800; font-size: 13px; padding: 5px 14px; border-radius: 999px; white-space: nowrap; }
 .tag { color: var(--accent); font-size: 13.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .name { font-size: 24px; font-weight: 800; margin-top: 4px; }
@@ -180,29 +164,27 @@ const comparisonRows = [
 .price small { font-size: 17px; color: var(--muted); font-weight: 600; }
 .billed { color: var(--muted); font-size: 14px; min-height: 21px; }
 .plan ul { list-style: none; margin: 18px 0 24px; flex: 1; }
-.plan li { padding: 8px 0 8px 24px; border:none; color: var(--muted); font-size: 15.5px; position: relative; }
+.plan li { padding: 8px 0 8px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15.5px; position: relative; }
 .plan li::before { content: "✓"; position: absolute; left: 2px; color: var(--accent); font-weight: 800; }
 .plan li.off { opacity: .55; }
 .plan li.off::before { content: "—"; color: var(--muted); }
 .cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 8px; background: var(--cta); color: var(--on-cta); font-weight: 750; font-size: .95rem; text-decoration: none; text-align: center; }
 .cta:hover { filter: brightness(.92); }
-.ctaDisabled { background: var(--surface); color: var(--muted); border:none; cursor: not-allowed; }
+.ctaDisabled { background: var(--surface); color: var(--muted); border: 1px solid var(--line); cursor: not-allowed; }
 .ctaDisabled:hover { filter: none; }
 .note { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 12px; }
 .faqTitle { font-size: clamp(1.4rem, 2.4vw, 2rem); letter-spacing: -.04em; margin: 40px 0 16px; }
 /* align-items:start : chaque bloc garde sa hauteur naturelle, aucun
    étirement à la hauteur du voisin de rangée. */
 .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.faqItem { background: var(--surface); border:none; border-radius: 12px; padding: 18px 20px; color: var(--fg); }
+.faqItem { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; color: var(--fg); }
 .faqQuestion { font-weight: 750; cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 16px; list-style: none; }
 .faqQuestion::-webkit-details-marker { display: none; }
 .faqQuestionText { flex: 1; min-width: 0; }
 /* Marker à droite, centré verticalement sur la question, même multi-lignes. */
-.faqMarker { flex: none; margin-left: auto; align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border:none; border-radius: 999px; color: var(--accent); transition: transform .2s ease; }
+.faqMarker { flex: none; margin-left: auto; align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); transition: transform .2s ease; }
 .faqItem[open] .faqMarker { transform: rotate(180deg); }
 .faqAnswer { color: var(--muted); line-height: 1.55; margin-top: 8px; }
 @media (max-width: 980px) { .plans { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .faq { grid-template-columns: 1fr; } }
-.fmtIcons{display:inline-flex;gap:4px;align-items:center;margin-right:6px;vertical-align:middle}.fmtIno{color:var(--abs-teal,#14b8a6);font-weight:700}.fmtHex{font-family:var(--abs-font-code,monospace);font-size:10px;border:none;border-radius:4px;padding:0 3px}.off .fmtIcons{opacity:.45}.section{text-align:center}.toggle{background:var(--abs-night);border:none;color:#fff}.cards{text-align:left}.card>p:first-of-type{display:none}.faqGrid{grid-template-columns:1fr;gap:0;background:var(--abs-surface);border:none;border-radius:16px;padding:8px 24px;text-align:left}.faqItem{border:none;border:none;border-radius:0;padding:18px 0}.faqItem:last-child{border:none;gap:0;background:var(--abs-surface);border:none;border-radius:16px;padding:8px 24px;text-align:left}.faqTitle{text-align:center}.comparison{box-sizing:border-box;min-width:0;max-width:1180px;margin:56px auto 0;padding:28px;background:var(--abs-surface);border:none;border-radius:20px}.comparison{text-align:left}.comparisonTitle{margin:0 0 18px;font-size:1.5rem}.comparisonHead,.comparisonRow{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:16px;padding:14px 0;border:none;align-items:center}.comparisonHead{font-weight:700;border:none;overflow-wrap:anywhere}@media(max-width:760px){.comparison{padding:20px}.comparisonHead{display:none}.comparisonRow{grid-template-columns:1fr 1fr 1fr}.comparisonLabel{grid-column:1/-1}.comparisonRow span[data-plan]::before{content:attr(data-plan);display:block;font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--abs-muted);margin-bottom:4px}}
-.plans{max-width:1080px;margin-inline:auto;gap:24px}.card{padding:28px}.comparison{max-width:1080px}
-.pricing{text-align:center}.faq{grid-template-columns:1fr}.planTag{display:none}.plan .tag{display:none}.pricing{background:var(--abs-bg);padding:72px 64px 72px 112px;gap:32px;width:100vw;margin-inline:calc(50% - 50vw)}.pricing h2{font-size:34px}.toggle{padding:4px;gap:4px;border-radius:999px}.toggle button{padding:9px 22px;border-radius:999px}.plans{gap:24px;max-width:1264px}.plan{padding:88px 32px 32px;gap:14px;border:1px solid #e2e8f0;border-radius:20px}.plan.hot{border:2.5px solid #14b8a6;padding:32px}.plan .tag{display:inline-flex;background:#14b8a6;padding:4px 10px;border-radius:999px}.features{gap:10px;font-size:14px;line-height:1.4}.cta{padding:11px 20px;border-radius:10px;border:1px solid #cbd5e1}.comparison{max-width:1264px}@media(max-width:760px){.pricing{padding:48px 24px;gap:20px}.toggle button{padding:8px 18px}.plan{padding:24px;border-radius:16px;gap:10px}.features{font-size:13px;gap:8px}}.pricing{width:auto;margin-inline:0}@media(max-width:1100px){.pricing{padding:56px 24px}}.pricing{padding:72px 64px 72px 96px}.plans,.comparison{max-width:1248px}@media(max-width:1100px){.pricing{padding:56px 24px}}.comparison{overflow:hidden}.comparisonLabel{min-width:0;overflow-wrap:anywhere}@media(max-width:1100px){.comparison{font-size:13px}}.comparisonRow,.comparisonHead{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr))}.comparison{display:block;width:100%;max-width:1248px}.comparisonRow,.comparisonHead{width:100%;box-sizing:border-box}.comparisonLabel{word-break:break-all}.comparison{min-width:0;table-layout:fixed}.comparison *{min-width:0}.comparison{width:min(1248px,100%);margin-inline:auto;align-self:center}.comparisonLabel,.comparisonValue{white-space:normal}.pricing{overflow:hidden}@media(max-width:1100px){.comparisonRow,.comparisonHead{grid-template-columns:minmax(0,1.2fr) repeat(3,minmax(0,1fr));gap:8px;padding:12px 0}}.plans,.comparison{max-width:1080px;width:min(1080px,100%)}</style>
+</style>

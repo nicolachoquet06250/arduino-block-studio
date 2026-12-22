@@ -75,7 +75,7 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
   text-overflow: ellipsis;
   max-width: min(46vw, 360px);
 }
-.brandAccent { color: var(--brand-accent, var(--color-brand-400, var(--abs-accent))); }
+.brandAccent { color: var(--brand-accent, var(--color-brand-400, #0f766e)); }
 
 @media (max-width: 800px) {
   .brandLogo { gap: 6px; }

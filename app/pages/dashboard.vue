@@ -7,9 +7,6 @@ import { interfaceThemeFor, normalizeThemePreference, THEME_CHANGE_EVENT, THEME_
 import { profileFormValues } from '#shared/saas/profile'
 import { brandFooterTitle, brandHeaderLine, normalizeTitleSuffix, planAllowsTitleSuffix, validateTitleSuffix, TITLE_SUFFIX_MAX_LENGTH } from '#shared/saas/titleSuffix'
 import { setBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
-const mobileNavOpen = ref(false)
-function toggleMobileNav() { mobileNavOpen.value = !mobileNavOpen.value }
-function closeMobileNav() { mobileNavOpen.value = false }
 const route = useRoute()
 // Chaque onglet est une page distincte (SPEC-89, demande Nicolas
 // 2026-12-19) : /dashboard/vue-ensemble, /dashboard/projets,
@@ -399,7 +396,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
   <!-- Dashboard : pas de lien « Éditeur » ni « Documentation » dans la
        navigation (demandes Nicolas 2026-12-18 ; Documentation reste
        dans le footer) et footer du site comme les autres pages. -->
-  <SaasShell :user-meta="subInfo?.plan?.name" :user-email="session?.user?.email" title="Mon espace client" hide-documentation-link site-footer :title-suffix="session?.user?.titleSuffix ?? null" :initial-theme="interfaceThemeFor(profile.themePreference)" :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
+  <SaasShell title="Mon espace client" hide-editor-link hide-documentation-link site-footer :title-suffix="session?.user?.titleSuffix ?? null" :initial-theme="interfaceThemeFor(profile.themePreference)" :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
     <p v-if="info" :class="$style.info">{{ info }}</p>
     <div :class="$style.layout">
@@ -426,11 +423,11 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <p :class="$style.muted">Votre espace personnel — uniquement vos projets, votre usage et votre compte.</p>
             <div :class="$style.inline" style="margin-top:16px">
               <button type="button" :class="$style.primary" @click="goTab('projects')">+ Nouveau projet</button>
-              <button type="button" :class="$style.ghostBtn" @click="importOpen = true"><span aria-hidden="true">📄</span> Importer .ino / .hex</button>
+              <button type="button" :class="$style.ghostBtn" @click="importOpen = true">Importer .ino / .hex</button>
               <!-- Boutons « Éditeur de câblage » et « Ouvrir l’éditeur »
                    retirés de la Vue d’ensemble (demande Nicolas
                    2026-12-18 ; la home, elle, garde ses boutons câblage). -->
-            </div><SaasCard title="Votre plan"><p>{{ subInfo?.plan?.name }} — mensuel</p><p>Plan actuel · Actif</p><button type="button" @click="goTab('subscription')">Gérer mon abonnement</button> <button type="button" @click="goTab('invoices')">Mes factures</button></SaasCard><SaasCard title="Votre plan"><p>{{ subInfo?.plan?.name }} — mensuel</p><p>Plan actuel · Actif</p><button type="button" @click="goTab('subscription')">Gérer mon abonnement</button> <button type="button" @click="goTab('invoices')">Mes factures</button></SaasCard>
+            </div>
           </div>
           <div :class="$style.grid">
             <SaasCard title="Plan actuel"><p :class="$style.big">{{ overview.plan.name }}</p><p>{{ overview.isOwner ? 'propriétaire · interne gratuit · sans limites' : (overview.subscription?.status ?? 'actif') }}</p></SaasCard>
@@ -456,7 +453,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             </div>
             <p v-if="overview.classProjectCount" :class="$style.muted">{{ overview.classProjectCount }} projet(s) de classe, hors quota personnel.</p>
             <p :class="$style.muted">Historique de versions : {{ overview.plan.maxHistoryVersions ? overview.plan.maxHistoryVersions + ' versions' : 'illimité' }} · Sièges classe : {{ overview.plan.classesEnabled ? 'inclus dans Classe & Pro' : 'non inclus dans ' + overview.plan.name }}</p>
-          </SaasCard><SaasCard title="Activité récente"><ul><li v-for="p in overview?.projects" :key="p.id">Projet modifié récemment</li></ul></SaasCard>
+          </SaasCard>
         </template>
         <section v-else-if="tab === 'projects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes projets</h2>
           <p v-if="classSession?.status === 'active'" :class="$style.info" role="status">Session à plusieurs active ({{ classSession.className }}) : tout projet créé ici ou dans l'éditeur sera enregistré dans cette classe et visible par votre enseignant, sans consommer vos projets personnels.</p>
@@ -510,7 +507,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           </div>
           <div :class="$style.grid">
             <div v-for="p in subInfo.plans" :key="p.code" :class="[$style.plan, (preselectedPlan === p.code || (subInfo.isOwner && p.code === 'classe_pro')) && $style.planHot]">
-              <h3>{{ p.name }}</h3><span v-if="p.priceMonthlyCents === 0" :class="$style.planBadgeFree">GRATUIT</span><span v-if="subInfo.plan.code === p.code" :class="$style.planBadgeCurrent">Plan actuel</span><p :class="$style.big">{{ period === 'annuel' ? euros(p.priceYearlyCents) + '/an' : euros(p.priceMonthlyCents) + '/mois' }} TTC</p>
+              <h3>{{ p.name }}</h3><p :class="$style.big">{{ period === 'annuel' ? euros(p.priceYearlyCents) + '/an' : euros(p.priceMonthlyCents) + '/mois' }} TTC</p>
               <p>{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an<template v-if="p.code !== 'decouverte' && hasActivePaidSub && !isCurrentExact(p)"> · changement immédiat avec prorata, sans nouvel essai</template><template v-else-if="p.code !== 'decouverte' && subInfo.trialEligible"> · essai de {{ subInfo.trialDays }} jours (une seule fois)</template><template v-else-if="p.code !== 'decouverte' && !subInfo.isOwner && subInfo.trialDays > 0"> · essai unique déjà utilisé</template></p>
               <button v-if="subInfo.isOwner && p.code === 'classe_pro'" type="button" :class="$style.primary" disabled>Plan actuel — propriétaire</button>
               <button v-else-if="subInfo.isOwner" type="button" disabled>{{ p.code === 'decouverte' ? 'Gratuit' : 'Inclus' }}</button>
@@ -542,7 +539,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <button v-else type="button" :class="$style.linkBtn" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
         </section>
         <section v-else-if="tab === 'invoices'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes factures</h2>
-          <ul :class="$style.list"><li v-for="i in invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}</span><NuxtLink v-if="i.abbyInvoiceId" :to="`/api/me/invoices/${i.id}/pdf`"><span aria-hidden="true">📄</span> PDF</NuxtLink><span v-else>Facture en cours d’émission</span></li></ul>
+          <ul :class="$style.list"><li v-for="i in invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}</span><NuxtLink v-if="i.abbyInvoiceId" :to="`/api/me/invoices/${i.id}/pdf`">PDF</NuxtLink><span v-else>Facture en cours d’émission</span></li></ul>
           <p v-if="!invoices.length">Aucune facture pour le moment.</p>
         </section>
         <section v-else-if="tab === 'security'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Sécurité</h2>
@@ -602,42 +599,42 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
          matérialiser la route distincte de chaque onglet. -->
     <NuxtPage />
     <ImportSketchModal v-if="importOpen" :can-import="canImportSketch" :plan-name="session?.plan?.name" @close="importOpen = false" @imported="onSketchImported" />
-  <button :class="$style.burgerButton" type="button" aria-label="Ouvrir le menu" @click="toggleMobileNav">☰</button><div v-if="mobileNavOpen" :class="$style.navSheet"><NuxtLink to="/dashboard/vue-ensemble" @click="closeMobileNav">Vue d’ensemble</NuxtLink><NuxtLink to="/dashboard/projets" @click="closeMobileNav">Mes projets</NuxtLink><NuxtLink to="/dashboard/classe" @click="closeMobileNav">Ma classe</NuxtLink><NuxtLink to="/dashboard/projets-classe" @click="closeMobileNav">Projets de classe</NuxtLink><NuxtLink to="/dashboard/profil" @click="closeMobileNav">Mon profil</NuxtLink><NuxtLink to="/dashboard/abonnement" @click="closeMobileNav">Mon abonnement</NuxtLink><NuxtLink to="/dashboard/factures" @click="closeMobileNav">Mes factures</NuxtLink><NuxtLink to="/dashboard/securite" @click="closeMobileNav">Sécurité</NuxtLink><NuxtLink to="/dashboard/preferences" @click="closeMobileNav">Préférences</NuxtLink><NuxtLink to="/dashboard/aide" @click="closeMobileNav">Aide / Support</NuxtLink></div><nav :class="$style.bottomBar" aria-label="Sections principales"><NuxtLink to="/dashboard/vue-ensemble">Vue d’ensemble</NuxtLink><NuxtLink to="/dashboard/projets">Mes projets</NuxtLink><NuxtLink to="/dashboard/classe">Ma classe</NuxtLink><NuxtLink to="/dashboard/profil">Mon profil</NuxtLink></nav></SaasShell>
+  </SaasShell>
 </template>
 <style module>
 .layout { display: grid; grid-template-columns: 228px minmax(0, 1fr); gap: 24px; margin-top: 28px; align-items: start; }
-.side { display: grid; gap: 6px; background: var(--saas-card); border:none; border-radius: 12px; padding: 16px 12px; }
-.sideTab { display: block; text-decoration: none; text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--saas-label); background: transparent; border:none; cursor: pointer; font-weight: 600; font-size: 14.5px; min-height: 40px; }
-.sideTab[data-active="true"] { background: rgba(20,184,166,.18); color: var(--saas-link, var(--abs-accent-soft)); }
-.sideLink { display: block; text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--abs-amber-soft); font-weight: 700; font-size: 14.5px; min-height: 40px; text-decoration: none; }
+.side { display: grid; gap: 6px; background: var(--saas-card); border: 1px solid var(--saas-line); border-radius: 12px; padding: 16px 12px; }
+.sideTab { display: block; text-decoration: none; text-align: left; padding: 10px 11px; border-radius: 8px; color: var(--saas-label); background: transparent; border: 0; cursor: pointer; font-weight: 600; font-size: 14.5px; min-height: 40px; }
+.sideTab[data-active="true"] { background: rgba(20,184,166,.18); color: var(--saas-link, #5eead4); }
+.sideLink { display: block; text-align: left; padding: 10px 11px; border-radius: 8px; color: #fbbf24; font-weight: 700; font-size: 14.5px; min-height: 40px; text-decoration: none; }
 .sideLink:hover { background: rgba(251,191,36,.14); }
 .content { display: grid; gap: 20px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
 .big { font-size: 28px; font-weight: 800; color: var(--saas-fg); }
 .list { display: grid; gap: 10px; list-style: none; margin-top: 14px; }
-.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border:none; padding: 13px 4px; }
+.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line); padding: 13px 4px; }
 .list span { color: var(--saas-muted); } .list a { color: var(--saas-link); margin-inline-start: auto; }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; }
-.inline input, .form input, .form select { background: var(--saas-input); border:none; border-radius: 10px; padding: 11px 14px; color: var(--saas-fg); min-height: 46px; flex: 1; }
+.inline input, .form input, .form select { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg); min-height: 46px; flex: 1; }
 .form { display: grid; gap: 15px; margin-top: 8px; }
-.formSection { display: grid; gap: 15px; border:none; border:none; padding: 20px 0 4px; margin: 0; min-width: 0; }
-.formSection legend { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); font-weight: 700; padding: 0 6px; }
+.formSection { display: grid; gap: 15px; border: 0; border-top: 1px solid var(--saas-line); padding: 20px 0 4px; margin: 0; min-width: 0; }
+.formSection legend { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; font-weight: 700; padding: 0 6px; }
 .formSection .muted { margin-top: 0; }
 .form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
-.linkBtn { color: var(--saas-link); background: transparent; border:none; cursor: pointer; text-decoration: underline; padding: 6px 0; }
-.planHot { border:none; box-shadow: 0 0 0 3px #2dd4bf33; }
-.plan { border:none; border-radius: 14px; padding: 18px; display: grid; gap: 8px; }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); margin: 16px 10px 8px; } .sideTab { width: 100%; box-sizing: border-box; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { background: transparent; cursor: pointer; font: inherit; border:none; border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: var(--abs-brand); }
+.primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
+.linkBtn { color: var(--saas-link); background: transparent; border: 0; cursor: pointer; text-decoration: underline; padding: 6px 0; }
+.planHot { border: 2px solid #2dd4bf !important; box-shadow: 0 0 0 3px #2dd4bf33; }
+.plan { border: 1px solid #1d5a55; border-radius: 14px; padding: 18px; display: grid; gap: 8px; }
+.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: #64748b; margin: 16px 10px 8px; } .sideTab { width: 100%; box-sizing: border-box; } .hello { font-size: 24px; font-weight: 800; } .ghostBtn { background: transparent; cursor: pointer; font: inherit; border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: #00979d; }
 .muted { color: var(--saas-muted); margin-top: 14px; } .muted a, .content a { color: var(--saas-link); }
 .error { color: var(--saas-error); margin-top: 16px; } .info { color: var(--saas-link); margin-top: 16px; }
 @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } }
-.changeConfirm{border:none;border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px;line-height:1.55}
+.changeConfirm{border:1px solid #2dd4bf;border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px;line-height:1.55}
 .terms{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0}.terms input{margin-top:3px;width:18px;height:18px;flex:none}.terms a{text-decoration:underline}
 .prefTitle { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
 .prefActions { display: flex; justify-content: flex-end; margin-top: 6px; }
-.prefSave { background: var(--abs-accent-bg); color: #042f2e; font-weight: 800; font-size: 16px; border:none; border-radius: 10px; padding: 13px 26px; min-height: 50px; cursor: pointer; }
+.prefSave { background: #5eead4; color: #042f2e; font-weight: 800; font-size: 16px; border: 0; border-radius: 10px; padding: 13px 26px; min-height: 50px; cursor: pointer; }
 .prefSave:hover { background: #2dd4bf; }
 .flatSection { display: grid; gap: 18px; align-content: start; }
 .tabTitle { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
-/* LOT3 dashboard responsive */.flatSection{padding:0;background:transparent;border:none;box-shadow:none}.bottomBar,.burgerButton,.navSheet{display:none}.planBadgeFree{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#15803d;font-size:11px;font-weight:800;letter-spacing:.04em}.planBadgeCurrent{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--abs-teal);color:#fff;font-size:11px;font-weight:800}.plan{display:flex;flex-direction:column}.plan button{margin-top:auto;width:100%}.plan:first-child :global([class*=big]){color:#15803d;font-size:30px;font-weight:800}@media (max-width:760px){.bottomBar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(4,1fr);background:var(--abs-surface);border:none;padding:8px}.bottomBar a{text-align:center;font-size:11px;font-weight:700;color:var(--abs-text);text-decoration:none;padding:8px 2px}.burgerButton{position:fixed;top:14px;right:14px;z-index:61;display:block;width:44px;height:44px;border-radius:12px;border:none;background:var(--abs-surface);color:var(--abs-text);font-size:20px}.navSheet{position:fixed;inset:64px 12px auto 12px;z-index:61;display:grid;gap:4px;background:var(--abs-surface);border:none;border-radius:16px;padding:12px;box-shadow:0 18px 40px rgba(15,23,42,.22)}.navSheet a{padding:10px;color:var(--abs-text);font-weight:700;text-decoration:none}table{display:block;overflow-x:auto}tbody,tr,td{display:block;width:100%}}@media (max-width:760px){.side{display:none!important}.grid{grid-template-columns:repeat(2,1fr)!important}main{padding-bottom:84px}}:global([class*=card]:has([class*=card])){background:transparent!important;border:none;box-shadow:none!important}.planBadgeFree,.planBadgeCurrent{align-self:flex-start}@media (max-width:760px){.grid:has(>.plan){grid-template-columns:1fr!important}}.layout{margin:24px -32px -32px;grid-template-columns:240px minmax(0,1fr);gap:0}.side{background:var(--abs-sidebar-client);border:none;border-radius:0;padding:24px 16px;min-height:72vh}.side button{color:var(--abs-text)}.side button[data-active=true]{background:var(--abs-teal);color:#fff}.content{padding:4px 32px 32px}@media (max-width:800px){.layout{margin:16px 0 0}.content{padding:0}}.side [data-active=true]{background:var(--abs-teal)!important;color:#fff!important}@media(min-width:901px){.settingsSearchWrap{max-width:640px}.layout{gap:20px}.card{border-radius:16px;padding:20px}}.layout{grid-template-columns:264px minmax(0,1fr);gap:0;margin-top:0}.content{padding:32px;gap:20px}@media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}.content{padding:16px;gap:16px}}</style>
+</style>

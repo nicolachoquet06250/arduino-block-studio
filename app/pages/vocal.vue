@@ -32,8 +32,8 @@ async function leaveAndClose() {
 </template>
 <style module>
 .page {
-  --saas-bg: var(--abs-bg); --saas-fg: var(--abs-text); --saas-muted: var(--abs-muted);
-  --saas-label: var(--abs-line); --saas-link: var(--abs-accent-soft);
+  --saas-bg: #0a0f1e; --saas-fg: #f1f5f9; --saas-muted: #94a3b8;
+  --saas-label: #cbd5e1; --saas-link: #5eead4;
   min-height: 100svh; background: var(--saas-bg); color: var(--saas-fg);
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }

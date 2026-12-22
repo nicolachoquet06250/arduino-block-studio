@@ -16,7 +16,7 @@ import { clearBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // reste dans le footer du site, même LandingFooter que home /
 // abonnements, en bas de page). L'administration garde ses liens
 // Éditeur et Documentation et n'a pas ce footer.
-const props = withDefaults(defineProps<{ title: string, subtitle?: string, admin?: boolean, displayName?: string, userMeta?: string, userEmail?: string, public?: boolean, hideEditorLink?: boolean, hideDocumentationLink?: boolean, siteFooter?: boolean, titleSuffix?: string | null, initialTheme?: Theme }>(), { titleSuffix: undefined, initialTheme: undefined })
+const props = withDefaults(defineProps<{ title: string, subtitle?: string, admin?: boolean, displayName?: string, public?: boolean, hideEditorLink?: boolean, hideDocumentationLink?: boolean, siteFooter?: boolean, titleSuffix?: string | null, initialTheme?: Theme }>(), { titleSuffix: undefined, initialTheme: undefined })
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
   clearBrandTitleSuffix()
@@ -58,8 +58,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :class="[$style.page, public && $style.pagePublic, admin && $style.pageAdmin, !admin && !public && $style.pageClient]" :data-theme="theme">
-    <div v-if="admin" :class="$style.adminBanner"><span :class="$style.adminPill">🔒 Super admin</span><span>Accès restreint</span><span :class="$style.adminJournal">Toute action est journalisée</span></div>
+  <div :class="[$style.page, public && $style.pagePublic]" :data-theme="theme">
+    <div v-if="admin" :class="$style.adminBanner">SUPER ADMIN — accès restreint · Toute action est journalisée</div>
     <LandingHeader v-if="public" :theme="theme" features-href="/#fonctionnalites" @update:theme="setTheme" />
     <header v-else :class="$style.header">
       <NuxtLink :class="$style.brand" to="/" aria-label="ArduinoBlock Studio — Accueil">
@@ -72,8 +72,8 @@ onUnmounted(() => {
         <!-- Vignette compacte (demande Nicolas 2026-12-17) : display name
              cliquable vers Mon profil, déconnexion en icône SVG seule
              collée à droite, action distincte. Jamais l'email affiché. -->
-        <form v-if="admin" action="/admin" method="get" :class="$style.adminSearch"><input type="hidden" name="tab" value="users"><input name="q" type="search" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur"></form><NuxtLink v-if="admin" to="/" :class="$style.editorLink">Voir le site</NuxtLink><NuxtLink v-else to="/editor" :class="$style.editorLink">Ouvrir l’éditeur</NuxtLink><span :class="$style.userChip">
-          <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil"><span :class="$style.avatar" aria-hidden="true">{{ (displayName || 'M').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase() }}</span><span :class="$style.userMeta"><span>{{ displayName?.trim() || 'Mon profil' }}</span><span :class="$style.userBadge">{{ admin ? 'Super admin' : (userMeta || 'Espace client') }}</span></span></NuxtLink><small v-if="userEmail" :class="$style.userEmail"> {{ userEmail }}</small>
+        <span :class="$style.userChip">
+          <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName?.trim() || 'Mon profil' }}</NuxtLink>
           <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
           </button>
@@ -91,10 +91,10 @@ onUnmounted(() => {
 
 <style module>
 .page {
-  --saas-bg: var(--abs-bg); --saas-fg: var(--abs-text); --saas-muted: var(--abs-muted);
-  --saas-card: var(--abs-surface); --saas-line: var(--abs-line); --saas-input: var(--abs-surface);
-  --saas-input-line: var(--abs-line); --saas-label: var(--abs-line); --saas-link: var(--abs-accent-soft);
-  --saas-primary: var(--abs-accent); --saas-on-primary: var(--abs-accent); --saas-error: var(--abs-danger);
+  --saas-bg: #0a0f1e; --saas-fg: #f1f5f9; --saas-muted: #94a3b8;
+  --saas-card: #111a2e; --saas-line: #1e293b; --saas-input: #0f172a;
+  --saas-input-line: #334155; --saas-label: #cbd5e1; --saas-link: #5eead4;
+  --saas-primary: #00979d; --saas-on-primary: #ffffff; --saas-error: #fca5a5;
   /* Flex colonne : empêche l'effondrement des marges du header (18px) et du
      main (32px) hors du shell — sinon bandes blanches du body en haut/bas
      du dashboard (constat Nicolas 2026-12-17). */
@@ -106,34 +106,34 @@ onUnmounted(() => {
    2026-12-18) : mêmes variables, palette claire ; Système suit
    l'appareil via prefers-color-scheme. */
 .page[data-theme="light"]:not(.pagePublic) {
-  --saas-bg: var(--abs-bg); --saas-fg: var(--abs-text); --saas-muted: var(--abs-muted);
-  --saas-card: var(--abs-surface); --saas-line: var(--abs-line); --saas-input: var(--abs-surface);
-  --saas-input-line: var(--abs-line); --saas-label: #24313d; --saas-link: var(--abs-accent-soft);
-  --saas-primary: var(--abs-accent); --saas-error: var(--abs-danger);
+  --saas-bg: #f4f7f7; --saas-fg: #17212b; --saas-muted: #52616e;
+  --saas-card: #ffffff; --saas-line: #d3e2df; --saas-input: #ffffff;
+  --saas-input-line: #9db8b2; --saas-label: #24313d; --saas-link: #006963;
+  --saas-primary: #006b64; --saas-error: #b3261e;
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
   .page[data-theme="system"]:not(.pagePublic) {
-    --saas-bg: var(--abs-bg); --saas-fg: var(--abs-text); --saas-muted: var(--abs-muted);
-    --saas-card: var(--abs-surface); --saas-line: var(--abs-line); --saas-input: var(--abs-surface);
-    --saas-input-line: var(--abs-line); --saas-label: #24313d; --saas-link: var(--abs-accent-soft);
-    --saas-primary: var(--abs-accent); --saas-error: var(--abs-danger);
+    --saas-bg: #f4f7f7; --saas-fg: #17212b; --saas-muted: #52616e;
+    --saas-card: #ffffff; --saas-line: #d3e2df; --saas-input: #ffffff;
+    --saas-input-line: #9db8b2; --saas-label: #24313d; --saas-link: #006963;
+    --saas-primary: #006b64; --saas-error: #b3261e;
     color-scheme: light;
   }
 }
 /* Pages publiques : mêmes variables et palette que la home (index.vue). */
 .pagePublic {
-  --bg: var(--abs-bg); --fg: var(--abs-text); --muted: var(--abs-muted); --line: var(--abs-line);
-  --accent: var(--abs-accent); --cta: var(--abs-accent); --on-cta: var(--abs-on-accent); --mint: var(--abs-hero-bg);
-  --surface: var(--abs-surface); --badge: var(--abs-amber-bg); --badge-text: var(--abs-amber-soft); --shadow: #163f3b4d;
-  --night-bg: var(--abs-night); --night-fg: var(--abs-night-text); --night-muted: var(--abs-night-muted);
-  --night-line: var(--abs-night-line); --night-accent: var(--abs-night-accent); --night-cta: var(--abs-teal);
-  --night-on-cta: var(--abs-on-accent); --night-mint: var(--abs-night-accent); --night-surface: var(--abs-night-surface);
-  --night-badge: var(--abs-night-badge); --night-badge-text: var(--abs-night-badge-text); --night-shadow: var(--abs-shadow);
+  --bg: #fbfaf6; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
+  --accent: #006963; --cta: #006b64; --on-cta: #fff; --mint: #cfeee6;
+  --surface: #f3f8f6; --badge: #fff0c9; --badge-text: #744108; --shadow: #163f3b4d;
+  --night-bg: #10191e; --night-fg: #f8f6ee; --night-muted: #d0dbdf;
+  --night-line: #3a4c55; --night-accent: #65e1ce; --night-cta: #54dfc9;
+  --night-on-cta: #092721; --night-mint: #15383b; --night-surface: #16252b;
+  --night-badge: #48361a; --night-badge-text: #ffe095; --night-shadow: #000a;
   --saas-bg: var(--bg); --saas-fg: var(--fg); --saas-muted: var(--muted);
-  --saas-card: var(--surface); --saas-line: var(--line); --saas-input: var(--abs-surface);
-  --saas-input-line: var(--abs-line); --saas-label: var(--fg); --saas-link: var(--accent);
-  --saas-primary: var(--cta); --saas-on-primary: var(--on-cta); --saas-error: var(--abs-danger);
+  --saas-card: var(--surface); --saas-line: var(--line); --saas-input: #fff;
+  --saas-input-line: #9db8b2; --saas-label: var(--fg); --saas-link: var(--accent);
+  --saas-primary: var(--cta); --saas-on-primary: var(--on-cta); --saas-error: #b3261e;
   color-scheme: light;
 }
 .pagePublic[data-theme="dark"] {
@@ -142,7 +142,7 @@ onUnmounted(() => {
   --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
   --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
   --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
-  --saas-input: var(--abs-surface); --saas-input-line: var(--abs-line); --saas-error: var(--abs-danger);
+  --saas-input: #0b1418; --saas-input-line: #2c4a4a; --saas-error: #fca5a5;
 }
 @media (prefers-color-scheme: dark) {
   .pagePublic[data-theme="system"] {
@@ -151,25 +151,25 @@ onUnmounted(() => {
     --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
     --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
     --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
-    --saas-input: var(--abs-surface); --saas-input-line: var(--abs-line); --saas-error: var(--abs-danger);
+    --saas-input: #0b1418; --saas-input-line: #2c4a4a; --saas-error: #fca5a5;
   }
 }
-.adminBanner { background: var(--abs-amber); color: var(--abs-on-accent); text-align: center; padding: 8px 16px; font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
+.adminBanner { background: #92400e; color: #fff7ed; text-align: center; padding: 8px 16px; font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
 /* Espaces connectés (dashboard / admin) : pas de carte à la racine — le
    contenu vit directement à la racine de la page, pleine largeur, sur le
    fond nuit du shell (demande Nicolas 2026-12-17). Seules les cartes
    internes de la maquette (sidebar, SaasCard…) gardent fond et bordure. */
-.header { width: 100%; min-height: 64px; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border:none; }
+.header { width: 100%; min-height: 64px; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--saas-line); }
 /* Marque unique BrandMark (SPEC-91) : mêmes tailles partout. */
 .brand { display: inline-flex; min-width: 0; align-items: center; color: var(--saas-fg); text-decoration: none; --brand-accent: var(--saas-link); }
 .topNav { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
 .topNav a { color: var(--saas-label); text-decoration: none; font-weight: 550; }
 .topNav a:hover { text-decoration: underline; }
-.userChip { display: inline-flex; align-items: stretch; border:none; border-radius: 999px; overflow: hidden; background: var(--saas-card); }
+.userChip { display: inline-flex; align-items: stretch; border: 1px solid var(--saas-input-line); border-radius: 999px; overflow: hidden; background: var(--saas-card); }
 .userName { display: inline-flex; align-items: center; padding: 8px 6px 8px 16px; min-height: 40px; color: var(--saas-link); font-weight: 650; text-decoration: none; }
 .userName:hover { text-decoration: underline; }
-.userName:focus-visible, .logout:focus-visible { outline: 2px solid var(--abs-accent); outline-offset: -2px; }
-.logout { display: inline-flex; align-items: center; justify-content: center; border:none; border:none; background: transparent; color: var(--saas-fg); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; }
+.userName:focus-visible, .logout:focus-visible { outline: 2px solid #2dd4bf; outline-offset: -2px; }
+.logout { display: inline-flex; align-items: center; justify-content: center; border: none; border-left: 1px solid var(--saas-input-line); background: transparent; color: var(--saas-fg); padding: 8px 12px; min-height: 40px; min-width: 44px; cursor: pointer; }
 .logout:hover { background: rgba(20, 184, 166, .16); }
 .main { flex: 1; width: 100%; padding: 24px; background-image: radial-gradient(var(--saas-line) 1px, transparent 1px); background-size: 24px 24px; }
 .main h1 { font-size: 24px; font-weight: 800; }
@@ -184,4 +184,4 @@ onUnmounted(() => {
   .header { padding: 14px 16px; }
   .main { padding: 16px; }
 }
-.main{background:var(--abs-content-client);background-image:none;padding:32px}.pageAdmin .main{background:var(--abs-content-admin)}.main h1{font-size:34px;line-height:1.15}.adminBanner{display:flex;align-items:center;gap:12px;background:#fef3c7;color:#92400e;text-align:left;padding:10px 32px;font-size:14px}.adminPill{background:var(--abs-amber);color:#fff;border-radius:999px;padding:4px 12px;font-weight:700}.adminJournal{margin-left:auto;color:#b45309}.userName{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--abs-text)}.userChip{background:var(--abs-surface);color:var(--abs-text);border:none;gap:10px}.avatar{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--abs-teal);color:#fff;font-weight:800}.pageAdmin .avatar{background:var(--abs-amber)}.userMeta{display:grid;gap:1px;text-align:left}.userBadge{font-size:11px;font-weight:700;color:var(--abs-teal)}.pageAdmin .userBadge{color:var(--abs-amber)}.userEmail{font-size:12px;color:var(--abs-muted);font-weight:400}.editorLink{background:var(--abs-teal);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700;text-decoration:none}.pageAdmin .editorLink{background:var(--abs-surface);color:var(--abs-text);border:none;}@media (max-width:800px){.main{padding:20px 16px}.main h1{font-size:26px}.adminBanner{padding:10px 16px;flex-wrap:wrap}.adminJournal{margin-left:0}.userEmail{display:none}.editorLink{display:none}}.adminSearch input{border:none;border-radius:999px;padding:10px 16px;background:var(--abs-surface);color:var(--abs-text);min-width:260px}.pageAdmin .main h1{margin-left:264px}.pageClient .main h1{margin-left:264px}@media (max-width:800px){.adminSearch{display:none}.pageAdmin .main h1{margin-left:0}.pageClient .main h1{margin-left:0}}</style>
+</style>

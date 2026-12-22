@@ -10,7 +10,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
 <template>
   <fieldset :class="$style.fieldset">
     <legend :class="$style.legend">Apparence</legend>
-    <div :class="$style.options" role="radiogroup" aria-label="Thème de l'interface">
+    <div :class="$style.cards" role="radiogroup" aria-label="Thème de l'interface">
       <label v-for="option in THEME_PREFERENCES" :key="option.value" :class="$style.card" :data-theme-option="option.value">
         <input type="radio" name="theme-preference" :value="option.value"
           :checked="modelValue === option.value"
@@ -43,33 +43,33 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
   </fieldset>
 </template>
 <style module>
-.fieldset { border:none; margin: 0; padding: 0; min-width: 0; }
-.legend { font-size: 22px; font-weight: 800; margin-bottom: 18px; color: var(--saas-fg, var(--abs-text)); }
-.options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.card { position: relative; display: grid; gap: 18px; padding: 22px 18px 20px; border:none; border-radius: 14px; background: var(--saas-card, #0b1220); cursor: pointer; }
-.card:has(input:checked) { border:none; box-shadow: 0 0 0 1px #2dd4bf; }
+.fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.legend { font-size: 22px; font-weight: 800; margin-bottom: 18px; color: var(--saas-fg, #f1f5f9); }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.card { position: relative; display: grid; gap: 18px; padding: 22px 18px 20px; border: 1.5px solid var(--saas-line, #1e293b); border-radius: 14px; background: var(--saas-card, #0b1220); cursor: pointer; }
+.card:has(input:checked) { border-color: #2dd4bf; box-shadow: 0 0 0 1px #2dd4bf; }
 .card:has(input:focus-visible) { outline: 3px solid #2dd4bf; outline-offset: 3px; }
 .card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.preview { position: relative; display: block; aspect-ratio: 1.45; border-radius: 8px; overflow: hidden; border:none; }
+.preview { position: relative; display: block; aspect-ratio: 1.45; border-radius: 8px; overflow: hidden; border: 1px solid #33415555; }
 .mini { position: absolute; inset: 0; }
-.miniLight { background: var(--abs-surface); }
+.miniLight { background: #f8fafc; }
 .miniDark { background: #0b1220; }
 .miniHalf { left: 50%; }
-.miniChrome { position: absolute; top: 0; left: 0; right: 0; height: 17%; display: flex; align-items: center; gap: 4%; padding: 0 5%; border:none; }
-.miniBrand { width: 18%; height: 45%; border-radius: 3px; background: var(--abs-accent); }
-.miniDot { width: 7%; aspect-ratio: 1; border-radius: 50%; background: var(--abs-muted); margin-inline-start: auto; }
+.miniChrome { position: absolute; top: 0; left: 0; right: 0; height: 17%; display: flex; align-items: center; gap: 4%; padding: 0 5%; border-bottom: 1px solid #64748b33; }
+.miniBrand { width: 18%; height: 45%; border-radius: 3px; background: #14b8a6; }
+.miniDot { width: 7%; aspect-ratio: 1; border-radius: 50%; background: #94a3b8; margin-inline-start: auto; }
 .miniDot + .miniDot { margin-inline-start: 0; }
 .miniAvatar { background: #2dd4bf; }
-.miniSide { position: absolute; left: 0; top: 17%; bottom: 0; width: 15%; display: grid; justify-items: center; align-content: start; gap: 9%; padding-top: 8%; border:none; }
-.miniSide i { width: 42%; aspect-ratio: 1; border-radius: 3px; background: var(--abs-muted); }
+.miniSide { position: absolute; left: 0; top: 17%; bottom: 0; width: 15%; display: grid; justify-items: center; align-content: start; gap: 9%; padding-top: 8%; border-right: 1px solid #64748b33; }
+.miniSide i { width: 42%; aspect-ratio: 1; border-radius: 3px; background: #94a3b8; }
 .miniSide .miniGear { background: #2dd4bf; border-radius: 50%; }
 .miniMain { position: absolute; left: 15%; right: 0; top: 17%; bottom: 0; padding: 6% 6%; display: grid; align-content: start; gap: 8%; }
-.miniTitle { width: 42%; height: 10px; border-radius: 5px; background: var(--abs-muted); }
+.miniTitle { width: 42%; height: 10px; border-radius: 5px; background: #94a3b8; }
 .miniRow { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6%; }
 .miniRow i { height: 34px; border-radius: 6px; background: rgba(100, 116, 139, .45); }
 .miniLine { height: 7px; border-radius: 4px; background: rgba(100, 116, 139, .45); }
-.caption { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; font-weight: 700; color: var(--saas-fg, var(--abs-text)); }
+.caption { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; font-weight: 700; color: var(--saas-fg, #f1f5f9); }
 .check { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #2dd4bf; color: #042f2e; }
-.note { text-align: center; color: var(--saas-muted, var(--abs-muted)); margin-top: 22px; font-size: 16px; }
-@media (max-width: 900px) { .options { grid-template-columns: 1fr; } }
+.note { text-align: center; color: var(--saas-muted, #94a3b8); margin-top: 22px; font-size: 16px; }
+@media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
 </style>

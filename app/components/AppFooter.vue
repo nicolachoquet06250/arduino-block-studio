@@ -57,7 +57,7 @@ const copyrightYear = new Date().getFullYear()
 .footer {
   flex: none;
   padding: 6px 12px;
-  border:none;
+  border-top: 1px solid var(--color-slate-800);
   background-color: var(--color-slate-900);
   color: var(--color-slate-300);
   font-size: var(--text-xs);
@@ -102,5 +102,4 @@ const copyrightYear = new Date().getFullYear()
   .footerSeparator { display: none; }
   .footerSecondLine { display: block; }
 }
-.footer{background:var(--abs-surface);color:var(--abs-muted);border-top:1px solid var(--abs-line)}.footer a{color:var(--abs-text)}
-.shell{background:#eef4f6;border-top:1px solid #d7e3e8;padding:28px 12px;gap:18px;font-size:15px}@media(max-width:760px){.shell{padding:24px 12px}}</style>
+</style>

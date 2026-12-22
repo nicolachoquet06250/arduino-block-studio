@@ -55,18 +55,18 @@ const address = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  border: 1px solid var(--abs-line);
+  border: 1px solid var(--color-slate-800);
   border-radius: var(--radius-lg);
-  background: var(--abs-surface);
+  background: var(--color-slate-900);
   padding: 10px;
   flex-shrink: 0;
 }
 .heading, .foot { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.title { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color: var(--abs-muted); }
+.title { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--color-slate-200); }
 .title i { color:#74bc9e; }
-.connection { font-weight:400; font-size:10px; color:var(--abs-muted); }
+.connection { font-weight:400; font-size:10px; color:var(--color-slate-500); }
 .connection[data-connected="true"] { color:#6ee7b7; }
-.meta, .foot { font-size:10px; color:var(--abs-muted); }
+.meta, .foot { font-size:10px; color:var(--color-slate-500); }
 .frame { padding:12px 10px; background:#222a27; border:1px solid #3f4b45; border-radius:5px; }
 .screen {
   display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
