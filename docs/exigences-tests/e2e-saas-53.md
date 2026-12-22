@@ -10,8 +10,7 @@ mise_a_jour: "2026-12-22"
 
 ## Contexte
 
-Marque unique, suffixe du titre Classe & Pro et dashboard SSR
-(demandes Nicolas 2026-12-20) : [SPEC-91](../specifications/91-marque-unique-suffixe-titre-dashboard-ssr.md).
+[BrandMark.vue](../../app/components/BrandMark.vue) adapte le visuel de la marque à chaque en-tête. Le dashboard choisit entre le logo complet et le pictogramme selon la largeur disponible.
 
 ## Objectifs
 
@@ -23,19 +22,21 @@ Mesurer la marque de chaque en-tête et vérifier que le plan Maker ne permet pa
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker`
-- Le navigateur doit charger et décoder le pictogramme attendu sur chaque page contrôlée, y compris dans un guide de la documentation avec un compte connecté.
-- L’accueil et les abonnements conservent le logo de 44 × 44 px et le titre en 17 px. Le navigateur décode et affiche le même pictogramme (`/figma-public/pictogramme.png`) en 44 × 44 px sur tous les écrans, à la fois sur l’accueil de la documentation en visite anonyme et sur une fiche après connexion. À sa droite, le titre « Arduino Block Studio » reste en 16 px gras et le sous-titre en 12 px.
-- Sur la page de connexion, dans l’éditeur, le dashboard et l’administration, le logo passe de 44 à 36 px et le titre de 17 à 14 px jusqu’à 800 px de largeur d’écran. Le champ de suffixe est désactivé en Maker et le serveur répond 403.
+
+1. Contrôler le chargement et le décodage des images dans le navigateur. Sur l’accueil et les abonnements, le pictogramme public mesure 44 × 44 px et les deux lignes du titre sont en 17 px.
+2. Sur la connexion, dans l’éditeur et dans l’administration, le pictogramme mesure 44 × 44 px et le titre 17 px. Jusqu’à 800 px inclus, ils passent à 36 × 36 px et 14 px.
+3. Sur l’accueil de la documentation, vérifier le pictogramme public de 44 × 44 px, le titre en 16 px de graisse 800 et le sous-titre en 12 px. Vérifier aussi le pictogramme sur un guide après connexion.
+4. Dans `/dashboard/preferences`, contrôler l’image effectivement chargée via `currentSrc`. Au-delà de 800 px, le navigateur affiche `/figma-dashboard/logo.png` en 52 × 45 px et le titre en 18 px. Jusqu’à 800 px inclus, il affiche `/figma-public/pictogramme.png` en 28 × 28 px et le titre en 15 px.
+5. En Maker, le champ de suffixe est désactivé et mentionne le plan Classe & Pro. Une demande `PATCH /api/me/profile` avec le suffixe « ICARE » renvoie HTTP 403 et le code `PLAN_TITLE_SUFFIX`. Le titre reste « Arduino Block ».
 
 ## Contraintes et limites
 
-Comptes démo du mode dev, aucune donnée réelle. Jamais de cartes
-imbriquées.
+Le scénario utilise le compte Maker de démonstration. Le contrôle des dimensions se fait sur les éléments rendus après décodage de l’image.
 
 ## Validation
 
-Exécuter le scénario Playwright associé et `npm run test:requirements:check`.
+Après `npm run build`, exécuter `npx playwright test tests/e2e/saasSmoke.spec.ts -g "E2E-SAAS-53"`.
 
 ## Références
 
-[SPEC-91](../specifications/91-marque-unique-suffixe-titre-dashboard-ssr.md) · [Index des exigences](README.md)
+[SPEC-75](../specifications/75-dashboard-client.md) · [SPEC-91](../specifications/91-marque-unique-suffixe-titre-dashboard-ssr.md) · [Index des exigences](README.md)

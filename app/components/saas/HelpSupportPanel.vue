@@ -1,18 +1,15 @@
 <script setup lang="ts">
-// Onglet Aide / Support redesigné (demande Nicolas 2026-12-18 :
-// « trop brut et compacte, ça donne pas envie de lire ») : mise en
-// page aérée, cartes de démarrage, FAQ en accordéons lisibles.
-// Contenu réel uniquement : aucun délai, canal ou service promis
-// qui n'existe pas (pas d'adresse support inventée). Le contenu vit
-// dans shared/saas/helpContent.ts, source unique du panneau et du RAG.
+// Aide et recherche utilisent le même catalogue. Aucun service de tickets
+// ni canal de contact supplémentaire n’est disponible dans le dashboard.
 import { computed, ref } from 'vue'
-import { isInternalHref } from "~/services/internalLink"
-import { HELP_FAQS } from '#shared/saas/helpContent'
+import { isInternalHref } from '~/services/internalLink'
+import { HELP_ENTRIES, HELP_FAQS } from '#shared/saas/helpContent'
 import { HELP_AI_ENTRIES } from '#shared/saas/helpAiKnowledge'
 import { helpAnswerSegments } from '#shared/saas/helpAnswerLinks'
 import type { AiArtifact } from '#shared/saas/aiSearch'
 import HelpAiArtifacts from '~/components/saas/HelpAiArtifacts.vue'
-import { useLocalAiReady } from '~/composables/useLocalAiReady'
+import DashboardPreferenceSearch from '~/components/saas/DashboardPreferenceSearch.vue'
+import ui from '~/assets/css/dashboard.module.css'
 import {
   searchWithLocalAi,
   selectLocalAiCandidates,
@@ -20,7 +17,7 @@ import {
 } from '~/services/localAiSearch'
 import { searchWithGemini } from '~/services/geminiSearch'
 const emit = defineEmits<{ navigate: [tab: string] }>()
-const faqs = HELP_FAQS
+const shortcuts = HELP_ENTRIES.filter(entry => entry.section === 'Démarrage rapide')
 
 // Recherche RAG Aide / Support (SPEC-83 + SPEC-85 + SPEC-87, règles
 // Nicolas 2026-12-19) : IA locale prioritaire si disponible ; Gemini
@@ -33,7 +30,6 @@ const faqs = HELP_FAQS
 // sur le catalogue réel des blocs et du câblage (helpAiKnowledge.ts),
 // sources citées ; hors contenu = dit. Paramètres, documentation et
 // blocs restent cantonnés à leur rôle bridé, sans génération.
-const { engineChoice } = useLocalAiReady()
 const query = ref('')
 const loading = ref(false)
 const answer = ref('')
@@ -100,51 +96,24 @@ async function runLocalAiSearch() {
 }
 </script>
 <template>
-  <div :class="$style.wrap">
-    <header :class="$style.hero">
-      <p :class="$style.eyebrow">Aide / Support</p>
-      <h2>Comment pouvons-nous vous aider ?</h2>
-      <p>Guides, réponses aux questions fréquentes et raccourcis vers les réglages de votre compte — tout est ici, sans quitter votre espace.</p>
-    </header>
-
-    <section :class="$style.search" data-help-search>
-      <label :class="$style.searchField">
-        <span>Rechercher dans l’aide</span>
-        <input v-model="query" type="search" autocomplete="off"
-          placeholder="Ex. : quel bloc pour déclarer une variable ? des exemples de câblage ?"
-          data-help-search-input
-          @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
-      </label>
-      <div v-if="query.trim() && (engineChoice === 'local' || engineChoice === 'gemini')" :class="$style.aiActions">
-        <button v-if="engineChoice === 'local'" type="button" :class="$style.aiButton"
-          :disabled="loading" data-help-ai-run @click="runLocalAiSearch">
-          {{ loading ? 'Recherche par IA locale en cours…' : 'Demander à l’IA locale' }}
-        </button>
-        <button v-else type="button" :class="$style.aiButton"
-          :disabled="loading" data-help-gemini-run @click="runGeminiSearch">
-          {{ loading ? 'Gemini répond…' : 'Demander à Gemini (repli)' }}
-        </button>
-      </div>
-      <p v-if="query.trim()" :class="$style.note" role="status">
-        <template v-if="engineChoice === 'off'">Recherche par IA désactivée dans les Préférences : résultats par mots-clés ci-dessous, aucun envoi.</template>
-        <template v-else-if="engineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
-        <template v-else-if="engineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur, rien n’est envoyé.</template>
-        <template v-else>IA locale indisponible dans ce navigateur : Gemini prend le relais (toggle activé) — votre question est envoyée à notre serveur, qui la transmet à Google Gemini avec les extraits d’aide pertinents ; la réponse s’affiche progressivement.</template>
-      </p>
+  <div :class="ui.stack">
+    <section :class="[ui.panel, $style.search]" data-help-search>
+      <DashboardPreferenceSearch v-model="query" scope="help" :loading="loading"
+        @local="runLocalAiSearch" @gemini="runGeminiSearch" />
       <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-help-ai-result>
         <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible), fondée sur l’aide, le catalogue des blocs et le catalogue de câblage' : 'Réponse de l’IA locale, fondée sur l’aide, le catalogue des blocs et le catalogue de câblage' }}</p>
         <p v-if="answer" :class="$style.answer"><template v-for="(segment, index) in answerSegments" :key="index"><NuxtLink v-if="isInternalHref(segment.href)" :to="segment.href" :class="$style.docLink" data-help-doc-link>{{ segment.text }}</NuxtLink><a v-else-if="segment.href" :href="segment.href" :class="$style.docLink" data-help-doc-link>{{ segment.text }}</a><template v-else>{{ segment.text }}</template></template></p>
         <HelpAiArtifacts v-if="aiArtifacts.length" :artifacts="aiArtifacts" />
-        <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
+        <p v-if="error" :class="ui.error" role="alert">{{ error }}</p>
         <template v-if="aiSources.length">
           <p :class="$style.caption">Sources citées</p>
           <ul :class="$style.sources">
             <li v-for="source in aiSources" :key="source.title">
               <strong>{{ source.title }}</strong>
               <span> — {{ source.sourcePath }}</span>
-              <button v-if="source.tab" type="button" :class="$style.sourceLink"
+              <button v-if="source.tab" type="button" :class="ui.secondary"
                 @click="emit('navigate', source.tab)">Ouvrir →</button>
-              <NuxtLink v-else-if="source.href && isInternalHref(source.href)" :to="source.href" :class="$style.sourceLink" data-help-source-link>{{ source.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</NuxtLink><a v-else-if="source.href" :href="source.href" :class="$style.sourceLink" data-help-source-link>{{ source.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
+              <NuxtLink v-else-if="source.href && isInternalHref(source.href)" :to="source.href" :class="ui.secondary" data-help-source-link>{{ source.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</NuxtLink><a v-else-if="source.href" :href="source.href" :class="ui.secondary" data-help-source-link>{{ source.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
             </li>
           </ul>
         </template>
@@ -153,123 +122,107 @@ async function runLocalAiSearch() {
         <li v-for="result in keywordResults" :key="result.title">
           <strong>{{ result.title }}</strong>
           <span>{{ result.sourcePath }} — {{ result.excerpt }}</span>
-          <button v-if="result.tab" type="button" :class="$style.sourceLink"
+          <button v-if="result.tab" type="button" :class="ui.link"
             @click="emit('navigate', result.tab)">Ouvrir →</button>
-          <NuxtLink v-else-if="result.href && isInternalHref(result.href)" :to="result.href" :class="$style.sourceLink" data-help-keyword-link>{{ result.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</NuxtLink><a v-else-if="result.href" :href="result.href" :class="$style.sourceLink" data-help-keyword-link>{{ result.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
+          <NuxtLink v-else-if="result.href && isInternalHref(result.href)" :to="result.href" :class="ui.link" data-help-keyword-link>{{ result.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</NuxtLink><a v-else-if="result.href" :href="result.href" :class="ui.link" data-help-keyword-link>{{ result.href.startsWith('/docs/') ? 'Ouvrir la documentation →' : 'Ouvrir →' }}</a>
         </li>
       </ul>
-      <p v-else-if="query.trim()" :class="$style.note" role="status">
+      <p v-else-if="query.trim()" :class="ui.muted" role="status">
         Aucun contenu d’aide ne correspond à ces mots-clés.
       </p>
     </section>
 
-    <section aria-label="Démarrage rapide">
-      <h3 :class="$style.sectionTitle">Démarrage rapide</h3>
-      <div :class="$style.cards">
-        <NuxtLink to="/docs/" :class="$style.card">
-          <span :class="$style.icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
-          </span>
-          <strong>Documentation</strong>
-          <span>Guides de démarrage et référence complète des blocs.</span>
-          <em>Ouvrir les guides →</em>
-        </NuxtLink>
-        <NuxtLink to="/editor/" :class="$style.card">
-          <span :class="$style.icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
-          </span>
-          <strong>Éditeur de blocs</strong>
-          <span>Créez, simulez et téléversez vos projets Arduino.</span>
-          <em>Ouvrir l’éditeur →</em>
-        </NuxtLink>
-        <button type="button" :class="$style.card" @click="emit('navigate', 'subscription')">
-          <span :class="$style.icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20" /></svg>
-          </span>
-          <strong>Abonnement &amp; factures</strong>
-          <span>Votre plan, vos paiements et vos factures Abby.</span>
-          <em>Voir mon abonnement →</em>
-        </button>
-        <button type="button" :class="$style.card" @click="emit('navigate', 'security')">
-          <span :class="$style.icon" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z" /><path d="m9 12 2 2 4-4" /></svg>
-          </span>
-          <strong>Sécurité &amp; données</strong>
-          <span>Double authentification et export de vos données.</span>
-          <em>Gérer la sécurité →</em>
-        </button>
-      </div>
-    </section>
+    <header>
+      <h2 :class="ui.pageTitle">Aide / Support</h2>
+      <h3 :class="[ui.subtitle, $style.subtitle]">Comment pouvons-nous vous aider ?</h3>
+    </header>
+    <div :class="$style.columns">
+      <section :class="ui.panel" aria-labelledby="faq-title">
+        <div>
+          <h3 id="faq-title" :class="ui.title">Questions fréquentes</h3>
+          <p :class="ui.muted">Les réponses sans attendre</p>
+        </div>
+        <div>
+          <details v-for="(faq, index) in HELP_FAQS" :key="faq.q" :class="$style.faq" :open="index === 0">
+            <summary>{{ faq.q }}</summary>
+            <p :class="ui.muted">{{ faq.a }}</p>
+          </details>
+        </div>
+      </section>
 
-    <section aria-label="Questions fréquentes">
-      <h3 :class="$style.sectionTitle">Questions fréquentes</h3>
-      <div :class="$style.faqs">
-        <details v-for="faq in faqs" :key="faq.q" :class="$style.faq">
-          <summary>{{ faq.q }}</summary>
-          <p>{{ faq.a }}</p>
-        </details>
+      <div :class="ui.stack">
+        <section :class="ui.panel" aria-labelledby="shortcuts-title">
+          <h3 id="shortcuts-title" :class="ui.title">Démarrage rapide</h3>
+          <ul :class="[ui.list, $style.shortcuts]">
+            <li v-for="entry in shortcuts" :key="entry.id">
+              <NuxtLink v-if="entry.href" :to="entry.href" :class="ui.link">{{ entry.title }} →</NuxtLink>
+              <button v-else-if="entry.tab" type="button" :class="ui.link"
+                @click="emit('navigate', entry.tab)">{{ entry.title }} →</button>
+              <p :class="ui.muted">{{ entry.content }}</p>
+            </li>
+          </ul>
+        </section>
+        <section :class="ui.panel" aria-labelledby="resources-title">
+          <h3 id="resources-title" :class="ui.title">Vous ne trouvez pas votre réponse ?</h3>
+          <p :class="ui.muted">Consultez les guides sur les blocs, le câblage et la compilation ou retrouvez les factures de votre abonnement.</p>
+          <div :class="[ui.actions, $style.actions]">
+            <NuxtLink to="/docs/" :class="ui.primary">Consulter la documentation</NuxtLink>
+            <button type="button" :class="ui.secondary" @click="emit('navigate', 'invoices')">Voir mes factures</button>
+          </div>
+        </section>
       </div>
-    </section>
-
-    <section :class="$style.contact" aria-label="Contacter le support">
-      <div>
-        <h3>Vous ne trouvez pas votre réponse ?</h3>
-        <p>Commencez par la documentation : la plupart des questions sur les blocs, le câblage et la compilation y sont traitées pas à pas. Pour votre compte, vos factures ou la suppression de vos données pendant la bêta, les réglages ci-dessus mènent directement au bon endroit.</p>
-      </div>
-      <div :class="$style.contactActions">
-        <NuxtLink to="/docs/" :class="$style.primary">Consulter la documentation</NuxtLink>
-        <button type="button" @click="emit('navigate', 'invoices')">Voir mes factures</button>
-      </div>
-    </section>
+    </div>
   </div>
 </template>
-<style module>
 
-.wrap { display: grid; gap: 34px; }
-.hero { display: grid; gap: 10px; max-width: 760px; }
-.eyebrow { color: var(--saas-link, #5eead4); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; font-size: 12.5px; }
-.hero h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 800; letter-spacing: -.02em; line-height: 1.12; }
-.hero p:last-child { color: var(--saas-muted, #94a3b8); font-size: 17px; line-height: 1.65; }
-.sectionTitle { font-size: 21px; font-weight: 800; margin-bottom: 16px; }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-.card { display: grid; gap: 9px; align-content: start; text-align: left; padding: 22px; border: 1px solid var(--saas-line, #1e293b); border-radius: 16px; background: var(--saas-card, #111a2e); color: var(--saas-fg, #f1f5f9); text-decoration: none; cursor: pointer; font: inherit; }
-.card:hover { border-color: #2dd4bf; }
-.card:focus-visible, .faq summary:focus-visible, .contactActions button:focus-visible, .primary:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 3px; }
-.icon { display: inline-flex; align-items: center; justify-content: center; width: 50px; height: 50px; border-radius: 14px; background: rgba(20, 184, 166, .16); color: var(--saas-link, #5eead4); }
-.card strong { font-size: 17.5px; }
-.card span { color: var(--saas-muted, #94a3b8); line-height: 1.6; }
-.card em { color: var(--saas-link, #5eead4); font-style: normal; font-weight: 700; margin-top: 4px; }
-.faqs { display: grid; gap: 12px; }
-.faq { border: 1px solid var(--saas-line, #1e293b); border-radius: 14px; background: var(--saas-card, #111a2e); padding: 4px 22px; }
-.faq summary { cursor: pointer; font-weight: 700; font-size: 16.5px; padding: 16px 0; line-height: 1.45; }
-.faq p { color: var(--saas-muted, #94a3b8); line-height: 1.75; padding-bottom: 20px; max-width: 820px; }
-.contact { display: grid; grid-template-columns: minmax(0, 1.6fr) auto; gap: 26px; align-items: center; border: 1px solid #1d5a55; border-radius: 18px; padding: 28px; background: linear-gradient(135deg, rgba(20, 184, 166, .14), transparent 65%), var(--saas-card, #111a2e); }
-.contact h3 { font-size: 21px; font-weight: 800; margin-bottom: 10px; }
-.contact p { color: var(--saas-muted, #94a3b8); line-height: 1.75; }
-.contactActions { display: grid; gap: 12px; justify-items: stretch; }
-.primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 11px; padding: 13px 20px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
-.contactActions button { border: 1px solid var(--saas-input-line, #334155); border-radius: 11px; padding: 13px 20px; min-height: 50px; background: transparent; color: var(--saas-label, #cbd5e1); font-weight: 700; cursor: pointer; }
-@media (max-width: 800px) { .contact { grid-template-columns: 1fr; } }
-.search { display: grid; gap: 12px; border-bottom: 1px solid var(--saas-line, #1e293b); padding-bottom: 26px; }
-.searchField { display: grid; gap: 7px; font-weight: 800; color: var(--saas-fg, #f1f5f9); }
-.searchField input { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 12px 15px; color: var(--saas-fg, #f1f5f9); min-height: 48px; font: inherit; font-weight: 400; }
-.searchField input:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
-.aiActions { display: flex; gap: 10px; flex-wrap: wrap; }
-.aiButton { justify-self: start; background: transparent; border: 1px solid #2dd4bf; color: var(--saas-link, #5eead4); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
-.aiButton:disabled { opacity: .65; cursor: wait; }
-.note { color: var(--saas-muted, #94a3b8); line-height: 1.6; }
-.result { display: grid; gap: 8px; }
-.caption { color: var(--saas-muted, #94a3b8); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.answer { color: var(--saas-fg, #f1f5f9); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 820px; }
-.error { color: var(--saas-error, #fca5a5); line-height: 1.6; }
-.sources { list-style: none; display: grid; gap: 8px; color: var(--saas-fg, #f1f5f9); }
-.sources span { color: var(--saas-muted, #94a3b8); }
-.docLink { color: var(--saas-link, #5eead4); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.docLink:hover { filter: brightness(1.15); }
-.docLink:focus-visible, .sourceLink:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
-.sourceLink { margin-left: 10px; background: transparent; border: 0; color: var(--saas-link, #5eead4); font-weight: 800; cursor: pointer; text-decoration: underline; font: inherit; }
-.keywordList { list-style: none; display: grid; }
-.keywordList li { display: grid; gap: 3px; border-bottom: 1px solid var(--saas-line, #1e293b); padding: 12px 4px; color: var(--saas-fg, #f1f5f9); }
-.keywordList .sourceLink { margin-left: 0; justify-self: start; }
-.keywordList span { color: var(--saas-muted, #94a3b8); line-height: 1.55; font-size: 14px; }
+<style module>
+.search, .result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.caption { color: var(--saas-muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+.subtitle { font-weight: 400; }
+.shortcuts > li { display: grid; justify-items: start; gap: 4px; }
+.shortcuts > li:first-child { padding-top: 0; }
+.shortcuts > li:last-child { padding-bottom: 0; }
+.answer { white-space: pre-wrap; }
+.docLink { color: var(--saas-link); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.sources, .keywordList { list-style: none; font-size: 12.5px; }
+.sources li + li { margin-top: 14px; }
+.sources li > :is(a, button) { display: flex; width: min(260px, 100%); margin-top: 8px; }
+.keywordList li { display: grid; gap: 4px; justify-items: start; padding: 12px 0; border-top: 1px solid var(--saas-line); }
+.keywordList span { color: var(--saas-muted); }
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 42%);
+  gap: 24px;
+  align-items: start;
+}
+.faq + .faq { border-top: 1px solid var(--saas-line); margin-top: 16px; padding-top: 16px; }
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; color: var(--saas-link); font-size: 18px; line-height: 1; }
+.faq[open] summary::after { content: '−'; }
+.faq p { margin-top: 16px; }
+@media (max-width: 800px) {
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .faq + .faq { margin-top: 12px; padding-top: 12px; }
+  .faq summary { font-size: 14px; }
+  .faq p { margin-top: 6px; }
+  .sources li > :is(a, button) { width: 100%; }
+  .actions > * { width: 100%; }
+}
 </style>

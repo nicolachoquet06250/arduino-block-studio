@@ -1,20 +1,20 @@
 ---
 id: "E2E-SAAS-05"
-titre: "Exigence de test — dashboard client cloisonné (projets, factures)"
+titre: "Exigence de test — projets et factures du compte Maker"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: "2026-12-22"
 ---
 
-# Exigence de test — dashboard client cloisonné (projets, factures)
+# Exigence de test — projets et factures du compte Maker
 
 ## Contexte
 
-Lot 2 SaaS : comptes, dashboard client et super admin en mode développement documenté (NUXT_AUTH_DEV_MODE=true). Corrections Nicolas 2026-12-18 : la Vue d'ensemble du dashboard ne porte plus les boutons « Éditeur de câblage » ni « Ouvrir l'éditeur » (la home conserve les siens), la navigation du dashboard n'a plus de lien « Éditeur » et le dashboard affiche le footer du site comme les autres pages.
+Le compte de démonstration de Marie dispose du plan Maker, de projets cloud et de factures. Le dashboard lui donne accès à l’éditeur et à l’import de fichiers Arduino.
 
 ## Objectifs
 
-Valider automatiquement : dashboard client cloisonné (projets, factures).
+Vérifier les raccourcis, les droits du compte, le filtre des projets et l’ouverture du projet choisi dans l’éditeur.
 
 ## Description
 
@@ -22,16 +22,23 @@ Valider automatiquement : dashboard client cloisonné (projets, factures).
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)`
-- Résultat attendu : dashboard client cloisonné (projets, factures) ; Vue d'ensemble sans boutons « Éditeur de câblage » / « Ouvrir l'éditeur », import conservé, en-tête sans lien « Éditeur », footer du site présent (crédits, mentions légales, documentation) : parcours vérifié de bout en bout dans le navigateur.
+
+1. Se connecter avec le compte de Marie. La vue d’ensemble affiche le plan Maker et l’historique illimité sans barre de progression. Le lien « Ma classe » est absent.
+2. Vérifier les destinations de « Éditeur de câblage » (`/editor/?mode=wiring`) et « Ouvrir l’éditeur → » (`/editor/`). Jusqu’à 800 px, ouvrir puis refermer le menu pour contrôler ce second lien.
+3. Vérifier que la documentation figure dans le pied de page avec les crédits et les liens légaux. Les mentions légales se placent sous les réseaux sociaux sur mobile et sur tablette de 834 px, à leur droite sur ordinateur de 1 440 px.
+4. Ouvrir la modale « Importer .ino / .hex ». Le focus arrive sur le bouton de fermeture et revient au bouton d’import après Échap. Rouvrir la modale. L’unique champ accepte les deux extensions. Un fichier `.hex` impossible à décompiler affiche une erreur et indique qu’aucun projet n’a été créé. Un `.ino` valide ferme la modale et fait apparaître le projet importé.
+5. Dupliquer le projet importé. Sur ordinateur et tablette, les deux aperçus montrent la pause de 500 ms du sketch. Confirmer le partage puis la suppression de la copie. Le projet original reste privé et disponible. Saisir « TRICOLORE » dans le filtre de « Mes projets ». Seul « Feu tricolore » doit rester dans la liste.
+6. Suivre le lien « Ouvrir » vers `/editor/?projet=<id>`, où `<id>` est l’identifiant numérique du projet. Après le chargement de l’éditeur, ouvrir les projets enregistrés depuis l’indicateur de synchronisation. « Feu tricolore » doit porter la mention « Actif ».
+7. Revenir aux projets du dashboard puis ouvrir « Factures ». Vérifier le montant de 9,00 € du compte de Marie.
 
 ## Contraintes et limites
 
-Mode dev uniquement : comptes de démonstration et base mémoire, aucun identifiant Cognito/MySQL réel. Le preview testé est le build `.output`.
+Le scénario utilise les comptes et les données de développement. Il ne déclenche aucun paiement.
 
 ## Validation
 
-Exécuter `npm run build` puis `npx playwright test tests/e2e/saasSmoke.spec.ts`.
+Après `npm run build`, exécuter `npx playwright test tests/e2e/saasSmoke.spec.ts -g "E2E-SAAS-05"`.
 
 ## Références
 
-[`SPEC-73`](../specifications/73-saas-vue-ensemble-plans.md) · [Index des exigences](README.md)
+[SPEC-75](../specifications/75-dashboard-client.md) · [SPEC-79](../specifications/79-editeur-cloud-synchronisation.md) · [Index des exigences](README.md)

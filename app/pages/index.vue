@@ -30,7 +30,7 @@ const benefits = [
         <h1 id="landing-title">Vos idées <span :class="$style.accent">prennent vie</span> sur Arduino.</h1>
         <p>Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.</p>
         <div :class="$style.actions">
-          <NuxtLink :class="$style.button" :to="connected ? '/dashboard/projets' : '/editor/?demo=1'">
+          <NuxtLink :class="$style.button" :to="connected ? '/dashboard/projets#nouveau-projet' : '/editor/?demo=1'">
             {{ connected ? 'Créer un projet' : 'Essayer gratuitement' }} <span aria-hidden="true">→</span>
           </NuxtLink>
           <a v-if="!connected" :class="$style.link" href="#cablage">Voir le câblage</a>

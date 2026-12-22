@@ -3,166 +3,161 @@ id: "SPEC-75"
 titre: "Dashboard client — espace personnel de chaque inscrit"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-20"
+mise_a_jour: "2026-12-22"
 ---
 
 # Dashboard client — espace personnel de chaque inscrit
 
 ## Contexte
 
-Dans le SaaS proposé en [SPEC-73](73-saas-vue-ensemble-plans.md), chaque inscrit
-dispose d'un espace personnel : le dashboard client. Il est **strictement distinct**
-de l'administration super admin ([SPEC-76](76-administration-super-admin.md)) :
-le dashboard client ne montre que les données de l'utilisateur connecté, jamais
-celles d'autres comptes ni les indicateurs de la plateforme. La séparation est
-décidée dans [ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md).
-Implémenté au lot 2 (2026-12-16) ; cette spec décrit la cible,
-à partir des maquettes validées par Nicolas le 2026-12-16.
+Le dashboard donne à chaque inscrit accès à ses projets, à son compte et à son
+abonnement. Les écrans reprennent les maquettes Figma du dashboard client en
+thèmes clair et sombre, sur ordinateur et sur mobile. Les informations affichées
+proviennent de la session connectée. L’administration de la plateforme conserve
+ses propres routes et autorisations ([ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md)).
 
 ## Objectifs
 
-- Donner à chaque inscrit un point d'entrée unique vers ses projets cloud, son
-  profil, son abonnement, ses factures et sa sécurité.
-- Rendre l'upgrade de plan et la gestion de l'abonnement autonomes (Stripe hébergé,
-  factures Abby), sans intervention manuelle.
-- Garantir par construction qu'aucune donnée d'un autre utilisateur n'y est visible
-  ni modifiable.
+- Retrouver ses projets cloud et les ouvrir dans l’éditeur.
+- Rejoindre une session de classe ou la gérer selon ses droits.
+- Gérer son profil, son abonnement, ses factures, sa sécurité et ses préférences.
+- Trouver une réponse dans l’aide ou ouvrir directement un réglage autorisé.
 
 ## Description
 
 ### Comportement
 
-Sections du dashboard client (proposées, routes à fixer dans le lot dashboard) :
+[La page parente](../../app/pages/dashboard.vue) utilise les URL de
+[`shared/saas/dashboardTabs.ts`](../../shared/saas/dashboardTabs.ts). Chaque
+onglet a son URL, conservée au rechargement et dans l’historique. La migration
+des anciens liens `/dashboard?onglet=…` conserve les autres paramètres et
+l’ancre ([SPEC-89](89-navigation-dashboard-pages-onglets-connexion-connecte.md)).
 
-- **Pages par onglet** (2026-12-19, [SPEC-89](89-navigation-dashboard-pages-onglets-connexion-connecte.md)) :
-  chaque onglet est une page distincte (`/dashboard/vue-ensemble`,
-  `/dashboard/projets`, `/dashboard/classe`, `/dashboard/projets-classe`,
-  `/dashboard/profil`, `/dashboard/abonnement`, `/dashboard/factures`,
-  `/dashboard/securite`, `/dashboard/preferences`, `/dashboard/aide`) ;
-  rafraîchir retombe sur le même onglet, avant/arrière traverse les
-  onglets, les anciennes URL `?onglet=…` sont migrées en `replace`.
+Sur ordinateur, l’en-tête présente le logo complet de 52 × 45 px, le lien
+« Ouvrir l’éditeur », le nom, l’adresse email et le plan du compte. La colonne
+de navigation mesure 264 px, puis 215 px entre 801 et 1 100 px. Jusqu’à
+800 px, le pictogramme de 28 × 28 px
+accompagne le titre. Une barre défilante en bas de l’écran permet de voir
+quatre entrées à la fois. Le menu donne aussi accès aux sections et à
+l’éditeur. L’utilisateur peut se déconnecter dans les deux présentations.
+Le pied de page commun donne accès à la documentation et aux pages légales.
 
-- **Vue d'ensemble** : plan actuel, usage par rapport aux limites du plan
-  (projets cloud, historique), derniers projets modifiés, état de l'abonnement
-  (actif, essai, impayé, annulation programmée). Actions rapides : « + Nouveau
-  projet » et « Importer .ino / .hex » uniquement — les boutons « Éditeur de
-  câblage » et « Ouvrir l'éditeur » en ont été retirés le 2026-12-18 (la home,
-  elle, conserve ses boutons câblage, voir [SPEC-68](68-landing-page.md)).
-- **Navigation et footer du dashboard** (2026-12-18) : l'en-tête du dashboard
-  ne porte ni lien « Éditeur » ni lien « Documentation » (vignette profil
-  seulement ; l'administration, elle, conserve ces liens) et le bas de page
-  affiche le footer du site, le même que la home et `/abonnements`
-  (`LandingFooter` / `AppFooter`), où Documentation reste présente :
-  aucun doublon dans la navigation. Dans ce footer, « Mentions légales »,
-  « CGV / CGU » et « Confidentialité » sont placés du côté du lien
-  Documentation, à droite (orthographe correcte à l'écran). En mobile,
-  ce groupe retourne à la ligne en restant aligné à droite : chaque
-  ligne wrappée est collée au bord droit, le retour à la ligne ne
-  ramène jamais les liens à gauche (demande Nicolas 2026-12-19,
-  capture à l'appui ; desktop inchangé, footer éditeur sans
-  Documentation inchangé).
-- **Champs profil nullable** (2026-12-19) : nom facturé, adresse de
-  facturation et TVA intracommunautaire sont optionnels (null en
-  base). À l'écran ils restent vides quand la valeur est null,
-  jamais « null » ; enregistrer vide reste null côté serveur
-  (demande Nicolas : « garde le vide si la valeur est null »).
-- **Jauges d'usage** (2026-12-18) : quand le nombre de projets maximum ou
-  l'historique est illimité, aucune barre de progression n'est affichée
-  pour cette limite — uniquement dans ce cas ; une limite finie conserve
-  sa barre (projets cloud utilisés / maximum).
-- **Import .ino / .hex** (2026-12-18) : le bouton « Importer .ino / .hex »
-  de la Vue d'ensemble ouvre une modale avec un champ `input file`
-  stylisé dans l'UI, `accept=".ino,.hex"`, un seul fichier, routage par
-  extension, réservé aux plans Maker, Classe & Pro et au propriétaire
-  (Découverte refusé, revérifié côté serveur). Erreur claire et visible
-  dans la modale si la décompilation (.hex) échoue, si le code (.ino)
-  n'est pas reconstitué intégralement, si le fichier est illisible ou
-  si l'extension n'est pas supportée — sans aucun projet partiel créé ;
-  la création du projet cloud n'a lieu qu'après reconstruction complète.
-- **Projets** : liste des projets cloud de l'utilisateur, création, ouverture dans
-  l'éditeur, renommage, duplication, suppression, historique des versions selon le
-  plan, partage selon le plan ([SPEC-73](73-saas-vue-ensemble-plans.md)).
-- **Profil** : champs groupés en sections — **Identité** (nom affiché, email
-  identité Cognito, voir [SPEC-74](74-comptes-cognito-mfa.md)),
-  **Facturation** (champ « Nom facturé », colonne `billing_name` existante,
-  TVA intracommunautaire le cas échéant) et **Adresse** (adresse de
-  facturation). Le nom facturé, quand il est renseigné, est le nom transmis
-  au contact Abby et au customer Stripe ; sinon repli sur le nom affiché.
-- **Abonnement / upgrade** : plan actuel, passage à Maker ou Classe & Pro,
-  bascule mensuel/annuel, essai de 14 jours si retenu, annulation et réactivation ;
-  paiement et moyens de paiement via Stripe Checkout et le portail client Stripe
-  hébergés ([SPEC-77](77-abonnements-stripe-facturation-abby.md)) — aucune carte
-  n'est saisie ni stockée chez nous.
-- **Factures** : liste des factures légales Abby de l'utilisateur, téléchargement
-  du PDF, avoirs éventuels ([SPEC-77](77-abonnements-stripe-facturation-abby.md)).
-- **Sécurité** : activation/désactivation du MFA TOTP (optionnel pour les clients),
-  changement de mot de passe, sessions actives et révocation, export des données
-  personnelles, suppression du compte.
-- **Préférences** : thème (clair/système/sombre, cohérent avec le sélecteur de la
-  home), suffixe personnalisé du titre réservé Classe & Pro /
-  propriétaire ([SPEC-91](91-marque-unique-suffixe-titre-dashboard-ssr.md)),
-  langue et notifications si retenues dans les lots ultérieurs.
-- **Rendu SSR** (2026-12-20, [SPEC-91](91-marque-unique-suffixe-titre-dashboard-ssr.md)) :
-  les données de tous les onglets sont chargées côté serveur, le HTML
-  initial contient déjà le contenu de l'onglet, aucun chargement
-  visible après l'affichage ; déconnecté redirigé côté serveur.
-- **Ma classe** (plan Classe & Pro uniquement) : classes de l'enseignant, codes de
-  session temporaires, participants ; invisible et inaccessible pour les autres
-  plans. **Projets par classe** : projets des élèves regroupés par classe.
-  **Session à plusieurs** (tous plans : Découverte, Maker, Classe & Pro,
-  propriétaire) : bouton « Rejoindre une session à plusieurs » visible
-  quel que soit le plan, saisie du code enseignant. **Préférences** : cartes de thème
-  Clair/Système/Sombre. **Aide / Support** : page aérée, FAQ en accordéons.
-  Jamais de cartes imbriquées. Détail : [SPEC-81](81-sessions-classe-plusieurs.md).
+Le tableau décrit les dix écrans Figma. Le choix de l’offre est une vue de
+l’abonnement identifiée par le paramètre `plan`. La consultation des projets par
+classe conserve sa propre page en complément.
+
+| Écran | URL | Actions et données |
+|---|---|---|
+| Vue d’ensemble | `/dashboard/vue-ensemble` | Consulter le plan, son usage et les projets récents. Créer ou importer un projet, ouvrir l’éditeur de câblage, gérer l’abonnement et consulter les factures. L’activité récente reprend les données des projets et des factures. |
+| Mes projets | `/dashboard/projets` | Rechercher par nom, description ou classe. Créer, importer, ouvrir, dupliquer, gérer le partage selon les droits et supprimer après confirmation. Chaque lien `/editor/?projet=<id>` cible le projet choisi. |
+| Ma classe | `/dashboard/classe` | Créer, renommer ou supprimer une classe, gérer les codes de session, suivre les participants et ouvrir le canal vocal. L’accès enseignant dépend du plan. |
+| Mon profil | `/dashboard/profil` | Modifier le nom affiché, le nom facturé, le numéro de TVA et l’adresse de facturation. L’adresse email de l’identité Cognito reste en lecture seule. |
+| Mon abonnement | `/dashboard/abonnement` | Consulter le plan, l’état de l’abonnement, les échéances disponibles et les factures récentes. Comparer les offres et ouvrir le portail Stripe pour gérer le moyen de paiement ou confirmer une résiliation. |
+| Choisir ou changer d’offre | `/dashboard/abonnement?plan=maker&periode=annuel` | Choisir le plan et la période, consulter le récapitulatif et accepter les conditions. La recherche de réglage disparaît pendant ce parcours. |
+| Factures | `/dashboard/factures` | Consulter les montants TTC et l’état des factures et avoirs. Télécharger le PDF des pièces émises par Abby et modifier les coordonnées des prochaines factures. |
+| Sécurité | `/dashboard/securite` | Modifier ou réinitialiser son mot de passe, gérer la double authentification TOTP (obligatoire pour les administrateurs), se déconnecter de tous les appareils et télécharger ses données en JSON. |
+| Préférences | `/dashboard/preferences` | Enregistrer le thème Clair, Système ou Sombre et, selon les droits, le suffixe du titre. Gérer la recherche par IA dans le navigateur. |
+| Aide / Support | `/dashboard/aide` | Rechercher une réponse, déplier les questions fréquentes, accéder aux guides, à l’éditeur, à l’abonnement, aux factures et à la sécurité. |
+
+**Projets et classes.** Dans la vue d’ensemble et dans « Mes projets », la
+modale d’import accepte un seul fichier `.ino` ou `.hex`. Un échec de lecture,
+de décompilation ou de reconstruction empêche la création d’un projet partiel.
+Une duplication reprend la dernière version cloud sans réutiliser l’identifiant
+local de l’original. Le partage modifie la visibilité en lecture seule après
+confirmation. Il ne génère pas de lien public.
+
+Les utilisateurs de tous les plans peuvent rejoindre une session à l’aide du
+code enseignant. Pendant une session active, les nouveaux projets sont affectés
+à la classe et soumis au plafond de la session, hors quota personnel. La page
+`/dashboard/projets-classe` permet à l’enseignant de consulter les projets de
+ses classes en lecture seule et d’ouvrir une copie locale dans l’éditeur.
+Les projets des élèves sont conservés à la fin de la session
+([SPEC-81](81-sessions-classe-plusieurs.md)).
+
+**Paiement.** [DashboardBilling.vue](../../app/components/saas/DashboardBilling.vue)
+propose les périodes `mensuel` et `annuel` selon les tarifs du serveur. Pour
+une souscription, le serveur vérifie l’éligibilité à l’essai et au code promo.
+Stripe Checkout héberge la saisie des données de paiement. Pour un abonnement
+payant en cours, un aperçu du prorata précède la confirmation du changement
+immédiat, sans second abonnement ni nouvel essai. Le compte propriétaire
+dispose d’un plan interne gratuit. Le détail HT et TVA des pièces figure dans
+les PDF ([SPEC-77](77-abonnements-stripe-facturation-abby.md)).
+
+**Recherche et préférences.** La recherche de réglage propose les onglets
+accessibles au compte. La recherche par mots-clés fonctionne sans IA. Si
+l’utilisateur active l’IA, le modèle local est prioritaire et Gemini peut
+prendre le relais via le serveur en cas d’indisponibilité. La préférence IA
+reste dans le navigateur. Le téléchargement du modèle nécessite un clic et
+les indicateurs de compatibilité distinguent mesures, estimations et critères
+non mesurables. Seule la recherche de l’aide peut produire des exemples de
+câblage et des diagrammes Mermaid à partir du catalogue réel
+([SPEC-87](87-ia-aide-svg-mermaid-blocs.md)).
 
 ### Données et règles métier
 
-- Toutes les données affichées sont filtrées côté serveur par l'identité du jeton
-  Cognito (`cognito_sub` → table `users`) ; un identifiant de projet, de facture ou
-  de classe appartenant à autrui renvoie une erreur, jamais la donnée.
-- Les limites du plan sont appliquées côté serveur à la création (projet, version,
-  membre de classe), pas seulement masquées dans l'interface.
-- L'export des données et la suppression du compte suivent les règles de rétention
-  à préciser dans le lot dashboard (factures légales conservées selon l'obligation
-  comptable, projets supprimés ou anonymisés) ; la suppression exige une
-  confirmation explicite et, si le MFA est actif, un code TOTP.
-- Le modèle de données complet (users, projects, project_versions, subscriptions,
-  invoices, classes, class_members…) est dans
-  [ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md).
+- `fetchDashboardData` dans [dashboard.vue](../../app/pages/dashboard.vue)
+  charge la session, la vue d’ensemble, les projets, les factures, l’abonnement
+  et la version des CGV pour le rendu serveur. Les requêtes d’enseignement
+  nécessitent les droits de classe. Le contenu de l’onglet et le thème du
+  compte sont présents dans le HTML initial.
+- [L’API personnelle](../../server/api/me/[...path].ts) filtre les données par
+  identité et applique les quotas et autorisations. L’accès enseignant aux
+  projets des élèves passe par des routes spécifiques contrôlées et journalisées.
+- L’import de sketch et l’activation du partage sont réservés aux offres
+  Maker, Classe & Pro et au propriétaire, sous réserve des fonctionnalités
+  activées. La gestion d’une classe et le suffixe du titre sont réservés à
+  Classe & Pro et au propriétaire.
+- Un champ facultatif du profil sans valeur reste vide à l’écran. Le nom
+  facturé renseigné est transmis à Abby et à Stripe, avec repli sur le nom
+  affiché. Le thème et le suffixe sont enregistrés avec le profil.
+- Un quota illimité est indiqué en texte. Les jauges concernent les
+  limites finies pour lesquelles l’usage est connu.
 
 ### Erreurs et cas limites
 
-- Session expirée : retour à la connexion maison ([SPEC-74](74-comptes-cognito-mfa.md)),
-  sans perte des modifications déjà enregistrées côté serveur.
-- Abonnement impayé ou expiré : bandeau explicite, retombée Découverte, projets
-  cloud conservés en lecture selon les règles de
-  [SPEC-73](73-saas-vue-ensemble-plans.md) ; aucun blocage de l'éditeur gratuit.
-- Limite de plan atteinte : message nommant la limite et le plan qui la lève,
-  lien vers l'upgrade, aucune suppression automatique.
+- Une session expirée renvoie à la connexion avec l’URL de retour.
+- Une page enseignant hors plan redirige vers l’abonnement. Un dépassement
+  du quota de création conserve les projets existants et affiche le refus.
+- En cas d’impayé, l’utilisateur peut ouvrir le portail Stripe pour régulariser.
+  Un document en attente d’émission n’a pas encore de bouton PDF.
+- Une erreur de recherche IA laisse les résultats par mots-clés disponibles.
+  Si le téléchargement du modèle se bloque, l’utilisateur peut le relancer.
 
 ## Contraintes et limites
 
-- Le dashboard client ne contient **aucun** écran d'administration de la plateforme
-  (pas de liste d'utilisateurs, pas de KPI globaux, pas de codes promo à créer) :
-  tout cela relève de [SPEC-76](76-administration-super-admin.md), et la home ne
-  lie jamais vers l'administration.
-- Interface dans le thème du produit, visuels exacts uniquement, comme la home en
-  ligne ([SPEC-73](73-saas-vue-ensemble-plans.md)).
-- Lot 1 : spec proposée, aucun écran n'existe encore ; le squelette Nuxt 4 du lot 1
-  ne contient pas le dashboard.
+- Le dashboard ne présente aucun indicateur global de plateforme. Les projets
+  et factures alimentent l’activité récente sans simuler de compilations ni
+  de téléversements.
+- La suppression de compte reste sur demande pendant la bêta. La vue Sécurité
+  permet de se déconnecter partout. Elle ne fournit ni inventaire des autres
+  appareils ni révocation individuelle.
+- Les réglages de notifications email, de sauvegarde et de compilation
+  automatiques représentés dans les maquettes n’ont pas de commande dans le
+  dashboard. L’aide ne propose ni envoi ni suivi de tickets de support.
+- Les sections sont plates. Seuls les panneaux terminaux portent un fond
+  et une bordure, y compris les trois choix de thème.
 
 ## Validation
 
-Lots ultérieurs : tests Vitest des routes serveur (cloisonnement par utilisateur,
-limites de plan, refus inter-comptes) et Playwright des parcours vue d'ensemble,
-projets, upgrade vers le Checkout Stripe en mode test, téléchargement de facture
-PDF, activation TOTP, export et suppression. Aucun de ces tests n'existe au lot 1.
+- Vérifier les URL directes, le rendu serveur, la navigation et les droits des
+  différents plans dans [saasSmoke.spec.ts](../../tests/e2e/saasSmoke.spec.ts).
+- Contrôler l’isolation des formulaires, l’export JSON et le changement de mot
+  de passe avec [E2E-SAAS-54](../exigences-tests/e2e-saas-54.md).
+- Contrôler les dix écrans à 1 440 et 390 px en thèmes clair et sombre, le
+  défilement de la barre mobile et l’absence de débordement horizontal.
+- Vérifier les choix de thème et l’aide avec
+  [saasClassSession.test.ts](../../tests/components/saasClassSession.test.ts).
+  Les tests [saasLocalAiSearch](../../tests/components/saasLocalAiSearch.test.ts),
+  [saasGeminiSearch](../../tests/components/saasGeminiSearch.test.ts) et
+  [saasHelpAi](../../tests/components/saasHelpAi.test.ts) couvrent les moteurs,
+  le repli par mots-clés, les sources et les schémas.
 
 ## Références
 
-[SPEC-73 — Vue d'ensemble SaaS et plans](73-saas-vue-ensemble-plans.md) ·
-[SPEC-74 — Comptes Cognito et MFA](74-comptes-cognito-mfa.md) ·
-[SPEC-76 — Administration super admin](76-administration-super-admin.md) ·
-[SPEC-77 — Abonnements Stripe et facturation Abby](77-abonnements-stripe-facturation-abby.md) ·
-[ADR-0026 — MySQL Alwaysdata + Drizzle (modèle de données)](../adr/0026-mysql-alwaysdata-drizzle.md) ·
-[ADR-0029 — Séparation dashboard client / super admin](../adr/0029-separation-dashboard-client-super-admin.md)
+[Styles du dashboard](../../app/assets/css/dashboard.module.css) ·
+[SPEC-73 — Plans](73-saas-vue-ensemble-plans.md) ·
+[SPEC-74 — Cognito et MFA](74-comptes-cognito-mfa.md) ·
+[SPEC-79 — Synchronisation cloud](79-editeur-cloud-synchronisation.md) ·
+[SPEC-83 — IA locale](83-recherche-ia-locale-languagemodel.md) ·
+[SPEC-85 — Gemini](85-ia-gemini-serveur-interactions-streaming.md) ·
+[SPEC-91 — Marque et SSR](91-marque-unique-suffixe-titre-dashboard-ssr.md)

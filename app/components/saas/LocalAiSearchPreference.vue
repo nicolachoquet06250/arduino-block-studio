@@ -9,6 +9,8 @@
 // prioritaire si disponible, Gemini serveur en repli sinon, aucune
 // IA si désactivé. Aucun téléchargement sans clic explicite.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import DashboardIcon from '~/components/saas/DashboardIcon.vue'
+import ui from '~/assets/css/dashboard.module.css'
 import {
   LOCAL_AI_CHANGE_EVENT,
   LOCAL_AI_DOWNLOADABLE_STATUS,
@@ -70,10 +72,10 @@ const statusText = computed(() => {
   switch (state.value) {
     case 'checking': return 'Vérification de la compatibilité de votre navigateur…'
     case 'unsupported': return 'Votre navigateur ne propose pas l’API LanguageModel : la recherche par IA locale n’y est pas disponible.'
-    case 'unavailable': return 'Votre navigateur propose l’API LanguageModel, mais le modèle local ne peut pas fonctionner sur cet appareil. Chrome ne précise pas quelle contrainte bloque ; voici celles qu’il exige :'
+    case 'unavailable': return 'Votre navigateur propose l’API LanguageModel, mais le modèle local ne peut pas fonctionner sur cet appareil. Chrome ne précise pas quelle contrainte bloque.'
     case 'downloadable': return LOCAL_AI_DOWNLOADABLE_STATUS
     case 'downloading': return 'Le modèle est en cours de téléchargement dans Chrome. Cliquez pour suivre sa progression.'
-    case 'available': return 'Modèle prêt : la recherche par IA locale peut être activée ci-dessous.'
+    case 'available': return 'Modèle prêt. Ce navigateur peut utiliser l’IA locale.'
     default: return 'La vérification de compatibilité a échoué dans votre navigateur.'
   }
 })
@@ -127,6 +129,8 @@ async function download() {
     if (attempt !== downloadAttempt) return
     state.value = result
     progress.value = 100
+    // Les recherches déjà montées doivent basculer du serveur au modèle installé.
+    if (result === 'available') window.dispatchEvent(new Event(LOCAL_AI_CHANGE_EVENT))
   } catch (e) {
     if (attempt !== downloadAttempt) return
     error.value = `Téléchargement du modèle impossible : ${e instanceof Error ? e.message : 'erreur du navigateur.'} Vérifiez votre connexion et l’espace libre, puis réessayez.`
@@ -160,37 +164,46 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <section :class="$style.section" aria-labelledby="local-ai-title" data-local-ai-preference>
-    <h3 id="local-ai-title" :class="$style.title">Recherche par IA</h3>
-    <p :class="$style.text">
-      Quand le toggle ci-dessous est activé, la recherche dans la documentation et les blocs,
-      les réponses fondées sur le contenu Aide / Support et la recherche d’un réglage utilisent
-      <strong>d’abord l’IA locale</strong> (modèle Gemini Nano intégré à Chrome, API
-      <code>LanguageModel</code>) quand elle est disponible dans ce navigateur : la question et
-      les extraits restent alors sur votre appareil. <strong>Si l’IA locale n’est pas
-      disponible, Gemini côté serveur prend le relais</strong> : votre question et les extraits
-      pertinents sont envoyés à notre serveur, qui les transmet à Google Gemini (clé API côté
-      serveur uniquement). Toggle désactivé : aucune IA, recherche par mots-clés uniquement,
-      disponible dans tous les cas. Le toggle reste toujours activable, même sans modèle local
-      téléchargé.
+  <section :class="[ui.panel, $style.section]" aria-labelledby="local-ai-title" data-local-ai-preference>
+    <h3 id="local-ai-title" :class="ui.title">Recherche par IA</h3>
+    <p :class="ui.muted">
+      Une fois activée, la recherche dans la documentation, les blocs, l’aide et les réglages
+      utilise d’abord l’IA locale (Gemini Nano intégré à Chrome). Votre question et les extraits
+      restent alors sur votre appareil. Si l’IA locale est indisponible, Gemini côté serveur prend le relais.
+      Notre serveur transmet votre question et les extraits pertinents à Google Gemini.
+      Le toggle reste toujours activable, même sans modèle local téléchargé. Désactivez-le
+      pour utiliser uniquement la recherche par mots-clés, sans aucun envoi.
     </p>
     <p :class="$style.status" role="status" data-local-ai-status>{{ statusText }}</p>
+    <div :class="ui.actions">
+      <button type="button" :class="[ui.primary, $style.download]" :disabled="!canDownload"
+        data-local-ai-download @click="download">
+        {{ downloadLabel }}
+      </button>
+      <span v-if="state === 'available'" :class="ui.success" data-local-ai-ready>Modèle prêt</span>
+    </div>
+    <div v-if="downloading || progress !== null && state !== 'available'" :class="$style.progressRow">
+      <progress :class="$style.progress" max="100" :value="progress ?? 0"
+        aria-label="Progression du téléchargement du modèle" data-local-ai-progress />
+      <span>{{ progress ?? 0 }} %</span>
+    </div>
+    <div v-if="stalled" :class="$style.stalled" data-local-ai-stalled>
+      <p :class="ui.error" role="alert">{{ LOCAL_AI_NO_PROGRESS_MESSAGE }}</p>
+      <button type="button" :class="[ui.primary, $style.download]" :disabled="!canDownload"
+        data-local-ai-retry @click="download">
+        Réessayer le téléchargement
+      </button>
+    </div>
+    <p v-if="error" :class="ui.error" role="alert" data-local-ai-error>{{ error }}</p>
     <div v-if="incompatible" :class="$style.criteria" data-local-ai-constraints>
-      <p :class="$style.criteriaIntro">
-        Indicateurs par critère exigé par Chrome : barre
-        <strong :class="$style.okText">verte</strong> si le critère est OK,
-        <strong :class="$style.koText">rouge</strong> s’il ne l’est pas,
-        grise sans verdict quand le navigateur ne permet pas de le mesurer.
-        Chrome ne dit pas quelle contrainte bloque : ces indicateurs sont
-        mesurés ou estimés localement, ce n’est pas un diagnostic de Chrome.
-        La voie GPU et la voie CPU (RAM + cœurs) sont des alternatives :
-        aucun verdict global ne se déduit de ces barres, seul
-        <code>LanguageModel.availability()</code> tranche.
+      <p>
+        La barre est verte si le critère est rempli, rouge dans le cas contraire et grise en l’absence de verdict.
+        Ces mesures et estimations restent dans votre navigateur. Chrome peut utiliser le GPU ou le CPU.
+        Seul <code>LanguageModel.availability()</code> détermine si le modèle est disponible.
       </p>
-      <p v-if="measurableAllOk" :class="$style.criteriaIntro" data-local-ai-measurable-ok>
-        Tous les critères mesurables sont au vert : le blocage vient donc
-        d’un critère non mesurable dans le navigateur (espace disque libre
-        ou VRAM), sans qu’il soit possible de désigner lequel.
+      <p v-if="measurableAllOk" data-local-ai-measurable-ok>
+        Tous les critères mesurables sont au vert. Le blocage vient d’un critère non mesurable ici,
+        comme l’espace disque libre ou la VRAM, sans qu’il soit possible de désigner lequel.
       </p>
       <ul :class="$style.criteriaList">
         <li v-for="criterion in criteria" :key="criterion.id" :class="$style.criterion"
@@ -211,95 +224,89 @@ onUnmounted(() => {
               :class="[$style.barFill, $style[`barFill-${criterion.status}`]]"
               :style="{ width: `${Math.round(criterion.ratio * 100)}%` }" />
           </div>
-          <p :class="$style.criterionValue">
-            {{ criterion.valueLabel }} — exigé : {{ criterion.requirementLabel }}.
-          </p>
-          <p :class="$style.criterionDetail">
-            <em>{{ criterionKind(criterion) }}.</em> {{ criterion.detail }}
-          </p>
+          <details :class="$style.criterionDetail">
+            <summary>{{ criterion.valueLabel }} · Requis : {{ criterion.requirementLabel }}</summary>
+            <p>{{ criterionKind(criterion) }}. {{ criterion.detail }}</p>
+          </details>
         </li>
       </ul>
-      <p :class="$style.criteriaIntro">
-        Autre contrainte officielle, non mesurable depuis une page web :
-        une connexion illimitée ou non mesurée pour le téléchargement
-        initial du modèle Gemini Nano.
-      </p>
+      <p>Le téléchargement initial demande aussi une connexion illimitée ou non mesurée, ce que le navigateur ne peut pas vérifier.</p>
     </div>
-    <div :class="$style.downloadRow">
-      <button type="button" :class="$style.download" :disabled="!canDownload"
-        data-local-ai-download @click="download">
-        {{ downloadLabel }}
-      </button>
-      <span v-if="state === 'available'" :class="$style.ready" data-local-ai-ready>Modèle prêt</span>
-    </div>
-    <div v-if="downloading || progress !== null && state !== 'available'" :class="$style.progressRow">
-      <progress :class="$style.progress" max="100" :value="progress ?? 0"
-        aria-label="Progression du téléchargement du modèle" data-local-ai-progress />
-      <span>{{ progress ?? 0 }} %</span>
-    </div>
-    <div v-if="stalled" :class="$style.stalled" data-local-ai-stalled>
-      <p :class="$style.error" role="alert">{{ LOCAL_AI_NO_PROGRESS_MESSAGE }}</p>
-      <button type="button" :class="$style.download" :disabled="!canDownload"
-        data-local-ai-retry @click="download">
-        Réessayer le téléchargement
-      </button>
-    </div>
-    <p v-if="error" :class="$style.error" role="alert" data-local-ai-error>{{ error }}</p>
     <label :class="$style.toggleRow">
       <span :class="$style.toggleText">
         <strong>Activer la recherche par IA</strong>
         <small>IA locale prioritaire si disponible, Gemini en repli sinon. Préférence enregistrée dans ce navigateur uniquement.</small>
       </span>
-      <input type="checkbox" role="switch" :class="$style.switch" :checked="enabled"
-        :disabled="!canToggle" aria-label="Activer la recherche par IA"
-        data-local-ai-toggle @change="setEnabled(($event.target as HTMLInputElement).checked)" />
+      <span :class="$style.switch">
+        <input type="checkbox" role="switch" :checked="enabled"
+          :disabled="!canToggle" aria-label="Activer la recherche par IA"
+          data-local-ai-toggle @change="setEnabled(($event.target as HTMLInputElement).checked)" />
+        <DashboardIcon v-if="enabled" name="ai-on" mobile-name="mobile-ai-on" :width="52" :height="30" />
+      </span>
     </label>
   </section>
 </template>
 <style module>
-.section { border-top: 1px solid var(--saas-line, #1e293b); padding-top: 26px; margin-top: 8px; display: grid; gap: 14px; }
-.title { font-size: 22px; font-weight: 800; color: var(--saas-fg, #f1f5f9); }
-.text { color: var(--saas-muted, #94a3b8); line-height: 1.6; max-width: 72ch; }
-.text code { font-size: .92em; }
-.status { color: var(--saas-label, #cbd5e1); line-height: 1.6; max-width: 72ch; }
-.criteria { display: grid; gap: 14px; max-width: 78ch; }
-.criteriaIntro { color: var(--saas-muted, #94a3b8); line-height: 1.6; }
-.okText { color: #22c55e; }
-.koText { color: #ef4444; }
-.criteriaList { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
-.criterion { display: grid; gap: 6px; }
-.criterionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; color: var(--saas-fg, #f1f5f9); }
-.verdict { font-weight: 800; font-size: 13.5px; }
-.verdict-ok { color: #22c55e; }
-.verdict-ko { color: #ef4444; }
-.verdict-unknown { color: var(--saas-muted, #94a3b8); }
-.bar { height: 12px; border-radius: 999px; background: var(--saas-line, #1e293b); overflow: hidden; }
-.barUnknown { background: repeating-linear-gradient(45deg, var(--saas-line, #1e293b) 0 8px, transparent 8px 16px); border: 1px dashed var(--saas-input-line, #334155); }
+.section {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.status { color: var(--saas-link); font-weight: 600; font-size: 13.5px; }
+.section .download {
+  background: var(--accent);
+  color: var(--on-cta);
+  min-width: min(240px, 100%);
+  min-height: 42px;
+  padding: 11px 18px;
+  border-radius: 10px;
+}
+.section .download:hover:not(:disabled) { background: light-dark(#0f766e, #5eead4); }
+.section .download:disabled { background: var(--saas-line); color: var(--saas-muted); opacity: 1; cursor: not-allowed; }
+.progressRow { display: flex; align-items: center; gap: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.progress { width: min(420px, 70%); height: 12px; accent-color: var(--dash-accent); }
+.stalled { display: grid; gap: 12px; justify-items: start; }
+.criteria, .criteriaList { display: grid; gap: 14px; list-style: none; color: var(--saas-muted); font-size: 12px; }
+.criterion { display: grid; gap: 5px; }
+.criterionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.criterionHead strong { color: var(--saas-fg); font-size: 13px; font-weight: 600; }
+.verdict { font-weight: 600; }
+.verdict-ok { color: light-dark(#15803d, #4ade80); }
+.verdict-ko { color: var(--saas-error); }
+.bar { height: 12px; border-radius: 999px; background: var(--saas-line); overflow: hidden; }
+.barUnknown { border: 1px dashed var(--saas-muted); }
 .barFill { display: block; height: 100%; border-radius: 999px; }
 .barFill-ok { background: #22c55e; }
 .barFill-ko { background: #ef4444; }
-.barFill-unknown { background: var(--saas-muted, #94a3b8); }
-.criterionValue { color: var(--saas-label, #cbd5e1); line-height: 1.55; }
-.criterionDetail { color: var(--saas-muted, #94a3b8); line-height: 1.55; font-size: 14px; }
-.downloadRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.download { background: #5eead4; color: #042f2e; font-weight: 800; font-size: 15px; border: 0; border-radius: 10px; padding: 12px 22px; min-height: 48px; cursor: pointer; }
-.download:hover:not(:disabled) { background: #2dd4bf; }
-.download:disabled { background: var(--saas-line, #1e293b); color: var(--saas-muted, #94a3b8); cursor: not-allowed; }
-.ready { color: #2dd4bf; font-weight: 800; }
-.progressRow { display: flex; align-items: center; gap: 12px; color: var(--saas-label, #cbd5e1); font-variant-numeric: tabular-nums; }
-.progress { width: min(420px, 70vw); height: 12px; accent-color: #14b8a6; }
-.error { color: var(--saas-error, #fca5a5); line-height: 1.6; max-width: 72ch; }
-/* Bloc plat, jamais de carte dans une carte. */
-.stalled { display: grid; gap: 12px; justify-items: start; }
-.toggleRow { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 6px; cursor: pointer; max-width: 72ch; }
-.toggleDisabled { cursor: not-allowed; opacity: .65; }
-.toggleText { display: grid; gap: 3px; color: var(--saas-fg, #f1f5f9); }
-.toggleText small { color: var(--saas-muted, #94a3b8); font-size: 13.5px; }
-.switch { appearance: none; flex: none; width: 56px; height: 32px; border-radius: 999px; border: 1px solid var(--saas-input-line, #334155); background: var(--saas-input, #0f172a); position: relative; cursor: inherit; margin: 0; }
-.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--saas-muted, #94a3b8); transition: transform .16s ease, background .16s ease; }
-.switch:checked { background: #0f766e; border-color: #2dd4bf; }
-.switch:checked::after { transform: translateX(24px); background: #5eead4; }
-.switch:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 3px; }
-.switch:disabled { cursor: not-allowed; }
-@media (prefers-reduced-motion: reduce) { .switch::after { transition: none; } }
+.barFill-unknown { background: var(--saas-muted); }
+.criterionDetail { font-size: 11.5px; }
+.criterionDetail summary { cursor: pointer; }
+.criterionDetail p { margin-top: 5px; }
+.toggleRow { display: flex; align-items: center; justify-content: space-between; gap: 18px; cursor: pointer; }
+.toggleText { display: grid; gap: 3px; }
+.toggleText strong { font-size: 14px; font-weight: 600; }
+.toggleText small { color: var(--saas-muted); font-size: 12px; }
+.switch { position: relative; flex: none; width: 52px; height: 30px; border-radius: 999px; }
+.switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; opacity: 0; }
+.switch:has(input:focus-visible) { outline: 2px solid var(--saas-link); outline-offset: 3px; }
+.switch:has(input:not(:checked)) { background: var(--dash-border); }
+.switch:has(input:not(:checked))::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: white;
+  pointer-events: none;
+}
+@media (max-width: 800px) {
+  .section .download { width: 100%; }
+}
+@media (forced-colors: active) {
+  .switch input { opacity: 1; }
+  .switch::after, .switch > :not(input) { display: none; }
+}
 </style>

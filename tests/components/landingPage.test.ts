@@ -215,7 +215,7 @@ describe('landing page', () => {
       const main = wrapper.get('main')
       await vi.waitFor(() => expect(main.findAll('a').some(link => /Créer un projet/.test(link.text()))).toBe(true))
       const create = main.findAll('a').find(link => /Créer un projet/.test(link.text()))
-      expect(create?.attributes('href')).toBe('/dashboard/projets')
+      expect(create?.attributes('href')).toBe('/dashboard/projets#nouveau-projet')
       // Connecté : plus d'« Essayer gratuitement » dans la page, plus de
       // « Voir le câblage » ; en-tête vignette inchangée.
       expect(main.findAll('a').filter(link => /Essayer gratuitement/.test(link.text()))).toHaveLength(0)

@@ -1,43 +1,83 @@
 <script setup lang="ts">
-// Onglet enseignant « Projets par classe » (SPEC-81) : projets cloud
-// regroupés par classe, auteur élève, consultation en lecture seule.
-// L'ouverture dans l'éditeur se fait sur une copie locale : les
-// modifications de l'enseignant ne sont jamais renvoyées à l'élève.
-defineProps<{ groups: any[], consultation?: any | null }>()
+// SPEC-81 : l'enseignant consulte une copie sans modifier le projet élève.
+import { ref, watch } from 'vue'
+import { dashboardTabPath } from '#shared/saas/dashboardTabs'
+import ui from '~/assets/css/dashboard.module.css'
+
+interface StudentProject {
+  id: number
+  name: string
+  authorDisplayName: string
+  updatedAt: string
+}
+const props = defineProps<{
+  groups: {
+    class: { id: number, name: string }
+    projects: (StudentProject & { blockCount: number })[]
+  }[]
+  consultation?: {
+    project: StudentProject & { className: string, createdAt: string }
+    content: { blocks: unknown[] }
+  } | null
+}>()
 const emit = defineEmits<{ consult: [projectId: number] }>()
-const date = (value: string) => value ? new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' })
+const blocksLabel = (count: number) => `${count} bloc${count > 1 ? 's' : ''} à la racine`
+const consultationPanel = ref<HTMLElement | null>(null)
+watch(() => props.consultation, () => consultationPanel.value?.focus(), { flush: 'post' })
 </script>
+
 <template>
-  <div :class="$style.wrap">
-    <p v-if="!groups.length">Aucune classe pour le moment. Créez une classe dans « Ma classe », générez un code de session, puis les projets créés par vos élèves pendant la session apparaîtront ici.</p>
-    <section v-for="group in groups" :key="group.class.id" :class="$style.group" :aria-label="`Projets de ${group.class.name}`">
-      <h3>{{ group.class.name }} <span>({{ group.projects.length }} projet(s))</span></h3>
-      <p v-if="!group.projects.length">Aucun projet de classe pour le moment.</p>
-      <ul v-else :class="$style.list">
+  <div :class="ui.stack">
+    <section v-if="consultation" ref="consultationPanel" tabindex="-1" :class="ui.panel" aria-label="Consultation du projet">
+      <div>
+        <h3 :class="ui.title">{{ consultation.project.name }} — par {{ consultation.project.authorDisplayName }}</h3>
+        <p :class="ui.muted">Consultation en lecture seule ({{ consultation.project.className }}). Le projet de l’élève reste inchangé.</p>
+      </div>
+      <DashboardProjectPreview :blocks="consultation.content.blocks" />
+      <p :class="ui.muted">
+        {{ blocksLabel(consultation.content.blocks.length) }} · Créé le {{ date.format(new Date(consultation.project.createdAt)) }}
+        · Modifié le {{ date.format(new Date(consultation.project.updatedAt)) }} (Paris)
+      </p>
+      <div :class="ui.actions">
+        <NuxtLink :to="`/editor/?projetClasse=${consultation.project.id}`" :class="ui.primary">Ouvrir une copie dans l'éditeur</NuxtLink>
+      </div>
+    </section>
+    <p v-if="!groups.length" :class="ui.muted">
+      Aucune classe pour le moment. Créez une classe dans
+      <NuxtLink :class="ui.link" :to="dashboardTabPath('classes')">Ma classe</NuxtLink> puis générez un code de session.
+      Les projets créés par vos élèves pendant la session apparaîtront ici.
+    </p>
+    <section v-for="group in groups" :id="`classe-${group.class.id}`" :key="group.class.id"
+      :class="ui.panel" :aria-label="`Projets de ${group.class.name}`">
+      <div :class="ui.row">
+        <h3 :class="ui.title">{{ group.class.name }}</h3>
+        <span :class="ui.badge">{{ group.projects.length }} projet{{ group.projects.length > 1 ? 's' : '' }}</span>
+      </div>
+      <p v-if="!group.projects.length" :class="ui.muted">Aucun projet de classe pour le moment.</p>
+      <ul v-else :class="[ui.list, $style.projects]">
         <li v-for="p in group.projects" :key="p.id">
-          <strong>{{ p.name }}</strong>
-          <span>par {{ p.authorDisplayName }}</span>
-          <span>{{ p.blockCount }} bloc(s) · modifié le {{ date(p.updatedAt) }}</span>
-          <button type="button" @click="emit('consult', p.id)">Consulter</button>
-          <NuxtLink :to="`/editor/?projetClasse=${p.id}`">Ouvrir dans l'éditeur</NuxtLink>
+          <div>
+            <strong>{{ p.name }}</strong> <span>par {{ p.authorDisplayName }}</span>
+            <p :class="ui.muted">{{ blocksLabel(p.blockCount) }} · Modifié le {{ date.format(new Date(p.updatedAt)) }} (Paris)</p>
+          </div>
+          <div :class="ui.actions">
+            <button type="button" :class="ui.primary" @click="emit('consult', p.id)">Consulter</button>
+            <NuxtLink :to="`/editor/?projetClasse=${p.id}`" :class="ui.secondary">Ouvrir dans l'éditeur</NuxtLink>
+          </div>
         </li>
       </ul>
     </section>
-    <section v-if="consultation" :class="$style.consult" aria-label="Consultation du projet">
-      <h3>{{ consultation.project.name }} — par {{ consultation.project.authorDisplayName }}</h3>
-      <p>Consultation en lecture seule ({{ consultation.project.className }}) : le projet de l'élève n'est pas modifié.</p>
-      <p>{{ consultation.content.blocks.length }} bloc(s) à la racine · créé le {{ date(consultation.project.createdAt) }} · modifié le {{ date(consultation.project.updatedAt) }}</p>
-      <NuxtLink :to="`/editor/?projetClasse=${consultation.project.id}`" :class="$style.primary">Ouvrir une copie dans l'éditeur</NuxtLink>
-    </section>
   </div>
 </template>
+
 <style module>
-.wrap { display: grid; gap: 18px; }
-.group h3 span { color: var(--saas-muted, #94a3b8); font-weight: 500; }
-.list { display: grid; gap: 10px; list-style: none; margin-top: 10px; padding: 0; }
-.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border: 1px solid var(--saas-line, #1e293b); border-radius: 12px; background: var(--saas-card, #111a2e); padding: 13px 16px; }
-.list span { color: var(--saas-muted, #94a3b8); }
-.list button { border: 1px solid #334155; border-radius: 10px; padding: 9px 14px; color: var(--saas-label, #cbd5e1); background: transparent; cursor: pointer; margin-inline-start: auto; }
-.list a, .primary { color: var(--saas-link, #5eead4); font-weight: 700; }
-.consult { border: 1px solid #2dd4bf; border-radius: 12px; padding: 16px; display: grid; gap: 10px; justify-items: start; }
+.projects strong { font-weight: 600; }
+.projects p { margin-top: 2px; }
+.projects > li:first-child { padding-top: 0; }
+.projects > li:last-child { padding-bottom: 0; }
+@media (max-width: 800px) {
+  .projects li > div { width: 100%; }
+  .projects button, .projects a { flex: 1 1 120px; }
+}
 </style>

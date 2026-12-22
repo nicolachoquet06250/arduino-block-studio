@@ -47,7 +47,9 @@ onMounted(() => {
   // (SPEC-81), après résolution de la session serveur.
   void projects.initCloud().then(() => {
     const classProjectId = Number(route.query.projetClasse)
+    const projectId = Number(route.query.projet)
     if (Number.isInteger(classProjectId) && classProjectId > 0) void projects.openClassProjectCopy(classProjectId)
+    else if (Number.isSafeInteger(projectId) && projectId > 0) void projects.openCloudProject(projectId)
   })
   history.reset()
   window.addEventListener('keydown', onKeydown)

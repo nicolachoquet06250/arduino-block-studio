@@ -40,13 +40,24 @@ puis les onglets apparaissaient après l'affichage).
 
 ## Description
 
-### Marque et variantes des maquettes publiques
+### Marque et variantes par écran
 
 - Par défaut, `app/components/BrandMark.vue` affiche le pictogramme et le titre sur deux lignes, « Arduino Block [- suffixe] » puis « Studio ».
 - Sur l’accueil et `/abonnements`, `LandingHeader` utilise la variante `public-design`. La première ligne s’écrit « ArduinoBlock [- suffixe] ». Le pictogramme de 44 × 44 px et les deux lignes en 17 px gardent les mêmes dimensions sur mobile.
 - `app/pages/docs/[[...slug]].vue` utilise `BrandMark` avec `public-design` pour afficher le pictogramme de l’accueil en 44 × 44 px sur tous les écrans. La page fournit au composant son propre texte à droite du pictogramme via le slot par défaut. Le titre « Arduino Block [- suffixe] Studio » en 16 px gras surmonte le sous-titre « Documentation et référence des blocs » en 12 px. L’ensemble renvoie vers l’accueil.
   Si le suffixe est tronqué, le lien garde son nom accessible complet. Les actions passent à la ligne quand la largeur disponible ne permet plus de les afficher à côté du titre.
-- Sur la page de connexion, dans l’éditeur, le dashboard et l’administration, la marque mesure 44 × 44 px pour le logo et 17 px pour le titre. Jusqu’à 800 px de large, ces dimensions passent à 36 × 36 px et 14 px. Un suffixe long est tronqué visuellement.
+- Dans le dashboard, [DashboardHeader.vue](../../app/components/saas/DashboardHeader.vue)
+  utilise la variante `dashboard` de [BrandMark.vue](../../app/components/BrandMark.vue).
+  Au-delà de 800 px, le navigateur affiche le logo complet
+  `/figma-dashboard/logo.png` en 52 × 45 px. Le titre « Arduino Block [- suffixe] Studio »
+  en 18 px surmonte la mention « Mon espace client » en 12 px.
+  Jusqu’à 800 px inclus, l’élément `picture` sélectionne
+  `/figma-public/pictogramme.png` en 28 × 28 px et le titre passe à 15 px.
+  « Mon espace client » reste accessible aux lecteurs d’écran.
+- Sur la page de connexion, dans l’éditeur et dans l’administration, le logo
+  mesure 44 × 44 px et le titre est en 17 px. Jusqu’à 800 px de large, ces
+  dimensions passent à 36 × 36 px et 14 px. Un suffixe long est tronqué
+  visuellement.
 - Les écrans de chargement statiques (éditeur, VR) n'affichent plus
   le suffixe codé en dur : « Arduino Block » / « Studio ».
 
@@ -120,9 +131,11 @@ Unitaires `tests/unit/saasTitleSuffix.test.ts`
 `04`), e2e `E2E-SAAS-52` (HTML initial de chaque onglet sans
 « Chargement… », redirection déconnecté, suffixe ICARE défini en
 Préférences, header/footer home/éditeur/docs/dashboard, effacement)
-et `E2E-SAAS-53` (dimensions de la marque sur l’accueil, les abonnements,
-la connexion, la documentation, l’éditeur, le dashboard et l’administration,
-champ verrouillé et refus 403 en Maker).
+et [E2E-SAAS-53](../exigences-tests/e2e-saas-53.md) (dimensions de la marque
+sur l’accueil, les abonnements, la connexion, la documentation, l’éditeur,
+le dashboard et l’administration, champ verrouillé et refus 403 en Maker).
+Dans les préférences du dashboard, le test vérifie aussi le chemin de
+l’image sélectionnée par le navigateur via `currentSrc` après son décodage.
 
 ## Références
 

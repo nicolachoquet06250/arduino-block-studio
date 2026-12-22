@@ -1,47 +1,41 @@
 ---
 id: "E2E-SAAS-33"
-titre: "Exigence de test — footer mobile, liens légaux et Documentation restent à droite après retour à la ligne"
+titre: "Exigence de test — pied de page Figma partagé entre abonnements et dashboard"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-22
+mise_a_jour: "2026-12-22"
 ---
 
-# Exigence de test — footer mobile, liens légaux et Documentation restent à droite après retour à la ligne
+# Exigence de test — pied de page Figma partagé entre abonnements et dashboard
 
 ## Contexte
 
-La variante publique de `app/components/AppFooter.vue` suit les cadres Figma. La règle d’alignement à droite est conservée sur le dashboard.
+Les abonnements et le dashboard utilisent la même variante de [AppFooter.vue](../../app/components/AppFooter.vue). Sur mobile, une barre de navigation fixe occupe le bas du dashboard.
 
 ## Objectifs
 
-Valider automatiquement la géométrie réelle du footer en viewports
-mobiles de 320 à 430 px puis sur ordinateur à 1440 px.
+Vérifier l’alignement des liens, la hauteur du pied de page et l’accès à la documentation au bas de la page.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
-- Nom / identification : `E2E-SAAS-33: footer mobile, liens légaux et Documentation restent à droite après retour à la ligne`
-- Sur la page abonnements, les liens légaux commencent à 24 px du bord gauche en mobile. À 390 px, les trois liens tiennent sur une ligne et Documentation est en dessous. Le pied mesure 188 px de haut à 390 px et 113 px à 1440 px.
-- Sur le dashboard mobile, chaque ligne du groupe a son bord droit
-  aligné sur le bord intérieur droit du footer (composition exacte des
-  lignes wrappées selon les métriques de police, alignement à droite
-  invariant), Mentions légales reste sur la ligne des liens sociaux,
-  Confidentialité reste dans la moitié droite ; en desktop, le groupe
-  tient sur une seule ligne à droite, inchangé.
+- Nom / identification : `E2E-SAAS-33: pied de page Figma partagé entre abonnements et dashboard`
+
+1. Ouvrir les abonnements et attendre le chargement des polices. À 320, 390 et 430 px, les mentions légales commencent à 24 px du bord gauche sous les liens sociaux. La documentation apparaît sur une ligne suivante. Les liens mesurés restent dans la largeur de l’écran.
+2. À 390 px, le pied de page des abonnements mesure 188 px de haut. « Confidentialité » et « Mentions légales » sont alignés. « Documentation » commence à 24 px du bord gauche.
+3. Connecter le compte Maker. À 320, 390, 412 et 430 px, retrouver les mentions légales à 24 px du bord gauche sous les réseaux sociaux. Faire défiler le dashboard jusqu’en bas et vérifier que le lien « Documentation » reste entièrement au-dessus de `#dashboard-nav`.
+4. À 1 440 px, vérifier sur les deux pages que la hauteur du pied est de 113 px et que les liens vers le profil GitHub, les mentions légales et la documentation sont alignés à moins de 3 px près.
 
 ## Contraintes et limites
 
-Mode dev documenté pour les parcours serveur, aucune donnée réelle.
-Jamais de cartes imbriquées.
+Le scénario fixe lui-même les largeurs de fenêtre et une hauteur de 915 px. Les mesures proviennent des rectangles des éléments rendus dans le navigateur.
 
 ## Validation
 
-Exécuter `npm run build` puis
-`npx playwright test tests/e2e/saasSmoke.spec.ts --project=desktop-chromium`
-(le test fixe lui-même les viewports mobile puis desktop).
+Après `npm run build`, exécuter `npx playwright test tests/e2e/saasSmoke.spec.ts -g "E2E-SAAS-33"`.
 
 ## Références
 
-[SPEC-75](../specifications/75-dashboard-client.md) · [Index des exigences](README.md)
+[SPEC-68](../specifications/68-landing-page.md) · [SPEC-75](../specifications/75-dashboard-client.md) · [Index des exigences](README.md)

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, provide, ref } from 'vue'
+import { publicThemeKey } from '~/composables/usePublicTheme'
+import ui from '~/assets/css/dashboard.module.css'
 import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
 import BrandMark from '../BrandMark.vue'
 import { clearBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
@@ -32,6 +34,7 @@ function readTheme(): Theme {
 // SPEC-91) : aucun flash de thème après hydratation. Sinon système,
 // puis localStorage en onMounted comme avant.
 const theme = ref<Theme>(props.initialTheme ?? 'system')
+provide(publicThemeKey, theme)
 function setTheme(value: Theme) {
   theme.value = value
   try {
@@ -58,7 +61,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :class="[$style.page, public && $style.pagePublic]" :data-theme="theme">
+  <div v-if="$slots.dashboard" :class="['figmaPublic', ui.dashboard]" :data-theme="theme" data-dashboard>
+    <slot name="dashboard" :logout="logout" />
+    <AppFooter documentation public-design :title-suffix="titleSuffix" />
+  </div>
+  <div v-else :class="[$style.page, public && $style.pagePublic]" :data-theme="theme">
     <div v-if="admin" :class="$style.adminBanner">SUPER ADMIN — accès restreint · Toute action est journalisée</div>
     <LandingHeader v-if="public" :theme="theme" features-href="/#fonctionnalites" @update:theme="setTheme" />
     <header v-else :class="$style.header">

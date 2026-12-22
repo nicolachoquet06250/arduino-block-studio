@@ -22,7 +22,7 @@ Hero home connecté : « Créer un projet », sans « Voir le câblage ».
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-11: connected hero becomes Créer un projet and Voir le câblage disappears`
-- Résultat attendu : « Créer un projet » ouvre `/dashboard/projets`. L’introduction ne présente plus la mention mobile ni les liens « Essayer gratuitement » et « Voir le câblage ». La vignette de profil et l’accès à la démo par la capture de câblage restent disponibles.
+- « Créer un projet » ouvre le formulaire de création via `/dashboard/projets#nouveau-projet`. L’introduction ne présente plus la mention mobile ni les liens « Essayer gratuitement » et « Voir le câblage ». La vignette de profil et l’accès à la démo par la capture de câblage restent disponibles.
 
 ## Contraintes et limites
 

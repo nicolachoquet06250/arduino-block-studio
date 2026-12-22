@@ -12,6 +12,7 @@ import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // connecté lu via la session (déconnecté : aucun suffixe).
 const props = withDefaults(defineProps<{
   publicDesign?: boolean
+  dashboard?: boolean
   section?: 'Studio' | 'Doc'
   titleSuffix?: string | null
 }>(), { section: 'Studio', titleSuffix: undefined })
@@ -23,8 +24,12 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
 </script>
 
 <template>
-  <span :class="[$style.brandLogo, publicDesign && $style.publicBrand]" data-brand-mark :aria-label="ariaLabel">
-    <img :src="publicDesign ? '/figma-public/pictogramme.png' : '/brand/pictogramme.webp'" :class="$style.brandIcon" data-brand-logo width="44" height="44" alt="" aria-hidden="true" />
+  <span :class="[$style.brandLogo, publicDesign && $style.publicBrand, dashboard && $style.dashboard]" data-brand-mark :aria-label="ariaLabel">
+    <picture v-if="dashboard" :class="$style.fullLogo">
+      <source media="(max-width:800px)" srcset="/figma-public/pictogramme.png" />
+      <img src="/figma-dashboard/logo.png" :class="$style.brandIcon" data-brand-logo width="52" height="45" alt="" />
+    </picture>
+    <img v-else :src="publicDesign ? '/figma-public/pictogramme.png' : '/brand/pictogramme.webp'" :class="$style.brandIcon" data-brand-logo width="44" height="44" alt="" aria-hidden="true" />
     <slot>
       <span :class="$style.brandWordmark">
         <span :class="$style.brandWordmarkTitle" data-brand-title>{{ publicDesign ? 'Arduino' : 'Arduino ' }}<span :class="$style.brandAccent">Block</span><template v-if="suffix"> - {{ suffix }}</template></span>
@@ -77,6 +82,13 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
 }
 
 .publicBrand { gap: 12px; }
+.dashboard { gap: 24px; }
+.fullLogo { display: block; flex: none; }
+.fullLogo .brandIcon { width:52px; height:45px; object-fit:cover; border-radius:8px; }
+@media (max-width:800px) {
+  .dashboard { gap:8px; }
+  .fullLogo .brandIcon { width:28px; height:28px; border-radius:6px; }
+}
 .publicBrand .brandIcon { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; }
 .publicBrand .brandWordmark { line-height: 24px; gap: 0; }
 .publicBrand .brandWordmarkTitle, .publicBrand .brandWordmarkSection {
