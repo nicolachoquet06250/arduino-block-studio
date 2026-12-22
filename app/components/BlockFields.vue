@@ -271,6 +271,10 @@ function charValue(field: FieldDefinition, event: Event) {
 .fieldSlot .fieldInput { min-width: 5ch; }
 .fieldSlot .textInput { min-width: 8ch; }
 .fieldSlot .fieldSelect { cursor: pointer; }
+@media (min-width: 1025px) and (pointer: fine) {
+  .fieldSlot:has(.fieldSelect) { padding-inline: 5px; gap: 2px; }
+  .fieldSlot .fieldSelect { min-width: 2ch; }
+}
 .fieldSelect option { background: var(--abs-surface); color: var(--abs-text); }
 .fieldSelect:disabled { opacity: .8; cursor: not-allowed; }
 .textInput::placeholder { color: rgb(255 255 255 / 80%); }

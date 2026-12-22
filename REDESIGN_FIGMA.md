@@ -25,6 +25,12 @@ Adapter les vues existantes à la maquette sur ordinateur et téléphone dans le
 | `1:5` / `14:1876` | [Administration](app/pages/admin.vue) | Indicateurs, clients, paiements, plans, promotions, fonctionnalités, projets, modération, rôles, audit, paramètres et confirmation des actions sensibles |
 | `13:2` / `14:4421` | [Éditeur](app/pages/editor.vue) | Blocs et emboîtements, recherche de blocs et de bibliothèques, palette repliable et panneaux mobiles |
 
+### Vérification des écrans
+
+Les 25 vues principales ont une référence en clair et sombre pour chaque largeur de 1 440 et 390 px. Les variantes annuelles à 760 px et les exemples de blocs à 1 440 px sont des extraits de composants. Ils se comparent sur leurs contrôles et les blocs communs. Les textes, le nombre de projets, les historiques et les états de compte restent variables.
+
+En recherche de blocs, la saisie non vide affiche la palette, le résumé du programme actuel et les bibliothèques Arduino activables. Le canevas reste monté. La fermeture et le glisser-déposer rendent l’éditeur complet. Hors recherche, l’utilisateur conserve les outils de simulation, de câblage et de code.
+
 ### Correspondances vérifiées
 
 Les dimensions sont en pixels CSS. Les mesures proviennent du rendu Chromium de Nuxt. Le bandeau de navigation du prototype et les cadres d’annotation sont exclus.
@@ -33,12 +39,13 @@ Les dimensions sont en pixels CSS. Les mesures proviennent du rendu Chromium de 
 | --- | --- | --- |
 | Accueil clair à 1 440 px | `3:2` | En-tête 88, introduction 1 075, fonctionnalités 350, câblage 658, pied de page 113 |
 | Accueil sombre à 1 440 px | `14:3940` | Fond `#0a0f1e`, fonctionnalités `#0b1220` sur 366, cartes `#141e33` |
-| Accueil à 390 px | `3:304` / `14:4241` | En-tête 140, marges de 24, introduction 688 au lieu de 689, pied de page 188 |
+| Accueil à 390 px | `3:304` / `14:4241` | En-tête 140, marges de 24, introduction 689, pied de page 188 |
 | Documentation | `97:320` / `97:398` | En-tête 76, début du lecteur à 116, sommaire de 380, article à 444, espace de 24 entre les deux |
-| Documentation mobile | `97:360` / `97:438` | Sommaire au-dessus de l’article à l’entrée. Panneau repliable dans une fiche. La hauteur varie avec les résultats et le clavier |
-| Client | `4:2` / `14:183` | En-tête 136 et menu 264 sur ordinateur. Largeur de contenu 358 à 390. Les sections et les raccourcis suivent les droits |
+| Tarifs mensuels | `3:89` / `3:342` / `14:4026` / `14:4279` | Section de 2 134 px sur ordinateur et 3 369 px sur mobile avec le catalogue de démo et les quatre réponses visibles |
+| Documentation mobile | `97:360` / `97:438` | En-tête de 93 px, sommaire de 702 px si le viewport le permet, article à 835 px puis pied de page à 1 432 px dans la vue de référence |
+| Client | `4:2` / `14:183` | En-tête 136 et menu 264 sur ordinateur. Largeur de contenu 358 à 390. Les rangées de projets de la vue d’ensemble ont un pas de 101 px. La grille des projets débute à 487 px sur ordinateur et la liste à 496 px sur mobile |
 | Administration | `5:2` / `14:1877` | Bandeau de 51 sur ordinateur et 33 sur mobile. Les 14 sections accessibles au propriétaire incluent les pages légales existantes |
-| Éditeur | `6:5` / `14:4425`, `97:476` / `97:583` | Onze couleurs, emboîtement de blocs, code et catalogue réels. Les liens personnels ouvrent le projet demandé après vérification de la session |
+| Éditeur | `6:5` / `14:4425`, `97:476` / `97:583` | En recherche, palette de 340 × 487 px à (32, 106) sur ordinateur et de 358 × 487 px à (16, 68) sur mobile. Programme et bibliothèques visibles ensemble |
 
 ### Historique
 
@@ -65,7 +72,8 @@ La collecte REST de `figma-pixel-perfect` et les téléchargements de ressources
 
 - La marque garde les dimensions partagées de SPEC-91. Les en-têtes gardent la déconnexion et les raccourcis utiles. Le menu mobile donne accès aux destinations autorisées.
 - L’accueil conserve les liens de démonstration et la page des abonnements. Les textes « Sans compte » et le bandeau « Éditeur gratuit » retirés à la demande du projet restent absents, y compris dans la variante sombre.
-- Les cartes et le tableau suivent le catalogue de prix, les plafonds, la disponibilité de l’essai et les droits. La question sur le prorata reste disponible. Ces contenus allongent la section par rapport aux exemples Figma.
+- Les cartes et le tableau suivent le catalogue de prix, les plafonds, la disponibilité de l’essai et les droits. La FAQ regroupe les précisions sur le prorata et le changement de plan. La hauteur reste libre quand les droits ou le texte changent.
+- Sur ordinateur, les deux retraits spécifiques à l’accueil sombre représentent 186 px dans la maquette. La présentation de l’offre annuelle est celle du produit, tandis que Figma fournit un récapitulatif des montants.
 - La documentation garde les liens vers l’index Markdown. Les réponses et sources visibles dépendent de la requête, du navigateur et des préférences du compte.
 - Le revenu mensuel récurrent est une valeur instantanée. Le graphique chronologique représente les encaissements nets, calculables à partir des factures et avoirs disponibles.
 

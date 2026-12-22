@@ -27,7 +27,7 @@ Le test confirme : **wrong MCU signature is rejected without claiming a successf
 - Fichier de test : [`tests/e2e/usbUpload.spec.ts`](../../tests/e2e/usbUpload.spec.ts)
 - Nom / identification : `wrong MCU signature is rejected without claiming a successful flash`
 - Identifiant : `E2E-C07`
-- Préconditions : Chromium utilisant un port série simulé, jamais une carte physique.
+- Préconditions : Chromium connecté avec accès à la compilation et utilisant un port série simulé, jamais une carte physique.
 - Résultat attendu : le transfert réel ne commence jamais sans carte autorisée, firmware valide et action utilisateur. Les réponses et erreurs du protocole restent observables.
 
 ### Traçabilité

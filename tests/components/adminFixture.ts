@@ -28,6 +28,9 @@ export async function mountAdmin(role = 'proprietaire') {
         { id: 4, kind: 'facture', status: 'en_attente', amountCents: 4000, createdAt: current },
       ] }
     }
+    if (url === '/api/admin/projects') return { projects: [
+      { id: 8, name: 'Feu', ownerEmail: 'alice@example.invalid', updatedAt: '2026-03-08T10:00:00Z', visibility: 'partage_lecture' },
+    ] }
     if (url === '/api/admin/users') return { users: [
       { id: 1, displayName: 'Alice', email: 'alice@example.invalid' }, { id: 2, displayName: 'Bao', email: 'bao@example.invalid' },
     ] }

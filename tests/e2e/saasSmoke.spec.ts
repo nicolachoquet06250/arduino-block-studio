@@ -126,9 +126,47 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
     expect(mentionsBox!.x).toBeCloseTo(24, 0)
     expect(docBox!.x + docBox!.width).toBeLessThanOrEqual(width - 24)
   }
+  if (width >= 1000) {
+    const manage = page.getByRole('button', { name: 'Gérer mon abonnement', exact: true })
+    const allProjects = page.getByRole('button', { name: /Voir tous mes projets/ })
+    await expect(manage).toHaveCSS('background-color', 'rgb(0, 131, 136)')
+    await expect(manage).toHaveCSS('color', 'rgb(255, 255, 255)')
+    await expect(allProjects).toHaveCSS('border-top-width', '1px')
+    const recent = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Projets récents' }) })
+    const links = recent.getByRole('link', { name: 'Ouvrir', exact: true })
+    const [first, second] = await Promise.all([links.nth(0).boundingBox(), links.nth(1).boundingBox()])
+    expect(second!.y - first!.y).toBeCloseTo(101, 0)
+  }
   // Maker illimité : aucune barre de progression (projets et historique).
   await expect(page.getByRole('progressbar')).toHaveCount(0)
-  await expect(page.getByText(/Historique de versions : illimité/)).toBeVisible()
+  await expect(page.locator('p').filter({ hasText: 'Historique de versions' })).toContainText('illimité')
+  await expect(page.getByRole('heading', { name: 'Bonjour Marie 👋' })).toBeVisible()
+  if (width >= 390 && width <= 430) {
+    await expect(page.locator('[data-settings-search-input]')).toHaveCSS('height', '68px')
+  }
+  await page.getByRole('button', { name: '+ Nouveau projet' }).click()
+  const nameInput = page.getByPlaceholder('Nom du nouveau projet')
+  await expect(nameInput).toBeFocused()
+  await nameInput.press('Escape')
+  await expect(nameInput).toBeHidden()
+  const newButton = page.getByRole('button', { name: '+ Nouveau projet' })
+  await expect(newButton).toBeFocused()
+  if (width === 1440) {
+    const search = await page.getByRole('searchbox', { name: 'Rechercher dans mes projets' }).boundingBox()
+    expect(search!.width).toBeCloseTo(758, 0)
+    expect((await page.locator('article').first().boundingBox())!.width).toBeCloseTo(532, 0)
+  }
+  // Le lien de l’accueil ouvre le formulaire même si le compte a déjà des projets.
+  await page.goto('./')
+  await page.getByRole('main').getByRole('link', { name: 'Créer un projet' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/projets$/)
+  await expect(nameInput).toBeFocused()
+  await nameInput.press('Escape')
+  await expect(newButton).toBeFocused()
+  await page.reload()
+  await expect(nameInput).toBeHidden()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Vue d’ensemble' }).click()
+  await expect(page.getByRole('heading', { name: 'Bonjour Marie 👋' })).toBeVisible()
   // Modale d'import : champ unique .ino/.hex, erreur de décompilation
   // claire sans projet créé, puis import .ino valide.
   await page.getByRole('button', { name: 'Importer .ino / .hex', exact: true }).click()
@@ -283,7 +321,7 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   await page.goto('abonnements')
   await page.getByRole('heading', { name: 'Questions sur les prix' }).scrollIntoViewIfNeeded()
   const items = page.locator('details[name="faq-prix"]')
-  await expect(items).toHaveCount(5) // + FAQ changement de plan (ADR-0036)
+  await expect(items).toHaveCount(4)
   const summaries = items.locator('summary')
   // Marker à droite, centré verticalement sur la question.
   const summaryBox = await summaries.first().boundingBox()
@@ -297,6 +335,7 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
   await summaries.first().click()
   const openedHeight = (await items.first().boundingBox())!.height
   const neighbourAfter = (await items.nth(1).boundingBox())!.height
+  await expect(items.first().locator('p')).toContainText('le même abonnement au prorata')
   expect(openedHeight).toBeGreaterThan(closedHeight)
   expect(neighbourAfter).toBeCloseTo(neighbourBefore, 0)
   await summaries.nth(1).click()
@@ -702,10 +741,10 @@ test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais imp
   await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
     .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
   const createProject = page.getByRole('main').getByRole('link', { name: 'Créer un projet' })
-  await expect(createProject).toHaveAttribute('href', /\/dashboard\/projets$/)
+  await expect(createProject).toHaveAttribute('href', /\/dashboard\/projets\?nouveau=1$/)
   await createProject.click()
   await expect(page).toHaveURL(/\/dashboard\/projets$/)
-  await expect(page.getByPlaceholder('Nom du nouveau projet')).toBeVisible()
+  await expect(page.getByPlaceholder('Nom du nouveau projet')).toBeFocused()
   // Éditeur connecté Découverte : compilation/téléversement actifs, pas de bandeau démo.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
@@ -919,6 +958,8 @@ test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Proje
   await expect(student.getByText(new RegExp(`Session active : ${className}`))).toBeVisible()
   await student.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mes projets', exact: true }).click()
   await expect(student.getByText(/Session à plusieurs active/)).toBeVisible()
+  const creation = student.getByRole('button', { name: '+ Nouveau projet' })
+  if (await creation.getAttribute('aria-expanded') === 'false') await creation.click()
   await student.getByPlaceholder('Nom du nouveau projet').fill(projectName)
   await student.getByRole('button', { name: 'Créer', exact: true }).click()
   await expect(student.getByText(/Projet créé dans la classe/)).toBeVisible()
@@ -931,9 +972,10 @@ test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Proje
   await page.reload()
   await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Projets par classe', exact: true }).click()
   await expect(page.getByRole('heading', { name: new RegExp(className) })).toBeVisible()
-  await expect(page.getByText(projectName)).toBeVisible()
-  await expect(page.getByText('par Élève Session')).toBeVisible()
-  await page.getByRole('button', { name: 'Consulter' }).first().click()
+  const classProjects = page.getByRole('region', { name: 'Projets de ' + className, exact: true })
+  await expect(classProjects.getByText(projectName)).toBeVisible()
+  await expect(classProjects.getByText('par Élève Session')).toBeVisible()
+  await classProjects.getByRole('button', { name: 'Consulter' }).click()
   await expect(page.getByText(/Consultation en lecture seule/)).toBeVisible()
   await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true }).click()
   const teacherCard = page.locator('article').filter({ hasText: className })
@@ -1002,6 +1044,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
   await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Codes promo' }).click()
+  await page.getByRole('button', { name: /Nouveau code promo/ }).click()
   await page.getByLabel('Code', { exact: true }).fill(globalCode)
   await page.getByRole('button', { name: 'Créer le code promo' }).click()
   await expect(page.getByText(globalCode)).toBeVisible()
@@ -1073,6 +1116,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await page.reload()
   await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Feature flags' }).click()
   await expect(page.getByText(/Bloque Ma classe/)).toBeVisible()
+  await page.getByRole('button', { name: /Créer ou modifier un flag/ }).click()
   await page.getByLabel('Clé').fill(flagKey)
   await page.getByLabel('Description').fill('Flag de test e2e')
   await page.getByRole('button', { name: 'Enregistrer le flag' }).click()
@@ -1866,7 +1910,7 @@ test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historiq
   expect(selfSuspend.status()).toBe(403)
 })
 
-test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aperçu côte à côte, image locale, publication, refus autres rôles', async ({ page, request, browser }, testInfo) => {
+test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aperçu côte à côte, image locale, publication, refus autres rôles', async ({ page, request, browser, baseURL }, testInfo) => {
   const marker = `Clause e2e ${testInfo.project.name} ${Date.now()}`
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   const original = (await (await page.request.get('api/admin/legal-pages/cgv')).json()).page
@@ -1929,7 +1973,7 @@ test('E2E-SAAS-39: pages légales éditables propriétaire — markdown et aper�
       ['finance@exemple.fr', devPassword('Finance'), true],
       ['marie@exemple.fr', devPassword('Maker'), false],
     ] as const) {
-      const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+      const ctx = await browser.newContext({ baseURL })
       const p2 = await ctx.newPage()
       await login(p2, email, password, totp)
       expect((await p2.request.get('api/admin/legal-pages/cgv')).status(), email).toBe(403)
@@ -2026,7 +2070,7 @@ test('E2E-SAAS-40: Super admin Readonly — dashboard complet en lecture, écrit
   void testInfo
 })
 
-test('E2E-SAAS-41: historique immuable des versions légales, restauration en brouillon, acceptation CGV enregistrée', async ({ page, request, browser }, testInfo) => {
+test('E2E-SAAS-41: historique immuable des versions légales, restauration en brouillon, acceptation CGV enregistrée', async ({ page, request, browser, baseURL }, testInfo) => {
   test.setTimeout(120_000)
   const marker = `Historique e2e ${testInfo.project.name} ${Date.now()}`
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
@@ -2061,7 +2105,7 @@ test('E2E-SAAS-41: historique immuable des versions légales, restauration en br
     const history2 = (await (await page.request.get('api/admin/legal-pages/cgv/history')).json()).versions
     expect(history2.map((v: any) => v.version)).toContain(published.version)
     // Readonly : historique et acceptations consultables, restauration refusée.
-    const roCtx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+    const roCtx = await browser.newContext({ baseURL })
     const ro = await roCtx.newPage()
     await login(ro, 'readonly@exemple.fr', devPassword('Readonly'), true)
     expect((await ro.request.get('api/admin/legal-pages/cgv/history')).status()).toBe(200)
@@ -2069,7 +2113,7 @@ test('E2E-SAAS-41: historique immuable des versions légales, restauration en br
     expect((await ro.request.post('api/admin/legal-pages/cgv/restore', { data: { version: previous.version } })).status()).toBe(403)
     await roCtx.close()
     // Acceptation CGV : refus sans case, enregistrement versionné avec session.
-    const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
+    const ctx = await browser.newContext({ baseURL })
     const client = await ctx.newPage()
     const email = `cgv-accept-${Date.now()}-${testInfo.project.name}@exemple.fr`
     await client.goto('inscription')
@@ -2237,8 +2281,8 @@ test('E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et
     ['Projets par classe', 'projets-classe', 'Projets par classe'],
     ['Mon profil', 'profil', 'Mon profil'],
     ['Mon abonnement', 'abonnement', 'Mon abonnement'],
-    ['Factures', 'factures', 'Mes factures'],
-    ['Sécurité', 'securite', 'Sécurité'],
+    ['Factures', 'factures', 'Factures'],
+    ['Sécurité', 'securite', 'Sécurité de mon compte'],
     ['Préférences', 'preferences', 'Préférences'],
     ['Aide / Support', 'aide', 'Comment pouvons-nous vous aider ?'],
   ]
@@ -2267,11 +2311,19 @@ test('E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et
   await expect(page.getByRole('heading', { name: 'Préférences' })).toBeVisible()
   await page.goBack()
   await expect(page).toHaveURL(/\/dashboard\/securite$/)
+  await page.getByLabel('Mot de passe actuel').fill('exemple')
+  await page.getByLabel('Nouveau mot de passe').fill('nouveau')
+  await page.getByLabel('Confirmer le mot de passe').fill('différent')
+  await page.getByRole('button', { name: 'Changer mon mot de passe' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Les deux mots de passe ne correspondent pas.')
   await page.goForward()
   await expect(page).toHaveURL(/\/dashboard\/preferences$/)
   // Anciennes URL et entrées connues migrées proprement.
   await page.goto('dashboard?onglet=projets')
   await expect(page).toHaveURL(/\/dashboard\/projets$/)
+  const creation = page.getByRole('button', { name: '+ Nouveau projet' })
+  await expect(creation).toBeVisible()
+  if (await creation.getAttribute('aria-expanded') === 'false') await creation.click()
   await expect(page.getByPlaceholder('Nom du nouveau projet')).toBeVisible()
   await page.goto('dashboard?onglet=abonnement&plan=maker&periode=annuel')
   await expect(page).toHaveURL(/\/dashboard\/abonnement\?plan=maker&periode=annuel$/)
@@ -2324,7 +2376,7 @@ test('E2E-SAAS-50: connexion et inscription déjà connecté redirigent selon l�
   // Ancienne destination ?onglet= migrée vers la page de l’onglet.
   await page.goto('connexion?redirect=%2Fdashboard%3Fonglet%3Dfactures')
   await expect(page).toHaveURL(/\/dashboard\/factures$/)
-  await expect(page.getByRole('heading', { name: 'Mes factures' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Factures', exact: true })).toBeVisible()
 })
 
 // Header documentation + liens aide (Nicolas 2026-12-19, SPEC-90) :
@@ -2415,13 +2467,13 @@ test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis 
   // HTML initial (avant hydratation) de chaque onglet : contenu déjà
   // présent, aucun « Chargement… », données du compte connecté.
   const tabs: Array<[string, string]> = [
-    ['vue-ensemble', 'Bonjour Nicolas Choquet'],
+    ['vue-ensemble', 'Bonjour Nicolas 👋'],
     ['projets', 'Nom du nouveau projet'],
     ['classe', 'Ma classe'],
     ['projets-classe', 'Projets par classe'],
     ['profil', 'Nom facturé'],
     ['abonnement', 'Plan actuel'],
-    ['factures', 'Mes factures'],
+    ['factures', 'Factures'],
     ['securite', 'Double authentification'],
     ['preferences', 'Suffixe du titre'],
     ['aide', 'Comment pouvons-nous vous aider ?'],

@@ -18,6 +18,7 @@ const props = defineProps<{ availableTabs?: string[] }>()
 const emit = defineEmits<{ navigate: [tab: string] }>()
 const { engineChoice } = useLocalAiReady()
 const query = ref('')
+const placeholder = 'Ex. : activer la double authentification, changer mon thème…'
 const loading = ref(false)
 const answer = ref('')
 const error = ref('')
@@ -84,11 +85,12 @@ async function runLocalAiSearch() {
     <label :class="$style.field">
       <span :class="$style.label">Rechercher un réglage</span>
       <span :class="$style.search">
-        <span aria-hidden="true">⌕</span>
+        <span :class="$style.icon" aria-hidden="true">⌕</span>
+        <span v-if="!query" :class="$style.placeholder" aria-hidden="true">{{ placeholder }}</span>
         <input v-model="query" type="search" autocomplete="off"
-        placeholder="Ex. : activer la double authentification, changer mon thème…"
-        data-settings-search-input
-        @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
+          :placeholder="placeholder"
+          data-settings-search-input
+          @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
       </span>
     </label>
     <div v-if="query.trim() && (engineChoice === 'local' || engineChoice === 'gemini')" :class="$style.aiActions">
@@ -136,8 +138,9 @@ async function runLocalAiSearch() {
 .section, .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .label { font-size: 14px; font-weight: 700; }
 .search { position: relative; }
-.search > span { position: absolute; inset: 0 auto 0 15px; display: grid; align-items: center; font-size: 18px; color: var(--abs-muted); pointer-events: none; }
-.field .search input { height: 51px; padding: 14px 15px 14px 36px; font-size: 13.5px; }
+.placeholder { display: none; }
+.icon { position: absolute; inset: 0 auto 0 15px; display: grid; align-items: center; font-size: 18px; color: var(--abs-muted); pointer-events: none; }
+.field .search input { height: 51px; padding: 14px 15px 14px 34px; font-size: 13.5px; }
 .aiActions, .links { display: flex; gap: 10px; flex-wrap: wrap; }
 .aiButton, .link { width: min(100%, 260px); background: var(--abs-teal-strong); border: 0; color: white; font: 600 14px/1.4 var(--abs-font); border-radius: 10px; padding: 11px 18px; cursor: pointer; }
 .link { width: auto; min-width: min(100%, 220px); background: var(--abs-surface); border: 1px solid var(--dash-border); color: var(--abs-text); }
@@ -148,9 +151,14 @@ async function runLocalAiSearch() {
 .answer { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .error { color: var(--abs-danger); }
 @media (max-width: 760px) {
-  .field .search input { min-height: 48px; text-overflow: ellipsis; }
+  .search { display: grid; align-items: center; }
+  .field .search input, .placeholder { grid-area: 1/1; }
+  .field .search input { min-height: 51px; height: 100%; }
+  .field .search input::placeholder { color: transparent; }
+  .placeholder { display: block; position: relative; z-index: 1; pointer-events: none; padding: 14px 15px 14px 34px; font-size: 13.5px; line-height: 20px; color: var(--abs-muted); }
+  .search:focus-within .placeholder { visibility: hidden; }
   .aiButton, .link { width: 100%; }
-  .note { font-size: 12px; }
+  .note { font-size: 12px; line-height: 17px; }
 }
 .list { list-style: none; display: grid; }
 .item { display: grid; gap: 3px; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding: 12px 4px; cursor: pointer; color: var(--saas-fg, var(--abs-text)); font: inherit; }

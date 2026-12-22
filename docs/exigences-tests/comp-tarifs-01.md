@@ -15,6 +15,8 @@ La page d’accueil et la page des abonnements partagent les mêmes offres et re
 ## Objectifs
 
 Vérifier les trois cartes, les sept lignes du tableau et l’essai des offres payantes.
+Les offres payantes annoncent la facturation à la fin de l’essai. La FAQ rappelle la demande possible de carte par Stripe et l’annulation avant échéance pour éviter la facturation.
+Avec le catalogue par défaut, les cartes présentent respectivement huit, sept et sept lignes. Une seule ligne regroupe import et partage quand les droits sont identiques. Les deux droits restent distincts si le catalogue les dissocie.
 
 ## Description
 

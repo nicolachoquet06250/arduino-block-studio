@@ -29,11 +29,17 @@ const statusLabel = (session: any) => !session ? 'Aucune session'
 </script>
 <template>
   <div :class="$style.wrap">
-    <form :class="$style.inline" @submit.prevent="emit('create', newClass); newClass = ''">
-      <input v-model="newClass" placeholder="Nom de la classe" required aria-label="Nom de la classe" />
-      <button :class="$style.primary">Créer la classe</button>
-    </form>
-    <p v-if="!classes.length">Aucune classe pour le moment : créez-en une, puis générez un code de session à fournir à vos élèves.</p>
+    <section :class="$style.classCard">
+      <div>
+        <h3>Nouvelle classe</h3>
+        <p :class="$style.status">Créez une classe, puis générez un code de session à fournir à vos élèves.</p>
+      </div>
+      <form :class="$style.inline" @submit.prevent="emit('create', newClass); newClass = ''">
+        <input v-model="newClass" placeholder="Nom de la classe" required aria-label="Nom de la classe" />
+        <button :class="$style.primary">Créer la classe</button>
+      </form>
+      <p v-if="!classes.length" :class="$style.status">Aucune classe pour le moment.</p>
+    </section>
     <article v-for="cl in classes" :key="cl.id" :class="$style.classCard">
       <div :class="$style.head">
         <h3>{{ cl.name }}</h3>
@@ -71,8 +77,11 @@ const statusLabel = (session: any) => !session ? 'Aucune session'
         <ul v-if="cl.participants?.length" :class="$style.list">
           <li v-for="p in cl.participants" :key="p.id">
             <span :class="$style.avatar" aria-hidden="true">{{ p.displayName?.slice(0, 1).toUpperCase() }}</span>
-            <strong>{{ p.displayName }}</strong>
-            <span>{{ p.leftAt ? 'a quitté la session' : 'dans la session' }} · {{ p.projectCount }} projet(s)</span>
+            <div>
+              <strong>{{ p.displayName }}</strong>
+              <p :class="$style.status">{{ p.projectCount }} projet{{ p.projectCount > 1 ? 's' : '' }}</p>
+            </div>
+            <span :class="$style.badge">{{ p.leftAt ? 'a quitté la session' : 'dans la session' }}</span>
           </li>
         </ul>
         <p v-else>Aucun élève n'a encore rejoint cette session.</p>
@@ -97,18 +106,18 @@ const statusLabel = (session: any) => !session ? 'Aucune session'
 .inline label { display: flex; align-items: center; gap: 8px; }
 .inline select { width: auto; }
 .wrap summary { cursor: pointer; color: var(--dash-link); font-weight: 600; }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 600; border-radius: 10px; padding: 11px 20px; min-height: 42px; border: 0; cursor: pointer; }
+.primary { background: var(--abs-brand-strong); color: var(--abs-on-accent); font-weight: 600; border-radius: 10px; padding: 11px 20px; min-height: 42px; border: 0; cursor: pointer; }
 .inline button:not(.primary), .codeBox button { border: 1px solid var(--dash-border); border-radius: 10px; padding: 11px 16px; min-height: 46px; color: var(--saas-label, var(--abs-line)); background: transparent; cursor: pointer; }
 .classCard { border: 1px solid var(--saas-line, var(--abs-line)); border-radius: var(--abs-radius); background: var(--abs-surface); padding: var(--dash-padding); display: grid; gap: var(--dash-space); }
 .head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
 .badge { color: var(--saas-link, var(--abs-accent-soft)); background: var(--dash-tint); border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; }
-.status { color: var(--saas-muted, var(--abs-muted)); }
+.status { font-size: 13px; margin-top: 2px; color: var(--saas-muted, var(--abs-muted)); }
 .codeBox { border-left: 3px solid #2dd4bf; background: rgba(20, 184, 166, .1); padding: 12px 14px; display: grid; gap: 8px; justify-items: start; }
 .code { font-size: 26px; letter-spacing: .12em; color: var(--saas-link, var(--abs-accent-soft)); }
 .list { display: grid; gap: 8px; list-style: none; margin-top: 8px; padding: 0; }
 .list li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding: 10px 2px; }
-.list span { color: var(--saas-muted, var(--abs-muted)); }
-.list .avatar { display: grid; place-items: center; border-radius: 999px; width: 36px; height: 36px; background: var(--dash-tint); color: var(--dash-link); font-weight: 700; }
+.list .badge { margin-inline-start: auto; }
+.list .avatar { display: grid; place-items: center; border-radius: 999px; padding: 2px 8px; font-size: 12px; background: var(--abs-brand-strong); color: white; font-weight: 700; }
 .danger { color: light-dark(#b91c1c, #fca5a5); border: 1px solid #7f1d1d; border-radius: 10px; padding: 10px 14px; background: transparent; cursor: pointer; margin-top: 10px; }
 .wrap details { display: grid; gap: 10px; }
 @media (max-width: 760px) {

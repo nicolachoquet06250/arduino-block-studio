@@ -23,7 +23,10 @@ Vérifier l’import, le filtrage des projets et la consultation des factures su
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)`
 - L’action « Importer .ino / .hex » figure dans la vue d’ensemble. Le raccourci de l’éditeur reste dans l’en-tête. Les liens légaux occupent une ligne dédiée du pied de page sur téléphone.
+- Sur ordinateur, « Gérer mon abonnement » présente un texte blanc sur turquoise `#008388`, soit un contraste de 4,56 pour 1. « Voir tous mes projets » possède un contour. Les deux premiers liens d’ouverture de projets de la démo sont espacés verticalement de 101 px.
+- Avec des projets existants, « Créer un projet » sur l’accueil ouvre le formulaire avec le focus dans le champ de nom. Après Échap et rechargement, le formulaire reste replié.
 - L’import crée un projet visible dans la liste. La recherche le retrouve et son lien ouvre le projet via son identifiant serveur. Vérifier également l’absence des liens réservés à la classe, la consultation des factures et la navigation dans le menu mobile.
+- Vérifier le prénom, la recherche mobile de 68 px et le focus du champ de création. Échap replie ce champ et rend le focus au bouton. À 1 440 px, la recherche de projet mesure 758 px et les cartes 532 px.
 
 ## Contraintes et limites
 

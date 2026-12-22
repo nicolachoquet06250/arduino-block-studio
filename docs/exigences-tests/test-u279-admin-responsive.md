@@ -14,7 +14,7 @@ La page `app/pages/admin.vue` dessert le menu mobile et la navigation sur ordina
 
 ## Objectifs
 
-Les quatorze destinations du propriétaire sont accessibles depuis les paramètres de l’URL. Le menu indique la section active et sélectionne la première section permise pour une adresse inconnue. Le rôle Support accède aux utilisateurs sans voir les prix ni les pages légales.
+Les quatorze destinations du propriétaire sont accessibles depuis les paramètres de l’URL. Le menu indique la section active et sélectionne la première section permise pour une adresse inconnue. Les formulaires de création de codes promo et de configuration des feature flags s’ouvrent et se referment à la demande. La consultation des détails d’un projet montre sa visibilité en français. Les boutons exposent leur état via `aria-expanded`. Le rôle Support accède aux utilisateurs sans voir les prix ni les pages légales.
 
 ## Description
 

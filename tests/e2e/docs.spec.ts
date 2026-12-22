@@ -68,6 +68,12 @@ test('E2E-DOCS-03: readers can search the whole tree and return home via the bra
     await expect(sidebar).toBeVisible()
   }
   const docsSearch = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
+  if (page.viewportSize()!.width <= 480) {
+    expect((await page.locator('header').boundingBox())!.height).toBe(93)
+    expect((await sidebar.boundingBox())!.width).toBe(page.viewportSize()!.width - 32)
+  }
+  await docsSearch.fill('allumer une LED')
+  await expect(page.getByRole('navigation', { name: 'Pages de documentation' }).getByRole('link').first()).toBeVisible()
   await docsSearch.fill('architecture')
   const docsResults = page.getByRole('navigation', { name: 'Pages de documentation' })
   await expect(docsResults.getByRole('link').first()).toBeVisible()

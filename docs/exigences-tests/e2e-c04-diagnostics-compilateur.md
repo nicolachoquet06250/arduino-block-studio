@@ -27,7 +27,7 @@ Le test **E2E-C04** vérifie que le programme montre la vraie information dispon
 - Fichier de test : [`tests/e2e/compiler.spec.ts`](../../tests/e2e/compiler.spec.ts)
 - Nom / identification : `a blocked Worker script reports a browser-level failure without inventing GCC output`
 - Identifiant : `E2E-C04`
-- Préconditions : Chromium avec build Vite et ressources AVR, puis interception de la requête Worker.
+- Préconditions : Chromium avec ressources AVR, puis interception de la requête du Worker dans le répertoire `_nuxt` ou `assets` du build.
 - Résultat attendu : Si le fichier JavaScript du Worker est bloqué, une erreur navigateur explicite remplace l'ancien message générique.
 
 ### Traçabilité

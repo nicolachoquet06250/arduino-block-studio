@@ -18,6 +18,8 @@ Vérifier automatiquement le comportement : spaces icons and labels within heade
 
 ## Description
 
+La documentation utilise la marque commune avec le libellé de section « Doc » et le contexte « Documentation et référence des blocs ».
+
 ### Exigence vérifiable
 
 Le test **TEST-U050** doit réussir dans son contexte d’exécution **jsdom/Vitest**, sans avertissement de divergence fonctionnelle. Tout comportement modifié doit entraîner une mise à jour simultanée de ce document et du test.

@@ -27,6 +27,7 @@ Valider : connexion et inscription déjà connecté redirigent selon l’arrivé
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-50: connexion et inscription déjà connecté redirigent selon l’arrivée`
 - Résultat attendu : Direct vers home, interne vers page précédente, destination respectée et migrée, externe rejetée.
+- La redirection vers les factures affiche le titre exact « Factures ».
 
 ## Contraintes et limites
 

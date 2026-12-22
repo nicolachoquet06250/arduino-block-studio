@@ -5,6 +5,8 @@
 :root, [data-theme="light"] { color-scheme: light; }
 :root {
   --abs-brand: #00979d;
+  /* Texte courant sur blanc, ou texte blanc sur turquoise (contraste 4,56). */
+  --abs-brand-strong: #008388;
   --abs-teal: #14b8a6;
   --abs-teal-strong: #0d9488;
   --abs-amber: #d97706;

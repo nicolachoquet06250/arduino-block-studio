@@ -96,6 +96,16 @@ test('E2E-LAND-02: the landing hero never overflows horizontally', async ({ page
     )
     if (width >= 1280) expect(lines).toEqual([1, 1])
     if (width === 390) expect(lines).toEqual([2, 3])
+    if (width === 1440 || width === 390) {
+      const capture = await hero.locator('img[src$="/editor-screenshot.png"]').boundingBox()
+      const board = await hero.locator('img[src$="/uno-hero.webp"]').boundingBox()
+      expect(capture).not.toBeNull()
+      expect(board).not.toBeNull()
+      // Position relative pour rester indépendant du nombre de lignes du titre.
+      const [dx, dy] = width === 390 ? [141, 96] : [405, 280]
+      expect(Math.abs(board!.x - capture!.x - dx)).toBeLessThan(2)
+      expect(Math.abs(board!.y - capture!.y - dy)).toBeLessThan(2)
+    }
   }
 })
 

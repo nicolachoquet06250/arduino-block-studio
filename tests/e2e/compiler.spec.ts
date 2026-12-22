@@ -66,7 +66,7 @@ test('E2E-C04: a blocked Worker script reports a browser-level failure without i
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Worker startup error tested once')
   test.setTimeout(90_000)
   let intercepted = false
-  await page.route(/\/assets\/worker-[^/]+\.js(?:\?.*)?$/, route => {
+  await page.route(/\/(?:assets|_nuxt)\/worker-[^/]+\.js(?:\?.*)?$/, route => {
     intercepted = true
     return route.fulfill({ status: 503, contentType: 'text/plain', body: 'Worker script temporarily unavailable' })
   })

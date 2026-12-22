@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useUsbUploaderStore } from '~/stores/usbUploader'
 import { useProjectsStore } from '~/stores/projects'
 import { useHistoryStore } from '~/stores/history'
@@ -27,13 +27,51 @@ useSeoMeta({ title: editorTitle, description: editorDescription, ogTitle: editor
 const route = useRoute()
 const editorMode = ref<EditorMode>(route.query.mode === 'wiring' ? 'wiring' : 'blocks')
 const leftOpen = ref(false)
+const searching = ref(false)
+const preparingDrop = ref(false)
+function releaseDrop() { preparingDrop.value = false }
+function prepareDrop(event: MouseEvent) {
+  if (showSearch.value && event.button === 0 && (event.target as Element).closest('[data-palette-key]')) {
+    preparingDrop.value = true
+    window.addEventListener('mouseup', releaseDrop, { once: true })
+  }
+}
+const showSearch = computed(() => editorMode.value === 'blocks' && searching.value && !!ui.paletteSearch.trim())
+function closeDrawers() {
+  searching.value = false
+  leftOpen.value = false
+  ui.rightDrawerOpen = false
+  releaseDrop()
+  window.removeEventListener('mouseup', releaseDrop)
+}
+function focusPaletteToggle() {
+  void nextTick(() => {
+    const toggle = [...document.querySelectorAll<HTMLButtonElement>('button[aria-controls="mobile-palette"]')]
+      .find(button => button.offsetWidth > 0)
+    toggle?.focus({ preventScroll: true })
+  })
+}
+function closeSearch() {
+  desktopPaletteOpen.value = false
+  closeDrawers()
+  focusPaletteToggle()
+}
+function afterBlockAdded() {
+  const drawerWasOpen = leftOpen.value
+  closeDrawers()
+  if (drawerWasOpen) focusPaletteToggle()
+}
+function startDrag() {
+  // Attendre que le navigateur ait fixé l’image du glisser-déposer.
+  if (showSearch.value) requestAnimationFrame(closeDrawers)
+}
 watch(editorMode, mode => {
   if (mode === 'wiring') { leftOpen.value = false; desktopPaletteOpen.value = false }
 })
-function closeDrawers() { leftOpen.value = false; ui.rightDrawerOpen = false }
 function toggleLeft() { ui.rightDrawerOpen = false; leftOpen.value = !leftOpen.value }
 function toggleRight() { leftOpen.value = false; ui.rightDrawerOpen = !ui.rightDrawerOpen }
 function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && showSearch.value) { event.preventDefault(); closeSearch(); return }
   if (event.key === 'Escape') closeDrawers()
   if (projects.open || !(event.ctrlKey || event.metaKey) || event.altKey) return
   const element = event.target
@@ -63,25 +101,26 @@ onMounted(() => {
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('mouseup', releaseDrop)
   usb.stopWatching()
 })
 </script>
 
 <template>
   <div :class="$style.appShell" :data-theme="editorTheme" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
-    <AppHeader />
-    <div v-if="access.resolved && access.demo" :class="$style.demoBanner" role="status">
+    <AppHeader :inert="showSearch" />
+    <div v-if="access.resolved && access.demo" :class="$style.demoBanner" role="status" :inert="showSearch">
       <strong>Mode démo</strong>
       <span>Compilation et téléversement désactivés. Vos projets restent sur cet appareil.</span>
       <NuxtLink to="/connexion">Se connecter</NuxtLink>
       <NuxtLink to="/inscription">Créer un compte</NuxtLink>
     </div>
-    <div v-if="projects.classSession?.status === 'active'" :class="$style.classBanner" role="status">
+    <div v-if="projects.classSession?.status === 'active'" :inert="showSearch" :class="$style.classBanner" role="status">
       <strong>Session à plusieurs active</strong>
       <span>Classe « {{ projects.classSession.className }} » : tout nouveau projet créé sera enregistré dans le cloud dans cette classe et visible par votre enseignant, sans consommer vos projets personnels.</span>
       <NuxtLink to="/dashboard/vue-ensemble">Mon espace</NuxtLink>
     </div>
-    <div v-if="projects.classConsultation" :class="$style.classBanner" role="status">
+    <div v-if="projects.classConsultation" :inert="showSearch" :class="$style.classBanner" role="status">
       <strong>Consultation</strong>
       <span>Projet de {{ projects.classConsultation.authorDisplayName }} ({{ projects.classConsultation.className }}) ouvert en copie locale : vos modifications ne sont pas renvoyées à l'élève.</span>
       <NuxtLink to="/dashboard/projets-classe">Projets par classe</NuxtLink>
@@ -89,7 +128,7 @@ onUnmounted(() => {
     <div :class="[$style.mainLayout, (!desktopPaletteOpen || editorMode === 'wiring') ? $style.paletteCollapsed : '']"
       :data-desktop-palette="desktopPaletteOpen && editorMode === 'blocks' ? 'open' : 'closed'">
       <!-- These controls and the overlay do not exist visually in the desktop layout. -->
-      <nav :class="$style.drawerControls" aria-label="Panneaux de l'éditeur">
+      <nav :class="$style.drawerControls" :inert="showSearch" aria-label="Panneaux de l'éditeur">
         <button v-if="editorMode === 'blocks'" type="button" :class="$style.drawerToggle" aria-label="Afficher la palette de blocs"
           aria-controls="mobile-palette" :aria-expanded="leftOpen" @click="toggleLeft">
           <i class="fa-solid fa-bars" aria-hidden="true" /><span>Blocs</span>
@@ -113,17 +152,21 @@ onUnmounted(() => {
           <span>Simulateur</span><i class="fa-solid fa-sliders" aria-hidden="true" />
         </button>
       </nav>
-      <button v-if="editorMode === 'blocks'" type="button" :class="$style.desktopPaletteToggle"
+      <button v-if="editorMode === 'blocks'" type="button" :class="$style.desktopPaletteToggle" :inert="showSearch"
         :aria-label="desktopPaletteOpen ? 'Replier le panneau Palette' : 'Déplier le panneau Palette'"
         aria-controls="mobile-palette" :aria-expanded="desktopPaletteOpen"
         @click="desktopPaletteOpen = !desktopPaletteOpen">
         <i class="fa-solid" :class="desktopPaletteOpen ? 'fa-chevron-left' : 'fa-chevron-right'" aria-hidden="true" />
       </button>
-      <button v-if="leftOpen || ui.rightDrawerOpen" type="button" :class="$style.drawerBackdrop"
+      <button v-if="!showSearch && (leftOpen || ui.rightDrawerOpen)" type="button" :class="$style.drawerBackdrop"
         aria-label="Fermer les panneaux" @click="closeDrawers" />
-      <BlockPalette v-if="editorMode === 'blocks'" id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
-        @block-added="closeDrawers" @touch-drag-start="closeDrawers" />
-      <div :class="$style.workspaceRegion">
+      <EditorSearchView v-if="editorMode === 'blocks'" :active="showSearch" :preparing-drop="preparingDrop" @close="closeSearch">
+        <BlockPalette id="mobile-palette" :expanded-search="showSearch"
+          :class="!showSearch && [$style.leftDrawer, leftOpen && $style.drawerVisible]"
+          @search-input="searching = true" @mousedown="prepareDrop" @dragstart="startDrag"
+          @block-added="afterBlockAdded" @touch-drag-start="closeDrawers" />
+      </EditorSearchView>
+      <div :class="$style.workspaceRegion" :inert="showSearch && !preparingDrop">
         <div :class="$style.editorModeBar">
           <div :class="$style.editorSwitch" role="group" aria-label="Mode d'édition">
             <label :class="$style.modeControl">
@@ -143,9 +186,9 @@ onUnmounted(() => {
         <WorkspaceCanvas v-show="editorMode === 'blocks'" />
         <WiringEditor v-show="editorMode === 'wiring'" />
       </div>
-      <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, ui.rightDrawerOpen ? $style.drawerVisible : '']" />
+      <RightSidebar id="mobile-inspector" :inert="showSearch" :class="[$style.rightDrawer, ui.rightDrawerOpen ? $style.drawerVisible : '']" />
     </div>
-    <AppFooter />
+    <AppFooter :inert="showSearch" />
     <AddChildModal /><CompilationModal /><ProjectsModal /><PinDiagnostics /><LibrariesModal /><ToastArea />
   </div>
 </template>

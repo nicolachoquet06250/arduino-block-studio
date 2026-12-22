@@ -3,7 +3,7 @@ id: "E2E-R03"
 titre: "Exigence de test — left drawer opens and closes without changing its category UI"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — left drawer opens and closes without changing its category UI
@@ -17,6 +17,8 @@ Exigence associée au test E2E Playwright intitulé « left drawer opens and clo
 Vérifier automatiquement le comportement : left drawer opens and closes without changing its category UI.
 
 ## Description
+
+La recherche ouverte ordonne verticalement les résultats, le programme et le catalogue des bibliothèques. La commande de retour puis le clic sur le fond du tiroir rouvert sont vérifiés séparément. Après un ajout au clavier, le bouton d’ouverture retrouve le focus.
 
 ### Exigence vérifiable
 

@@ -11,6 +11,13 @@ function closeMobileNav() {
   mobileNavOpen.value = false
   menuButton.value?.focus({ preventScroll: true })
 }
+function onMenuFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget
+  if (!mobileNavOpen.value || !(next instanceof Node)) return
+  // Tab peut quitter le menu dans les deux sens. Conserver la nouvelle cible
+  // du clavier, contrairement à Échap qui rend le focus au bouton.
+  if (next !== menuButton.value && !menu.value?.contains(next)) mobileNavOpen.value = false
+}
 async function toggleMobileNav() {
   if (mobileNavOpen.value) return closeMobileNav()
   mobileNavOpen.value = true
@@ -88,6 +95,13 @@ const tabKeys = computed(() => groups.value.flatMap(([, items]) => items.map(([k
 const quickLinks = [
   ['kpi', 'Vue d’ensemble'], ['users', 'Utilisateurs'], ['subscriptions', 'Paiements'], ['support', 'Support'],
 ] as const
+const activeShortcut = computed(() => {
+  const section = tab.value ?? ''
+  if (['subscriptions', 'plans', 'promos'].includes(section)) return 'subscriptions'
+  if (['users', 'admins'].includes(section)) return 'users'
+  if (['projects', 'support'].includes(section)) return 'support'
+  return section === 'kpi' ? 'kpi' : undefined
+})
 const shortcuts = computed(() => quickLinks.filter(([key]) => tabKeys.value.includes(key)))
 const tab = computed(() => {
   const key = route.query.tab
@@ -103,22 +117,32 @@ const date = (value?: string) => value
   ? new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
   : '—'
 const initials = (value?: string) => (value || '?').trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
-const planLabel = (code: string) => plans.value.find(plan => plan.code === code)?.name ?? code
+const defaultPlans: Record<string, string> = { decouverte: 'Découverte', maker: 'Maker', classe_pro: 'Classe & Pro' }
+const planLabel = (code: string) => plans.value.find(plan => plan.code === code)?.name ?? defaultPlans[code] ?? code
 const tabTitle = computed(() => groups.value.flatMap(([, items]) => items).find(([key]) => key === tab.value)?.[1])
-const demoTab = computed(() => session.value?.devMode && ['kpi', 'users', 'subscriptions', 'promos', 'projects', 'support', 'audit'].includes(tab.value ?? ''))
+const demoTab = computed(() => session.value?.devMode && ['kpi', 'users', 'subscriptions', 'promos', 'projects', 'support', 'admins', 'audit'].includes(tab.value ?? ''))
 const subtitles = computed<Record<string, string>>(() => ({
   kpi: `${new Date().toLocaleDateString('fr-FR', { dateStyle: 'full' })} · revenus et abonnés de la plateforme`,
-  users: `${users.value.length} comptes clients · recherche instantanée · les actions sensibles sont journalisées`,
+  users: `${users.value.length} comptes clients · recherche instantanée · la confirmation des actions sensibles est obligatoire et chaque action est journalisée`,
   subscriptions: `${kpi.value?.subscriptions ?? '—'} ${kpi.value?.subscriptions === 1 ? 'abonnement actif' : 'abonnements actifs'} · ${kpi.value?.unpaid ?? '—'} ${kpi.value?.unpaid === 1 ? 'paiement en échec' : 'paiements en échec'} · factures et avoirs`,
   plans: 'Modifiez les tarifs et les limites. La page d’accueil, les abonnements et les limites appliquées suivent automatiquement. Les abonnés en cours gardent leur prix jusqu’au changement d’offre.',
   promos: 'Réductions sur la première échéance, avec date de fin et plafond d’utilisation',
-  flags: 'Activez une fonctionnalité par plan, sans redéployer. Testez une nouveauté en Maker avant de l’ouvrir à tous.',
+  flags: 'Activez une fonctionnalité par plan, sans redéployer. Testez une nouveauté avec les abonnés Maker avant de l’ouvrir à tous.',
   projects: `${projects.value.length} projets cloud · modération des projets partagés publiquement`,
   support: `${support.value?.users?.length ?? '—'} comptes · ${support.value?.suspended?.length ?? '—'} suspensions en cours · historique des actions`,
   admins: 'Qui a accès à ce back-office, et avec quels droits. Ce sont les seules personnes qui voient cette page.',
   audit: 'Qui a fait quoi, quand, dans ce back-office. Aucune entrée ne peut être modifiée ou effacée, même par le propriétaire.',
   settings: 'Réglages généraux de la plateforme — chaque changement est inscrit au journal d’audit.',
 }))
+const accountNames = computed(() => new Map(users.value.map(user => [user.email, user.displayName])))
+const projectDetail = ref<string | number | null>(null)
+const accessNames: Record<string, string> = {
+  prive: 'Privé', partage_lecture: 'Partagé en lecture', partage_edition: 'Partagé en édition', public: 'Public',
+}
+const paymentStates: Record<string, string> = {
+  actif: 'Actif', annule: 'Annulé', essai: 'Essai', impaye: 'Paiement échoué', pause: 'En pause',
+  en_attente: 'En attente', payee: 'Payée', rapprochee: 'Rapprochée', annulee: 'Annulée',
+}
 const roleNames: Record<string, string> = {
   proprietaire: 'Propriétaire', super_admin: 'Super admin', super_admin_readonly: 'Super admin Readonly',
   finance: 'Finance', support: 'Support',
@@ -165,6 +189,14 @@ function exportUsers() {
     ...filteredUsers.value.map(u => [u.displayName, u.email, u.planCode, u.status, u.createdAt]),
   ])
 }
+const auditLabels: Record<string, string> = {
+  'admin.designate': 'Attribution d’un rôle', 'admin.revoke': 'Révocation d’un rôle',
+  'flag.upsert': 'Enregistrement d’une fonctionnalité', 'flag.delete': 'Suppression d’une fonctionnalité',
+  'flag.enable': 'Activation d’une fonctionnalité', 'flag.disable': 'Désactivation d’une fonctionnalité',
+  'user.suspend': 'Suspension du compte', 'user.reactivate': 'Réactivation du compte',
+  'plan.update': 'Modification d’un plan', 'settings.update': 'Modification des paramètres',
+  'promo.create': 'Création d’un code promo', 'promo.cancel': 'Annulation d’un code promo',
+}
 const auditGroup = ref('Tous les types')
 const categories: Record<string, string> = {
   user: 'Clients', billing: 'Argent', subscription: 'Argent', invoice: 'Argent', plan: 'Offre & prix',
@@ -174,7 +206,7 @@ const category = (action: string) => categories[action.split(/[._-]/)[0]!] ?? 'A
 const auditGroups = computed(() => ['Tous les types', ...new Set(auditEntries.value.map(e => category(e.action)))])
 const filteredAudit = computed(() => auditEntries.value.filter(e =>
   (auditGroup.value === 'Tous les types' || auditGroup.value === category(e.action)) &&
-  e.action.toLowerCase().includes(auditFilter.value.trim().toLowerCase())))
+  [e.action, auditLabels[e.action], e.actorEmail, e.targetType, e.targetId].join(' ').toLowerCase().includes(auditFilter.value.trim().toLowerCase())))
 
 const dialog = ref<HTMLDialogElement>()
 const confirmation = ref<{ message: string, submit: () => void }>()
@@ -244,14 +276,14 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
     <div v-if="!initializing && session?.adminRole && session?.totpEnabled" :class="$style.layout" :aria-busy="!!pendingLabel" :inert="!!pendingLabel || undefined">
       <button ref="menuButton" type="button" :class="$style.burgerButton" aria-controls="admin-sections"
         :aria-expanded="mobileNavOpen" :aria-label="mobileNavOpen ? 'Fermer le menu' : 'Ouvrir le menu'"
-        @click="toggleMobileNav" @keydown.esc="closeMobileNav">
+        @click="toggleMobileNav" @keydown.esc="closeMobileNav" @focusout="onMenuFocusOut">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <path :d="mobileNavOpen ? 'M6 6l12 12M6 18L18 6' : 'M3 5h18M3 12h18M3 19h18'" />
         </svg>
       </button>
       <div v-if="mobileNavOpen" :class="$style.scrim" aria-hidden="true" @click="closeMobileNav" />
       <nav id="admin-sections" ref="menu" :class="[$style.side, mobileNavOpen && $style.navSheet]"
-        aria-label="Sections administration" @keydown.esc="closeMobileNav">
+        aria-label="Sections administration" @keydown.esc="closeMobileNav" @focusout="onMenuFocusOut">
         <template v-for="[group, items] in groups" :key="group">
           <h4 :class="$style.sideGroup">{{ group }}</h4>
           <button v-for="[key, label] in items" :key="key" type="button" :data-active="tab === key" :aria-current="tab === key ? 'page' : undefined" @click="openTab(key)">{{ label }}<span v-if="key === 'subscriptions' && kpi?.unpaid" :class="$style.badge">{{ kpi.unpaid }}</span><span v-if="key === 'support' && support?.suspended?.length" :class="$style.badge">{{ support.suspended.length }}</span></button>
@@ -274,7 +306,9 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <label><span :class="$style.mobileTitle">Recherche</span>
               <input v-model="search" type="search" placeholder="Rechercher un utilisateur…" aria-label="Rechercher un utilisateur" />
             </label>
-            <button type="button" :class="$style.secondary" @click="exportUsers">Exporter CSV</button>
+            <button type="button" :class="[$style.secondary, $style.exportUsers]" aria-label="Exporter CSV" @click="exportUsers">
+              Exporter <i class="fa-solid fa-file-excel" aria-hidden="true" />
+            </button>
           </div>
           <div :class="$style.card">
             <h3 :class="$style.mobileTitle">Clients</h3>
@@ -287,9 +321,10 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
                   <span :class="$style.avatar" aria-hidden="true">{{ initials(u.displayName) }}</span>
                   <div><strong>{{ u.displayName }}</strong><p>{{ u.email }}<template v-if="u.adminRole"> · {{ roleNames[u.adminRole] }}</template></p></div>
                 </div>
+                <p :class="$style.mobileTitle">{{ u.email }} · {{ planLabel(u.planCode) }} · inscrit le {{ date(u.createdAt) }}<template v-if="u.adminRole"> · {{ roleNames[u.adminRole] }}</template></p>
                 <span :class="$style.plan">{{ planLabel(u.planCode) }}</span>
                 <span :class="$style.status" :data-state="u.status">{{ u.status }}</span>
-                <span>{{ date(u.createdAt) }}</span>
+                <span :class="$style.registered">{{ date(u.createdAt) }}</span>
                 <button type="button" :class="$style.small" @click="openAccount(u.email)">Fiche client</button>
               </li>
             </ul>
@@ -301,11 +336,12 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <h3 :class="$style.mobileTitle">Abonnements</h3>
             <ul :class="$style.list">
               <li v-for="s in subs?.subscriptions" :key="s.id">
-                <div><strong>{{ s.email }} — {{ planLabel(s.planCode) }} {{ s.billingPeriod }}</strong>
+                <div><strong>{{ accountNames.get(s.email) || s.email }} — {{ planLabel(s.planCode) }} {{ s.billingPeriod }}</strong>
+                  <p v-if="accountNames.get(s.email)">{{ s.email }}</p>
                   <p v-if="s.trialEndsAt && s.status === 'essai'">Fin d’essai le {{ date(s.trialEndsAt) }}</p>
                   <p v-else>Depuis le {{ date(s.createdAt) }}<template v-if="s.currentPeriodEnd"> · fin de période le {{ date(s.currentPeriodEnd) }}</template></p>
                 </div>
-                <span :class="$style.status" :data-state="s.status">{{ s.status }}</span>
+                <span :class="$style.status" :data-state="s.status">{{ paymentStates[s.status] || s.status }}</span>
               </li>
             </ul>
             <p v-if="!subs?.subscriptions?.length">Aucun abonnement à afficher.</p>
@@ -317,7 +353,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
                 <div><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }} — {{ euros(i.amountCents) }}</strong>
                   <p>{{ date(i.issuedAt || i.createdAt) }}<template v-if="i.abbyLastError"> · {{ i.abbyLastError }}</template></p>
                 </div>
-                <span :class="$style.status" :data-state="i.status">{{ i.status }}</span>
+                <span :class="$style.status" :data-state="i.status">{{ paymentStates[i.status] || i.status }}</span>
               </li>
             </ul>
             <p v-if="!subs?.invoices?.length">Aucune facture à afficher.</p>
@@ -334,14 +370,14 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
               <template v-else>
                 <label>Prix Stripe mensuel
                   <select v-model="planSelection(p).monthly" :title="stripeOptions('month').find((pr: any) => pr.id === planSelection(p).monthly) ? priceOptionLabel(stripeOptions('month').find((pr: any) => pr.id === planSelection(p).monthly)) : ''" :disabled="!isOwner() || !!stripeCatalog?.error" :aria-label="`Prix Stripe mensuel ${p.name}`" required>
-                    <option value="" disabled>Choisir un prix mensuel actif…</option>
+                    <option value="" disabled>Choisir…</option>
                     <option v-if="planSelection(p).monthly && !stripeOptions('month').some((pr: any) => pr.id === planSelection(p).monthly)" :value="planSelection(p).monthly" disabled>{{ planSelection(p).monthly }} — archivé ou introuvable dans Stripe</option>
                     <option v-for="pr in stripeOptions('month')" :key="pr.id" :value="pr.id">{{ priceOptionLabel(pr) }}</option>
                   </select>
                 </label>
                 <label>Prix Stripe annuel
                   <select v-model="planSelection(p).yearly" :title="stripeOptions('year').find((pr: any) => pr.id === planSelection(p).yearly) ? priceOptionLabel(stripeOptions('year').find((pr: any) => pr.id === planSelection(p).yearly)) : ''" :disabled="!isOwner() || !!stripeCatalog?.error" :aria-label="`Prix Stripe annuel ${p.name}`" required>
-                    <option value="" disabled>Choisir un prix annuel actif…</option>
+                    <option value="" disabled>Choisir…</option>
                     <option v-if="planSelection(p).yearly && !stripeOptions('year').some((pr: any) => pr.id === planSelection(p).yearly)" :value="planSelection(p).yearly" disabled>{{ planSelection(p).yearly }} — archivé ou introuvable dans Stripe</option>
                     <option v-for="pr in stripeOptions('year')" :key="pr.id" :value="pr.id">{{ priceOptionLabel(pr) }}</option>
                   </select>
@@ -376,22 +412,31 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
             <h3 :class="$style.mobileTitle">Projets</h3>
             <ul :class="$style.list">
               <li v-for="p in projects" :key="p.id">
-                <div><strong>{{ p.name }}</strong><p>{{ p.ownerEmail }} · modifié le {{ date(p.updatedAt) }}</p></div>
-                <span :class="$style.status">{{ p.classId ? 'Classe' : p.visibility }}</span>
+                <div>
+                  <strong>{{ p.name }}</strong>
+                  <p>{{ p.ownerEmail }} · modifié le {{ date(p.updatedAt) }}</p>
+                  <p v-if="projectDetail === p.id" :id="'details-projet-' + p.id">
+                    Projet #{{ p.id }}<template v-if="p.classId"> · classe #{{ p.classId }}</template>
+                    · {{ accessNames[p.visibility] ?? p.visibility }} · dernière modification le {{ new Date(p.updatedAt).toLocaleString('fr-FR') }}
+                  </p>
+                </div>
+                <span :class="$style.status" :data-state="p.classId ? 'classe' : p.visibility">{{ p.classId ? 'Classe' : accessNames[p.visibility] ?? p.visibility }}</span>
+                <button type="button" :class="$style.secondary" :aria-expanded="projectDetail === p.id"
+                  :aria-controls="'details-projet-' + p.id" :aria-label="(projectDetail === p.id ? 'Masquer les détails de ' : 'Voir les détails de ') + p.name"
+                  @click="projectDetail = projectDetail === p.id ? null : p.id">{{ projectDetail === p.id ? 'Masquer' : 'Voir' }}</button>
               </li>
             </ul>
             <p v-if="!projects.length">Aucun projet cloud pour le moment.</p>
           </div>
-          <p :class="$style.muted">Vues, copies et signalements ne sont pas encore mesurés.</p>
         </section>
         <section v-else-if="tab === 'support'" :class="$style.flatSection">
-          <ModerationPanel :initial-query="moderationQuery" :users="support?.users ?? []" :history="support?.history ?? []"
+          <ModerationPanel :initial-query="moderationQuery" :plan-label="planLabel" :role-names="roleNames" :users="support?.users ?? []" :history="support?.history ?? []"
             :actor-id="session.user.id" :actor-role="session.adminRole" :read-only="isReadonly()"
             @suspend="act(() => $fetch(`/api/admin/users/${$event.userId}/suspend`, { method: 'POST', body: { reason: $event.reason, durationDays: $event.durationDays } }), 'Compte suspendu, motif et durée journalisés.', 'Suspension du compte en cours…')"
             @reactivate="act(() => $fetch(`/api/admin/users/${$event.userId}/reactivate`, { method: 'POST', body: { reason: $event.reason } }), 'Compte réactivé, motif journalisé.', 'Réactivation du compte en cours…')" />
         </section>
         <section v-else-if="tab === 'admins'" :class="$style.flatSection">
-          <p :class="$style.notice">Seul le propriétaire peut désigner ou révoquer un super admin. Son accès est non révocable.</p>
+          <p :class="$style.notice">Seul le propriétaire peut désigner ou révoquer un super admin. Les administrateurs désignés ne peuvent ni modifier leurs propres droits ni retirer ceux du propriétaire. Son accès est non révocable.</p>
           <div :class="$style.card">
             <div>
               <h3>Personnes ayant accès à l’administration</h3>
@@ -412,49 +457,59 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
               </li>
             </ul>
           </div>
-          <form v-if="isOwner()" :class="$style.card" @submit.prevent="act(() => $fetch('/api/admin/admins', { method: 'POST', body: designate }), 'Administrateur désigné et ajouté au groupe Cognito du même nom.', 'Ajout du rôle en cours…')">
-            <h3>Désigner un administrateur</h3>
-            <div :class="$style.toolbar">
-              <label>Compte de la personne à désigner
-                <select v-model.number="designate.userId" required>
-                  <option :value="0" disabled>Choisir un utilisateur</option>
-                  <option v-for="u in users" :key="u.id" :value="u.id">{{ u.email }}</option>
-                </select>
-              </label>
-              <label>Rôle accordé
-                <select v-model="designate.role">
-                  <option value="super_admin">Super admin</option>
-                  <option value="super_admin_readonly">Super admin Readonly</option>
-                  <option value="support">Support</option>
-                  <option value="finance">Finance</option>
-                </select>
-              </label>
-              <button :class="$style.primary">Désigner</button>
+          <div :class="[$style.permissions, isOwner() && $style.owner]">
+            <form v-if="isOwner()" :class="$style.card" @submit.prevent="act(() => $fetch('/api/admin/admins', { method: 'POST', body: designate }), 'Administrateur désigné et ajouté au groupe Cognito du même nom.', 'Ajout du rôle en cours…')">
+              <div>
+                <h3>Désigner un administrateur</h3>
+                <p>Choisissez un compte existant et précisez ses droits. La double authentification est obligatoire.</p>
+              </div>
+              <div :class="$style.toolbar">
+                <label>Compte de la personne à désigner
+                  <select v-model.number="designate.userId" required>
+                    <option :value="0" disabled>Choisir un utilisateur</option>
+                    <option v-for="u in users" :key="u.id" :value="u.id">{{ u.email }}</option>
+                  </select>
+                </label>
+                <label>Rôle accordé
+                  <select v-model="designate.role">
+                    <option value="super_admin">Super admin</option>
+                    <option value="super_admin_readonly">Super admin Readonly</option>
+                    <option value="support">Support</option>
+                    <option value="finance">Finance</option>
+                  </select>
+                </label>
+                <button :class="$style.primary">Désigner</button>
+              </div>
+            </form>
+            <div :class="$style.card">
+              <div>
+                <h3>Matrice de permissions par rôle</h3>
+                <p>Le propriétaire a tous les droits. Super admin Readonly : tout le dashboard en lecture seule, éditeurs de pages légales compris.</p>
+              </div>
+              <ul :class="$style.list">
+                <li v-for="[label, cap] in permissionRows" :key="cap">
+                  <strong>{{ label }}</strong>
+                  <div :class="$style.roles">
+                    <template v-if="delegatedRoles.some(role => canAdmin(role, cap))">
+                      <span v-for="role in delegatedRoles" :key="role">{{ roleNames[role] }} {{ canAdmin(role, cap) ? '✓' : '—' }}</span>
+                    </template>
+                    <span v-else>Propriétaire seul</span>
+                  </div>
+                </li>
+              </ul>
+              <p>Sur Cognito, attribuer un rôle ajoute la personne au groupe Cognito du même nom. La révocation la retire du groupe et prend effet à sa prochaine connexion. En cas d’échec, le rôle reste inchangé et l’erreur est journalisée.</p>
             </div>
-          </form>
-          <div :class="$style.card">
-            <div>
-              <h3>Matrice de permissions par rôle</h3>
-              <p>Le propriétaire a tous les droits. Super admin Readonly : tout le dashboard en lecture seule, éditeurs de pages légales compris.</p>
-            </div>
-            <ul :class="$style.list">
-              <li v-for="[label, cap] in permissionRows" :key="cap">
-                <strong>{{ label }}</strong>
-                <div :class="$style.roles">
-                  <template v-if="delegatedRoles.some(role => canAdmin(role, cap))">
-                    <span v-for="role in delegatedRoles" :key="role">{{ roleNames[role] }} {{ canAdmin(role, cap) ? '✓' : '—' }}</span>
-                  </template>
-                  <span v-else>Propriétaire seul</span>
-                </div>
-              </li>
-            </ul>
-            <p>Sur Cognito, attribuer un rôle ajoute la personne au groupe Cognito du même nom. La révocation la retire du groupe et prend effet à sa prochaine connexion. En cas d’échec, le rôle reste inchangé et l’erreur est journalisée.</p>
           </div>
         </section>
         <section v-else-if="tab === 'audit'" :class="$style.flatSection">
-          <label><span :class="$style.mobileTitle">Filtre</span>
-            <input v-model="auditFilter" type="search" placeholder="Filtrer par type d’action…" aria-label="Filtrer le journal d’audit" />
-          </label>
+          <div :class="$style.auditTools">
+            <label><span :class="$style.mobileTitle">Filtre</span>
+              <input v-model="auditFilter" type="search" placeholder="Filtrer par type d’action…" aria-label="Filtrer le journal d’audit" />
+            </label>
+            <select v-model="auditGroup" :class="$style.auditSelect" aria-label="Catégorie d’action">
+              <option v-for="group in auditGroups" :key="group">{{ group }}</option>
+            </select>
+          </div>
           <div :class="$style.filters">
             <button v-for="group in auditGroups" :key="group" type="button" :aria-pressed="auditGroup === group"
               @click="auditGroup = group">{{ group }}</button>
@@ -465,9 +520,13 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
               <li v-for="e in filteredAudit" :key="e.id">
                 <div :class="$style.identity">
                   <span :class="$style.avatar" aria-hidden="true">{{ initials(e.actorEmail) }}</span>
-                  <div><strong>{{ e.action }}</strong><p>{{ e.actorEmail }} ({{ e.actorRole }}) · {{ e.targetType }} {{ e.targetId }} · {{ new Date(e.createdAt).toLocaleString('fr-FR') }}</p></div>
+                  <div>
+                    <strong>{{ e.actorEmail }} · {{ auditLabels[e.action] ?? e.action }}</strong>
+                    <p>{{ roleNames[e.actorRole] ?? e.actorRole }} · {{ e.targetType }} {{ e.targetId }} <span v-if="auditLabels[e.action]">· <code>{{ e.action }}</code></span></p>
+                  </div>
                 </div>
                 <span :class="$style.status">{{ category(e.action) }}</span>
+                <time :datetime="e.createdAt">{{ new Date(e.createdAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) }}</time>
               </li>
             </ul>
             <p v-if="!filteredAudit.length">Aucune action à afficher.</p>
@@ -477,26 +536,30 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
           <LegalPageEditorPanel v-if="tab === key && (isOwner() || isReadonly())" :slug="slug" :label="label.replace(' (éditeur)', '')" :public-path="publicPath" :read-only="isReadonly()" />
         </template>
         <section v-if="tab === 'settings'" :class="$style.flatSection">
-          <p :class="$style.muted">Réglages du propriétaire, persistés en base et journalisés dans l’audit. Priorité : <strong>base de données &gt; variables d’environnement</strong> — l’environnement ne sert que de secours initial tant que rien n’est enregistré ici.{{ isOwner() ? '' : ' Votre rôle peut consulter ces réglages, seul le propriétaire les modifie (refus serveur).' }}</p>
           <form :class="[$style.card, $style.settings]" @submit.prevent="act(() => $fetch('/api/admin/settings', { method: 'PUT', body: { trialDays: trialForm.trialDays } }), 'Jours d’essai enregistrés : home, abonnements, dashboard et Checkout Stripe suivent.', 'Enregistrement des jours d’essai en cours…')">
             <h3>Réglages généraux</h3>
-            <strong>Essai gratuit des plans payants</strong>
+            <div>
+              <strong>Essai gratuit des plans payants</strong>
+              <p>{{ isOwner() ? 'La durée enregistrée ici est prioritaire sur les variables d’environnement.' : 'Seul le propriétaire peut modifier la durée d’essai.' }}</p>
+            </div>
             <label>Jours d’essai (0 = aucun essai)<input v-model.number="trialForm.trialDays" type="number" min="0" max="90" step="1" :disabled="!isOwner()" /></label>
             <span v-if="pricing">Valeur effective : {{ pricing.trialDays }} jour(s) — source : {{ pricing.trialSource === 'base' ? 'base de données (ce réglage)' : 'variable d’environnement NUXT_STRIPE_TRIAL_DAYS (secours, rien d’enregistré)' }}. Prix : source {{ pricing.pricesSource === 'base' ? 'base de données' : 'valeurs proposées' }}.</span>
             <button :class="$style.primary" :disabled="!isOwner()">Enregistrer les jours d’essai</button>
           </form>
           <div :class="$style.card">
             <h3>Facturation</h3>
-            <p :class="$style.muted">Les prix Stripe se sélectionnent dans « Plans &amp; prix » (listes déroulantes depuis l’API Stripe, lien vers le dashboard Stripe pour créer/modifier les prix). Inscriptions, relances de paiement, mode maintenance, émetteur et code TVA Abby restent pilotés par les variables d’environnement du pipeline : ils ne sont pas éditables ici, pour ne pas afficher de réglage sans effet réel.</p>
+            <p>Les tarifs Stripe se sélectionnent dans « Plans &amp; prix ». Les paramètres de déploiement définissent l’émetteur des factures et le code TVA Abby.</p>
+            <p>Les inscriptions, les relances de paiement et le mode maintenance dépendent aussi de la configuration du serveur.</p>
             <button v-if="tabKeys.includes('flags')" type="button" :class="$style.primary" @click="openTab('flags')">Ouvrir les feature flags</button>
           </div>
         </section>
       </div>
-      <dialog v-if="confirmation" ref="dialog" :class="$style.dialog" aria-labelledby="admin-confirm-title" @cancel.prevent="finishConfirmation(false)">
+      <dialog v-if="confirmation" ref="dialog" :class="$style.dialog" aria-labelledby="admin-confirm-title"
+        aria-describedby="admin-confirm-message" @cancel.prevent="finishConfirmation(false)">
         <div :class="$style.flatSection">
+          <span :class="$style.status">Super admin — accès restreint</span>
           <h2 id="admin-confirm-title">Confirmation d’action super admin</h2>
-          <p :class="$style.notice">Super admin — accès restreint · confirmation requise.</p>
-          <h3>{{ confirmation.message }}</h3>
+          <p id="admin-confirm-message">{{ confirmation.message }}</p>
           <p :class="$style.muted">Cette action sera inscrite au journal d’audit au nom de {{ session.user.displayName }}.</p>
           <div :class="$style.toolbar">
             <button type="button" :class="$style.primary" @click="finishConfirmation(true)">Confirmer</button>
@@ -506,7 +569,8 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
       </dialog>
       <nav :class="$style.bottomBar" aria-label="Sections principales">
         <button v-for="[key, label] in shortcuts" :key="key" type="button"
-          :aria-current="tab === key ? 'page' : undefined" @click="openTab(key)"><span aria-hidden="true" :data-icon="key" />{{ label }}</button>
+          :aria-current="tab === key ? 'page' : activeShortcut === key ? 'location' : undefined"
+          @click="openTab(key)"><span aria-hidden="true" :data-icon="key" />{{ label }}</button>
       </nav>
     </div>
     <AdminActionLoader :label="pendingLabel" />
@@ -534,10 +598,11 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
   --admin-bar: light-dark(#fde68a, #78350f);
   --admin-input-line: light-dark(#cbd5e1, var(--abs-line));
   --admin-primary: var(--abs-brand);
-  --admin-padding: 27px;
+  --admin-padding: 28px;
   --admin-radius: 10px;
   display: grid;
-  grid-template-columns: 264px minmax(0, 1fr);
+  --admin-sidebar: 264px;
+  grid-template-columns: var(--admin-sidebar) minmax(0, 1fr);
   align-items: start;
   font-size: 14px;
   line-height: 1.4;
@@ -558,6 +623,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
   color: var(--admin-ink);
   font-weight: 500;
 }
+.layout :is(h2, h3, h4) { letter-spacing: normal; }
 .side button:hover { background: var(--admin-bar); }
 .side button[data-active="true"] { background: var(--abs-amber); color: var(--abs-on-accent); font-weight: 600; }
 .sideGroup { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--abs-amber-soft); margin-top: 16px; }
@@ -581,17 +647,17 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 }
 .content { padding: 40px; overflow-wrap: anywhere; }
 .heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-.heading h2, .dialog h2 { font-size: 30px; line-height: 1.4; font-weight: 800; }
-.heading p { width: 100%; color: var(--abs-muted); }
+.heading h2 { font-size: 30px; line-height: 42px; font-weight: 800; }
+.heading p { width: 100%; line-height: 20px; color: var(--abs-muted); }
 .heading p::first-letter { text-transform: uppercase; }
-.demo { color: var(--admin-ink); background: light-dark(var(--abs-line), #1b2740); }
+.demo { line-height: 15px; color: var(--admin-ink); background: light-dark(var(--abs-line), #1b2740); }
 .card { gap: 16px; border: 1px solid var(--abs-line); border-radius: 16px; padding: var(--admin-padding); background: var(--abs-surface); }
 .card h3, .dialog h3 { font-weight: 700; font-size: 17px; }
 .card p, .muted, .detail, .settings > span { color: var(--abs-muted); font-size: 13px; }
 .error, .info { padding: 14px 20px; font-size: 14px; }
 .error { color: light-dark(#b91c1c, var(--abs-danger)); background: var(--abs-danger-bg); }
 .info { background: var(--abs-accent-bg); color: var(--abs-accent-soft); }
-.notice { padding: 12px 14px; border-radius: 14px; background: var(--admin-tint); color: var(--admin-accent); }
+.notice { padding: 20px; border: 1px solid var(--admin-bar); border-radius: 16px; line-height: 20px; background: var(--admin-tint); color: var(--admin-accent); }
 .flatSection a { color: var(--abs-accent-soft); text-decoration: underline; }
 .list { display: grid; list-style: none; margin: 0; padding: 0; }
 .list li { display: flex; align-items: center; gap: 16px; padding: 30px 0; }
@@ -601,12 +667,26 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .list li > :first-child { flex: 1; min-width: 0; }
 .list strong, .settings strong { font-weight: 600; }
 .list p { margin-top: 2px; }
+.list time { color: var(--abs-muted); font-size: 13px; }
+.status[data-state="prive"] { color: var(--abs-muted); background: var(--abs-surface-2); }
 .status::first-letter { text-transform: uppercase; }
 .status:is([data-state="actif"], [data-state="payee"], [data-state="rapprochee"]) { color: var(--admin-positive); background: var(--abs-success-bg); }
 .status:is([data-state="suspendu"], [data-state="impaye"]) { color: light-dark(#b91c1c, var(--abs-danger)); background: var(--abs-danger-bg); }
 .plan { background: light-dark(#e0f2f2, var(--abs-accent-bg)); color: var(--abs-accent-soft); }
 .toolbar, .roles, .filters { display: flex; gap: 12px; align-items: end; }
 .roles, .filters { flex-wrap: wrap; color: var(--abs-muted); font-size: 13px; }
+.filters { display: none; }
+.permissions { display: grid; align-items: start; gap: var(--admin-gap); grid-template-columns: minmax(0, 1fr); }
+.permissions.owner { grid-template-columns: minmax(310px, 39.25%) minmax(0, 1fr); }
+.permissions .toolbar { flex-direction: column; align-items: stretch; gap: 16px; }
+.permissions form { margin-top: 56px; padding-left: 72px; }
+.permissions li { padding-block: 14px; }
+.permissions .roles { font-size: 12px; }
+.permissions p { margin-top: 4px; }
+.permissions form > div > p { line-height: 1.5; }
+.permissions .roles span { white-space: nowrap; }
+.auditTools { display: grid; grid-template-columns: minmax(0, 1fr) 46%; gap: 12px; align-items: end; }
+.auditTools, .toolbar:has(.exportUsers) { padding-top: 23px; }
 .filters button { color: var(--abs-muted); padding: 7px 12px; background: var(--abs-surface-2); border-radius: 999px; }
 .filters button[aria-pressed="true"] { color: var(--admin-accent); background: var(--admin-tint); font-weight: 600; }
 .toolbar > label { flex: 1; }
@@ -628,30 +708,57 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 .primary:disabled { background: var(--abs-surface-2); color: var(--abs-muted); }
 .small { font-size: 11px; padding: 5px 10px; min-height: 28px; justify-self: start; }
 :is(.primary, .secondary, .small):hover:not(:disabled) { filter: brightness(.92); }
+.exportUsers { display: inline-flex; gap: 8px; align-items: center; justify-content: center; min-width: 129px; }
+.exportUsers i { font-size: 16px; color: var(--admin-positive); }
 .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--admin-gap); }
 .planForm { display: flex; flex-direction: column; min-width: 0; }
+@media (min-width: 1071px) {
+  .plans { align-items: start; }
+  .planForm { min-height: 580px; }
+  .planForm[data-plan="decouverte"] { margin-top: 48px; }
+  .planForm[data-plan="classe_pro"] { margin-top: 96px; }
+}
 .planForm[data-plan="maker"] { border-color: var(--abs-teal); box-shadow: inset 0 0 0 1px var(--abs-teal); }
 .planForm .primary { margin-top: auto; }
 .card > .primary { justify-self: start; }
 .planForm .primary { align-self: stretch; }
-.list .userRow, .userHead { display: grid; grid-template-columns: minmax(0, 1fr) 14% 15% 13% 17%; gap: 16px; padding-inline: 4px; font-size: 13px; }
-.userHead { color: var(--abs-muted); text-transform: uppercase; font-weight: 700; font-size: 11px; }
+.list .userRow, .userHead {
+  display: grid;
+  grid-template-columns: minmax(0, 216fr) minmax(0, 150fr) minmax(0, 190fr) minmax(0, 110fr) minmax(0, 300fr);
+  gap: 16px;
+  padding-inline: 4px;
+  font-size: 13px;
+}
+.userRow .identity { align-items: center; }
+.list .userRow .identity p { margin-top: 0; }
+.userRow .small { justify-self: start; }
+.userHead { color: var(--abs-muted); min-height: 18px; font-weight: 700; font-size: 11px; }
 .userHead + ul { border-top: 1px solid var(--abs-line); }
-.list .userRow { padding-block: 26px; }
+.list .userRow, .list .userRow:first-child { padding-block: 28px; }
+.list .userRow:last-child { padding-bottom: 12px; }
+.settings > div, .settings > label { padding-bottom: 12px; border-bottom: 1px solid var(--abs-line); }
+.settings > div p { margin-top: 4px; }
+.settings + .card { padding-inline-start: 72px; }
 .identity { display: flex; gap: 12px; align-items: center; font-size: 14px; }
 .identity p { font-size: 12px; }
 .avatar { display: grid; place-items: center; flex: none; width: 38px; height: 38px; font-size: 13px; font-weight: 700; border-radius: 50%; background: var(--abs-slate); color: white; }
 .avatar[data-owner="true"] { background: var(--abs-amber); }
 .dialog {
-  width: min(640px, 100vw - 32px);
+  inset-inline: var(--admin-sidebar) 0;
+  width: min(640px, 100vw - var(--admin-sidebar) - 48px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
   margin: auto;
   padding: 36px;
   color: var(--abs-text);
   background: var(--abs-surface);
   border-radius: 20px;
-  border: 1px solid var(--abs-line);
+  border: 0;
   overflow-wrap: anywhere;
+  font-size: 15px;
 }
+.dialog .flatSection { gap: 18px; }
+.dialog h2 { font-size: 18px; font-weight: 700; }
 .dialog::backdrop { background: rgb(15 23 42 / 45%); }
 .mobileTitle, .bottomBar, .burgerButton, .scrim { display: none; }
 @media (max-width: 1220px) {
@@ -659,10 +766,14 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
   .layout { --admin-padding: 20px; --admin-gap: 16px; }
 }
 @media (max-width: 1070px) {
-  .layout { grid-template-columns: 214px minmax(0, 1fr); }
+  .layout { --admin-sidebar: 214px; }
   .side { padding: 16px 8px; }
-  .plans { grid-template-columns: minmax(0, 1fr); }
-  .list .userRow { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 0; }
+  .plans, .permissions.owner { grid-template-columns: minmax(0, 1fr); }
+  .permissions form, .settings + .card { margin-top: 0; padding-inline-start: var(--admin-padding); }
+  .list .userRow, .list .userRow:first-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; }
+  .list .userRow > .mobileTitle { display: block; margin: 0; }
+  .list .userRow :is(.identity p, .plan, .registered) { display: none; }
+  .list .userRow .identity { align-items: start; gap: 10px; }
   .list .userRow > .identity { flex: 1 0 100%; }
   .userHead { display: none; }
   .userHead + ul { border: 0; }
@@ -671,7 +782,8 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
 }
 @media (max-width: 760px) {
   .layout {
-    --admin-padding: 15px;
+    --admin-sidebar: 0px;
+    --admin-padding: 16px;
     --admin-gap: 14px;
     --admin-primary: var(--abs-amber-strong);
     --admin-input-line: var(--abs-line);
@@ -680,33 +792,46 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
   }
   .content { padding: 16px; }
   .heading { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .heading h2, .dialog h2 { font-size: 24px; }
-  .heading p { font-size: 13px; }
+  .heading h2 { font-size: 24px; line-height: 34px; }
+  .heading p { font-size: 13px; line-height: 18px; }
+  .notice { padding: 12px 14px; font-size: 13px; line-height: 18px; border: 0; border-radius: 14px; }
+  [data-admin-tab="admins"] .demo { display: none; }
   .demo { order: -1; color: var(--admin-accent); background: var(--admin-tint); padding-inline: 9px; }
   .mobileTitle { display: block; }
   .card { gap: 12px; }
   .card h3 { font-size: 16px; }
   .list li { padding: 12px 0; gap: 8px; }
-  .list li:first-child { padding-top: 0; }
+  .list li:first-child, .list .userRow:first-child { padding-top: 0; }
   .list li:last-child { padding-bottom: 0; }
   .list li > :first-child { flex: 1 0 100%; }
-  .avatar { width: 36px; height: 36px; color: var(--admin-accent); background: var(--admin-tint); }
+  .avatar { width: 38px; height: 38px; color: var(--admin-accent); background: var(--admin-tint); }
   .small { min-height: 30px; background: var(--admin-tint); color: var(--admin-accent); border-color: transparent; border-radius: 999px; }
-  .toolbar { flex-direction: column; align-items: stretch; }
+  .toolbar { flex-direction: column; align-items: stretch; gap: 14px; }
+  .auditTools, .toolbar:has(.exportUsers) { grid-template-columns: minmax(0, 1fr); padding-top: 0; }
+  .auditSelect { display: none; }
+  .filters { display: flex; gap: 8px; }
+  .permissions .roles { flex-basis: 100%; }
+  .userRow .small { font-size: 12px; min-height: 29px; }
+  .secondary.exportUsers, [data-admin-tab="projects"] .secondary { min-height: 48px; }
   .flatSection input, .flatSection select { border-radius: 12px; }
   .primary, .secondary { min-height: 46px; }
   .card > .primary { width: 100%; }
   .planForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .planForm > :not(label) { grid-column: 1 / -1; }
   .planForm[data-plan="maker"] { box-shadow: none; border-color: var(--abs-line); }
-  .dialog { padding: 16px; border-radius: 16px; }
+  .dialog { width: calc(100vw - 32px); padding: 16px; border-radius: 16px; border: 1px solid var(--abs-line); }
+  .dialog .flatSection { gap: 12px; }
+  .dialog .toolbar { gap: 12px; }
+  .dialog h2 { font-size: 16px; }
+  .dialog p { font-size: 13px; }
+  .dialog .muted { padding-top: 12px; border-top: 1px solid var(--abs-line); }
   .side { display: none; }
   .burgerButton {
     display: grid;
     place-items: center;
     position: absolute;
     top: 40px;
-    right: 8px;
+    right: 4px;
     z-index: 62;
     width: 44px;
     height: 44px;
@@ -751,7 +876,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
     padding: 6px 4px;
     border-radius: 12px;
   }
-  .bottomBar button[aria-current="page"] { color: var(--admin-accent); background: var(--admin-tint); font-weight: 700; }
+  .bottomBar button[aria-current] { color: var(--admin-accent); background: var(--admin-tint); font-weight: 700; }
   .bottomBar span { font-weight: 700; font-size: 16px; line-height: 22px; }
   .bottomBar [data-icon="kpi"]::before { content: '⌂'; }
   .bottomBar [data-icon="users"]::before { content: '👥'; }

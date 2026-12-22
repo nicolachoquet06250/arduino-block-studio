@@ -61,10 +61,16 @@ const sections = tabs.map(tab => {
   const matches = computed(() => {
     const tokens = normalizeSearch(query.value).trim().split(/\s+/).filter(Boolean)
     if (!tokens.length) return []
-    return entries.filter(entry => {
+    const direct = entries.filter(entry => {
       const text = normalizeSearch(entry.title + ' ' + entry.sourcePath)
       return tokens.every(token => text.includes(token))
     }).slice(0, 100)
+    if (direct.length || tokens.length < 2) return direct
+    // Recherche locale dans les guides de cet onglet quand le titre seul ne suffit pas.
+    const guides = entries.filter(entry => tab.id === 'blocks' || entry.route.startsWith('specifications/'))
+    const related = selectLocalAiCandidates(guides, query.value, 3)
+    const paths = new Map(guides.map(entry => [entry.href, entry]))
+    return related.map(item => paths.get(item.href)!)
   })
   return { ...tab, entries, tree: tab.id === 'blocks' ? tree.folders[0] ?? tree : tree, query, matches }
 })
@@ -227,8 +233,7 @@ const breadcrumbs = computed(() => {
            autres pages (connecté), Se connecter / Essayer
            gratuitement (déconnecté, comme la home). -->
       <NuxtLink to="/" :class="$style.brand" aria-label="Arduino Block Doc — Accueil" data-docs-brand>
-        <BrandMark section="Doc" />
-        <span :class="$style.headerCaption">Documentation et référence des blocs</span>
+        <BrandMark section="Doc" context="Documentation et référence des blocs" />
       </NuxtLink>
       <div :class="$style.headerRight">
         <span v-if="connected" :class="$style.userChip" data-docs-user-chip>
@@ -271,6 +276,7 @@ const breadcrumbs = computed(() => {
               <i class="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </div>
+          <p v-if="section.query.value.trim()" :class="$style.searchHint">Recherchez une page dans Documentation ou une fiche dans l’onglet Blocs.</p>
           <div v-if="docsAiVisible && section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
             <button v-if="aiEngineChoice === 'local'" type="button" :class="$style.localAiButton"
               :disabled="localAiLoading" data-local-ai-run @click="runLocalAiSearch(section)">
@@ -332,15 +338,15 @@ const breadcrumbs = computed(() => {
             </nav>
             <article v-if="isHome" data-docs-markdown :class="$style.introduction">
               <h1>Documentation ArduinoBlock Studio</h1>
-              <p>Guides de démarrage et référence complète des {{ blockCount }} blocs. Recherchez une page ou un bloc dans le sommaire par mots-clés.<template v-if="docsAiVisible"> La recherche par IA utilise en priorité le modèle local de votre navigateur. Gemini prend le relais si le modèle local est indisponible.</template></p>
+              <p>Guides de démarrage et référence complète des {{ blockCount }} blocs. Recherchez une page ou un bloc dans le sommaire par mots-clés. <template v-if="docsAiVisible">L’IA locale répond en priorité dans votre navigateur. Gemini prend le relais si le modèle local est indisponible.</template><template v-else>Pour retrouver une commande, ouvrez l’onglet Blocs et saisissez son nom. Chaque fiche présente les paramètres du bloc et des exemples d’utilisation dans un programme.</template></p>
               <h2>Guides</h2>
-              <p><template v-for="([label, path], index) in guides" :key="path"><span v-if="index"> · </span><NuxtLink :to="'/docs/specifications/' + path + '/'">{{ label }}</NuxtLink></template></p>
+              <p><template v-for="([label, path], index) in guides" :key="path"><span v-if="index">{{ index === 3 ? ' et ' : ' · ' }}</span><NuxtLink :to="'/docs/specifications/' + path + '/'">{{ label }}</NuxtLink></template></p>
               <h2>Référence des blocs</h2>
               <p><template v-for="([label, path], index) in blockGroups" :key="path"><span v-if="index"> · </span><NuxtLink :to="'/docs/blocks/' + path + '/'">{{ label }}</NuxtLink></template></p>
-              <p>La recherche parcourt le catalogue de documentation et les fiches des blocs. Pour créer un câblage ou un diagramme, consultez la rubrique Aide et support de votre espace client.</p>
+              <p>La recherche s’appuie sur les guides et fiches du catalogue. Pour créer un câblage ou un diagramme, consultez la rubrique Aide et support de votre espace client.</p>
             </article>
             <details v-if="isHome" :class="$style.index">
-              <summary>Index complet du projet</summary>
+              <summary>Index complet</summary>
               <div ref="article" :class="$style.markdown" v-html="html"></div>
             </details>
             <template v-else>
@@ -400,7 +406,6 @@ const breadcrumbs = computed(() => {
 }
 .brand { display:flex; align-items:center; gap:20px; text-decoration:none; min-width:0; color:var(--abs-text); }
 .brand:focus-visible { outline:2px solid var(--abs-accent-soft); outline-offset:3px; }
-.headerCaption { color:var(--abs-muted); font-size:12px; }
 .headerRight { display:flex; gap:9px; align-items:center; }
 .userChip { display:inline-flex; align-items:center; border-radius:999px; overflow:hidden; background:light-dark(#ccfbf1,#134e4a); max-width:min(46vw,300px); }
 .userName { padding:5px 6px 5px 14px; color:var(--abs-accent-soft); font-weight:600; font-size:12px; text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -443,8 +448,11 @@ const breadcrumbs = computed(() => {
   flex-direction:column;
   gap:12px;
 }
-.sideHeading { font-size:15px; font-weight:700; }
-.tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.sideHeading { font-size:16px; line-height:22px; font-weight:700; letter-spacing:normal; }
+.searchHint { font-size:12px; line-height:17px; color:var(--abs-muted); }
+.searchField input::-webkit-search-cancel-button { display:none; }
+.tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-right:6px; align-items:start; }
+.tabs button[aria-selected="false"] { min-height:44px; }
 .tabs button, .localAiButton {
   min-height:42px;
   border:1px solid var(--control-line);
@@ -474,10 +482,10 @@ const breadcrumbs = computed(() => {
 .searchField input { min-width:0; flex:1; background:transparent; outline:none; color:var(--abs-text); }
 .searchField button { flex-shrink:0; }
 .localAi { display:flex; flex-direction:column; gap:12px; flex:0 1 auto; min-height:0; }
-.localAiButton { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:9px; padding:6px; }
+.localAiButton { margin-inline-end:6px; flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:9px; padding:6px; }
 .localAiButton:hover:not(:disabled) { filter:brightness(.92); }
 .localAiButton:disabled { opacity:.65; cursor:wait; }
-.localAiNote { flex-shrink:0; color:var(--abs-muted); font-size:12px; line-height:1.55; }
+.localAiNote { flex-shrink:0; color:var(--abs-muted); font-size:12px; line-height:17px; }
 /* Au-delà de la hauteur disponible dans la sidebar, la section
    résultat IA devient scrollable (jamais de dépassement en bas,
    sources atteignables au scroll, section plate sans carte). */
@@ -498,17 +506,21 @@ const breadcrumbs = computed(() => {
 .main, .articleArea { min-width:0; }
 .home .main { max-width:900px; }
 .index { margin-top:14px; font-size:12px; color:var(--abs-accent-soft); }
+.index summary { list-style-position: inside; }
+.content:has(.index) { position:relative; }
+.index:not([open]) { margin-top:0; }
+.index:not([open]) summary { position:absolute; top:29px; right:28px; }
 .index summary { cursor:pointer; }
 .index[open] summary { margin-bottom:16px; }
 .content { padding:28px; }
-.introduction { display:grid; gap:14px; font-size:14px; }
-.introduction h1 { font-size:32px; font-weight:800; }
-.introduction h2 { font-size:17px; font-weight:700; }
-.introduction a { color:inherit; }
-.introduction a:hover { color:var(--abs-accent-soft); text-decoration:underline; }
+.introduction { display:grid; gap:14px; font-size:14px; line-height:20px; }
+.introduction h1 { font-size:32px; font-weight:800; line-height:46px; letter-spacing:normal; }
+.introduction h2 { font-size:18px; font-weight:700; line-height:25px; letter-spacing:normal; }
+.introduction a { color:inherit; text-decoration:underline; text-decoration-color:var(--abs-accent-soft); text-underline-offset:3px; }
+.introduction a:hover, .introduction a:focus-visible { color:var(--abs-accent-soft); }
 .introduction p:first-of-type, .introduction p:last-of-type { color:var(--abs-muted); }
-.introduction p:last-of-type { font-size:12px; }
-.breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--abs-muted); font-size:12px; margin-bottom:14px; }
+.introduction p:last-of-type { font-size:12.5px; line-height:18px; }
+.breadcrumb { line-height:17px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--abs-muted); font-size:12px; margin-bottom:14px; }
 .breadcrumb a { color:var(--abs-accent-soft); font-weight:500; text-decoration:none; }
 .breadcrumb a:hover { color:var(--abs-accent-soft); }
 .breadcrumb > i { font-size:8px; }
@@ -555,13 +567,12 @@ const breadcrumbs = computed(() => {
 @media (max-width:1100px) {
   .layout { grid-template-columns:320px minmax(0, 1fr); padding:24px; }
   .header { padding-inline:24px; }
-  .headerCaption { display:none; }
 }
 @media (max-width:850px) {
   .layout { grid-template-columns:minmax(0, 1fr); padding:16px; }
   .header { padding:12px 16px; }
-  .sidebar { position:static; height:min(520px, calc(100dvh - 108px)); }
-  .sidebar:has(.localAi) { height:min(700px, calc(100dvh - 108px)); }
+  .home .header { min-height:93px; padding-inline:16px; }
+  .sidebar { position:static; height:min(702px, calc(100dvh - 112px)); }
   .shell:not(.home) .sidebar {
     position:fixed;
     z-index:22;
@@ -576,15 +587,18 @@ const breadcrumbs = computed(() => {
   .backdrop { display:block; position:fixed; inset:0; z-index:21; background:rgba(2,6,23,.65); }
   .shell:not(.home) .menuToggle { display:block; }
   .content { padding:16px; }
-  .introduction h1 { font-size:24px; }
+  .index:not([open]) summary { top:17px; right:16px; }
+  .introduction h1 { font-size:24px; line-height:35px; }
   .tryLink { display:none; }
 }
 @media (max-width:480px) {
   .header { padding:12px; }
+  .brand { max-width: 220px; }
   .userName { padding-left:10px; }
   .userName span { display:none; }
   .userChip { max-width:36vw; }
   .headerRight { gap:3px; }
+  .userName { min-width: 0; }
   .documentMeta > span:last-child { text-align:left; }
   .markdown :global(pre) { padding:12px; }
 }

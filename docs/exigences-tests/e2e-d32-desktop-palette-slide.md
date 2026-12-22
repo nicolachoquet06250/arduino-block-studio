@@ -18,6 +18,8 @@ Contrôler la géométrie réelle des panneaux, la visibilité du bouton et la c
 
 ## Description
 
+Le bouton de retour au programme depuis la recherche referme la palette et restitue toute la largeur du canevas.
+
 ### Exigence vérifiable
 
 La palette démarre fermée avec l'éditeur aligné au bord gauche ; une ouverture la fait entrer par translation et réduit l'éditeur de 340 px, puis une fermeture libère toute la marge gauche. Une nouvelle ouverture restaure les dimensions initiales et les blocs.

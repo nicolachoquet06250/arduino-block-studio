@@ -10,11 +10,13 @@ const emit = defineEmits<{
   toggle: [flag: any]
   remove: [flag: any]
 }>()
+const editing = ref(false)
 const form = ref({ key: '', description: '', enabledGlobally: false, enabledForPlans: '' })
 const isOn = (f: any) => f.enabledGlobally === true || f.enabledGlobally === 1 || f.enabledGlobally === '1'
 </script>
 <template>
   <div :class="$style.wrap">
+    <h3 :class="$style.title">Fonctionnalités par plan</h3>
     <ul v-if="flags.length" :class="$style.list">
       <li v-for="f in flags" :key="f.id">
         <div :class="$style.main">
@@ -36,15 +38,17 @@ const isOn = (f: any) => f.enabledGlobally === true || f.enabledGlobally === 1 |
       </li>
     </ul>
     <p v-else :class="$style.muted">Aucun feature flag pour le moment.</p>
-    <form v-if="!readOnly" :class="$style.form" @submit.prevent="emit('save', { ...form, enabledForPlans: form.enabledForPlans || null }); form.key = ''; form.description = ''">
-      <h3>Créer ou modifier un flag</h3>
+    <button v-if="!readOnly" type="button" :class="$style.primary" aria-controls="flag-form" :aria-expanded="editing" @click="editing = !editing">
+      {{ editing ? 'Fermer le formulaire' : '+ Créer ou modifier un flag' }}
+    </button>
+    <form v-if="!readOnly && editing" id="flag-form" :class="$style.form" @submit.prevent="emit('save', { ...form, enabledForPlans: form.enabledForPlans || null }); form.key = ''; form.description = ''">
       <label>Clé<input v-model="form.key" placeholder="cle_du_flag" required /></label>
       <label>Description<input v-model="form.description" placeholder="À quoi sert ce flag ?" /></label>
       <label>Plans activés (optionnel)<input v-model="form.enabledForPlans" placeholder="classe_pro,maker" /></label>
       <label :class="$style.check"><input v-model="form.enabledGlobally" type="checkbox" /> Activé globalement</label>
       <button :class="$style.primary">Enregistrer le flag</button>
     </form>
-    <p :class="$style.muted">Droits : super admin et propriétaire uniquement (refus serveur pour les autres rôles). Désactiver coupe le flag partout (global et plans). Supprimer revient au comportement par défaut de la fonctionnalité. Toute action est journalisée dans l'audit.</p>
+    <p v-if="editing || readOnly" :class="$style.muted">Droits : super admin et propriétaire uniquement (refus serveur pour les autres rôles). Désactiver coupe le flag partout (global et plans). Supprimer revient au comportement par défaut de la fonctionnalité. Toute action est journalisée dans l'audit.</p>
   </div>
 </template>
 <style module src="./adminControls.css"></style>

@@ -163,34 +163,22 @@ onUnmounted(() => {
   <section :class="$style.section" aria-labelledby="local-ai-title" data-local-ai-preference>
     <h3 id="local-ai-title" :class="$style.title">Recherche par IA</h3>
     <p :class="$style.text">
-      Quand le toggle ci-dessous est activé, la recherche dans la documentation et les blocs,
-      les réponses fondées sur le contenu Aide / Support et la recherche d’un réglage utilisent
-      <strong>d’abord l’IA locale</strong> (modèle Gemini Nano intégré à Chrome, API
-      <code>LanguageModel</code>) quand elle est disponible dans ce navigateur : la question et
-      les extraits restent alors sur votre appareil. <strong>Si l’IA locale n’est pas
-      disponible, Gemini côté serveur prend le relais</strong> : votre question et les extraits
-      pertinents sont envoyés à notre serveur, qui les transmet à Google Gemini (clé API côté
-      serveur uniquement). Toggle désactivé : aucune IA, recherche par mots-clés uniquement,
-      disponible dans tous les cas. Le toggle reste toujours activable, même sans modèle local
-      téléchargé.
+      La recherche dans les réglages, l’aide, les blocs et la documentation utilise
+      <strong>d’abord l’IA locale</strong> si vous l’activez. Avec Gemini Nano, votre question
+      et les extraits restent sur cet appareil. Si le modèle local est indisponible,
+      <strong>Gemini côté serveur prend le relais</strong> et notre serveur transmet ces éléments
+      à Google Gemini. Le toggle reste toujours activable. Désactivez-le pour rechercher
+      par mots-clés uniquement, sans envoi.
     </p>
     <p :class="$style.status" role="status" data-local-ai-status>{{ statusText }}</p>
     <div v-if="incompatible" :class="$style.criteria" data-local-ai-constraints>
       <p :class="$style.criteriaIntro">
-        Indicateurs par critère exigé par Chrome : barre
-        <strong :class="$style.okText">verte</strong> si le critère est OK,
-        <strong :class="$style.koText">rouge</strong> s’il ne l’est pas,
-        grise sans verdict quand le navigateur ne permet pas de le mesurer.
-        Chrome ne dit pas quelle contrainte bloque : ces indicateurs sont
-        mesurés ou estimés localement, ce n’est pas un diagnostic de Chrome.
-        La voie GPU et la voie CPU (RAM + cœurs) sont des alternatives :
-        aucun verdict global ne se déduit de ces barres, seul
-        <code>LanguageModel.availability()</code> tranche.
+        Barre <strong :class="$style.okText">verte</strong> si le critère est rempli,
+        <strong :class="$style.koText">rouge</strong> sinon, grise si la mesure est impossible.
+        Les voies CPU et GPU sont alternatives. Seul Chrome peut confirmer la compatibilité.
       </p>
       <p v-if="measurableAllOk" :class="$style.criteriaIntro" data-local-ai-measurable-ok>
-        Tous les critères mesurables sont au vert : le blocage vient donc
-        d’un critère non mesurable dans le navigateur (espace disque libre
-        ou VRAM), sans qu’il soit possible de désigner lequel.
+        Tous les critères mesurables sont au vert. Le navigateur ne peut pas vérifier l’espace libre ou la mémoire vidéo.
       </p>
       <ul :class="$style.criteriaList">
         <li v-for="criterion in criteria" :key="criterion.id" :class="$style.criterion"
@@ -214,15 +202,14 @@ onUnmounted(() => {
           <p :class="$style.criterionValue">
             {{ criterion.valueLabel }} — exigé : {{ criterion.requirementLabel }}.
           </p>
-          <p :class="$style.criterionDetail">
-            <em>{{ criterionKind(criterion) }}.</em> {{ criterion.detail }}
-          </p>
+          <details :class="$style.criterionDetail">
+            <summary>{{ criterionKind(criterion) }}</summary>
+            <p>{{ criterion.detail }}</p>
+          </details>
         </li>
       </ul>
       <p :class="$style.criteriaIntro">
-        Autre contrainte officielle, non mesurable depuis une page web :
-        une connexion illimitée ou non mesurée pour le téléchargement
-        initial du modèle Gemini Nano.
+        Le téléchargement initial de Gemini Nano nécessite une connexion illimitée ou non mesurée.
       </p>
     </div>
     <div :class="$style.downloadRow">
@@ -259,28 +246,30 @@ onUnmounted(() => {
 <style module>
 .section { border: 1px solid var(--abs-line); padding: var(--dash-padding); background: var(--abs-surface); border-radius: var(--abs-radius); display: grid; gap: var(--dash-space); font-size: 13px; }
 .title { font-size: 17px; font-weight: 700; color: var(--saas-fg, var(--abs-text)); }
-.text { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; }
+.text { color: var(--saas-muted, var(--abs-muted)); line-height: 1.4; }
 .text code { font-size: .92em; }
-.status { color: var(--saas-label, var(--abs-line)); line-height: 1.6; }
-.criteria { display: grid; gap: 14px; }
-.criteriaIntro { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; }
+.status { color: var(--saas-label, var(--abs-line)); line-height: 1.4; }
+.criteria { display: grid; gap: 8px; }
+.criteriaIntro { color: var(--saas-muted, var(--abs-muted)); line-height: 1.4; }
 .okText { color: light-dark(#15803d, #86efac); }
 .koText { color: var(--abs-danger); }
-.criteriaList { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
-.criterion { display: grid; gap: 6px; }
-.criterionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; color: var(--saas-fg, var(--abs-text)); }
-.verdict { font-weight: 800; font-size: 13.5px; }
+.criteriaList { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.criterion { display: grid; gap: 4px; }
+.criterionHead { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; color: var(--saas-fg, var(--abs-text)); }
+.verdict { font-weight: 800; font-size: 12.5px; }
 .verdict-ok { color: light-dark(#15803d, #86efac); }
 .verdict-ko { color: var(--abs-danger); }
 .verdict-unknown { color: var(--saas-muted, var(--abs-muted)); }
-.bar { height: 12px; border-radius: 999px; background: var(--saas-line, var(--abs-surface-2)); overflow: hidden; }
+.bar { height: 10px; border-radius: 999px; background: var(--saas-line, var(--abs-surface-2)); overflow: hidden; }
 .barUnknown { background: repeating-linear-gradient(45deg, var(--saas-line, var(--abs-surface-2)) 0 8px, transparent 8px 16px); border: 1px dashed var(--saas-input-line, #334155); }
 .barFill { display: block; height: 100%; border-radius: 999px; }
 .barFill-ok { background: var(--abs-success); }
 .barFill-ko { background: var(--abs-danger); }
 .barFill-unknown { background: var(--saas-muted, var(--abs-muted)); }
 .criterionValue { color: var(--saas-label, var(--abs-line)); line-height: 1.55; }
-.criterionDetail { color: var(--saas-muted, var(--abs-muted)); line-height: 1.55; font-size: 14px; }
+.criterionDetail { color: var(--abs-muted); font-size: 12px; }
+.criterionDetail summary { cursor: pointer; color: var(--dash-link); }
+.criterionValue, .criteriaIntro { font-size: 12px; line-height: 1.4; }
 .downloadRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .download { background: var(--abs-teal-strong); color: white; font-weight: 600; font-size: 14px; border: 0; border-radius: 10px; padding: 12px 22px; min-height: 48px; cursor: pointer; }
 .download:hover:not(:disabled) { background: #00737a; }
@@ -288,13 +277,13 @@ onUnmounted(() => {
 .ready { color: var(--abs-accent-soft); font-weight: 800; }
 .progressRow { display: flex; align-items: center; gap: 12px; color: var(--saas-label, var(--abs-line)); font-variant-numeric: tabular-nums; }
 .progress { width: min(420px, 60%); height: 12px; accent-color: var(--abs-accent); }
-.error { color: var(--saas-error, #fca5a5); line-height: 1.6; }
+.error { color: var(--saas-error, #fca5a5); line-height: 1.4; }
 /* Bloc plat, jamais de carte dans une carte. */
 .stalled { display: grid; gap: 12px; justify-items: start; }
 .toggleRow { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 6px; cursor: pointer; }
 .toggleDisabled { cursor: not-allowed; opacity: .65; }
 .toggleText { display: grid; gap: 3px; color: var(--saas-fg, var(--abs-text)); }
-.toggleText small { color: var(--saas-muted, var(--abs-muted)); font-size: 13.5px; }
+.toggleText small { color: var(--saas-muted, var(--abs-muted)); font-size: 12.5px; }
 .switch { appearance: none; flex: none; width: 56px; height: 32px; border-radius: 999px; border: 1px solid var(--saas-input-line, #334155); background: var(--saas-input, var(--abs-surface)); position: relative; cursor: inherit; margin: 0; }
 .switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--saas-muted, var(--abs-muted)); transition: transform .16s ease, background .16s ease; }
 .switch:checked { background: var(--abs-accent); border-color: var(--abs-accent-soft); }

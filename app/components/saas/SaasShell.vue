@@ -49,7 +49,7 @@ onUnmounted(() => {
 <template>
   <div :class="[$style.page, public && $style.pagePublic, admin && $style.pageAdmin, !admin && !public && $style.pageClient]" :data-theme="theme">
     <div v-if="admin" :class="$style.adminBanner">
-      <span :class="$style.adminPill">Super admin <span>— accès restreint</span></span>
+      <span :class="$style.adminPill"><i class="fa-solid fa-lock" aria-hidden="true" />Super admin <span>— accès restreint</span></span>
       <span :class="$style.adminNotice">Back-office de la plateforme · aucun client n’a accès à cet espace</span>
       <span :class="$style.adminJournal"><span>Toute action est </span>journalisée</span>
     </div>
@@ -160,6 +160,7 @@ onUnmounted(() => {
   font-size: 13px;
 }
 .adminPill { background: var(--abs-amber); color: white; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; }
+.adminPill i { display: none; }
 .adminJournal { margin-left: auto; font-weight: 700; color: var(--abs-amber-soft); }
 .header {
   width: 100%;
@@ -183,6 +184,12 @@ onUnmounted(() => {
 .shortcut:hover, .logout:hover { background: var(--abs-accent-bg); }
 .shortcut + .shortcut { margin-left: -20px; }
 .adminSearch { width: clamp(180px, 19.35vw, 320px); }
+@media (min-width: 1181px) {
+  .header { padding-right: 4px; }
+  .header .userChip { gap: 4px; }
+  .header .logout { width: 32px; }
+  .adminSearch { margin-top: 24px; }
+}
 .adminSearch input {
   width: 100%;
   border: 1px solid light-dark(#cbd5e1, #2c3d59);
@@ -219,12 +226,18 @@ onUnmounted(() => {
   .adminJournal { font-size: 11px; font-weight: 600; }
   .adminJournal span { display: none; }
   .adminJournal::first-letter { text-transform: uppercase; }
+  .adminPill i { display: inline-block; margin-right: 5px; font-size: 10px; }
   .adminPill { background: transparent; color: inherit; font-size: 12px; padding: 0; }
   .header { min-height: 53px; padding: 5px 52px 5px 16px; gap: 6px; }
   .pageAdmin .header { min-height: 59px; background: light-dark(#fff7ed, #292524); }
   .pageAdmin .brand { --brand-accent: var(--abs-amber-soft); }
   .userMeta, .pageAdmin .editorLink, .editorLink > span { display: none; }
   .topNav, .userChip { gap: 2px; }
+  /* L’avatar peut jouxter le menu si la navigation clavier suit l’ordre visuel. */
+  @supports (reading-flow: flex-visual) {
+    .userChip { reading-flow: flex-visual; }
+    .logout { order: -1; }
+  }
   .shortcut + .shortcut { margin-left: 0; }
   .avatar { width: 34px; font-size: 11px; background: var(--abs-accent-bg); color: var(--abs-accent-soft); }
   .pageAdmin .avatar { height: 34px; background: light-dark(#fef3c7, #451a03); color: var(--abs-amber-soft); }
@@ -236,6 +249,8 @@ onUnmounted(() => {
 }
 @media (max-width: 370px) {
   .header { padding-left: 8px; }
+  .topNav, .userChip { gap: 0; }
+  .topNav .editorLink, .shortcut, .logout { width: 28px; }
   .pageAdmin .shortcut + .shortcut { display: none; }
 }
 .main { flex: 1; width: 100%; background-image: none; overflow-wrap: anywhere; }

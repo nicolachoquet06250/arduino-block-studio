@@ -3,7 +3,7 @@ id: "SPEC-54"
 titre: "SPEC-54 — Consultation de la documentation sur le site"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-22
+mise_a_jour: "2026-12-22"
 ---
 
 # SPEC-54 — Consultation de la documentation sur le site
@@ -17,6 +17,8 @@ La documentation Markdown du répertoire `docs/` est actuellement consultable pr
 Exposer tous les fichiers `.md` de `docs/` (y compris ses sous-dossiers) sur `/docs/*`, dans une interface responsive cohérente avec le site.
 
 ## Description
+
+Sur la page d’entrée à 390 px, l’en-tête mesure 93 px et le sommaire atteint 702 px si le viewport le permet. Les onglets utilisent une hauteur de 44 px. Une requête de plusieurs mots sans titre correspondant peut proposer trois guides proches dans la rubrique active, classés localement à partir des textes. Cette sélection ne déclenche aucun appel à un service d’IA.
 
 Le lecteur présente une navigation hiérarchique **sans répertoire dupliqué**, avec un nœud unique pour chaque chemin physique sous `docs/` (par exemple `blocks/programmation-et-logique/programme/`) : les familles contiennent leurs catégories, qui contiennent les fiches ; les noms d'affichage ne servent pas d'identifiants. Il comprend un filtre textuel, le rendu des titres, tableaux, listes, blocs de code, citations, liens internes, images et ancres. Le frontmatter sert au titre mais n'est pas rendu brut. Les images locales sont incluses dans le build et les liens vers les documents deviennent des URLs de consultation. Les liens source vers l'extérieur du répertoire pointent vers GitHub.
 

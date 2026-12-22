@@ -27,6 +27,8 @@ Valider : chaque onglet du dashboard est une page distincte, refresh et avant/ar
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et avant/arrière cohérents`
 - Chaque lien des dix onglets conserve son URL, son titre et son état actif après rechargement. Sur téléphone, le menu se ferme après sélection et chaque écran tient dans la largeur de la fenêtre. Le scénario vérifie aussi l’historique de navigation et les anciennes URL.
+- Les titres des pages Factures et Sécurité de mon compte suivent la maquette. La migration de l’ancienne URL des projets donne accès au bouton de création et à son formulaire.
+- Deux saisies différentes du nouveau mot de passe affichent une erreur de confirmation sans modifier le compte.
 
 ## Contraintes et limites
 

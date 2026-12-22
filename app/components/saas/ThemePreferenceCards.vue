@@ -44,7 +44,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
   </fieldset>
 </template>
 <style module>
-.fieldset { border: 0; margin: 0; padding: 0 var(--dash-padding) 0; min-width: 0; }
+.fieldset { border: 0; margin: 0; padding: 0 var(--dash-padding); min-width: 0; }
 .legend { font-size: 17px; font-weight: 700; margin-bottom: 2px; padding-top: var(--dash-padding); color: var(--saas-fg, var(--abs-text)); }
 .description { color: var(--abs-muted); margin-bottom: 16px; font-size: 13px; }
 .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
@@ -80,12 +80,10 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
   .caption svg, .check { width: 18px; height: 18px; }
 }
 @media (max-width: 900px) {
-  .fieldset { padding: 0; }
-  .legend { padding-top: 0; }
-  .options { grid-template-columns: 1fr; }
-  .card { grid-template-columns: minmax(0, 100px) 1fr; }
-  .note { margin-top: 12px; font-size: 13px; }
-  .miniRow i { height: 8px; }
-  .miniTitle, .miniLine { height: 3px; }
+  .options { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; }
+  .card { width: min(100%, 326px); padding: 22px 18px 20px; gap: 18px; }
+  .caption { gap: 10px; font-size: 19px; }
+  .caption > svg, .check { width: 26px; height: 26px; }
+  .note { margin-top: 16px; }
 }
 </style>

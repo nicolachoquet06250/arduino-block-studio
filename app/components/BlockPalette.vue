@@ -1,17 +1,39 @@
 <script setup lang="ts">
 import blockColors from '~/assets/css/blockColors.module.css'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { blockDefinitions, categories, categoryFamilies } from '#shared/data/blocks'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useUiStore } from '~/stores/ui'
 import { useBlockDnD } from '~/composables/useBlockDnD'
 import type { BlockCategory, BlockDefinition, BlockKey, Category, CategoryFamily } from '#shared/types/blocks'
 
-const emit = defineEmits<{ 'block-added': []; 'touch-drag-start': [] }>()
+defineProps<{ expandedSearch?: boolean }>()
+const emit = defineEmits<{ 'block-added': []; 'touch-drag-start': []; 'search-input': [] }>()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const { startPaletteDrag, startTouchPaletteDrag, consumeTouchClick } = useBlockDnD()
 const editingFavorites = ref(false)
+const searchInput = ref<HTMLInputElement | null>(null)
+const addError = ref('')
+watch([() => ui.paletteSearch, () => ui.category, () => workspace.activeFunctionId], () => { addError.value = '' })
+
+function clearSearch() {
+  ui.paletteSearch = ''
+  searchInput.value?.focus()
+}
+
+function addPaletteBlock(key: BlockKey) {
+  if (consumeTouchClick()) return
+  if (workspace.addBlock(key, {}, workspace.activeFunctionId)) {
+    addError.value = ''
+    emit('block-added')
+    return
+  }
+  if (key === 'function_return' || key === 'param') addError.value = 'Ouvrez une fonction pour y ajouter ce bloc.'
+  else if (key === 'function_call') addError.value = 'Créez une fonction avant de l’appeler.'
+  else addError.value = 'Impossible d’ajouter ce bloc ici. Faites-le glisser vers un emplacement compatible.'
+}
+
 const shortcuts: { key: Category; title: string }[] = [
   { key: 'favorites', title: 'Favoris' },
   { key: 'logic', title: 'Logique' },
@@ -94,7 +116,7 @@ const visibleBlocks = computed(() => {
 </script>
 
 <template>
-  <aside :class="$style.palettePanel">
+  <aside :class="[$style.palettePanel, expandedSearch && $style.searchPanel]">
     <div :class="$style.paletteHeader">
       <h2>Catégories de blocs</h2>
       <button type="button" :class="$style.favoritesManage" aria-label="Gérer les favoris"
@@ -105,15 +127,16 @@ const visibleBlocks = computed(() => {
     <div role="search">
       <div :class="$style.searchField">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
-        <input v-model="ui.paletteSearch" type="search" aria-label="Rechercher un bloc"
+        <input ref="searchInput" v-model="ui.paletteSearch" type="search" @input="emit('search-input')" aria-label="Rechercher un bloc"
           placeholder="Rechercher un bloc, PWM, I²C…" autocomplete="off"
           :class="$style.searchInput" />
         <button v-if="ui.paletteSearch" type="button" aria-label="Effacer la recherche"
-          :class="$style.searchClear" @click="ui.paletteSearch = ''">
+          :class="$style.searchClear" @click="clearSearch">
           <i class="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </div>
     </div>
+    <p v-if="expandedSearch" :class="$style.hint">Rechercher un bloc, PWM, I²C…</p>
     <div :class="$style.paletteContent">
       <nav aria-label="Catégories" :class="$style.categoryNavigation">
         <div :class="$style.shortcuts">
@@ -159,7 +182,7 @@ const visibleBlocks = computed(() => {
           :data-palette-key="key" :data-color="def.color"
           :class="[$style.paletteBlock, blockColors[def.color]]" @dragstart="startPaletteDrag($event, key)"
           @pointerdown="startTouchPaletteDrag($event, key, () => emit('touch-drag-start'))"
-          @click="if (!consumeTouchClick()) { workspace.addBlock(key, {}, workspace.activeFunctionId); emit('block-added') }">
+          @click="addPaletteBlock(key)">
           <span :class="$style.blockLabel">{{ def.title }}<span v-if="preview(def)"> — {{ preview(def) }}</span></span>
           <i class="fa-solid fa-plus" aria-hidden="true" />
         </button>
@@ -168,6 +191,8 @@ const visibleBlocks = computed(() => {
         </p>
       </div>
     </div>
+    <p v-if="addError" role="alert" :class="$style.hint">{{ addError }}</p>
+    <p v-else-if="expandedSearch" :class="$style.hint">Recherche par mots-clés dans la palette. Cliquez sur un bloc pour l’ajouter ou faites-le glisser dans le programme.</p>
   </aside>
 </template>
 
@@ -314,5 +339,29 @@ const visibleBlocks = computed(() => {
   .paletteHeader h2 { font-size: 13px; }
   .palettePanel { overflow-y: auto; }
   .paletteContent { min-height: 140px; }
+}
+.searchPanel {
+  width: 100%;
+  min-width: 0;
+  padding: 18px;
+  height: 487px;
+  gap: 12px;
+  border: 1px solid #263449;
+  border-radius: 16px;
+}
+.searchPanel .paletteHeader { height: 22px; padding: 0; }
+.searchPanel .paletteHeader h2 { font-size: 16px; line-height: 22px; letter-spacing: normal; }
+.searchPanel .searchField { min-height: 51px; font-size: 14px; padding-inline: 14px; }
+.searchPanel .hint { font-size: 12px; line-height: 17px; color: var(--abs-muted); }
+.searchPanel .paletteContent { gap: 12px; min-height: 0; margin-right: -2px; }
+.searchPanel .shortcuts button { min-height: 44px; font-size: 14px; }
+.searchPanel .categoryNavigation { flex-shrink: 0; max-height: 60%; }
+.searchPanel .paletteBlock { font-size: 13px; line-height: 18px; background: #134e4a; }
+.searchPanel .paletteBlock:hover { background: #115e59; }
+.searchPanel .paletteBlock i { display: none; }
+.searchPanel .paletteContainer { scrollbar-width: thin; }
+@media (max-width: 370px) {
+  .searchPanel { height: 515px; padding-inline: 12px; }
+  .searchPanel .shortcuts button { font-size: 12px; }
 }
 </style>

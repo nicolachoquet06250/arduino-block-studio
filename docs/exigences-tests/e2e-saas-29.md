@@ -14,7 +14,7 @@ Codes promo globaux/assignés synchronisés Stripe et feature flags supprimables
 
 ## Objectifs
 
-Vérifier le périmètre des codes promo et leur synchronisation avec Stripe. Activer et désactiver un flag, puis vérifier que l’annulation de la suppression préserve le flag et que la confirmation le supprime.
+Ouvrir les formulaires de création depuis les listes de codes promo et de feature flags. Vérifier le périmètre des codes promo et leur synchronisation avec Stripe. Activer et désactiver un flag, puis vérifier que l’annulation de la suppression préserve le flag et que la confirmation le supprime.
 
 ## Description
 

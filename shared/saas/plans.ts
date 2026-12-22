@@ -64,9 +64,8 @@ export function effectivePlan<T extends { id?: unknown, code?: string, name?: st
 
 // Fonctionnalités affichées des cartes tarifs (home + /abonnements) :
 // source unique dérivée des droits/plafonds réels du plan (base via
-// /api/pricing, repli SAAS_PLANS), fusion du comparatif détaillé dans
-// les cartes (demande Nicolas 2026-12-18, plus de tableau en doublon
-// aux informations divergentes). Aucune promesse non appliquée :
+// /api/pricing, repli SAAS_PLANS), comme le tableau de comparaison.
+// Aucune promesse non appliquée :
 // ni sièges chiffrés, ni LED/LCD ou moniteur « avancés », ni historique
 // en jours (le plafond réel est en nombre de versions).
 export interface PlanLimitsLike {
@@ -77,11 +76,23 @@ export interface PlanLimitsLike {
   classesEnabled?: unknown
   prioritySupport?: unknown
 }
-export function planFeatureLines(plan: PlanLimitsLike): { included: string[], excluded: string[] } {
+export function planFeatureLines(plan: PlanLimitsLike) {
+  return featureLines(plan, false)
+}
+
+// Les cartes résument les outils communs et réunissent l’import et le
+// partage uniquement si les deux droits ont le même état pour cette offre.
+export function planCardLines(plan: PlanLimitsLike) {
+  return featureLines(plan, true)
+}
+
+function featureLines(plan: PlanLimitsLike, compact: boolean): { included: string[], excluded: string[] } {
   const paid = plan.code === 'maker' || plan.code === 'classe_pro'
+  const sharing = dbBoolean(plan.sharingEnabled)
   const included = [
-    'Éditeur par blocs, simulateur et câblage',
-    'Compilation + téléversement USB',
+    ...(compact && paid
+      ? ['Blocs, simulation, câblage et envoi USB']
+      : ['Éditeur par blocs, simulateur et câblage', 'Compilation + téléversement USB']),
     plan.maxCloudProjects == null
       ? 'Projets cloud illimités et synchronisés'
       : `${plan.maxCloudProjects} projets cloud synchronisés`,
@@ -90,10 +101,14 @@ export function planFeatureLines(plan: PlanLimitsLike): { included: string[], ex
       : `Historique de versions (${plan.maxHistoryVersions} versions)`,
   ]
   const excluded: string[] = []
-  if (paid) included.push('Import .ino et .hex')
-  else excluded.push('Import .ino et .hex')
-  if (dbBoolean(plan.sharingEnabled)) included.push('Partage de projets par lien')
-  else excluded.push('Partage de projets par lien')
+  const imports = paid ? included : excluded
+  if (compact && paid === sharing) {
+    imports.push('Import .ino et .hex, partage par lien')
+  } else {
+    imports.push('Import .ino et .hex')
+    const links = sharing ? included : excluded
+    links.push('Partage de projets par lien')
+  }
   if (dbBoolean(plan.classesEnabled)) included.push('Espaces classe et élèves')
   else excluded.push('Espaces classe et élèves')
   // Suffixe du titre (SPEC-91) : Classe & Pro uniquement (le

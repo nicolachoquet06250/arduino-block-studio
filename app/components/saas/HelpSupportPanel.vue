@@ -104,10 +104,13 @@ async function runLocalAiSearch() {
     <section :class="$style.search" data-help-search>
       <label :class="$style.searchField">
         <span>Rechercher dans l’aide</span>
-        <input v-model="query" type="search" autocomplete="off"
-          placeholder="Ex. : quel bloc pour déclarer une variable ? des exemples de câblage ?"
-          data-help-search-input
-          @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
+        <span :class="$style.inputWrap">
+          <span aria-hidden="true">⌕</span>
+          <input v-model="query" type="search" autocomplete="off"
+            placeholder="Ex. : comment allumer une LED ?"
+            data-help-search-input
+            @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
+        </span>
       </label>
       <div v-if="query.trim() && (engineChoice === 'local' || engineChoice === 'gemini')" :class="$style.aiActions">
         <button v-if="engineChoice === 'local'" type="button" :class="$style.aiButton"
@@ -242,27 +245,30 @@ async function runLocalAiSearch() {
 .card span { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; }
 .card em { color: var(--saas-link, var(--abs-accent-soft)); font-style: normal; font-weight: 700; margin-top: 4px; }
 .faq + .faq { border-top: 1px solid var(--abs-line); }
-.faq summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 16px 0; }
+.faq summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 14px 0; }
 .faq p { color: var(--abs-muted); font-size: 13px; padding-bottom: 16px; }
 .contact { display: grid; gap: 16px; }
 .contact h3 { font-size: 17px; margin-bottom: 10px; }
 .contact p { color: var(--abs-muted); font-size: 13px; line-height: 1.5; }
 .contactActions { display: grid; gap: 12px; justify-items: stretch; }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 11px; padding: 13px 20px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.primary { background: var(--abs-brand-strong); color: var(--abs-on-accent); font-weight: 600; border-radius: 10px; padding: 11px 20px; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .contactActions button { border: 1px solid var(--saas-input-line, #334155); border-radius: 11px; padding: 13px 20px; min-height: 50px; background: transparent; color: var(--saas-label, var(--abs-line)); font-weight: 700; cursor: pointer; }
 @media (max-width: 1040px) { .columns { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .hero h2 { font-size: 24px; } }
 .search { display: grid; gap: var(--dash-space); grid-template-columns: minmax(0, 1fr); }
-.searchField { display: grid; gap: 14px; font-size: 17px; font-weight: 700; color: var(--saas-fg, var(--abs-text)); }
+.searchField { display: grid; gap: 12px; font-size: 17px; font-weight: 700; color: var(--saas-fg, var(--abs-text)); }
 .searchField input { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 12px 15px; color: var(--saas-fg, var(--abs-text)); min-height: 51px; font-size: 13.5px; border-color: var(--dash-border); }
+.inputWrap { position: relative; }
+.inputWrap span { position: absolute; inset: 0 auto 0 15px; display: grid; align-items: center; font: 400 18px/1 var(--abs-font); color: var(--abs-muted); pointer-events: none; }
+.searchField .inputWrap input { padding-left: 34px; }
 .searchField input:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
 .aiActions { display: flex; gap: 10px; flex-wrap: wrap; }
 .aiButton { justify-self: start; width: min(240px, 100%); background: var(--abs-teal-strong); color: white; border: 0; font-weight: 600; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
 .aiButton:disabled { opacity: .65; cursor: wait; }
 .note { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; }
 .result { display: grid; gap: 8px; }
-.caption { color: var(--saas-muted, var(--abs-muted)); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.answer { color: var(--saas-fg, var(--abs-text)); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 820px; }
+.caption { color: var(--saas-muted, var(--abs-muted)); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.answer { color: var(--saas-fg, var(--abs-text)); line-height: 1.5; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 820px; }
 .error { color: var(--saas-error, #fca5a5); line-height: 1.6; }
 .sources { list-style: none; display: grid; gap: 8px; color: var(--saas-fg, var(--abs-text)); }
 .sources span { color: var(--saas-muted, var(--abs-muted)); }

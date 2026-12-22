@@ -18,6 +18,8 @@ Mettre à disposition 5 familles dépliables et 20 catégories, une recherche gl
 
 ## Description
 
+Une saisie non vide ouvre la vue de recherche et conserve le même champ. Le programme résume les instructions du projet ouvert. Les résultats restent insérables par clic ou glissement. La prise du bloc à la souris révèle les cibles, un appui long tactile donne accès au canevas. Échap ou le bouton de fermeture rendent le focus à la commande de palette. Le panneau des bibliothèques partage le catalogue et les droits du menu Outils.
+
 ### Comportement
 
 - La recherche en haut de la palette filtre immédiatement toutes les définitions affichables par nom, identifiant, catégorie, famille ou synonyme (p. ex. PWM, I²C, moteur). Elle est insensible à la casse et aux accents ; les mots peuvent être saisis dans n'importe quel ordre. Elle ne dépend pas de la catégorie actuellement sélectionnée ; vider le champ rétablit le filtre choisi.

@@ -36,7 +36,7 @@ const metrics = computed(() => {
   return [
     ['MRR', euros(mrrCents), 'Revenu mensuel'],
     ['Abonnés actifs', subscriptions, `${trials ?? 0} en essai`],
-    ['Inscrits', users, `${projects ?? 0} projets cloud`],
+    ['Inscrits sur la plateforme', users, `${projects ?? 0} projets cloud`],
     ['Revenus encaissés', euros(revenueCents), 'Cumul net'],
     ['ARPU', subscriptions ? euros(Math.round(mrrCents / subscriptions)) : '—', 'Par abonné actif'],
   ]
@@ -106,7 +106,9 @@ const donutFill = computed(() => breakdown.value.some(item => item.count)
           <div v-for="(month, i) in receipts" :key="month.label" :class="$style.month"
             role="img" :aria-label="`${month.label} ${euros(month.cents)}`" :title="`${month.label} ${euros(month.cents)}`">
             <div :class="$style.scale" :style="{ '--axis': month.axis }">
-              <i :data-negative="month.cents < 0" :style="{ height: month.height, bottom: month.bottom }" />
+              <i :data-negative="month.cents < 0" :style="{ height: month.height, bottom: month.bottom }">
+                <b v-if="i === 11">{{ euros(month.cents) }}</b>
+              </i>
             </div>
             <span>{{ i % 2 === 0 || i === 11 ? month.label : '' }}</span>
           </div>
@@ -121,7 +123,7 @@ const donutFill = computed(() => breakdown.value.some(item => item.count)
         <ul v-if="lastInvoices.length">
           <li v-for="invoice in lastInvoices" :key="invoice.id">
             <strong>{{ invoice.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ invoice.id }} — {{ euros(invoice.amountCents) }}</strong>
-            <p>{{ new Date(invoice.createdAt).toLocaleDateString('fr-FR') }} · {{ invoice.status }}</p>
+            <p>{{ new Date(invoice.createdAt).toLocaleDateString('fr-FR') }} · {{ invoice.status === 'rapprochee' ? 'rapprochée' : invoice.status === 'payee' ? 'payée' : invoice.status.replaceAll('_', ' ') }}</p>
           </li>
         </ul>
         <p v-else>{{ invoices ? 'Aucun mouvement enregistré.' : 'Historique indisponible.' }}</p>
@@ -140,6 +142,10 @@ const donutFill = computed(() => breakdown.value.some(item => item.count)
             <i :style="{ background: item.color }" />
             {{ item.label }} <strong>{{ item.count }}</strong>
             <div :class="$style.track" aria-hidden="true"><i :style="{ width: item.share }" /></div>
+          </li>
+          <li v-if="kpi.trials != null">
+            <i :class="$style.trialDot" />
+            Essais en cours <strong>{{ kpi.trials }}</strong>
           </li>
         </ul>
       </section>
@@ -160,31 +166,31 @@ const donutFill = computed(() => breakdown.value.some(item => item.count)
   border-radius: 16px;
   background: var(--abs-surface);
   border: 1px solid var(--abs-line);
-  padding: 27px;
+  padding: 28px;
   display: grid;
   gap: 16px;
 }
-.metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; padding-inline: 31px; }
-.metric { padding-inline: 24px; display: grid; align-content: start; gap: 4px; font-size: 12px; position: relative; }
+.metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; padding-inline: 32px; }
+.metric { padding-inline: 24px; display: grid; align-content: start; gap: 4px; font-size: 12px; line-height: 17px; position: relative; }
 .metric + .metric::before { content: ''; position: absolute; inset: 0 auto auto 0; width: 1px; height: 72px; background: var(--abs-line); }
 .metric span { font-weight: 700; color: var(--abs-muted); }
-.metric strong { font-size: 30px; font-weight: 800; }
+.metric strong { font-size: 30px; line-height: 42px; font-weight: 800; }
 .metric small { color: var(--admin-positive); font-weight: 600; font-size: 12px; }
 .columns, .stack { display: grid; gap: var(--admin-gap); align-items: start; grid-template-columns: minmax(0, 1fr); }
 .columns { grid-template-columns: minmax(0, 1fr) min(400px, 37%); }
 .stack:last-child { padding-top: 64px; }
-.card h3 { font-size: 17px; font-weight: 700; }
-.card p { font-size: 13px; color: var(--abs-muted); margin: 2px 0 0; }
+.card h3 { font-size: 17px; line-height: 24px; font-weight: 700; }
+.card p { font-size: 13px; line-height: 18px; color: var(--abs-muted); margin: 2px 0 0; }
 .card ul { list-style: none; margin: 0; padding: 0; }
 .card li { padding: 16px 0; }
 .card li + li { border-top: 1px solid var(--abs-line); }
 .card li strong { font-weight: 600; }
 .alerts { border-color: color-mix(in srgb, var(--abs-danger) 35%, var(--abs-surface)); }
-.movements { padding-left: 71px; }
+.movements { padding-left: 72px; }
 .movements li { padding-block: 14px; }
 .movements li + li { padding-top: 32px; margin-top: 16px; }
-.bars { display: flex; gap: 14px; margin-right: 16px; height: 240px; padding-top: 38px; }
-.month { display: grid; grid-template-rows: 1fr 16px; gap: 6px; flex: 1; text-align: center; min-width: 0; }
+.bars { display: flex; gap: 14px; margin-right: 14px; height: 240px; padding-top: 38px; }
+.month { display: grid; grid-template-rows: 1fr 15px; gap: 6px; flex: 1; text-align: center; min-width: 0; }
 .month span, .card .legend { font-size: 11px; color: var(--abs-muted); }
 .month span { white-space: nowrap; }
 .scale { position: relative; }
@@ -192,8 +198,18 @@ const donutFill = computed(() => breakdown.value.some(item => item.count)
 .scale::before { content: ''; bottom: var(--axis); height: 2px; background: var(--abs-line); }
 .scale i { background: var(--abs-teal); }
 .month:last-child i { background: var(--abs-amber); }
+.scale b {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  white-space: nowrap;
+  color: var(--abs-amber-soft);
+  font-style: normal;
+  font-size: 12px;
+}
+.trialDot { background: #38bdf8; }
 .scale i[data-negative="true"] { background: var(--abs-danger); }
-.card .legend { font-family: var(--abs-font-code); margin: 0; }
+.card .legend { font-family: var(--abs-font-code); line-height: 15px; margin: 0; }
 .donut { display: flex; align-items: center; gap: 20px; }
 .donut i { position: relative; width: 130px; aspect-ratio: 1; border-radius: 50%; }
 .donut i::before { content: ''; position: absolute; inset: 20%; background: var(--abs-surface); border-radius: 50%; }
@@ -209,7 +225,7 @@ const donutFill = computed(() => breakdown.value.some(item => item.count)
 .button:hover { background: var(--abs-amber-bg); }
 @media (max-width: 1330px) {
   .metric { padding-inline: 12px; }
-  .metric strong { font-size: 24px; }
+  .metric strong { font-size: 24px; line-height: 34px; }
   .movements { padding-left: 27px; }
   .bars { gap: 8px; margin-right: 0; }
 }
@@ -217,27 +233,29 @@ const donutFill = computed(() => breakdown.value.some(item => item.count)
   .columns { grid-template-columns: minmax(0, 1fr); }
   .stack:last-child { padding-top: 0; }
   .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0; gap: 12px; border: 0; background: transparent; }
-  .metric { border-radius: 16px; background: var(--abs-surface); border: 1px solid var(--abs-line); padding: 13px 15px; gap: 2px; }
+  .metric { border-radius: 16px; background: var(--abs-surface); border: 1px solid var(--abs-line); padding: 14px 16px; gap: 2px; }
   .metric + .metric::before { display: none; }
 }
 @media (max-width: 760px) {
-  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .card { padding: 15px; gap: 12px; }
-  .card h3 { font-size: 16px; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; align-items: start; }
+  .metric:last-child:nth-child(odd) { width: min(190px, 100% + 17px); }
+  .scale b { display: none; }
+  .card { padding: 16px; gap: 12px; }
+  .card h3 { font-size: 16px; line-height: 22px; }
   .card li { padding-block: 12px; }
   .card li:first-child { padding-top: 0; }
   .card li:last-child { padding-bottom: 0; }
   .movements li + li { margin: 0; }
-  .bars { height: 148px; padding-top: 0; gap: 8px; }
+  .bars { height: 134px; padding-top: 0; gap: 8px; }
   .month { grid-template-rows: 1fr 27px; }
   .month span { font-size: 10px; display: flex; justify-content: center; min-width: 0; }
   .scale i { border-radius: 4px; background: var(--admin-bar); }
-  .month:last-child i { background: var(--abs-amber-strong); }
-  .card .legend { padding-top: 12px; border-top: 1px solid var(--abs-line); font: inherit; color: var(--abs-muted); }
+  .month:last-child i { background: light-dark(var(--abs-amber-strong), var(--abs-amber)); }
+  .card .legend { padding-top: 12px; border-top: 1px solid var(--abs-line); font: 13px/18px var(--abs-font); color: var(--abs-muted); }
   .donut, .split li > i { display: none; }
   .split li { flex-wrap: wrap; gap: 6px; }
   .track { display: flex; width: 100%; background: var(--abs-surface-2); height: 8px; border-radius: 8px; }
-  .track i { background: var(--abs-amber-strong); border-radius: inherit; }
+  .track i { background: light-dark(var(--abs-amber-strong), var(--abs-amber)); border-radius: inherit; }
   .alerts { border-color: var(--abs-line); }
 }
 @media (max-width: 360px) {

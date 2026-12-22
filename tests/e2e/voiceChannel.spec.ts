@@ -41,12 +41,21 @@ async function login(page: Page, email: string, password: string, totp = false) 
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
 }
 
-test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiales, parole entourée, refus hors session, fermeture à la désactivation', async ({ page, browser }) => {
+test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiales, parole entourée, refus hors session, fermeture à la désactivation', async ({ page, browser }, testInfo) => {
+  // Trois contextes et deux fenêtres synchronisent plusieurs changements de présence.
+  test.setTimeout(120_000)
   const suffix = Date.now()
   const className = `Classe Vocal ${suffix}`
   await fakeMicrophone(page.context(), 0.5) // enseignant : « parle »
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
-  await page.getByRole('button', { name: 'Ma classe' }).click()
+  const sections = page.getByRole('navigation', {
+    name: (page.viewportSize()?.width ?? 1440) <= 760 ? 'Sections principales' : 'Sections de mon espace',
+  })
+  const classLink = sections.getByRole('link', { name: 'Ma classe', exact: true })
+  await expect(classLink).toHaveAttribute('href', '/dashboard/classe')
+  await classLink.click()
+  await expect(page).toHaveURL(/\/dashboard\/classe$/)
+  await expect(classLink).toHaveAttribute('aria-current', 'page')
   await page.getByPlaceholder('Nom de la classe').fill(className)
   await page.getByRole('button', { name: 'Créer la classe' }).click()
   await expect(page.getByRole('heading', { name: className })).toBeVisible()
@@ -127,7 +136,7 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   await expect(teacherTileOnStudent).toHaveAttribute('data-speaking', 'true', { timeout: 15_000 })
   const studentTile = studentVoice.locator('[data-voice-peer]').filter({ hasText: 'Élève Vocal' })
   await expect(studentTile).toHaveAttribute('data-speaking', 'false')
-  await studentVoice.screenshot({ path: 'test-results/canal-vocal-classe.png' })
+  await studentVoice.screenshot({ path: testInfo.outputPath('canal-vocal-classe.png') })
   // Couper le micro : plus de parole, badge visible chez l'élève.
   await teacherVoice.getByRole('button', { name: 'Couper mon micro' }).click()
   await expect(teacherTileOnStudent).toHaveAttribute('data-speaking', 'false', { timeout: 10_000 })
@@ -154,7 +163,8 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   await expect(studentVoice2.getByText('Connecté au canal vocal.')).toBeVisible()
   await page.bringToFront()
   await page.reload()
-  await page.getByRole('button', { name: 'Ma classe' }).click()
+  await expect(page).toHaveURL(/\/dashboard\/classe$/)
+  await expect(classLink).toHaveAttribute('aria-current', 'page')
   const teacherCard = page.locator('article').filter({ hasText: className })
   await teacherCard.getByRole('button', { name: 'Désactiver la session' }).click()
   await expect(teacherCard.getByText(/Session désactivée/)).toBeVisible()

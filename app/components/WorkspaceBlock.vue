@@ -252,7 +252,7 @@ function overCard(event: DragEvent) {
 .blockCard[data-block-kind="container"] > .blockHeader .piece::before { border-radius: 5px 5px 0 0; }
 .blockCard[data-block-kind="container"] > .blockHeader .piece::after { left: calc(var(--indent) + var(--notch)); }
 .blockCard.hat > .blockHeader .piece::before { border-top-left-radius: 42px 14px; clip-path: none; }
-.hat > .blockHeader { padding-block: 16px 12px; }
+.hat > .blockHeader { padding-block: 16px 10px; }
 .childrenDropZone {
   position: relative;
   display: flex;

@@ -1,6 +1,7 @@
 import './nuxtAutoImport'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { planCardLines, SAAS_PLANS } from '#shared/saas/plans'
 import LandingHeader from '~/components/landing/LandingHeader.vue'
 import PricingSection from '~/components/landing/PricingSection.vue'
 
@@ -32,12 +33,32 @@ describe('tarifs et comparatif', () => {
     expect(plans[1]!.get('svg[aria-label=".ino et .hex"]').element.closest('li')?.textContent)
       .not.toContain('Non inclus')
     expect(wrapper.get('[role="group"] [aria-pressed="true"]').text()).toBe('Mensuel')
-    expect(wrapper.findAll('details[open]')).toHaveLength(5)
+    expect(wrapper.findAll('details[open]')).toHaveLength(4)
+    expect(plans.map(plan => plan.findAll('li').length)).toEqual([8, 7, 7])
+    for (const plan of plans) {
+      expect(plan.get('svg[aria-label=".ino et .hex"]').element.closest('li')?.textContent)
+        .toContain('partage par lien')
+      expect(plan.text()).toContain('Suffixe personnalisé du titre')
+    }
+    // Un réglage du catalogue peut dissocier le partage de l’import.
+    const maker = planCardLines({ ...SAAS_PLANS[1]!, sharingEnabled: false })
+    expect(maker.included).toContain('Import .ino et .hex')
+    expect(maker.excluded).toContain('Partage de projets par lien')
+    const free = planCardLines({ ...SAAS_PLANS[0]!, sharingEnabled: true })
+    expect(free.included).toContain('Partage de projets par lien')
+    expect(free.excluded).toContain('Import .ino et .hex')
     expect(wrapper.find('details[name]').exists()).toBe(false)
     expect(wrapper.text()).toContain('3 projets cloud synchronisés')
     expect(wrapper.text()).toContain('Historique de versions (5 versions)')
     expect(wrapper.text()).not.toMatch(/5 projets, en local|90 jours|30 sièges|0,50/)
     expect(wrapper.findAll('a').filter(a => /Essayer 14 jours/.test(a.text()))).toHaveLength(2)
+    for (const plan of plans.slice(1)) {
+      expect(plan.text()).toContain('14 jours d’essai, puis abonnement payant')
+      expect(plan.text()).not.toContain('sans carte')
+    }
+    const trial = wrapper.findAll('details')[1]!.text()
+    expect(trial).toContain('Stripe peut demander une carte')
+    expect(trial).toContain('Annulez avant la fin des 14 jours pour éviter la facturation')
     expect(wrapper.findAll('button[disabled]')).toHaveLength(0)
   })
 
@@ -89,9 +110,11 @@ describe('tarifs et comparatif', () => {
     mockSession(null)
     const wrapper = mount(PricingSection)
     await flushPromises()
-    expect(wrapper.text()).toContain('Puis-je changer de plan ou de période ?')
-    expect(wrapper.text()).toContain('jamais de second abonnement')
-    expect(wrapper.text()).toContain('crédité sur vos prochaines factures')
+    const item = wrapper.get('details')
+    expect(item.get('summary').text()).toContain('Puis-je annuler quand je veux ?')
+    expect(item.text()).toContain('Changer de plan ou de période')
+    expect(item.text()).toContain('le même abonnement au prorata')
+    expect(item.text()).toContain('débit immédiat ou avoir sur facture')
   })
 
   it('COMP-TARIFS-05: nav connectée sans « Mon espace », vignette pseudo présente', async () => {

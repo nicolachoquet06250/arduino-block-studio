@@ -27,7 +27,7 @@ Présenter le produit, ses usages et ses offres sur la route `/`. Donner accès 
 - Le visuel principal présente le titre « Vos idées prennent vie sur Arduino. », une capture de l’éditeur et la carte Arduino. Les trois bénéfices sont séparés par des filets. La capture de câblage ouvre directement la démo en mode câblage.
 - Le lien « Fonctionnalités » cible `#fonctionnalites`. « Tarifs » ouvre `/abonnements`. « Documentation » ouvre `/docs/`.
 - L’en-tête du visiteur mène à `/connexion`. Dans le contenu, le bouton « Essayer gratuitement » ouvre `/editor/?demo=1` et les liens de câblage ouvrent `/editor/?demo=1&mode=wiring`. La démo désactive compilation et téléversement. La mention « sans compte » reste exclue de l’accueil.
-- Après lecture de `/api/auth/session`, le compte connecté accède à son profil et à la déconnexion depuis l’en-tête. « Créer un projet » ouvre `/dashboard/projets`. Le lien secondaire de la première section disparaît et la capture de câblage reste cliquable.
+- Après lecture de `/api/auth/session`, le compte connecté accède à son profil et à la déconnexion depuis l’en-tête. « Créer un projet » ouvre `/dashboard/projets?nouveau=1` et place le curseur dans le champ du nom, même si des projets existent déjà. Le lien secondaire de la première section disparaît et la capture de câblage reste cliquable.
 - L’en-tête s’adapte aux pseudos longs. Le titre donne accès au nom complet et la déconnexion reste disponible. À 800 px et moins, le menu regroupe les liens et le choix du thème. Les boutons du bloc principal prennent la largeur disponible avec 24 px de marge de chaque côté.
 - Le pied de page étendu aligne à gauche les crédits, les liens sociaux et les liens légaux. Documentation termine la liste. La documentation, le tableau de bord et l’administration utilisent cette même disposition. Les pages à pied compact conservent l’alignement à droite des liens légaux.
 
@@ -35,7 +35,9 @@ Présenter le produit, ses usages et ses offres sur la route `/`. Donner accès 
 
 - [PricingSection.vue](../../app/components/landing/PricingSection.vue) partage les cartes et le tableau des trois offres avec la page des abonnements. Le sélecteur mensuel ou annuel met à jour le prix et la période présélectionnée.
 - Le catalogue provient de `/api/pricing`. Les plafonds, droits, essais et restrictions de changement d’abonnement dépendent des données du serveur. L’offre en cours est désactivée. Le compte propriétaire conserve ses droits spécifiques.
-- Les cinq réponses de la FAQ sont ouvertes sur l’accueil. Les questions restent indépendantes. Sur `/abonnements`, un accordéon natif ouvre une seule réponse à la fois.
+- Les offres payantes indiquent que la facturation suit la période d’essai. La FAQ précise que Stripe peut demander une carte et qu’il faut annuler avant la fin de l’essai pour éviter le prélèvement.
+- [Les lignes des cartes](../../shared/saas/plans.ts) regroupent l’import et le partage quand les droits sont identiques. Deux lignes distinctes apparaissent si le catalogue n’autorise qu’une de ces opérations.
+- Les quatre réponses de la FAQ sont ouvertes sur l’accueil. La première explique l’annulation et le prorata appliqué au même abonnement en cas de changement. Les questions restent indépendantes. Sur `/abonnements`, un accordéon natif ouvre une seule réponse à la fois.
 
 ### Styles et accessibilité
 

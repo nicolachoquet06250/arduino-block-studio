@@ -3,7 +3,7 @@ id: "E2E-DOCS-03"
 titre: "Exigence de test — readers can search the whole tree and return home via the brand"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-17
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — readers can search the whole tree and return home via the brand
@@ -17,6 +17,8 @@ La documentation Markdown du projet est exposée publiquement sur les routes du 
 Valider automatiquement : readers can search the whole tree and return home via the brand.
 
 ## Description
+
+Le contrôle vérifie les dimensions du sommaire sur téléphone, les résultats locaux lors d’une requête de plusieurs mots et la conservation des deux onglets.
 
 ### Scénario associé
 

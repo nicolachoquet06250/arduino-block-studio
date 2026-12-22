@@ -24,7 +24,7 @@ Valider automatiquement en navigateur réel : marker à droite et centré vertic
 - Nom / identification : `E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indépendantes`
 - Résultat attendu : le voisin garde sa hauteur naturelle quand le premier bloc s'ouvre, et ouvrir le deuxième bloc retire l'attribut `open` du premier.
 
-Sur `/abonnements`, mesurer la hauteur du premier bloc avant et après ouverture, puis vérifier que le deuxième se déplie seul.
+Sur `/abonnements`, vérifier les quatre questions et le prorata dans la première réponse. Mesurer la hauteur du premier bloc avant et après ouverture, puis vérifier que le deuxième se déplie seul.
 
 ## Contraintes et limites
 

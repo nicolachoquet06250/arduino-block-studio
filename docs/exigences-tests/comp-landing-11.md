@@ -3,7 +3,7 @@ id: "COMP-LANDING-11"
 titre: "Exigence de test — hero home connecté Créer un projet sans Voir le câblage"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — hero home connecté Créer un projet sans Voir le câblage
@@ -27,7 +27,7 @@ Hero home connecté : « Créer un projet », sans « Voir le câblage ».
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-11: connected hero becomes Créer un projet and Voir le câblage disappears`
-- Résultat attendu : session connectée, bouton hero « Créer un projet » vers /dashboard?onglet=projets, plus d'« Essayer gratuitement » dans la page ni de « Voir le câblage », vignette en-tête inchangée, « Ouvrir l'éditeur de câblage » conservé vers la démo câblage.
+- Le bouton « Créer un projet » cible `/dashboard/projets?nouveau=1`. Les liens « Essayer gratuitement » et « Voir le câblage » disparaissent du bloc principal. La vignette de l’en-tête et le lien vers la démo de câblage restent accessibles.
 
 ## Contraintes et limites
 

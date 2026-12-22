@@ -10,6 +10,7 @@ const emit = defineEmits<{
   toggle: [promo: any]
   cancel: [promo: any]
 }>()
+const editing = ref(false)
 const form = ref({ code: '', kind: 'percent', percentOff: 20, amountEuros: 5, scope: 'global', assignedUserId: 0, expiresAt: '', maxRedemptions: '' })
 function submit() {
   emit('create', {
@@ -28,6 +29,7 @@ const date = (v: string) => v ? new Date(v).toLocaleDateString('fr-FR') : ''
 </script>
 <template>
   <div :class="$style.wrap">
+    <h3 :class="$style.title">Codes</h3>
     <ul v-if="promos.length" :class="$style.list">
       <li v-for="p in promos" :key="p.id">
         <div :class="$style.main">
@@ -48,8 +50,10 @@ const date = (v: string) => v ? new Date(v).toLocaleDateString('fr-FR') : ''
       </li>
     </ul>
     <p v-else :class="$style.muted">Aucun code promo pour le moment.</p>
-    <form v-if="!readOnly" :class="$style.form" @submit.prevent="submit">
-      <h3>+ Nouveau code promo</h3>
+    <button v-if="!readOnly" type="button" :class="$style.primary" aria-controls="promo-form" :aria-expanded="editing" @click="editing = !editing">
+      {{ editing ? 'Fermer le formulaire' : '+ Nouveau code promo' }}
+    </button>
+    <form v-if="!readOnly && editing" id="promo-form" :class="$style.form" @submit.prevent="submit">
       <label>Code<input v-model="form.code" placeholder="BIENVENUE20" required /></label>
       <label>Remise
         <select v-model="form.kind"><option value="percent">Pourcentage</option><option value="amount">Montant €</option></select>
@@ -69,7 +73,7 @@ const date = (v: string) => v ? new Date(v).toLocaleDateString('fr-FR') : ''
       <label>Utilisations max (optionnel)<input v-model="form.maxRedemptions" type="number" min="1" /></label>
       <button :class="$style.primary">Créer le code promo</button>
     </form>
-    <p :class="$style.muted">Codes <strong>globaux</strong> (tout le monde) ou <strong>assignés à une seule personne</strong> (refus serveur et restriction Stripe si un autre compte tente de l'utiliser). Péremption optionnelle, annulation manuelle définitive. Chaque activation, désactivation et annulation est répercutée dans Stripe avant de changer le statut ici.</p>
+    <p v-if="editing || readOnly" :class="$style.muted">Codes <strong>globaux</strong> (tout le monde) ou <strong>assignés à une seule personne</strong> (refus serveur et restriction Stripe si un autre compte tente de l'utiliser). Péremption optionnelle, annulation manuelle définitive. Chaque activation, désactivation et annulation est répercutée dans Stripe avant de changer le statut ici.</p>
   </div>
 </template>
 <style module src="./adminControls.css"></style>

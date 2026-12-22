@@ -46,8 +46,10 @@ La page `app/pages/admin.vue` affiche les sections autorisées et signale le cha
 
 - **Indicateurs.** Le serveur calcule le revenu mensuel récurrent (MRR) instantané. Le graphique de `app/components/saas/AdminOverviewPanel.vue` présente les encaissements nets de chacun des douze derniers mois, mois courant compris. Il additionne les factures payées ou rapprochées et déduit les avoirs de mêmes statuts. La répartition par plan reprend les abonnements actifs du serveur, sous forme d’anneau sur ordinateur et de barres sur téléphone.
 - **Comptes.** La recherche de l’en-tête ouvre la liste filtrée via le paramètre `q`. L’export CSV porte sur les résultats visibles. « Fiche client » ouvre la modération avec l’adresse du compte sélectionné.
+- **Projets.** « Voir » affiche les métadonnées fournies par le serveur, dont la visibilité, l’identifiant du projet, la date de modification et la classe éventuelle. Cette opération ne charge pas les blocs du projet.
+- **Codes promo et feature flags.** Les listes restent visibles lors de l’ouverture du formulaire de création ou de configuration. Le bouton indique son état avec `aria-expanded`. Les comptes en lecture seule n’ont accès à aucun de ces formulaires.
 - **Confirmations.** L’annulation définitive d’un code promo et la suppression d’un feature flag passent par un dialogue qui nomme la cible. Fermer ce dialogue ou choisir « Annuler » ne déclenche aucune requête d’écriture.
-- **Audit.** Le filtrage par type se combine avec la recherche dans le nom des actions.
+- **Audit.** Le filtrage par type se combine avec la recherche dans le nom des actions. Le choix du type se fait dans une liste déroulante sur ordinateur et par boutons sur mobile.
 
 ### Fonctionnalités envisagées dans la maquette
 

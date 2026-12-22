@@ -3,7 +3,7 @@ id: "COMP-TARIFS-07"
 titre: "Exigence de test — FAQ changement de plan immédiat avec prorata sans second abonnement"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — FAQ changement de plan immédiat avec prorata sans second abonnement
@@ -25,7 +25,7 @@ FAQ changement de plan immédiat avec prorata sans second abonnement.
 
 - Fichier de test : [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - Nom / identification : `COMP-TARIFS-07: FAQ changement de plan immédiat avec prorata sans second abonnement`
-- Résultat attendu : comportement vérifié par le cas associé.
+- La première réponse de la FAQ explique l’annulation et les changements de plan ou de période. Elle mentionne le maintien du même abonnement et le prorata par débit immédiat ou avoir sur facture.
 
 ## Contraintes et limites
 

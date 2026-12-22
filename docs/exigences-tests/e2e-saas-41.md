@@ -20,6 +20,8 @@ Valider automatiquement : historique immuable des versions légales, restauratio
 
 ## Description
 
+Les trois comptes utilisent le même serveur de test afin de vérifier la version des CGV publiée dans cette session.
+
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)

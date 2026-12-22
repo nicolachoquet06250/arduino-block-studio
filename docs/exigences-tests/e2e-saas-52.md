@@ -27,6 +27,7 @@ Valider automatiquement : dashboard SSR tous onglets, suffixe ICARE header/foote
   test associé (même taille de logo/titre partout, suffixe réservé
   Classe & Pro / propriétaire, aucun tiret sans suffixe, onglets du
   dashboard présents dans le HTML initial SSR).
+- Vérifier que le prénom figure dans le titre de bienvenue rendu côté serveur et que le nom complet reste présent dans le compte.
 
 ## Contraintes et limites
 

@@ -38,7 +38,7 @@ const base = '/'
 // connexion en mode déconnecté (LandingHeader).
 const editor = base + 'editor/?demo=1'
 const wiring = base + 'editor/?demo=1&mode=wiring'
-const createProject = '/dashboard/projets'
+const createProject = '/dashboard/projets?nouveau=1'
 // Même source de session que l'en-tête (vignette) et les tarifs (plan
 // actuel) : /api/auth/session interrogée après montage, donc rendu SSR
 // déconnecté puis bascule client sans erreur d'hydratation.
@@ -116,7 +116,7 @@ const benefits = [
   --fg: light-dark(var(--abs-slate), white);
   --line: light-dark(#dbe7ea, var(--abs-night-line));
   --accent: var(--abs-accent);
-  --cta: var(--abs-brand);
+  --cta: var(--abs-brand-strong);
   --on-cta: white;
   --surface: light-dark(white, var(--abs-night));
   --hero-surface: light-dark(#eef7f5, var(--abs-night));
@@ -151,7 +151,7 @@ const benefits = [
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: clamp(44px, 4vw, 56px);
-  padding: clamp(48px, 5vw, 72px) 24px clamp(64px, 9.6vw, 138px);
+  padding: clamp(48px, 5vw, 72px) 24px clamp(64px, 9.75vw, 140px);
   text-align: center;
   background: var(--hero-surface);
 }
@@ -165,6 +165,7 @@ const benefits = [
 .heroCopy > p {
   margin-block: 24px;
   font-size: 1.1875rem;
+  line-height: 1.4;
   color: var(--landing-copy);
 }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
@@ -172,14 +173,14 @@ const benefits = [
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 54px;
   padding: 12px 28px;
   border-radius: 10px;
   font-weight: 600;
   text-decoration: none;
 }
-.button { background: var(--cta); color: var(--on-cta); }
+.button { background: var(--cta) padding-box; border-block: 1px solid transparent; color: var(--on-cta); }
 .button i { font-size: .875em; }
 .link { border: 1px solid var(--landing-border); color: var(--fg); }
 .button:hover { filter: brightness(.92); }
@@ -194,12 +195,12 @@ const benefits = [
   height: auto;
   border-radius: 16px;
 }
-.blocksShot { width: 88.8889%; transform: rotate(3deg); }
+.blocksShot { width: 88.8889%; margin-inline-start: .46%; transform: rotate(3deg); }
 .hardware {
   position: absolute;
   width: 57%;
-  right: 6%;
-  bottom: -14%;
+  right: 6.4%;
+  bottom: -11%;
   height: auto;
   pointer-events: none;
 }
@@ -238,7 +239,7 @@ const benefits = [
 }
 .wiring {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 408px) minmax(0, 1fr);
   align-items: center;
   gap: clamp(32px, 5vw, 72px);
   padding-inline: max(24px, (100% - 1312px) / 2);
@@ -246,10 +247,14 @@ const benefits = [
   background: var(--surface);
 }
 .wiring p { margin-top: 16px; }
+@media (min-width: 1001px) {
+  .wiring p { display: none; }
+}
 .wiringVisual {
   display: block;
   position: relative;
   max-width: 800px;
+  text-decoration: none;
   border-radius: 16px;
   transform: rotate(-1deg);
 }
@@ -278,20 +283,20 @@ const benefits = [
 }
 @media (max-width: 800px) {
   .shell { width: calc(100% - 48px); }
-  .hero { padding-block: 48px 52px; gap: 64px; text-align: left; }
+  .hero { padding-block: 48px 55px; gap: 62px; text-align: left; }
   .heroCopy, .heroVisual { width: 100%; }
   .heroCopy .accent, .features .accent, .wiring .accent { color: inherit; }
   .heroCopy > p { font-size: 1rem; line-height: 1.4; margin-block: 20px; }
   .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .actions a { width: 100%; min-height: 44px; padding: 10px 12px; font-size: .875rem; }
-  .blocksShot { width: 100%; transform: rotate(-2.2deg); }
-  .hardware { width: 64%; right: max(-5%, -20px); bottom: -1%; }
+  .blocksShot { width: 100%; margin-inline-start: 1.2%; transform: rotate(-2.2deg); }
+  .hardware { width: 64%; right: max(-5.4%, -20px); bottom: -10%; }
   .blocksShot, .wiringVisual img { border-radius: 12px; }
   .benefits { grid-template-columns: 1fr; width: auto; margin-top: 24px; gap: 24px; }
   .benefits li { min-height: 0; padding: 0; }
   .benefits li + li { border: 0; }
   .step { font-size: 13px; margin-bottom: 24px; }
-  .benefits h3 { font-size: 1.125rem; }
+  .benefits h3 { font-size: 1.125rem; line-height: 1.42; }
   .benefits p { margin-top: 24px; font-size: .875rem; }
 }
 @media (max-width: 360px) {

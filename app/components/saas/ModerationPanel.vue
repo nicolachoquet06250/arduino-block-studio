@@ -33,6 +33,8 @@ const props = defineProps<{
   users: ModerationUser[]
   history: ModerationHistoryEntry[]
   initialQuery?: string
+  planLabel?: (code: string) => string
+  roleNames?: Record<string, string>
   actorId: number
   actorRole: string
   readOnly?: boolean
@@ -89,14 +91,20 @@ const durationLabel = (days?: number | null) =>
   <div :class="$style.panel" data-moderation-panel>
     <div :class="$style.searches">
       <label>Rechercher un compte
-        <input v-model="query" type="search" placeholder="Rechercher un compte (nom, email, plan…)"
-          aria-label="Rechercher un compte à modérer" data-moderation-search />
+        <span :class="$style.searchBox">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input v-model="query" type="search" placeholder="Rechercher un compte (nom, email, plan…)"
+            aria-label="Rechercher un compte à modérer" data-moderation-search />
+        </span>
       </label>
       <label>Filtrer l’historique de modération
-        <input v-model="historyQuery" type="search" placeholder="Filtrer l’historique (compte, acteur, motif…)"
-          aria-label="Filtrer l’historique de modération" data-moderation-history-search />
+        <span :class="$style.searchBox">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input v-model="historyQuery" type="search" placeholder="Filtrer l’historique (compte, acteur, motif…)"
+            aria-label="Filtrer l’historique de modération" data-moderation-history-search />
+        </span>
       </label>
-      <p :class="$style.meta">La recherche par mots-clés est limitée à la modération. Chaque suspension et réactivation est journalisée avec son motif.</p>
+      <p :class="$style.meta">Recherche par mots-clés, limitée à la modération. Chaque action est journalisée.</p>
     </div>
     <section :class="$style.card">
       <div :class="$style.toolbar">
@@ -120,11 +128,11 @@ const durationLabel = (days?: number | null) =>
           <div :class="$style.rowHead">
             <strong>{{ user.displayName || user.email }}</strong>
             <span :class="$style.meta">
-              {{ user.email }} · {{ user.planCode ?? 'decouverte' }} ·
+              {{ user.email }} · {{ planLabel?.(user.planCode ?? 'decouverte') ?? user.planCode ?? 'Découverte' }} ·
               <span :class="user.status === 'suspendu' ? $style.suspended : $style.active">
                 {{ user.status === 'suspendu' ? 'suspendu' : user.status }}
               </span>
-              <template v-if="user.adminRole"> · {{ user.adminRole }}</template>
+              <template v-if="user.adminRole"> · {{ roleNames?.[user.adminRole] ?? user.adminRole }}</template>
             </span>
             <button v-if="!readOnly && !refusalFor(user)" type="button" :class="$style.action"
               :data-moderation-toggle="user.email" @click="toggleForm(user)">
@@ -182,7 +190,7 @@ const durationLabel = (days?: number | null) =>
             <strong>{{ entry.action === 'user.suspend' ? 'Suspension' : 'Réactivation' }}</strong>
             <span :class="$style.meta">
               {{ entry.targetEmail ?? entry.targetId }} · par {{ entry.actorEmail ?? '—' }}
-              ({{ entry.actorRole }}) · {{ formatDate(entry.createdAt) }}
+              <template v-if="entry.actorRole">({{ roleNames?.[entry.actorRole] ?? entry.actorRole }})</template> · {{ formatDate(entry.createdAt) }}
               <template v-if="entry.action === 'user.suspend'">
                 · durée : {{ durationLabel(entry.durationDays) }}
               </template>
@@ -205,7 +213,7 @@ const durationLabel = (days?: number | null) =>
   align-content: start;
 }
 .searches, .searches label { gap: 10px; }
-.searches label { font-weight: 700; }
+.searches label { font-weight: 700; line-height: 20px; }
 .card {
   padding: var(--admin-padding);
   border-radius: 16px;
@@ -229,7 +237,9 @@ const durationLabel = (days?: number | null) =>
   font-weight: 400;
   min-height: 46px;
 }
-.panel input[type="search"] { text-overflow: ellipsis; }
+.searchBox { position: relative; }
+.searchBox i { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: var(--abs-muted); font-size: 13px; }
+.panel input[type="search"] { text-overflow: ellipsis; padding-left: 34px; min-height: 51px; }
 .filterLabel select { width: auto; min-height: 44px; padding-block: 10px; }
 .filterLabel, .field { font-weight: 600; }
 .list { display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; padding: 0; margin: 0; }

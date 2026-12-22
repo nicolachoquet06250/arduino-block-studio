@@ -141,7 +141,7 @@ function closeMenu(event: KeyboardEvent) {
   min-height: 44px;
   padding-inline: 20px;
   border-block: 1px solid transparent;
-  background-color: var(--abs-brand);
+  background-color: var(--abs-brand-strong);
   background-clip: padding-box;
   color: white;
   border-radius: var(--abs-radius-sm);

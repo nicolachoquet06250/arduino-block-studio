@@ -46,6 +46,10 @@ Les quatre raccourcis fixes donnent accès à la vue d’ensemble, aux projets, 
 (ou à l’abonnement pour les comptes sans gestion de classe) et au profil.
 Les droits du compte déterminent la liste des liens sur les deux formats.
 Une largeur de 390 px laisse 358 px pour le contenu et deux marges de 16 px.
+La recherche de réglage affiche son exemple complet sur deux lignes à cette largeur.
+Le champ passe de 68 à 51 px une fois la saisie commencée. Le mode de démonstration
+du serveur identifie les données d’exemple. La production conserve les données du compte
+sans cette indication.
 
 #### Sections
 
@@ -92,7 +96,15 @@ Une largeur de 390 px laisse 358 px pour le contenu et deux marges de 16 px.
   l’identifiant serveur à l’éditeur via `/editor/?projet=<id>`.
   « Dupliquer » crée une copie via l’API de création habituelle. Les limites
   et la session de classe s’appliquent aussi à cette copie.
-  La vue d’ensemble présente les trois derniers projets modifiés.
+  La vue d’ensemble présente les trois derniers projets modifiés et accueille
+  l’utilisateur par son prénom. Les raccourcis de création de l’accueil et de la
+  vue d’ensemble placent le focus dans le champ de nom, même avec des projets
+  existants. Le tableau de bord retire le paramètre `nouveau=1` de l’adresse
+  sans ajouter d’entrée à l’historique.
+  Dans Mes projets, ce champ est déplié par défaut pour un compte vide et
+  accessible par « + Nouveau projet » sinon. Échap rend le focus à ce bouton.
+  À 1 440 px la recherche mesure 758 px et chaque carte 532 px. Sur mobile le
+  badge de visibilité suit la description et précède les actions.
 - **Profil** : champs groupés en sections — **Identité** (nom affiché, email
   identité Cognito, voir [SPEC-74](74-comptes-cognito-mfa.md)),
   **Facturation** (champ « Nom facturé », colonne `billing_name` existante,
@@ -114,11 +126,14 @@ Une largeur de 390 px laisse 358 px pour le contenu et deux marges de 16 px.
   Le formulaire de facturation enregistre les mêmes champs que le profil.
 - **Sécurité**. L’utilisateur peut modifier son mot de passe, gérer le MFA TOTP
   (obligatoire pour les administrateurs) et exporter ses données personnelles.
+  Le nouveau mot de passe doit être confirmé localement avant l’envoi.
   Le support traite les demandes de suppression pendant la bêta.
 - **Préférences** : thème (clair/système/sombre, cohérent avec le sélecteur de la
   home), suffixe personnalisé du titre réservé Classe & Pro /
   propriétaire ([SPEC-91](91-marque-unique-suffixe-titre-dashboard-ssr.md)),
-  langue et notifications si retenues dans les lots ultérieurs.
+  langue et notifications si retenues dans les lots ultérieurs. Les trois aperçus
+  du thème s’empilent sur mobile. Les critères de compatibilité de l’IA restent
+  visibles et le détail de chaque mesure se déplie à la demande.
 - **Rendu SSR** (2026-12-20, [SPEC-91](91-marque-unique-suffixe-titre-dashboard-ssr.md)) :
   les données de tous les onglets sont chargées côté serveur, le HTML
   initial contient déjà le contenu de l'onglet, aucun chargement

@@ -14,7 +14,7 @@ La page d’accueil affiche les réponses aux questions tarifaires. Le composant
 
 ## Objectifs
 
-Vérifier que les cinq réponses sont ouvertes au chargement, y compris celle sur le prorata. Chaque question garde son chevron à droite.
+Vérifier que les quatre réponses sont ouvertes au chargement. La première explique aussi le prorata. Chaque question garde son chevron à droite.
 
 ## Description
 

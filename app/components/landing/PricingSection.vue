@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useFetch, useRoute } from '#imports'
-import { formatPrice, planFeatureLines } from '#shared/saas/plans'
+import { formatPrice, planCardLines } from '#shared/saas/plans'
 import { annualDiscountPercent, mergePlanPrices, type PublicPlanPrice } from '#shared/saas/pricing'
 
 // Les cartes et le comparatif de la home et des abonnements utilisent
@@ -46,7 +46,7 @@ const descriptions = {
   classe_pro: 'Pour enseigner et travailler à plusieurs, élèves inclus.',
 }
 const cards = computed(() => pricing.value.map((plan) => {
-  const lines = planFeatureLines(plan)
+  const lines = planCardLines(plan)
   const isCurrent = connected.value && currentPlanCode.value === plan.code
   const isCurrentExact = isCurrent && (!activePaidSub.value || period.value === currentPeriod.value)
   const paid = plan.code !== 'decouverte'
@@ -72,7 +72,7 @@ const cards = computed(() => pricing.value.map((plan) => {
   } else {
     cta = trialOffered.value ? `Essayer ${trialLabel.value} gratuitement` : `Passer à ${plan.name}`
     note = trialOffered.value
-      ? `${trialLabel.value} d’essai, sans carte · annulation en 1 clic`
+      ? `${trialLabel.value} d’essai, puis abonnement payant`
       : connected.value && trialDays.value > 0
         ? 'Essai unique déjà utilisé · sans engagement · annulation en 1 clic'
         : 'Sans engagement · annulation en 1 clic'
@@ -82,10 +82,9 @@ const cards = computed(() => pricing.value.map((plan) => {
   }
   return {
     plan, desc: descriptions[plan.code], hot: plan.code === 'maker', cta, note, href,
-    features: [
-      ...lines.included.map(label => ({ label, included: true })),
-      ...lines.excluded.map(label => ({ label, included: false })),
-    ],
+    features: [...lines.included, ...lines.excluded].map(label => ({
+      label, included: lines.included.includes(label), parts: label.split('.ino et .hex'),
+    })),
     perMonth: plan.priceMonthlyCents === 0 ? 0 : period.value === 'mensuel' ? plan.priceMonthlyCents : Math.round(plan.priceYearlyCents / 12),
     billed: plan.priceMonthlyCents === 0 ? 'Gratuit pour toujours'
       : period.value === 'mensuel' ? `Facturé ${formatPrice(plan.priceMonthlyCents)} TTC chaque mois`
@@ -93,16 +92,15 @@ const cards = computed(() => pricing.value.map((plan) => {
   }
 }))
 const faq = computed(() => [
-  ['Puis-je annuler quand je veux ?', 'Oui, en un clic depuis « Mon abonnement », sans justification. Vous gardez l’accès payant jusqu’à la fin de la période déjà réglée, puis votre compte repasse en Découverte. Vos projets restent exportables en .ino.'],
+  ['Puis-je annuler quand je veux ?', 'Oui, dans « Mon abonnement ». À l’échéance, vous gardez l’export .ino en Découverte. Changer de plan ou de période ajuste le même abonnement au prorata, par débit immédiat ou avoir sur facture.'],
   trialDays.value > 0
     ? [`Comment fonctionne l’essai de ${trialLabel.value} ?`,
       connected.value && !trialOffered.value && !isOwner.value
-        ? 'L’essai gratuit est unique par compte et vous l’avez déjà utilisé : un changement de plan payant ou un retour après annulation ne le redonne pas. Les offres payantes restent sans engagement.'
-        : `Vous activez Maker ou Classe & Pro sans carte bancaire, une seule fois par compte : après un essai, changer de plan payant ou revenir après annulation ne redonne pas d’essai. À la fin des ${trialLabel.value}, rien n’est prélevé sans votre accord : vous choisissez de vous abonner ou vous continuez gratuitement en Découverte.`]
-    : ['Y a-t-il un essai gratuit ?', 'Aucun essai n’est proposé actuellement : Découverte reste gratuit sans limite de durée, et les offres payantes sont sans engagement.'],
-  ['Puis-je changer de plan ou de période ?', 'Oui, à tout moment depuis « Mon abonnement » : le changement est immédiat, dans les deux sens, sur le même abonnement (jamais de second abonnement). Stripe applique un prorata : un passage à l’offre supérieure est facturé tout de suite pour le reste de la période, un passage à l’offre inférieure est crédité sur vos prochaines factures. Aucun nouvel essai n’est accordé ; pendant un essai en cours, sa date de fin ne change pas et rien n’est prélevé avant.'],
-  ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. Avec Classe & Pro, vos élèves rejoignent votre espace classe avec un code de classe, sans abonnement élève ni carte.'],
-  ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
+        ? 'Vous avez déjà activé votre essai unique. Un changement de plan conserve sa date de fin, sans prélèvement avant cette date. Une réinscription ne donne pas de nouvel essai.'
+        : `Un seul essai par compte pour Maker ou Classe & Pro. Stripe peut demander une carte. Annulez avant la fin des ${trialLabel.value} pour éviter la facturation.`]
+    : ['Y a-t-il un essai gratuit ?', 'Aucun essai n’est proposé actuellement. Découverte reste gratuit sans limite de durée.'],
+  ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. Avec Classe & Pro, vous créez une session et donnez un code temporaire à vos élèves. Ils la rejoignent depuis leur compte Découverte, sans abonnement payant ni carte bancaire.'],
+  ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. Dans votre espace, vous pouvez télécharger la facture détaillant le montant hors taxes, la TVA et le total TTC.'],
 ] as const)
 type ComparisonRow = {
   label: string
@@ -140,7 +138,7 @@ const comparisonRows: ComparisonRow[] = [
     <component :is="standalone ? 'h1' : 'h2'" id="pricing-title" :class="$style.title">
       Commencez gratuitement, <span :class="$style.accent">évoluez quand vous voulez</span>
     </component>
-    <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets illimités et synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement<template v-if="trialOffered">, essai de {{ trialLabel }} sans carte</template>.</p>
+    <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets illimités et synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement<template v-if="trialOffered">, essai gratuit de {{ trialLabel }}</template>.</p>
     <div :class="$style.toggle" role="group" aria-label="Période de facturation">
       <button type="button" :aria-pressed="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
       <button type="button" :aria-pressed="period === 'annuel'" @click="period = 'annuel'">Annuel <span v-if="annualDiscount > 0">−{{ annualDiscount }} %</span></button>
@@ -166,10 +164,9 @@ const comparisonRows: ComparisonRow[] = [
         <ul>
           <li v-for="feature in card.features" :key="feature.label" :class="{ [$style.off]: !feature.included }">
             <span v-if="!feature.included" :class="$style.srOnly">Non inclus — </span>
-            <template v-if="feature.label === 'Import .ino et .hex'">
-              Import <svg :class="$style.fmtIcons" role="img" aria-label=".ino et .hex"><title>.ino et .hex</title><use href="#tarifs-formats" /></svg>
+            {{ feature.parts[0] }}<template v-if="feature.parts.length > 1">
+              <svg :class="$style.fmtIcons" role="img" aria-label=".ino et .hex"><title>.ino et .hex</title><use href="#tarifs-formats" /></svg>{{ feature.parts[1] }}
             </template>
-            <template v-else>{{ feature.label }}</template>
           </li>
         </ul>
         <button v-if="!card.href" type="button" :class="$style.cta" disabled>{{ card.cta }}</button>
@@ -233,7 +230,7 @@ const comparisonRows: ComparisonRow[] = [
   line-height: 1.4;
   letter-spacing: normal;
 }
-.accent { color: var(--abs-accent); }
+.accent { color: var(--abs-brand); }
 .sub {
   max-width: 900px;
   margin: 0 auto;
@@ -288,13 +285,13 @@ const comparisonRows: ComparisonRow[] = [
   font-weight: 600;
   line-height: 16px;
 }
-.tag { color: var(--abs-accent); }
+.tag { color: light-dark(var(--abs-brand-strong), var(--abs-brand)); }
 .hot .planHeader { margin-top: 0; }
 .badge {
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--abs-teal);
-  color: var(--abs-on-accent);
+  color: var(--abs-slate);
   font-weight: 700;
   font-size: 11px;
   line-height: 15px;
@@ -335,7 +332,7 @@ const comparisonRows: ComparisonRow[] = [
   color: var(--abs-text);
   font-weight: 600;
 }
-.hot a.cta { color: var(--abs-on-accent); background: var(--abs-brand); border-color: var(--abs-brand); }
+.hot a.cta { color: var(--abs-on-accent); background: var(--abs-brand-strong) padding-box; border-color: transparent; }
 a.cta:hover { background: var(--abs-surface-2); border-color: var(--abs-accent); }
 .hot a.cta:hover { background: var(--abs-accent-soft); color: var(--abs-surface); }
 .cta:disabled { color: var(--abs-muted); border-color: var(--abs-line); cursor: not-allowed; }
@@ -382,11 +379,12 @@ a.cta:hover { background: var(--abs-surface-2); border-color: var(--abs-accent);
   .plans { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .plan { gap: 10px; padding: 24px; font-size: 13px; line-height: 18px; border-radius: 16px; }
   .planHeader, .hot .planHeader { align-items: start; margin-top: 0; font-size: 11px; }
-  .name { font-size: 22px; line-height: 30px; }
-  .price { font-size: 28px; line-height: 38px; }
+  .name { font-size: 22px; line-height: 31px; }
+  .price { font-size: 28px; line-height: 39px; }
   .billed { font-size: 12px; line-height: 16px; }
   .plan ul { gap: 10px; padding: 0; border-top: 0; }
   .plan li { padding-inline-start: 20px; }
+  .cta { font-size: 14px; }
   .note { font-size: 11px; line-height: 15px; }
 }
 @media (max-width: 760px) {
@@ -396,7 +394,7 @@ a.cta:hover { background: var(--abs-surface-2); border-color: var(--abs-accent);
   .sub { display: none; }
   .toggle { justify-self: start; }
   .toggle button { padding: 8px 18px; font-size: 13px; }
-  .details { padding: 20px; }
+  .details { padding: 20px 20px 32px; }
   .comparison { display: block; }
   .comparison thead, .comparison tbody { display: block; }
   .comparison tr {
@@ -404,10 +402,11 @@ a.cta:hover { background: var(--abs-surface-2); border-color: var(--abs-accent);
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 8px;
     row-gap: 4px;
-    padding-block: 12px;
+    padding-block: 11px;
     border-bottom: 1px solid var(--abs-line);
   }
   .comparison thead tr { padding-block: 0; row-gap: 10px; }
+  .comparison thead th { padding: 0; }
   .comparison td, .comparison th, .comparison th:first-child {
     width: auto;
     padding: 0;

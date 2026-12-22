@@ -21,6 +21,8 @@ Valider automatiquement : pages légales éditables propriétaire — markdown e
 
 ## Description
 
+La publication, la consultation et les refus d’accès sont vérifiés sur le serveur de la session de test courante.
+
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)

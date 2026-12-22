@@ -106,6 +106,7 @@ test('E2E-C06: stale firmware cannot be uploaded after editing the workspace', a
 test('E2E-C07: wrong MCU signature is rejected without claiming a successful flash', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Hardware signature check validated once')
   test.setTimeout(180_000)
+  await loginDev(page)
   await page.goto('editor/')
   await injectUnoPort(page, true)
   await page.getByRole('button', { name: 'Compiler', exact: true }).click()

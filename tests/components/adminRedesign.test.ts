@@ -17,6 +17,25 @@ describe('admin redesign lot 4', () => {
       await nextTick()
       expect(wrapper.get('[data-admin-tab]').attributes('data-admin-tab')).toBe(key)
       expect(sections[i]!.attributes('aria-current')).toBe('page')
+      if (key === 'projects') {
+        const details = wrapper.get('[aria-controls="details-projet-8"]')
+        expect(details.attributes('aria-expanded')).toBe('false')
+        await details.trigger('click')
+        expect(wrapper.get('#details-projet-8').text()).toContain('Partagé en lecture')
+        await details.trigger('click')
+        expect(wrapper.find('#details-projet-8').exists()).toBe(false)
+      }
+      if (key === 'promos' || key === 'flags') {
+        const id = key === 'promos' ? 'promo-form' : 'flag-form'
+        const trigger = wrapper.get(`[aria-controls="${id}"]`)
+        expect(trigger.attributes('aria-expanded')).toBe('false')
+        expect(wrapper.find('#' + id).exists()).toBe(false)
+        await trigger.trigger('click')
+        expect(trigger.attributes('aria-expanded')).toBe('true')
+        expect(wrapper.get('#' + id).element.tagName).toBe('FORM')
+        await trigger.trigger('click')
+        expect(wrapper.find('#' + id).exists()).toBe(false)
+      }
     }
     route.query.tab = 'inconnu'
     await nextTick()
