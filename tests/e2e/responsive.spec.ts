@@ -138,9 +138,8 @@ test('E2E-R13: category text and icons fit the responsive drawer without horizon
       viewport: window.innerWidth,
       documentWidth: document.documentElement.scrollWidth,
       paletteWidth: palette.getBoundingClientRect().width,
-      navLeft: navigationRect.left, navRight: navigationRect.right,
       navBottom: navigationRect.bottom,
-      blocksLeft: blocksRect.left, blocksTop: blocksRect.top,
+      blocksWidth: blocksRect.width, blocksTop: blocksRect.top,
       fits: buttons.every(button => {
         const icon = button.querySelector(':scope > i')!.getBoundingClientRect()
         const label = button.querySelector(':scope > span')!.getBoundingClientRect()
@@ -154,20 +153,17 @@ test('E2E-R13: category text and icons fit the responsive drawer without horizon
   expect(geometry.documentWidth).toBeLessThanOrEqual(geometry.viewport + 1)
   expect(geometry.paletteWidth).toBeLessThanOrEqual(geometry.viewport)
   expect(geometry.fits).toBe(true)
-  if (geometry.viewport <= 560) {
-    expect(geometry.navBottom).toBeLessThanOrEqual(geometry.blocksTop + 1)
-  } else {
-    expect(geometry.navRight).toBeLessThanOrEqual(geometry.blocksLeft + 1)
-  }
+  expect(geometry.navBottom).toBeLessThanOrEqual(geometry.blocksTop + 1)
+  expect(geometry.blocksWidth).toBeGreaterThanOrEqual(geometry.paletteWidth - 40)
   await expect(await showPaletteBlock(page, 'delay')).toBeVisible()
 })
 
 test('E2E-R14: compact block cards are restricted to phone-sized screens', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-chromium', 'Phone and tablet widths are checked in the same browser session')
-  const card = cards(page).first()
+  const card = page.locator('[data-block-kind="instruction"]').first()
   await expect(card).toBeVisible()
   const measure = () => card.evaluate(element => {
-    const style = getComputedStyle(element)
+    const style = getComputedStyle(element.firstElementChild!)
     const deleteButton = element.querySelector('button[aria-label^="Supprimer"]')
     return {
       gap: style.gap,
@@ -178,13 +174,13 @@ test('E2E-R14: compact block cards are restricted to phone-sized screens', async
 
   await page.setViewportSize({ width: 390, height: 844 })
   await expect.poll(async () => (await measure()).gap).toBe('6px')
-  expect(await measure()).toEqual({ gap: '6px', paddingTop: '7px', deleteOpacity: '1' })
+  expect(await measure()).toEqual({ gap: '6px', paddingTop: '12px', deleteOpacity: '1' })
 
   await page.setViewportSize({ width: 820, height: 900 })
   await expect.poll(async () => (await measure()).gap).toBe('10px')
   const tablet = await measure()
   expect(tablet.gap).toBe('10px')
-  expect(tablet.paddingTop).toBe('12px')
+  expect(tablet.paddingTop).toBe('14px')
 })
 
 test('E2E-R15: mobile header places the burger after Effacer and reserves chevrons for submenus', async ({ page }) => {

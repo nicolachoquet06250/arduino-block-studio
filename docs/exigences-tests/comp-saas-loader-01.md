@@ -3,7 +3,7 @@ id: "COMP-SAAS-LOADER-01"
 titre: "Exigence de test — COMP-SAAS-LOADER-01: ajout de rôle lent affiche overlay plein écran, libellé et aria-busy, puis disparaît en succès"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — COMP-SAAS-LOADER-01: ajout de rôle lent affiche overlay plein écran, libellé et aria-busy, puis disparaît en succès
@@ -18,7 +18,7 @@ succès comme en erreur, `aria-busy`.
 
 ## Objectifs
 
-Valider automatiquement : COMP-SAAS-LOADER-01: ajout de rôle lent affiche overlay plein écran, libellé et aria-busy, puis disparaît en succès.
+Le chargement initial annonce son état et attend les données avant d’afficher les contrôles d’administration. Lors d’un ajout de rôle, la page bloque les interactions et affiche le libellé de l’action jusqu’à sa réussite.
 
 ## Description
 

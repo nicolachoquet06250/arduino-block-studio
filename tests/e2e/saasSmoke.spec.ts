@@ -83,17 +83,26 @@ test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page 
   await expect(modal).toHaveCount(0)
 })
 
+// Les mêmes destinations existent dans la colonne de navigation et dans
+// le menu replié. Ouvrir ce dernier avant de vérifier les droits et les liens.
+async function openDashboardMenu(page: import('@playwright/test').Page, admin = false) {
+  const menu = page.getByRole('navigation', { name: admin ? 'Sections administration' : 'Sections de mon espace' })
+  if ((page.viewportSize()?.width ?? 1440) <= 760 && !await menu.isVisible()) {
+    await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  }
+  await expect(menu).toBeVisible()
+  return menu
+}
+
 test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async ({ page }) => {
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  // Vue d'ensemble (demande Nicolas 2026-12-18) : boutons « Éditeur de
-  // câblage » et « Ouvrir l'éditeur » retirés, import et nouveau projet
-  // conservés ; navigation du dashboard sans lien « Éditeur » et footer
-  // du site présent comme sur les autres pages.
+  // La vue d’ensemble conserve l’import et la création. L’accès direct
+  // à l’éditeur se trouve dans l’en-tête du tableau de bord.
   await expect(page.getByRole('link', { name: 'Éditeur de câblage', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Ouvrir l’éditeur →', exact: true })).toHaveCount(0)
+  await expect(page.locator('main').getByRole('link', { name: 'Ouvrir l’éditeur →', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Importer .ino / .hex', exact: true })).toBeVisible()
-  await expect(page.locator('header').getByRole('link', { name: /éditeur/i }).first()).toBeVisible()
+  await expect(page.locator('header').getByRole('link', { name: 'Ouvrir l’éditeur', exact: true })).toBeVisible()
   // Documentation déjà dans le footer : pas de doublon dans la navigation
   // du dashboard (demande Nicolas 2026-12-18).
   await expect(page.locator('header').getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
@@ -103,23 +112,19 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
   await expect(footer.getByRole('link', { name: 'CGV / CGU' })).toBeVisible()
   await expect(footer.getByRole('link', { name: 'Confidentialité' })).toBeVisible()
   await expect(footer.getByRole('link', { name: /Documentation/ })).toBeVisible()
-  // Liens légaux du côté de Documentation (à droite) : même ligne, à
-  // droite des liens sociaux.
+  // Pied de page commun aux maquettes, avec le groupe légal sous les réseaux sur téléphone.
   const mentionsBox = await footer.getByRole('link', { name: 'Mentions légales' }).boundingBox()
   const docBox = await footer.getByRole('link', { name: /Documentation/ }).boundingBox()
   const githubBox = await footer.getByRole('link', { name: 'Dépôt GitHub du projet' }).boundingBox()
   expect(mentionsBox).not.toBeNull(); expect(docBox).not.toBeNull(); expect(githubBox).not.toBeNull()
-  expect(mentionsBox!.x).toBeGreaterThan(githubBox!.x + 200)
-  if ((page.viewportSize()?.width ?? 0) >= 768) {
-    // Desktop/tablette : groupe légal + Documentation sur une ligne.
+  const width = page.viewportSize()!.width
+  if (width >= 1000) {
+    expect(mentionsBox!.x).toBeGreaterThan(githubBox!.x + 200)
     expect(Math.abs(mentionsBox!.y - docBox!.y)).toBeLessThan(4)
-  } else {
-    // Mobile : le groupe retourne à la ligne mais reste à droite
-    // (demande Nicolas 2026-12-19, géométrie détaillée E2E-SAAS-33).
-    const footerBox = await footer.boundingBox()
-    expect(footerBox).not.toBeNull()
-    expect(docBox!.y).toBeGreaterThan(mentionsBox!.y)
-    expect(Math.abs((docBox!.x + docBox!.width) - (footerBox!.x + footerBox!.width - 12))).toBeLessThan(2)
+  } else if (width <= 800) {
+    expect(mentionsBox!.y).toBeGreaterThan(githubBox!.y)
+    expect(mentionsBox!.x).toBeCloseTo(24, 0)
+    expect(docBox!.x + docBox!.width).toBeLessThanOrEqual(width - 24)
   }
   // Maker illimité : aucune barre de progression (projets et historique).
   await expect(page.getByRole('progressbar')).toHaveCount(0)
@@ -147,10 +152,14 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
   await expect(page.getByText(new RegExp(`Projet « ${importedName} » importé`))).toBeVisible()
   await expect(page.getByText(importedName, { exact: true })).toBeVisible()
   // Maker : pas d'onglet « Ma classe » (réservé Classe & Pro).
-  await expect(page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true })).toHaveCount(0)
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mes projets', exact: true }).click()
+  await expect((await openDashboardMenu(page)).getByRole('link', { name: 'Ma classe', exact: true })).toHaveCount(0)
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Mes projets', exact: true }).click()
   await expect(page.getByText('Feu tricolore')).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
+  await page.getByRole('searchbox', { name: 'Rechercher dans mes projets' }).fill(importedName)
+  const project = page.locator('article').filter({ hasText: importedName })
+  await expect(page.getByText('Feu tricolore')).toHaveCount(0)
+  await expect(project.getByRole('link', { name: 'Ouvrir' })).toHaveAttribute('href', /^\/editor\/\?projet=\d+$/)
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Factures', exact: true }).click()
   await expect(page.getByText(/9,00 €/)).toBeVisible()
 })
 
@@ -170,9 +179,9 @@ test('E2E-SAAS-07: super admin propriétaire avec TOTP voit KPI et audit', async
   // l'administration le conserve.
   await expect(page.locator('header').getByRole('link', { name: /éditeur/i }).first()).toBeVisible()
   await expect(page.getByText('Inscrits')).toBeVisible()
-  await page.getByRole('button', { name: 'Journal d’audit' }).click()
-  await expect(page.getByText('admin.designate')).toBeVisible()
-  await page.getByRole('button', { name: 'Super admins & rôles' }).click()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Journal d’audit' }).click()
+  await expect(page.locator('[data-admin-tab=audit]').getByText('admin.designate', { exact: true }).first()).toBeVisible()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Super admins & rôles' }).click()
   await expect(page.getByText(/non révocable/).first()).toBeVisible()
 })
 
@@ -221,24 +230,24 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   // Propriétaire interne : Classe & Pro, onglet « Ma classe » présent.
   await expect(page.getByText(/Plan Classe & Pro · propriétaire/)).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true })).toBeVisible()
+  await expect((await openDashboardMenu(page)).getByRole('link', { name: 'Ma classe', exact: true })).toBeVisible()
   // Mon abonnement garde l'apparence du visuel de référence en état
   // propriétaire : toggle, trois cartes d'offres, note et lien — sans
   // bouton payer ni portail Stripe.
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon abonnement', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Mon abonnement', exact: true }).click()
   await expect(page.getByText(/propriétaire, abonnement interne gratuit, sans limites/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Mensuel' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Annuel/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Découverte' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Maker' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Classe & Pro' })).toBeVisible()
+  await expect(page.locator('section').filter({ has: page.getByRole('button', { name: 'Plan actuel — propriétaire' }) }).getByRole('heading', { name: 'Classe & Pro', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Plan actuel — propriétaire' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Passer à/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Gérer mon abonnement/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Gérer ma classe' })).toBeVisible()
   // Mon profil : sections Identité / Facturation / Adresse, champ
   // « Nom facturé » persisté après enregistrement et rechargement.
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon profil', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Mon profil', exact: true }).click()
   await expect(page.getByText('Identité', { exact: true })).toBeVisible()
   await expect(page.getByText('Facturation', { exact: true })).toBeVisible()
   await expect(page.getByText('Adresse', { exact: true })).toBeVisible()
@@ -246,13 +255,13 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByText('Profil enregistré.')).toBeVisible()
   await page.reload()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon profil', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Mon profil', exact: true }).click()
   await expect(page.getByLabel(/Nom facturé/)).toHaveValue('Studio Facturé Test')
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Vue d’ensemble', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Vue d’ensemble', exact: true }).click()
   await page.goto('admin')
   await expect(page.getByText('Revenus encaissés')).toBeVisible()
-  await page.getByRole('button', { name: 'Abonnements & paiements' }).click()
-  await expect(page.getByText('Factures et avoirs')).toBeVisible()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: /Abonnements & paiements/ }).click()
+  await expect(page.getByRole('heading', { name: 'Factures et avoirs', exact: true })).toBeVisible()
 })
 
 test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', async ({ page }) => {
@@ -340,10 +349,10 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
     const shell = page.locator('[data-theme]').first()
     await shell.evaluate(node => node.setAttribute('data-theme', 'light'))
     await expect(page.locator('main')).toHaveCSS('background-color',
-      route === 'admin' ? 'rgb(255, 250, 240)' : 'rgb(243, 248, 246)')
+      'rgb(246, 248, 251)')
     await shell.evaluate(node => node.setAttribute('data-theme', 'system'))
     await expect(page.locator('main')).toHaveCSS('background-color',
-      route === 'admin' ? 'rgb(13, 10, 5)' : 'rgb(10, 15, 30)')
+      'rgb(10, 15, 30)')
     // Le lien de fin de page reste cliquable au-dessus de la barre fixe.
     await page.setViewportSize({ width: 390, height: 720 })
     const docs = page.locator('footer').getByRole('link', { name: /Documentation/ })
@@ -408,10 +417,11 @@ test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', a
 
 test('E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône', async ({ page }) => {
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
-  // Vignette : display name visible, email absent de l'en-tête, pas de
-  // bouton déconnexion en texte.
+  // Le lien de profil garde le nom complet accessible sur écran compact.
   const chip = page.getByRole('link', { name: 'Marie Dupont' })
   await expect(chip).toBeVisible()
+  await expect(chip).toHaveAttribute('href', '/dashboard/profil')
+  await expect(chip).toContainText('MD')
   await expect(page.locator('header')).toContainText('marie@exemple.fr')
   const logoutIcon = page.getByRole('button', { name: 'Se déconnecter' })
   await expect(logoutIcon).toBeVisible()
@@ -501,19 +511,21 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   })
   await page.getByLabel('Code', { exact: true }).fill('123456')
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
-  // Connexion avec plan présélectionné : atterrissage direct sur Mon abonnement.
+  // Avec un plan présélectionné, la connexion ouvre le récapitulatif de commande.
   await page.waitForLoadState('networkidle')
-  await submitUntil(page, 'Se connecter', 'Mon abonnement', async () => {
+  await submitUntil(page, 'Se connecter', 'Choisir / changer d’offre', async () => {
     await fillStable(page, 'Email', email)
     await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   })
+  await expect(page.getByRole('heading', { name: 'Résumé de la commande' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: /^Maker/ })).toBeChecked()
   await expect(page.getByText(/paiement simulé/)).toBeVisible()
   await page.getByLabel(/J'accepte les conditions générales/).check()
   await page.getByRole('button', { name: 'Passer à Maker' }).click()
   await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await page.goto('dashboard')
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Factures', exact: true }).click()
   await expect(page.getByText(/9,00 €/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'PDF' })).toBeVisible()
   // Le plan synchronisé débloque le cloud illimité dans l'éditeur.
@@ -956,7 +968,7 @@ test('E2E-SAAS-28: préférences thèmes appliqués et persistés, aide aérée 
   await page.getByLabel('Code', { exact: true }).fill('123456')
   await page.getByRole('button', { name: 'Confirmer mon compte' }).click()
   await login(page, email, devPassword('Eleve'))
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Préférences', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Préférences', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Préférences' })).toBeVisible()
   await expect(page.getByText('Apparence', { exact: true })).toBeVisible()
   await expect(page.getByText('Système suit automatiquement le thème de votre appareil.')).toBeVisible()
@@ -966,13 +978,13 @@ test('E2E-SAAS-28: préférences thèmes appliqués et persistés, aide aérée 
   await expect(page.getByText(/thème appliqué/)).toBeVisible()
   await expect(page.locator('[data-theme="light"]')).toBeVisible()
   await page.reload()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Préférences', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Préférences', exact: true }).click()
   await expect(page.getByRole('radio', { name: /Clair/ })).toBeChecked()
   await page.locator('label[data-theme-option="sombre"]').click()
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.locator('[data-theme="dark"]')).toBeVisible()
 
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Aide / Support', exact: true }).click()
+  await (await openDashboardMenu(page)).getByRole('link', { name: 'Aide / Support', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Comment pouvons-nous vous aider ?' })).toBeVisible()
   await expect(page.getByText('Démarrage rapide')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Questions fréquentes' })).toBeVisible()
@@ -989,11 +1001,11 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   const persoCode = `PERSO${suffix}`
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
-  await page.getByRole('button', { name: 'Codes promo' }).click()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Codes promo' }).click()
   await page.getByLabel('Code', { exact: true }).fill(globalCode)
   await page.getByRole('button', { name: 'Créer le code promo' }).click()
   await expect(page.getByText(globalCode)).toBeVisible()
-  await expect(page.getByText('Stripe : actif').first()).toBeVisible()
+  await expect(page.locator('li').filter({ hasText: globalCode })).toContainText('Stripe : actif')
   const users = (await (await page.request.get('api/admin/users')).json()).users
   const marie = users.find((u: any) => u.email === 'marie@exemple.fr')
   const assigned = await page.request.post('api/admin/promo-codes', { data: {
@@ -1006,9 +1018,9 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   } })
   expect(expired.status()).toBe(400)
   await page.reload()
-  await page.getByRole('button', { name: 'Codes promo' }).click()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Codes promo' }).click()
   await expect(page.getByText(persoCode)).toBeVisible()
-  await expect(page.getByText(/assigné à Marie Dupont/)).toBeVisible()
+  await expect(page.locator('li').filter({ hasText: persoCode })).toContainText('assigné à Marie Dupont')
 
   const marieContext = await browser.newContext()
   const mariePage = await marieContext.newPage()
@@ -1030,7 +1042,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await login(buyer, email, devPassword('Eleve'))
   const refused = await buyer.request.post('api/me/billing/promo/validate', { data: { code: persoCode } })
   expect(refused.status()).toBe(403)
-  await buyer.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon abonnement', exact: true }).click()
+  await (await openDashboardMenu(buyer)).getByRole('link', { name: 'Mon abonnement', exact: true }).click()
   await buyer.getByLabel('Code promo').fill(globalCode)
   await buyer.getByRole('button', { name: 'Vérifier le code' }).click()
   await expect(buyer.getByText(new RegExp(`Code ${globalCode} valide`))).toBeVisible()
@@ -1038,7 +1050,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await buyer.getByRole('button', { name: 'Passer à Maker' }).click()
   await expect(buyer.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await buyer.goto('dashboard')
-  await buyer.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
+  await (await openDashboardMenu(buyer)).getByRole('link', { name: 'Factures', exact: true }).click()
   await expect(buyer.getByText(/7,20 €/)).toBeVisible()
   await buyerContext.close()
 
@@ -1059,7 +1071,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   // Feature flags : création, activation, désactivation, suppression.
   const flagKey = `flag_e2e_${suffix}`
   await page.reload()
-  await page.getByRole('button', { name: 'Feature flags' }).click()
+  await (await openDashboardMenu(page, true)).getByRole('button', { name: 'Feature flags' }).click()
   await expect(page.getByText(/Bloque Ma classe/)).toBeVisible()
   await page.getByLabel('Clé').fill(flagKey)
   await page.getByLabel('Description').fill('Flag de test e2e')
@@ -1071,8 +1083,13 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await expect(page.locator('li').filter({ hasText: flagKey }).getByText('activé', { exact: true })).toBeVisible()
   await page.locator('li').filter({ hasText: flagKey }).getByRole('button', { name: 'Désactiver' }).click()
   await expect(page.locator('li').filter({ hasText: flagKey }).getByText('désactivé', { exact: true })).toBeVisible()
-  page.once('dialog', dialog => dialog.accept())
-  await page.locator('li').filter({ hasText: flagKey }).getByRole('button', { name: 'Supprimer' }).click()
+  await flagRow.getByRole('button', { name: 'Supprimer' }).click()
+  const confirmation = page.getByRole('dialog', { name: 'Confirmation d’action super admin' })
+  await expect(confirmation).toContainText(flagKey)
+  await confirmation.getByRole('button', { name: 'Annuler' }).click()
+  await expect(flagRow).toBeVisible()
+  await flagRow.getByRole('button', { name: 'Supprimer' }).click()
+  await confirmation.getByRole('button', { name: 'Confirmer' }).click()
   await expect(page.getByText(flagKey)).toHaveCount(0)
   const deleteAgain = await page.request.delete(`api/admin/feature-flags/${flagKey}`)
   expect(deleteAgain.status()).toBe(404)
@@ -2226,17 +2243,22 @@ test('E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et
     ['Aide / Support', 'aide', 'Comment pouvons-nous vous aider ?'],
   ]
   for (const [label, slug, heading] of tabs) {
-    const link = page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: label, exact: true })
+    const menu = await openDashboardMenu(page)
+    const link = menu.getByRole('link', { name: label, exact: true })
     await expect(link).toHaveAttribute('href', `/dashboard/${slug}`)
     await link.click()
     await expect(page).toHaveURL(new RegExp(`/dashboard/${slug}$`))
     await expect(page.getByRole('heading', { name: heading, exact: false }).first()).toBeVisible()
-    await expect(link).toHaveAttribute('aria-current', 'page')
+    if ((page.viewportSize()?.width ?? 1440) <= 760) await expect(menu).toBeHidden()
+    const active = page.locator('#dashboard-navigation a[href="/dashboard/' + slug + '"]')
+    await expect(active).toHaveAttribute('aria-current', 'page')
+    await expect(page.locator('main')).toBeInViewport()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
     // Rafraîchir retombe sur le même onglet.
     await page.reload()
     await expect(page).toHaveURL(new RegExp(`/dashboard/${slug}$`))
     await expect(page.getByRole('heading', { name: heading, exact: false }).first()).toBeVisible()
-    await expect(page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(active).toHaveAttribute('aria-current', 'page')
   }
   await testInfo.attach('dashboard-aide.png', { body: await page.screenshot(), contentType: 'image/png' })
   // Avant/arrière : on retraverse les onglets visités.
@@ -2327,7 +2349,7 @@ test('E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lie
   })
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   // Aide : lien direct dans la réponse + source, page réelle du bloc.
-  await page.getByRole('navigation', { name: 'Sections de mon espace' })
+  await (await openDashboardMenu(page))
     .getByRole('link', { name: 'Aide / Support', exact: true }).click()
   await page.getByLabel('Rechercher dans l’aide').fill('quel bloc utiliser pour déclarer une variable ?')
   await page.getByRole('button', { name: 'Demander à l’IA locale', exact: true }).click()

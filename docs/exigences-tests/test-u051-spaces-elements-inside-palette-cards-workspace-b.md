@@ -3,7 +3,7 @@ id: "TEST-U051"
 titre: "Exigence de test — spaces elements inside palette cards, workspace blocks and simulator cards"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — spaces elements inside palette cards, workspace blocks and simulator cards
@@ -32,18 +32,7 @@ Le test **TEST-U051** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-expect(read('app/components/ArduinoSimulator.vue').match(/\$style\.peripheralCaption/g)).toHaveLength(3)
-expect(read('app/components/WorkspaceBlock.vue')).toContain('column-gap: 8px;')
-expect(read('app/components/WorkspaceBlock.vue')).toContain('row-gap: 6px;')
-expect(pkg.dependencies[name]).toBeUndefined()
-expect(pkg.devDependencies[name]).toBeUndefined()
-expect(read('app/app.vue')).toContain('styles/global.css')
-```
+La palette réserve 8 px entre intitulé et signe d’ajout. Le titre d’une pièce et ses actions sont espacés de 8 px. Les champs suivent le titre à 10 px et les lignes de champs sont espacées de 6 px.
 
 ### Traçabilité
 

@@ -14,7 +14,7 @@ import {
 describe('canal vocal de classe', () => {
   it('UNIT-SAAS-VOCAL-01: couleurs = palette exacte des blocs, stable pendant la session', () => {
     const css = readFileSync('app/assets/css/blockColors.module.css', 'utf8')
-    const blockColors = [...css.matchAll(/background-color:\s*(#[0-9a-f]{6})/gi)].map(m => m[1]!.toLowerCase())
+    const blockColors = [...css.matchAll(/--block-color:\s*(#[0-9a-f]{6})/gi)].map(m => m[1]!.toLowerCase())
     expect([...BLOCK_COLOR_PALETTE]).toEqual(blockColors)
     // Stable : même session + même utilisateur = même couleur (reconnexion incluse).
     expect(voiceColorFor(42, 7)).toBe(voiceColorFor(42, 7))

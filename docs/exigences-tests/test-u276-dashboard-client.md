@@ -3,14 +3,16 @@ id: "TEST-U276"
 titre: "Exigence de test - COMP-DASH-02 affiche barre basse mobile quatre sections et burger"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — COMP-DASH-02 affiche barre basse mobile quatre sections et burger
 
 ## Contexte
 
-Exigence associée au test de composants Vitest intitulé « COMP-DASH-02 affiche barre basse mobile quatre sections et burger
+Ce scénario couvre le tableau de bord client décrit dans [SPEC-75](../specifications/75-dashboard-client.md).
+
+Le test s’intitule « COMP-DASH-02 affiche barre basse mobile quatre sections et burger ».
 
 ## Objectifs
 
@@ -32,18 +34,10 @@ Le test **TEST-U276** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+- Vérifier que le bouton contrôle le menu nommé et que la touche Échap le ferme.
+- Vérifier que la barre utilise les raccourcis de la session et que l’accès à la
+  classe dépend des droits. Les mesures de la grille et les clics réels relèvent
+  des scénarios Playwright.
 
 ### Traçabilité
 

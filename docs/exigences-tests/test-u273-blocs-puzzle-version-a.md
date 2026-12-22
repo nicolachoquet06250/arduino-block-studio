@@ -3,7 +3,7 @@ id: "TEST-U273"
 titre: "Exigence de test - COMP-BLOCS-A-03 distingue slots pointilles et champs pleins"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — COMP-BLOCS-A-03 distingue slots pointilles et champs pleins
@@ -32,18 +32,7 @@ Le test **TEST-U273** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+Le test monte un bloc Si. Seules les entrées gauche et droite exposent les attributs de dépôt et la classe CSS de champ ouvert. Le sélecteur d’opérateur reste en dehors de ces cibles.
 
 ### Traçabilité
 

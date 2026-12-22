@@ -82,7 +82,8 @@ const benefits = [
       <section id="fonctionnalites" :class="$style.features" aria-labelledby="landing-features-title">
         <h2 id="landing-features-title">Des blocs <span :class="$style.accent">au circuit</span></h2>
         <ul :class="$style.benefits">
-          <li v-for="benefit in benefits" :key="benefit.title">
+          <li v-for="(benefit, index) in benefits" :key="benefit.title">
+            <span :class="$style.step" aria-hidden="true">0{{ index + 1 }}</span>
             <h3>{{ benefit.title }}</h3>
             <p>{{ benefit.text }}</p>
           </li>
@@ -111,51 +112,25 @@ const benefits = [
 
 <style module>
 .page {
-  --bg: var(--abs-bg); --fg: var(--abs-text); --muted: var(--abs-muted); --line: var(--abs-line);
-  --accent: var(--abs-accent); --cta: var(--abs-accent); --on-cta: var(--abs-on-accent); --mint: var(--abs-hero-bg);
-  --surface: var(--abs-surface); --badge: var(--abs-amber-bg); --badge-text: var(--abs-amber-soft);
-  --hero-surface: #eef7f5;
-  --feature-surface: #eef4f6;
-  --landing-copy: #475569;
-  --landing-emphasis: var(--abs-teal-strong);
-  --landing-border: #cbd5e1;
-  --night-bg: var(--abs-night); --night-fg: var(--abs-night-text); --night-muted: var(--abs-night-muted);
-  --night-line: var(--abs-night-line); --night-accent: var(--abs-night-accent); --night-cta: var(--abs-teal);
-  --night-on-cta: var(--abs-on-accent); --night-mint: var(--abs-night-accent); --night-surface: var(--abs-night-surface);
-  --night-badge: var(--abs-night-badge); --night-badge-text: var(--abs-night-badge-text);
-  color-scheme: light;
+  --bg: var(--abs-bg);
+  --fg: light-dark(var(--abs-slate), white);
+  --line: light-dark(#dbe7ea, var(--abs-night-line));
+  --accent: var(--abs-accent);
+  --cta: var(--abs-brand);
+  --on-cta: white;
+  --surface: light-dark(white, var(--abs-night));
+  --hero-surface: light-dark(#eef7f5, var(--abs-night));
+  --feature-surface: light-dark(#eef4f6, #0b1220);
+  --landing-copy: light-dark(#475569, #cbd5e1);
+  --landing-emphasis: light-dark(var(--abs-teal-strong), var(--abs-teal));
+  --landing-border: light-dark(#cbd5e1, #334155);
   min-height: 100vh;
   background: var(--bg);
   color: var(--fg);
   font-family: var(--abs-font);
   user-select: text;
 }
-.page[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: var(--night-bg); --fg: var(--night-fg); --muted: var(--night-muted);
-  --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
-  --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
-  --badge: var(--night-badge); --badge-text: var(--night-badge-text);
-  --hero-surface: var(--abs-hero-bg);
-  --feature-surface: var(--abs-surface-2);
-  --landing-copy: var(--muted);
-  --landing-emphasis: var(--accent);
-  --landing-border: var(--line);
-}
-@media (prefers-color-scheme: dark) {
-  .page[data-theme="system"] {
-    color-scheme: dark;
-    --bg: var(--night-bg); --fg: var(--night-fg); --muted: var(--night-muted);
-    --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
-    --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
-    --badge: var(--night-badge); --badge-text: var(--night-badge-text);
-    --hero-surface: var(--abs-hero-bg);
-    --feature-surface: var(--abs-surface-2);
-    --landing-copy: var(--muted);
-    --landing-emphasis: var(--accent);
-    --landing-border: var(--line);
-  }
-}
+.page[data-theme="light"] { color-scheme: light; }
 .page :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .skip {
   position: absolute;
@@ -249,6 +224,11 @@ const benefits = [
 }
 .benefits li { min-height: 120px; padding-inline: clamp(16px, 2.25vw, 32px); }
 .benefits li + li { border-inline-start: 1px solid var(--line); }
+.step { display: none; margin-bottom: 12px; color: var(--abs-teal); font: 700 15px/1.4 var(--abs-font-code); }
+.page[data-theme="dark"] .step { display: block; }
+@media (prefers-color-scheme: dark) {
+  .page[data-theme="system"] .step { display: block; }
+}
 .benefits h3 { font-size: 1.25rem; line-height: 1.4; letter-spacing: 0; }
 .benefits p, .wiring p {
   margin-top: 12px;
@@ -291,6 +271,10 @@ const benefits = [
 @media (max-width: 1000px) {
   .wiring { grid-template-columns: 1fr; gap: 16px; }
   .wiringVisual { transform: none; }
+  .page[data-theme="dark"] .wiringVisual span { position: static; display: block; margin-top: 16px; max-width: none; width: 100%; text-align: center; opacity: 1; font-size: 14px; }
+  @media (prefers-color-scheme: dark) {
+    .page[data-theme="system"] .wiringVisual span { position: static; display: block; margin-top: 16px; max-width: none; width: 100%; text-align: center; opacity: 1; font-size: 14px; }
+  }
 }
 @media (max-width: 800px) {
   .shell { width: calc(100% - 48px); }
@@ -301,11 +285,12 @@ const benefits = [
   .actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .actions a { width: 100%; min-height: 44px; padding: 10px 12px; font-size: .875rem; }
   .blocksShot { width: 100%; transform: rotate(-2.2deg); }
-  .hardware { right: max(-5%, -20px); bottom: -9%; }
+  .hardware { width: 64%; right: max(-5%, -20px); bottom: -1%; }
   .blocksShot, .wiringVisual img { border-radius: 12px; }
   .benefits { grid-template-columns: 1fr; width: auto; margin-top: 24px; gap: 24px; }
   .benefits li { min-height: 0; padding: 0; }
   .benefits li + li { border: 0; }
+  .step { font-size: 13px; margin-bottom: 24px; }
   .benefits h3 { font-size: 1.125rem; }
   .benefits p { margin-top: 24px; font-size: .875rem; }
 }

@@ -3,7 +3,7 @@ id: "UNIT-SAAS-VOCAL-01"
 titre: "Exigence de test — couleurs = palette exacte des blocs, stable pendant la session"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — couleurs = palette exacte des blocs, stable pendant la session
@@ -22,7 +22,7 @@ Vérifier le comportement décrit par le cas de test associé, y compris les ref
 
 - Fichier de test : [`tests/unit/saasVoiceChannel.test.ts`](../../tests/unit/saasVoiceChannel.test.ts)
 - Nom / identification : `UNIT-SAAS-VOCAL-01: couleurs = palette exacte des blocs, stable pendant la session`
-- Résultat attendu : le cas passe, assertions du fichier de test.
+- Résultat attendu : les onze couleurs de la palette vocale correspondent, dans l’ordre, aux valeurs `--block-color` de [blockColors.module.css](../../app/assets/css/blockColors.module.css). Une reconnexion du même utilisateur dans la même session conserve sa couleur.
 
 ## Contraintes et limites
 

@@ -68,7 +68,11 @@ describe('loader plein écran des actions administration (SPEC-88)', () => {
   it('COMP-SAAS-LOADER-01: ajout de rôle lent affiche overlay plein écran, libellé et aria-busy, puis disparaît en succès', async () => {
     const d = deferred<any>()
     const { wrapper } = mountAdmins(() => d.promise)
+    expect(wrapper.get('[role="status"]').text()).toContain('Chargement de l’administration')
+    expect(wrapper.find('[data-admin-tab]').exists()).toBe(false)
     await flushPromises(); await nextTick()
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(wrapper.get('[data-admin-tab]').attributes('data-admin-tab')).toBe('admins')
     expect(wrapper.find('[data-admin-loader]').exists()).toBe(false)
     await designate(wrapper)
     const loader = wrapper.get('[data-admin-loader]')

@@ -27,27 +27,24 @@ describe('CSS Modules migration', () => {
       ['setup', '#d97706'], ['loop', '#ea580c'], ['io', '#0d9488'],
       ['delay', '#dc2626'], ['serial', '#334155'],
       ['servo', '#9333ea'], ['matrix', '#db2777'],
+      ['logic', '#2563eb'], ['variable', '#15803d'],
+      ['constant', '#0f766e'], ['operation', '#0e7490'],
     ] as const) {
-      expect(colors).toContain(`.${name} { background-color: ${background}`)
+      expect(colors).toContain(`.${name} { --block-color: ${background}`)
     }
     for (const file of ['BlockPalette.vue', 'WorkspaceBlock.vue']) {
       expect(read(`app/components/${file}`)).toContain('blockColors[')
     }
-    // Le redesign Studio Pro n'a pas été validé par Nicolas : le rendu des
-    // blocs reste celui d'origine tant qu'il n'a pas choisi entre A, B et C.
-    const workspaceBlock = read('app/components/WorkspaceBlock.vue')
-    for (const redesignMarker of ['Studio Pro', 'iconTile', 'titleWrap', 'typeBadge', '#16203a', 'border-left-width: 6px']) {
-      expect(workspaceBlock).not.toContain(redesignMarker)
-    }
+    expect(read('app/components/WorkspaceBlock.vue')).toContain('background: var(--block-color)')
   })
 
   it('spaces cards and navigation buttons through local CSS Modules', () => {
     for (const [component, selector, gap] of [
       ['AppHeader.vue', 'headerActions', 12],
-      ['BlockPalette.vue', 'paletteContainer', 8],
+      ['BlockPalette.vue', 'paletteContainer', 12],
       ['BlockPalette.vue', 'categoryNavigation', 4],
-      ['WorkspaceCanvas.vue', 'blockList', 12],
-      ['WorkspaceBlock.vue', 'childrenDropZone', 8],
+      ['WorkspaceCanvas.vue', 'blockList', 22],
+      ['WorkspaceBlock.vue', 'childrenDropZone', 2],
     ] as const) {
       const source = read(`app/components/${component}`)
       const selectorStart = source.indexOf(`.${selector} {`)
@@ -92,9 +89,8 @@ describe('CSS Modules migration', () => {
   it('spaces elements inside palette cards, workspace blocks and simulator cards', () => {
     for (const [component, selector, gap] of [
       ['BlockPalette.vue', 'paletteBlock', 8],
-      ['BlockPalette.vue', 'blockLabel', 8],
-      ['WorkspaceBlock.vue', 'blockCard', 10],
-      ['WorkspaceBlock.vue', 'blockHeader', 8],
+      ['WorkspaceBlock.vue', 'blockHeader', 10],
+      ['WorkspaceBlock.vue', 'blockHeadline', 8],
       ['ArduinoSimulator.vue', 'div20', 12],
       ['ArduinoSimulator.vue', 'div19', 10],
       ['ArduinoSimulator.vue', 'div18', 10],

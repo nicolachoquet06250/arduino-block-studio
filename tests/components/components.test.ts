@@ -96,6 +96,16 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     expect(wrapper.find('[data-palette-key="matrix_draw"]').exists()).toBe(true)
     expect(wrapper.find('[data-palette-key="analog_write"]').exists()).toBe(false)
     expect(wrapper.find('[data-palette-key="function_def"]').exists()).toBe(false)
+
+    await search.setValue('PWM')
+    const quickIo = wrapper.findAll('nav[aria-label="Catégories"] button').find(button => button.text() === 'E/S')
+    expect(quickIo).toBeDefined()
+    await quickIo!.trigger('click')
+    expect(ui.paletteSearch).toBe('')
+    expect(ui.category).toBe('pins')
+    expect(quickIo!.attributes('aria-pressed')).toBe('true')
+    expect(wrapper.get('[data-palette-key="pin_mode"]').text()).toContain('13 · OUTPUT')
+    wrapper.unmount()
   })
 
   it('expands families and manages persistent favorites independently from block cards', async () => {

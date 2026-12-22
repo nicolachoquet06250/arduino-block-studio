@@ -32,7 +32,7 @@ Le test **TEST-U298** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Le titre commence à 272 px du bord de la fenêtre sur ordinateur. Le menu latéral occupe 240 px et la marge intérieure du contenu mesure 32 px.
+Le titre de l’espace apparaît près de la marque. La zone principale utilise le fond de l’administration et laisse au menu et à la vue active la gestion de leur espacement.
 
 ### Traçabilité
 

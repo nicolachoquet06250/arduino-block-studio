@@ -14,7 +14,7 @@ La page `app/pages/admin.vue` dessert le menu mobile et la navigation sur ordina
 
 ## Objectifs
 
-La vue des indicateurs présente les abonnements actifs par offre. Pour trois et neuf abonnements, les deux barres occupent respectivement un tiers et la totalité de la hauteur. L’anneau indique un total de douze abonnements.
+Pour trois et neuf abonnements, les barres de répartition occupent 25 % et 75 % de la largeur. L’anneau indique douze abonnements. Sur le graphique des douze derniers mois, un avoir de 12 € ramène un mois de 32 € à 20 €. La facture en attente est exclue du mois suivant, qui affiche 40 €.
 
 ## Description
 

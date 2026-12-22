@@ -10,6 +10,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
 <template>
   <fieldset :class="$style.fieldset">
     <legend :class="$style.legend">Apparence</legend>
+    <p :class="$style.description">Thème de l’application et du dashboard</p>
     <div :class="$style.options" role="radiogroup" aria-label="Thème de l'interface">
       <label v-for="option in THEME_PREFERENCES" :key="option.value" :class="$style.card" :data-theme-option="option.value">
         <input type="radio" name="theme-preference" :value="option.value"
@@ -43,17 +44,18 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
   </fieldset>
 </template>
 <style module>
-.fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.legend { font-size: 22px; font-weight: 800; margin-bottom: 18px; color: var(--saas-fg, var(--abs-text)); }
-.options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.fieldset { border: 0; margin: 0; padding: 0 var(--dash-padding) 0; min-width: 0; }
+.legend { font-size: 17px; font-weight: 700; margin-bottom: 2px; padding-top: var(--dash-padding); color: var(--saas-fg, var(--abs-text)); }
+.description { color: var(--abs-muted); margin-bottom: 16px; font-size: 13px; }
+.options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .card { position: relative; display: grid; gap: 18px; padding: 22px 18px 20px; border: 1.5px solid var(--saas-line, var(--abs-line)); border-radius: 14px; background: var(--saas-card, #0b1220); cursor: pointer; }
 .card:has(input:checked) { border-color: #2dd4bf; box-shadow: 0 0 0 1px #2dd4bf; }
 .card:has(input:focus-visible) { outline: 3px solid #2dd4bf; outline-offset: 3px; }
 .card input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .preview { position: relative; display: block; aspect-ratio: 1.45; border-radius: 8px; overflow: hidden; border: 1px solid #33415555; }
 .mini { position: absolute; inset: 0; }
-.miniLight { background: var(--abs-surface); }
-.miniDark { background: #0b1220; }
+.miniLight { background: #f8fafc; }
+.miniDark { background: #0a0f1e; }
 .miniHalf { left: 50%; }
 .miniChrome { position: absolute; top: 0; left: 0; right: 0; height: 17%; display: flex; align-items: center; gap: 4%; padding: 0 5%; border-bottom: 1px solid #64748b33; }
 .miniBrand { width: 18%; height: 45%; border-radius: 3px; background: var(--abs-accent); }
@@ -68,8 +70,22 @@ const emit = defineEmits<{ 'update:modelValue': [value: ThemePreference] }>()
 .miniRow { display: grid; grid-template-columns: 1.5fr 1fr; gap: 6%; }
 .miniRow i { height: 34px; border-radius: 6px; background: rgba(100, 116, 139, .45); }
 .miniLine { height: 7px; border-radius: 4px; background: rgba(100, 116, 139, .45); }
-.caption { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; font-weight: 700; color: var(--saas-fg, var(--abs-text)); }
+.caption { display: flex; align-items: center; justify-content: flex-start; gap: 10px; font-size: 19px; font-weight: 700; color: var(--saas-fg, var(--abs-text)); }
 .check { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #2dd4bf; color: #042f2e; }
 .note { text-align: center; color: var(--saas-muted, var(--abs-muted)); margin-top: 22px; font-size: 16px; }
-@media (max-width: 900px) { .options { grid-template-columns: 1fr; } }
+@media (max-width: 1080px) {
+  .options { gap: 10px; }
+  .card { padding: 10px; gap: 10px; }
+  .caption { gap: 5px; font-size: 14px; }
+  .caption svg, .check { width: 18px; height: 18px; }
+}
+@media (max-width: 900px) {
+  .fieldset { padding: 0; }
+  .legend { padding-top: 0; }
+  .options { grid-template-columns: 1fr; }
+  .card { grid-template-columns: minmax(0, 100px) 1fr; }
+  .note { margin-top: 12px; font-size: 13px; }
+  .miniRow i { height: 8px; }
+  .miniTitle, .miniLine { height: 3px; }
+}
 </style>

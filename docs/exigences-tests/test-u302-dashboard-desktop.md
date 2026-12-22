@@ -32,18 +32,7 @@ Le test **TEST-U302** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+Le titre de l’espace apparaît près de la marque. Le contenu client occupe toute la largeur disponible, sans décalage supplémentaire de 240 px.
 
 ### Traçabilité
 

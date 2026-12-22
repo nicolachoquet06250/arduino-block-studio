@@ -3,14 +3,14 @@ id: "TEST-U308"
 titre: Exigence de test - COMP-BLOC2-02 encoches marquees
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — COMP-BLOC2-02 encoches marquees
 
 ## Contexte
 
-Exigence associée au test de composants Vitest intitulé « COMP-BLOC2-02 encoches marquees
+Exigence associée au test de composants Vitest intitulé « COMP-BLOC2-02 encoches marquees ».
 
 ## Objectifs
 
@@ -32,18 +32,7 @@ Le test **TEST-U308** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+L’encoche commence à 26 px. Les raccords des enfants reprennent le décalage du conteneur et les chapeaux ne comportent aucune encoche supérieure.
 
 ### Traçabilité
 
@@ -56,7 +45,7 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm run test:components -- tests/components/blocksTenons.test.ts` et contrôler le cas `COMP-BLOC2-02 encoches marquees
+Exécuter `npm run test:components -- tests/components/blocksTenons.test.ts` et contrôler le cas `COMP-BLOC2-02 encoches marquees`.
 
 ## Références
 

@@ -3,7 +3,7 @@ id: "SPEC-79"
 titre: "Éditeur branché au cloud : projets synchronisés, limites de plan, import local"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-17"
+mise_a_jour: "2026-12-22"
 ---
 
 # Éditeur branché au cloud : projets synchronisés, limites de plan, import local
@@ -29,6 +29,8 @@ Décision d'architecture : [ADR-0030](../adr/0030-synchronisation-cloud-local-fi
 ## Description
 
 ### Comportement
+
+- Depuis le tableau de bord, le lien `/editor/?projet=<id>` ouvre un projet personnel. Après résolution de la session, `app/pages/editor.vue` appelle `projects.openCloudProject` pour un identifiant décimal entier positif et sûr. La consultation enseignant par `?projetClasse=<id>` reste prioritaire et ouvre une copie locale distincte. En mode démo, aucun projet distant n’est demandé. [Test d’ouverture](../exigences-tests/comp-editor-link.md).
 
 - **Local-first** : chaque modification est d'abord écrite dans le navigateur
   (comportement historique), puis synchronisée en différé (débounce 1,2 s)

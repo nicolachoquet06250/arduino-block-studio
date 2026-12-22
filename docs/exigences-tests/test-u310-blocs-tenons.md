@@ -3,14 +3,14 @@ id: "TEST-U310"
 titre: Exigence de test - COMP-BLOC2-04 logique bleu maquette
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — COMP-BLOC2-04 logique bleu maquette
 
 ## Contexte
 
-Exigence associée au test de composants Vitest intitulé « COMP-BLOC2-04 logique bleu maquette
+Exigence associée au test de composants Vitest intitulé « COMP-BLOC2-04 logique bleu maquette ».
 
 ## Objectifs
 
@@ -32,18 +32,7 @@ Le test **TEST-U310** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+Le module partagé expose la couleur #2563eb pour les blocs logiques. La silhouette de chaque pièce reprend la variable de sa famille.
 
 ### Traçabilité
 
@@ -56,7 +45,7 @@ Le test ne prouve que les règles exprimées par ses assertions ; aucune validat
 
 ## Validation
 
-Exécuter `npm run test:components -- tests/components/blocksTenons.test.ts` et contrôler le cas `COMP-BLOC2-04 logique bleu maquette
+Exécuter `npm run test:components -- tests/components/blocksTenons.test.ts` et contrôler le cas `COMP-BLOC2-04 logique bleu maquette`.
 
 ## Références
 

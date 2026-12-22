@@ -1,5 +1,8 @@
 /* Lot 1 refonte : tokens --abs-* consommes par toutes les surfaces. */
 /* Source unique : maquettes Figma Light et Dark (home, dashboard, admin, blocs). */
+/* La compilation des fonctions light-dark() a besoin d’un thème de base
+   explicite, y compris si le système utilise déjà le mode clair. */
+:root, [data-theme="light"] { color-scheme: light; }
 :root {
   --abs-brand: #00979d;
   --abs-teal: #14b8a6;
@@ -11,10 +14,10 @@
   --abs-night: #0a0f1e;
   --abs-on-accent: #ffffff;
   --abs-bg: #f6f8fb;
-  --abs-sidebar-client: #e9f6f2;
-  --abs-sidebar-admin: #fff5d6;
-  --abs-content-client: #f3f8f6;
-  --abs-content-admin: #fffaf0;
+  --abs-sidebar-client: #eef4f6;
+  --abs-sidebar-admin: #fef3c7;
+  --abs-content-client: #f6f8fb;
+  --abs-content-admin: #f6f8fb;
   --abs-surface: #ffffff;
   --abs-surface-2: #f1f5f9;
   --abs-text: #0f172a;
@@ -56,15 +59,15 @@
 [data-theme="dark"],
 body:has([data-theme="dark"]) {
   --abs-bg: #0a0f1e;
-  --abs-sidebar-client: #0f172a;
-  --abs-sidebar-admin: #1a1408;
+  --abs-sidebar-client: #0b1220;
+  --abs-sidebar-admin: #1c1005;
   --abs-content-client: #0a0f1e;
-  --abs-content-admin: #0d0a05;
-  --abs-surface: #0f172a;
+  --abs-content-admin: #0a0f1e;
+  --abs-surface: #141e33;
   --abs-surface-2: #1e293b;
-  --abs-text: #f1f5f9;
-  --abs-muted: #94a3b8;
-  --abs-line: #1e293b;
+  --abs-text: #e8eef7;
+  --abs-muted: #9fb0c3;
+  --abs-line: #263449;
   --abs-accent: #14b8a6;
   --abs-accent-soft: #5eead4;
   --abs-accent-bg: rgba(20, 184, 166, 0.14);
@@ -83,15 +86,15 @@ body:has([data-theme="dark"]) {
   [data-theme="system"],
   body:has([data-theme="system"]) {
     --abs-bg: #0a0f1e;
-    --abs-sidebar-client: #0f172a;
-    --abs-sidebar-admin: #1a1408;
+    --abs-sidebar-client: #0b1220;
+    --abs-sidebar-admin: #1c1005;
     --abs-content-client: #0a0f1e;
-    --abs-content-admin: #0d0a05;
-    --abs-surface: #0f172a;
+    --abs-content-admin: #0a0f1e;
+    --abs-surface: #141e33;
     --abs-surface-2: #1e293b;
-    --abs-text: #f1f5f9;
-    --abs-muted: #94a3b8;
-    --abs-line: #1e293b;
+    --abs-text: #e8eef7;
+    --abs-muted: #9fb0c3;
+    --abs-line: #263449;
     --abs-accent: #14b8a6;
     --abs-accent-soft: #5eead4;
     --abs-accent-bg: rgba(20, 184, 166, 0.14);
@@ -142,7 +145,7 @@ code, pre, kbd, samp { font-family: var(--abs-font-code); }
 pre { background: var(--abs-code-bg); color: var(--abs-code-text); border-radius: var(--abs-radius); padding: var(--abs-pad-sm); }
 ::selection { background: var(--abs-accent-bg); color: var(--abs-text); }
 :focus-visible { outline: 2px solid var(--abs-accent); outline-offset: 2px; }
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea {
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), select, textarea) {
   background-color: var(--abs-surface);
   border-color: var(--abs-line);
   color: var(--abs-text);

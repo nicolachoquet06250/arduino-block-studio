@@ -3,7 +3,7 @@ id: "TEST-U048"
 titre: "Exigence de test — spaces cards and navigation buttons through local CSS Modules"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — spaces cards and navigation buttons through local CSS Modules
@@ -32,18 +32,7 @@ Le test **TEST-U048** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-expect(start, `.${selector}`).toBeGreaterThan(-1)
-expect(declarations, `.${selector}`).toContain('gap: 8px;')
-expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
-expect(start, `.${selector}`).toBeGreaterThan(-1)
-expect(declarations, `.${selector}`).toContain(`gap: ${gap}px;`)
-expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
-```
+La navigation réserve 4 px entre les familles et 12 px entre les résultats. Le programme utilise un espacement de 22 px entre ses racines et 2 px entre les pièces imbriquées.
 
 ### Traçabilité
 

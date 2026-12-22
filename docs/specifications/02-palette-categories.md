@@ -3,27 +3,27 @@ id: SPEC-02
 titre: "SPEC-02 — Palette de blocs, familles, catégories et recherche"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-17
+mise_a_jour: "2026-12-22"
 ---
 
 # SPEC-02 — Palette de blocs, familles, catégories et recherche
 
 ## Contexte
 
-La palette du panneau gauche doit classer les 75 définitions de blocs selon leur rôle, sans changer l'apparence des cartes de blocs ni la façon d'ajouter et de glisser un bloc sur le workspace.
+La palette du panneau gauche doit classer les 75 définitions de blocs selon leur rôle, sans changer la façon d'ajouter et de glisser un bloc sur le workspace.
 
 ## Objectifs
 
-Mettre à disposition 5 familles dépliables et 20 catégories, une recherche globale en tête de sidebar, un accès aux favoris et l'entrée « Tous les blocs ».
+Mettre à disposition 5 familles dépliables et 20 catégories, une recherche globale en tête du panneau et les raccourcis Favoris, Logique et E/S.
 
 ## Description
 
 ### Comportement
 
 - La recherche en haut de la palette filtre immédiatement toutes les définitions affichables par nom, identifiant, catégorie, famille ou synonyme (p. ex. PWM, I²C, moteur). Elle est insensible à la casse et aux accents ; les mots peuvent être saisis dans n'importe quel ordre. Elle ne dépend pas de la catégorie actuellement sélectionnée ; vider le champ rétablit le filtre choisi.
-- La navigation regroupe les catégories dans 5 familles que l'on peut déplier/replier, ainsi que « Tous les blocs » et « Favoris ». La sélection reste dans `ui.category` ; l'ouverture des familles est mémorisée. Sur les écrans larges, elle occupe une colonne gauche élargie, distincte de la liste de blocs : ses icônes restent alignées horizontalement avec leurs libellés, même lorsque ceux-ci passent sur deux lignes, sans débordement. Sur les petits écrans, le tiroir utilise une disposition empilée pour conserver la lisibilité des deux zones.
+- La navigation présente les raccourcis Favoris, Logique et E/S au-dessus de cinq familles repliables. Une recherche masque les familles pour laisser de la place aux résultats. Cliquer sur un raccourci efface la recherche. La sélection reste dans `ui.category` et le navigateur mémorise les familles ouvertes. Sur ordinateur, les catégories et les résultats se partagent la largeur du panneau de 340 px et défilent séparément.
 - Les favoris sont choisis dans la commande « Gérer les favoris » indépendante des cartes de blocs. Ils sont enregistrés localement dans le navigateur, sans modification des boutons des blocs.
-- Un clic sur une carte ajoute le bloc ; glisser-déposer et appui tactile gardent le même comportement et les mêmes styles que précédemment.
+- Un clic ajoute le bloc au programme. Un glisser-déposer permet de le placer directement, après un appui long sur écran tactile.
 - Sur desktop (largeur supérieure à 1024 px), la palette est fermée par défaut au chargement de l'application. Un bouton accessible permet de la déplier et replier. Le panneau sort par `transform: translateX(-100%)` ; en parallèle, la zone d'édition récupère toute la largeur libérée avec une transition coordonnée. Le bouton reste utilisable quand le panneau est masqué ; les blocs restent montés et les onglets de fonctions restent accessibles.
 - Sur tablette/mobile (1024 px et moins), le tiroir de palette conserve son ouverture par-dessus la zone d'édition et ses commandes d'origine, indépendamment de l'état desktop.
 
@@ -45,7 +45,7 @@ Une recherche sans résultat affiche un état vide explicite. Un stockage local 
 
 ## Contraintes et limites
 
-Ne pas changer les styles `.paletteBlock`, `.blockLabel`, `.blockTitle` ou les familles de couleurs des blocs. Le changement concerne uniquement le classement, la navigation et la recherche.
+Les résultats reprennent la couleur métier de chaque bloc avec un fond atténué. Pour les blocs à un ou deux champs, l’aperçu indique les valeurs initiales disponibles. La liste montre les définitions du catalogue, indépendamment des valeurs modifiées dans le programme.
 
 ## Validation
 

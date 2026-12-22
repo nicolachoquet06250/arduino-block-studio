@@ -33,8 +33,8 @@ flex-shrink: 0;
 flex-direction: column;
 border-left-style: var(--ui-border-style);
 border-left-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-text);
+border-color: var(--abs-line);
+background-color: var(--abs-surface);
 
 }
 
@@ -42,8 +42,8 @@ background-color: var(--abs-text);
 display: flex;
 border-bottom-style: var(--ui-border-style);
 border-bottom-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-text);
+border-color: var(--abs-line);
+background-color: var(--abs-surface);
 font-size: var(--text-xs);
 line-height: var(--ui-leading, var(--text-xs--line-height));
 --ui-font-weight: var(--font-weight-semibold);
@@ -89,7 +89,7 @@ padding-block: calc(var(--spacing) * 3);
 
 .state1 {
 border-color: var(--abs-accent);
-background-color: var(--abs-text);
+background-color: var(--abs-surface);
 color: var(--abs-accent-soft);
 
 }
@@ -99,7 +99,7 @@ border-color: transparent;
 color: var(--abs-muted);
 &:hover {
     @media (hover: hover) {
-      color: var(--abs-muted);
+      color: var(--abs-text);
     }
   }
 
@@ -107,7 +107,7 @@ color: var(--abs-muted);
 
 .state3 {
 border-color: var(--abs-accent);
-background-color: var(--abs-text);
+background-color: var(--abs-surface);
 color: var(--abs-accent-soft);
 
 }
@@ -117,7 +117,7 @@ border-color: transparent;
 color: var(--abs-muted);
 &:hover {
     @media (hover: hover) {
-      color: var(--abs-muted);
+      color: var(--abs-text);
     }
   }
 

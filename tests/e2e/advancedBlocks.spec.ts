@@ -16,9 +16,10 @@ test('E2E-ADV01: advanced palette blocks and simulated digital serial inputs are
   await (await showPaletteBlock(page, 'buzzer')).click()
   const buzzerCaption = page.locator('[data-input-caption="frequency"]').first()
   await expect(buzzerCaption).toHaveText('Fréquence')
-  const captionSize = page.viewportSize()!.width <= 600 ? '9px' : '10px'
+  const captionSize = '11px'
   await expect(buzzerCaption).toHaveCSS('font-size', captionSize)
-  await expect(buzzerCaption.locator('..')).toHaveCSS('flex-direction', 'column')
+  await expect(buzzerCaption.locator('..')).toHaveCSS('flex-direction', 'row')
+  await expect(buzzerCaption.locator('..')).toHaveCSS('border-top-style', 'dashed')
   const frequencyUnit = page.locator('[data-field-unit="frequency"]').first()
   await expect(frequencyUnit).toHaveText('Hz')
   await expect(frequencyUnit).toHaveCSS('font-size', captionSize)

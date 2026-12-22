@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { planAllowsClasses } from '#shared/saas/plans'
+import { decodeCloudProject } from '#shared/saas/cloudProject'
+import { formatPrice, planAllowsClasses, planByCode } from '#shared/saas/plans'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
 import { dashboardTabKeyFromLegacyOnglet, dashboardTabKeyFromSlug, dashboardTabLabel, dashboardTabPath } from '#shared/saas/dashboardTabs'
 import { interfaceThemeFor, normalizeThemePreference, THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
@@ -61,6 +62,7 @@ const canTitleSuffix = computed(() =>
 const titleSuffixPreview = computed(() => normalizeTitleSuffix(profile.value.titleSuffix))
 async function onSketchImported(result: { name: string, blockCount: number, warnings: string[], scope?: string }) {
   importOpen.value = false
+  projectQuery.value = ''
   error.value = ''
   info.value = `Projet « ${result.name} » importé (${result.blockCount} blocs reconstitués)${result.scope === 'classe' ? ' dans la classe de la session active' : ''} : retrouvez-le dans « Mes projets ».${result.warnings.length ? ` Avertissements : ${result.warnings.join(' ; ')}` : ''}`
   await load()
@@ -79,6 +81,7 @@ async function validatePromo() {
 const pendingChange = ref<any>(null)
 // « Ma classe » masqué hors Classe & Pro / propriétaire (plan réel chargé).
 const canManageClasses = computed(() => planAllowsClasses(subInfo.value?.plan))
+const shortcutIcons: Record<string, string> = { overview: '⌂', projects: '▦', classes: '🎓', subscription: '◇', profile: '👤' }
 const mobileShortcuts = computed(() => [
   'overview', 'projects', canManageClasses.value ? 'classes' : 'subscription', 'profile',
 ])
@@ -174,8 +177,8 @@ function applyDashboardData(data: any) {
   // Champs profil nullable (nom facturé, adresse, TVA, suffixe du
   // titre) : vide à l'écran si null en base, jamais « null ».
   profile.value = { ...profileFormValues(data.overview.user), themePreference: normalizeThemePreference(data.overview.user.themePreference) }
-  projects.value = data.projects
-  invoices.value = data.invoices
+  projects.value = [...data.projects].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  invoices.value = [...data.invoices].sort((a, b) => Date.parse(b.issuedAt ?? b.createdAt) - Date.parse(a.issuedAt ?? a.createdAt))
   subInfo.value = data.subInfo
   classes.value = data.classes
   classProjectGroups.value = data.classProjectGroups
@@ -237,10 +240,28 @@ onMounted(() => {
     setBrandTitleSuffix(session.value?.user?.titleSuffix)
   }
 })
-async function createProject() {
+const projectQuery = ref('')
+const visibleProjects = computed(() => {
+  const search = projectQuery.value.trim().toLocaleLowerCase('fr')
+  return projects.value.filter(p => [p.name, p.description, p.className].some(value => value?.toLocaleLowerCase('fr').includes(search)))
+})
+const activity = computed(() => [
+  ...projects.value.map(p => ({ id: 'p' + p.id, date: p.updatedAt, label: 'Projet « ' + p.name + ' » enregistré' })),
+  ...invoices.value.map(i => ({ id: 'i' + i.id, date: i.issuedAt, label: (i.kind === 'avoir' ? 'Avoir' : 'Facture') + ' n° ' + i.id + ' disponible' })),
+].filter(e => e.date).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 3))
+const identityInitials = computed(() => String(overview.value?.user.displayName ?? '').trim().split(/\s+/).slice(0, 2).map(s => s[0]).join('').toUpperCase())
+const dateLabel = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' })
+const projectLabel = (p: any) => p.classId ? (p.className ? 'Classe : ' + p.className : 'Classe') : p.visibility === 'partage_lecture' ? 'Partagé' : 'Cloud'
+async function createProject(original?: any) {
+  error.value = ''
   try {
-    const result = await $fetch<any>('/api/me/projects', { method: 'POST', body: { name: newProject.value } })
-    newProject.value = ''
+    const name = original ? ('Copie de ' + original.name).slice(0, 160) : newProject.value
+    const content = original ? decodeCloudProject(original.blocks, original.name) : undefined
+    // Le doublon a sa propre identité cloud, sans lien avec le projet local initial.
+    if (content) delete content.localId
+    const result = await $fetch<any>('/api/me/projects', { method: 'POST', body: { name, content, description: original?.description } })
+    if (!original) newProject.value = ''
+    projectQuery.value = ''
     info.value = result.scope === 'classe'
       ? `Projet créé dans la classe ${result.classSession?.className ?? ''} : il est visible par votre enseignant dans « Projets par classe ».`
       : 'Projet créé.'
@@ -345,6 +366,26 @@ async function leaveClassSession() {
     await load()
   } catch (e: any) { error.value = e?.data?.statusMessage ?? 'Départ de session impossible.' }
 }
+const currentPassword = ref('')
+const newPassword = ref('')
+const passwordError = ref('')
+const passwordUpdated = ref(false)
+watch(tab, () => {
+  currentPassword.value = newPassword.value = passwordError.value = ''
+  passwordUpdated.value = false
+  projectQuery.value = ''
+})
+async function changePassword() {
+  passwordError.value = ''
+  passwordUpdated.value = false
+  try {
+    await $fetch('/api/auth/password', { method: 'POST', body: { previous: currentPassword.value, proposed: newPassword.value } })
+    passwordUpdated.value = true
+    currentPassword.value = newPassword.value = ''
+  } catch (e: any) {
+    passwordError.value = e?.data?.statusMessage ?? 'Modification du mot de passe impossible.'
+  }
+}
 async function enrollTotp() { totp.value = await $fetch('/api/auth/totp/enroll', { method: 'POST' }) }
 async function verifyTotp() {
   try { await $fetch('/api/auth/totp/verify', { method: 'POST', body: { code: totpCode.value } }); info.value = 'Double authentification activée.'; totp.value = null; await load() }
@@ -356,6 +397,20 @@ const hasActivePaidSub = computed(() => !subInfo.value?.isOwner
   && ['actif', 'essai', 'impaye'].includes(subInfo.value?.subscription?.status ?? ''))
 const isCurrentExact = (p: any) => p.code === subInfo.value?.plan?.code
   && (!hasActivePaidSub.value || period.value === (subInfo.value?.subscription?.billingPeriod ?? 'mensuel'))
+const checkoutPlan = computed(() => tab.value === 'subscription' && !subInfo.value?.isOwner
+  ? subInfo.value?.plans.find((p: any) => p.code === preselectedPlan.value)
+  : undefined)
+const currentPeriod = computed(() => subInfo.value?.subscription?.billingPeriod === 'annuel' ? 'annuel' : 'mensuel')
+const price = (p: any, yearly: boolean) => yearly ? euros(p.priceYearlyCents) + ' / an' : euros(p.priceMonthlyCents) + ' / mois'
+function selectOffer(code: string, billingPeriod = period.value) {
+  return navigateTo({ path: dashboardTabPath('subscription'), query: { plan: code, periode: billingPeriod } })
+}
+function switchPeriod(billingPeriod: 'mensuel' | 'annuel') {
+  if (checkoutPlan.value) return selectOffer(checkoutPlan.value.code, billingPeriod)
+  period.value = billingPeriod
+}
+watch([tab, period, preselectedPlan], () => { pendingChange.value = null })
+watch(promoCode, () => { promoInfo.value = promoError.value = '' })
 async function subscribe(planCode: string) {
   if (!acceptTerms.value) { error.value = 'Veuillez accepter les conditions générales et la renonciation au droit de rétractation pour le contenu numérique avant de payer.'; return }
   error.value = ''
@@ -415,7 +470,7 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
        dans le footer) et footer du site comme les autres pages. -->
   <SaasShell :user-meta="subInfo?.plan?.name" :user-email="session?.user?.email" title="Mon espace client" hide-documentation-link site-footer :title-suffix="session?.user?.titleSuffix ?? null" :initial-theme="interfaceThemeFor(profile.themePreference)" :subtitle="session ? `${session.user.displayName} · Plan ${session.plan?.name}${session.isOwner ? ' · propriétaire' : ''}` : 'Chargement…'" :display-name="session?.user.displayName">
     <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
-    <p v-if="info" :class="$style.info">{{ info }}</p>
+    <p v-if="info" :class="$style.info" role="status">{{ info }}</p>
     <div :class="$style.layout">
       <div :class="$style.navigation" @keydown.esc="dismissMobileNav" @focusout="onMenuFocusOut">
         <button ref="menuButton" :class="$style.burgerButton" type="button" aria-controls="dashboard-navigation"
@@ -440,159 +495,339 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
         </nav>
       </div>
       <div :class="$style.content" data-dashboard-content>
-        <DashboardSettingsSearch :available-tabs="visibleGroups.flatMap(([, items]) => items.map(([key]) => key))"
+        <DashboardSettingsSearch v-if="!checkoutPlan" :available-tabs="visibleGroups.flatMap(([, items]) => items.map(([key]) => key))"
           @navigate="navigateTab" />
         <template v-if="tab === 'overview' && overview">
-          <div>
-            <h2 :class="$style.hello">Bonjour {{ overview.user.displayName }} 👋</h2>
-            <p :class="$style.muted">Votre espace personnel — uniquement vos projets, votre usage et votre compte.</p>
-            <div :class="$style.inline" style="margin-top:16px">
-              <button type="button" :class="$style.primary" @click="goTab('projects')">+ Nouveau projet</button>
-              <button type="button" :class="$style.ghostBtn" @click="importOpen = true"><span aria-hidden="true">📄</span> Importer .ino / .hex</button>
-              <!-- Boutons « Éditeur de câblage » et « Ouvrir l’éditeur »
-                   retirés de la Vue d’ensemble (demande Nicolas
-                   2026-12-18 ; la home, elle, garde ses boutons câblage). -->
+          <div :class="$style.heading">
+            <h2>Bonjour {{ overview.user.displayName }} 👋</h2>
+            <p>Votre espace personnel — uniquement vos projets, votre usage et votre compte.</p>
+          </div>
+          <div :class="$style.actions">
+            <button type="button" :class="$style.primary" @click="goTab('projects')">+ Nouveau projet</button>
+            <button type="button" :class="$style.secondary" @click="importOpen = true">Importer .ino / .hex</button>
+          </div>
+        </template>
+        <template v-if="tab === 'subscription' && subInfo">
+          <div :class="$style.heading">
+            <h2>{{ checkoutPlan ? 'Choisir / changer d’offre' : 'Mon abonnement' }}</h2>
+            <p v-if="checkoutPlan">Choisissez votre offre et votre période de facturation. Vérifiez le montant avant de confirmer.</p>
+            <p v-else>Votre plan, votre échéance, votre moyen de paiement et le parcours pour changer d’offre, sans quitter votre espace.</p>
+          </div>
+        </template>
+        <section v-if="subInfo && (tab === 'overview' || (tab === 'subscription' && !checkoutPlan))" :class="$style.panel">
+          <div :class="$style.sectionTitle">
+            <h3>{{ subInfo.plan.name }}<template v-if="hasActivePaidSub"> — {{ currentPeriod }}</template></h3>
+            <p v-if="subInfo.isOwner">propriétaire, abonnement interne gratuit, sans limites</p>
+            <p v-else>{{ price(subInfo.plan, currentPeriod === 'annuel') }} TTC
+              <template v-if="subInfo.subscription?.currentPeriodEnd"> · période jusqu’au {{ dateLabel(subInfo.subscription.currentPeriodEnd) }}</template>
+            </p>
+          </div>
+          <div :class="$style.badges">
+            <span :class="$style.planBadgeCurrent">Plan actuel</span>
+            <span :class="subInfo.subscription?.status === 'impaye' ? $style.error : $style.success">{{ subInfo.subscription?.status ?? 'actif' }}</span>
+          </div>
+          <dl v-if="tab === 'subscription'" :class="$style.details">
+            <div v-if="hasActivePaidSub"><dt>Facturation</dt><dd>{{ currentPeriod === 'annuel' ? 'Annuelle' : 'Mensuelle' }}</dd></div>
+            <div v-if="subInfo.subscription?.trialEndsAt && subInfo.subscription.status === 'essai'"><dt>Fin de l’essai</dt><dd>{{ dateLabel(subInfo.subscription.trialEndsAt) }}</dd></div>
+            <div v-if="overview?.user.createdAt"><dt>Membre depuis le</dt><dd>{{ dateLabel(overview.user.createdAt) }}</dd></div>
+          </dl>
+          <div :class="$style.actions">
+            <button v-if="tab === 'overview'" type="button" :class="$style.secondary" @click="goTab('subscription')">Gérer mon abonnement</button>
+            <button v-else-if="subInfo.isOwner" type="button" :class="$style.secondary" @click="goTab('classes')">Gérer ma classe</button>
+            <button v-else type="button" :class="$style.secondary" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
+            <button type="button" :class="$style.secondary" @click="goTab('invoices')">{{ tab === 'overview' ? 'Mes factures' : 'Historique des factures' }}</button>
+          </div>
+        </section>
+        <template v-if="tab === 'overview' && overview">
+          <section :class="$style.panel">
+            <div :class="$style.sectionTitle">
+              <h3>Projets récents</h3>
+              <p>{{ projects.length ? 'Vos derniers projets cloud — reprenez là où vous vous êtes arrêté.' : 'Aucun projet cloud pour le moment.' }}</p>
             </div>
-          </div>
-          <div :class="$style.grid">
-            <SaasCard title="Plan actuel"><p :class="$style.big">{{ overview.plan.name }}</p><p>{{ overview.isOwner ? 'propriétaire · interne gratuit · sans limites' : (overview.subscription?.status ?? 'actif') }}</p></SaasCard>
-            <SaasCard title="Projets cloud"><p :class="$style.big">{{ overview.projectCount }}</p><p>{{ overview.plan.maxCloudProjects ? `sur ${overview.plan.maxCloudProjects}` : 'illimités' }}</p></SaasCard>
-            <SaasCard title="Sécurité"><p :class="$style.big">{{ overview.totpEnabled ? '2FA active' : '2FA inactive' }}</p><button type="button" :class="$style.linkBtn" @click="goTab('security')">Gérer</button></SaasCard>
-          </div>
-          <!-- Rejoindre une session par code : visible quel que soit le
-               plan (Découverte, Maker, Classe & Pro, propriétaire) —
-               décision Nicolas 2026-12-18. Seuls « Ma classe » et
-               « Projets par classe » restent réservés à Classe & Pro. -->
-          <ClassSessionCard :participation="classSession" :error="classSessionError" @join="joinClassSession" @leave="leaveClassSession" @open-voice="openVoiceWindow(classSession?.sessionId)" />
-          <SaasCard title="Projets récents">
-            <ul :class="$style.list"><li v-for="p in overview.projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.description }}</span><NuxtLink to="/editor/">Ouvrir</NuxtLink></li></ul>
-            <p v-if="!overview.projects.length">Aucun projet cloud pour le moment.</p>
-          </SaasCard>
-          <SaasCard title="Votre usage">
-            <div :class="$style.gauge">
-              <div :class="$style.gaugeHead"><b>Projets cloud</b><span>{{ overview.projectCount }} / {{ overview.plan.maxCloudProjects ?? 'illimités' }}</span></div>
-              <!-- Barre de progression uniquement quand le maximum est
-                   fini : en illimité (projets ou historique) elle n'a
-                   aucun sens (demande Nicolas 2026-12-18). -->
+            <ul v-if="projects.length" :class="$style.list">
+              <li v-for="p in projects.slice(0, 3)" :key="p.id">
+                <div :class="$style.itemName">
+                  <strong>{{ p.name }}</strong>
+                  <span v-if="p.updatedAt">Modifié le {{ dateLabel(p.updatedAt) }}<template v-if="p.description"> · {{ p.description }}</template></span>
+                </div>
+                <span :class="$style.badge">{{ projectLabel(p) }}</span>
+                <NuxtLink :class="$style.secondary" :to="{ path: '/editor/', query: { projet: p.id } }">Ouvrir</NuxtLink>
+              </li>
+            </ul>
+            <button type="button" :class="$style.linkBtn" @click="goTab('projects')">Voir tous mes projets →</button>
+          </section>
+          <section :class="$style.panel">
+            <div :class="$style.sectionTitle">
+              <h3>Votre usage</h3>
+              <p v-if="overview.subscription?.currentPeriodStart && overview.subscription.currentPeriodEnd">
+                Période en cours · {{ dateLabel(overview.subscription.currentPeriodStart) }} → {{ dateLabel(overview.subscription.currentPeriodEnd) }}
+              </p>
+            </div>
+            <div>
+              <div :class="$style.gaugeHead"><strong>Projets cloud</strong><strong>{{ overview.projectCount }} / {{ overview.plan.maxCloudProjects ?? 'illimités' }}</strong></div>
               <div v-if="overview.plan.maxCloudProjects" :class="$style.gaugeBar" role="progressbar" aria-label="Projets cloud utilisés" :aria-valuenow="overview.projectCount" aria-valuemin="0" :aria-valuemax="overview.plan.maxCloudProjects"><i :style="{ width: Math.min(100, overview.projectCount / overview.plan.maxCloudProjects * 100) + '%' }" /></div>
             </div>
             <p v-if="overview.classProjectCount" :class="$style.muted">{{ overview.classProjectCount }} projet(s) de classe, hors quota personnel.</p>
-            <p :class="$style.muted">Historique de versions : {{ overview.plan.maxHistoryVersions ? overview.plan.maxHistoryVersions + ' versions' : 'illimité' }} · Sièges classe : {{ overview.plan.classesEnabled ? 'inclus dans Classe & Pro' : 'non inclus dans ' + overview.plan.name }}</p>
-          </SaasCard>
+            <p>Historique de versions : {{ overview.plan.maxHistoryVersions ? overview.plan.maxHistoryVersions + ' versions' : 'illimité' }}</p>
+            <p>Sièges classe : {{ overview.plan.classesEnabled ? 'inclus dans Classe & Pro' : 'non inclus dans ' + overview.plan.name }}</p>
+          </section>
+          <section v-if="activity.length" :class="$style.panel">
+            <div :class="$style.sectionTitle"><h3>Activité récente</h3><p>Sur votre compte uniquement</p></div>
+            <ul :class="$style.list">
+              <li v-for="event in activity" :key="event.id">
+                <div :class="$style.itemName"><strong>{{ event.label }}</strong><span>{{ dateLabel(event.date) }}</span></div>
+              </li>
+            </ul>
+          </section>
+          <!-- La participation par code est disponible quel que soit le plan. -->
+          <ClassSessionCard :participation="classSession" :error="classSessionError" @join="joinClassSession" @leave="leaveClassSession" @open-voice="openVoiceWindow(classSession?.sessionId)" />
+          <section :class="$style.panel">
+            <div :class="$style.sectionTitle"><h3>Sécurité</h3><p>{{ overview.totpEnabled ? '2FA active' : '2FA inactive' }}</p></div>
+            <button type="button" :class="$style.linkBtn" @click="goTab('security')">Gérer la sécurité →</button>
+          </section>
         </template>
-        <section v-else-if="tab === 'projects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes projets</h2>
+        <section v-else-if="tab === 'projects'" :class="$style.flatSection">
+          <div :class="$style.heading">
+            <h2>Mes projets</h2>
+            <p>{{ projects.length }} projet{{ projects.length > 1 ? 's' : '' }} cloud · sauvegarde automatique ({{ subInfo?.plan.name }})</p>
+          </div>
           <p v-if="classSession?.status === 'active'" :class="$style.info" role="status">Session à plusieurs active ({{ classSession.className }}) : tout projet créé ici ou dans l'éditeur sera enregistré dans cette classe et visible par votre enseignant, sans consommer vos projets personnels.</p>
-          <form :class="$style.inline" @submit.prevent="createProject">
-            <input v-model="newProject" placeholder="Nom du nouveau projet" required />
+          <form :class="$style.projectTools" @submit.prevent="createProject()">
+            <input v-model="projectQuery" type="search" aria-label="Rechercher dans mes projets" placeholder="Rechercher dans mes projets…" @keydown.enter.prevent />
+            <input v-model="newProject" aria-label="Nom du nouveau projet" placeholder="Nom du nouveau projet" required maxlength="160" />
             <button :class="$style.primary">Créer</button>
+            <button :class="$style.secondary" type="button" @click="importOpen = true">Importer .ino / .hex</button>
           </form>
-          <ul :class="$style.list">
-            <li v-for="p in projects" :key="p.id"><strong>{{ p.name }}</strong><span v-if="p.classId">Classe : {{ p.className }}</span><span v-else>{{ p.visibility }}</span><NuxtLink to="/editor/">Ouvrir dans l’éditeur</NuxtLink><button type="button" @click="removeProject(p.id)">Supprimer</button></li>
-          </ul>
+          <div v-if="visibleProjects.length" :class="$style.projects">
+            <h3 :class="$style.mobileTitle">Tous mes projets</h3>
+            <article v-for="p in visibleProjects" :key="p.id" :class="$style.project">
+              <DashboardProjectPreview :blocks="p.blocks" />
+              <div :class="$style.projectIdentity"><h3>{{ p.name }}</h3><span :class="$style.badge">{{ projectLabel(p) }}</span></div>
+              <p :class="$style.muted"><template v-if="p.updatedAt">Modifié le {{ dateLabel(p.updatedAt) }}</template><template v-if="p.description"> · {{ p.description }}</template></p>
+              <div :class="$style.actions">
+                <NuxtLink :class="$style.primary" :to="{ path: '/editor/', query: { projet: p.id } }">Ouvrir</NuxtLink>
+                <button type="button" :class="$style.secondary" @click="createProject(p)">Dupliquer</button>
+                <button type="button" :class="$style.secondary" @click="removeProject(p.id)">Supprimer</button>
+              </div>
+            </article>
+          </div>
+          <p v-else :class="$style.muted">{{ projects.length ? 'Aucun de vos projets ne correspond à cette recherche.' : 'Aucun projet cloud pour le moment.' }}</p>
         </section>
-        <section v-else-if="tab === 'classes'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Ma classe</h2>
+        <section v-else-if="tab === 'classes'" :class="$style.flatSection">
+          <div :class="$style.heading"><h2>Ma classe</h2><p>Gérez vos classes et les sessions de travail de vos élèves.</p></div>
           <TeacherClassesPanel v-if="subInfo?.plan.classesEnabled" :classes="classes" :generated-codes="generatedCodes"
             @create="createClass" @rename="renameClass" @remove="removeClass" @generate="generateSessionCode" @toggle="toggleSession" @open-voice="(_classId, sessionId) => openVoiceWindow(sessionId)" />
           <p v-else>Ma classe est incluse dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="goTab('subscription')">Voir les offres</button></p>
         </section>
-        <section v-else-if="tab === 'classProjects'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Projets par classe</h2>
+        <section v-else-if="tab === 'classProjects'" :class="$style.flatSection">
+          <div :class="$style.heading"><h2>Projets par classe</h2><p>Consultez les projets de vos élèves par classe et par session.</p></div>
           <ClassProjectsPanel v-if="subInfo?.plan.classesEnabled" :groups="classProjectGroups" :consultation="consultation" @consult="consultClassProject" />
           <p v-else>Projets par classe est inclus dans le plan Classe &amp; Pro. <button type="button" :class="$style.linkBtn" @click="goTab('subscription')">Voir les offres</button></p>
         </section>
-        <section v-else-if="tab === 'profile'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mon profil</h2>
-          <form :class="$style.form" @submit.prevent="saveProfile">
-            <fieldset :class="$style.formSection">
+        <section v-else-if="tab === 'subscription' && subInfo" :class="$style.flatSection">
+          <p v-if="!subInfo.isOwner && subInfo.subscription?.status === 'impaye'" :class="$style.error">Paiement en échec : régularisez via le portail Stripe pour conserver votre plan.</p>
+          <div v-if="!checkoutPlan" :class="$style.sectionTitle">
+            <h3>Changer de plan</h3>
+            <p v-if="hasActivePaidSub">Changement immédiat avec prorata sur les jours restants, sans nouvel essai.</p>
+          </div>
+          <div :class="$style.period" role="group" aria-label="Périodicité">
+            <button type="button" :aria-pressed="period === 'mensuel'" @click="switchPeriod('mensuel')">Mensuel</button>
+            <button type="button" :aria-pressed="period === 'annuel'" @click="switchPeriod('annuel')">Annuel</button>
+          </div>
+          <div :class="checkoutPlan ? $style.checkout : $style.flatSection">
+            <div v-if="checkoutPlan" :class="$style.column">
+              <section :class="$style.panel">
+                <h3>Choix du plan</h3>
+                <label v-for="p in subInfo.plans" :key="p.code" :class="$style.offer">
+                  <input type="radio" name="plan" :value="p.code" :checked="checkoutPlan.code === p.code" @change="selectOffer(p.code)" />
+                  <span :class="$style.itemName">
+                    <strong>{{ p.name }}</strong>
+                    <span>{{ planByCode(p.code).features[0] }}</span>
+                  </span>
+                  <strong>{{ p.priceMonthlyCents ? price(p, period === 'annuel') : '0 €' }}</strong>
+                </label>
+              </section>
+              <section v-if="checkoutPlan.priceMonthlyCents || hasActivePaidSub" :class="$style.panel">
+                <h3>Paiement</h3>
+                <p :class="$style.muted">Votre paiement est géré par Stripe. Aucune donnée bancaire n’est saisie dans cet espace.</p>
+                <div v-if="!hasActivePaidSub" :class="$style.actions">
+                  <input v-model="promoCode" placeholder="Code promo (optionnel)" aria-label="Code promo" />
+                  <button type="button" :class="$style.secondary" @click="validatePromo">Vérifier le code</button>
+                </div>
+                <button v-else type="button" :class="$style.secondary" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
+              </section>
+            </div>
+            <div v-else :class="$style.plans">
+              <section v-for="p in subInfo.plans" :key="p.code" :class="$style.plan">
+                <div v-if="p.priceMonthlyCents === 0 || subInfo.plan.code === p.code" :class="$style.badges">
+                  <span v-if="p.priceMonthlyCents === 0" :class="$style.success">GRATUIT</span>
+                  <span v-if="subInfo.plan.code === p.code" :class="$style.planBadgeCurrent">Plan actuel</span>
+                </div>
+                <h3>{{ p.name }}</h3>
+                <strong :class="$style.big">{{ !p.priceMonthlyCents ? '0 €' : period === 'annuel' ? formatPrice(p.priceYearlyCents) + '/an' : formatPrice(p.priceMonthlyCents) + '/mois' }}</strong>
+                <p :class="$style.muted">{{ planByCode(p.code).features.slice(0, 2).join(' · ') }}</p>
+                <p v-if="p.code !== 'decouverte'" :class="$style.muted">{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an<template v-if="!hasActivePaidSub && subInfo.trialEligible"> · essai de {{ subInfo.trialDays }} jours (une seule fois)</template><template v-else-if="!subInfo.isOwner && !hasActivePaidSub && subInfo.trialDays > 0"> · essai unique déjà utilisé</template></p>
+                <button v-if="subInfo.isOwner && p.code === 'classe_pro'" type="button" :class="$style.primary" disabled>Plan actuel — propriétaire</button>
+                <button v-else-if="subInfo.isOwner" type="button" :class="$style.secondary" disabled>{{ p.code === 'decouverte' ? 'Gratuit' : 'Inclus' }}</button>
+                <button v-else-if="p.code !== 'decouverte' && !isCurrentExact(p)" type="button" :class="$style.secondary" :disabled="!subInfo.billingConfigured || !acceptTerms" @click="subscribe(p.code)">{{ hasActivePaidSub ? (p.code === subInfo.plan.code ? 'Passer en ' + period : 'Changer pour ' + p.name) : 'Passer à ' + p.name }}</button>
+                <button v-else type="button" :class="$style.secondary" disabled>{{ p.code === subInfo.plan.code ? 'Plan actuel' : 'Gratuit' }}</button>
+              </section>
+            </div>
+            <section :class="$style.panel">
+              <template v-if="checkoutPlan">
+                <div :class="$style.sectionTitle"><h3>Résumé de la commande</h3><p>{{ checkoutPlan.name }} — {{ period }}</p></div>
+                <dl :class="$style.details">
+                  <div><dt>{{ checkoutPlan.name }}</dt><dd>{{ price(checkoutPlan, period === 'annuel') }} TTC</dd></div>
+                  <div v-if="hasActivePaidSub && !isCurrentExact(checkoutPlan) && checkoutPlan.priceMonthlyCents">
+                    <dt>Changement d’offre</dt><dd>Prorata, sans nouvel essai</dd>
+                  </div>
+                  <div v-else-if="!hasActivePaidSub && subInfo.trialEligible && checkoutPlan.priceMonthlyCents">
+                    <dt>Essai unique</dt><dd>{{ subInfo.trialDays }} jours</dd>
+                  </div>
+                </dl>
+              </template>
+              <div v-if="pendingChange" :class="$style.changeConfirm" role="alertdialog" aria-label="Confirmer le changement de plan">
+                <p>{{ pendingChangeText }}</p>
+                <div :class="$style.actions">
+                  <button type="button" :class="$style.primary" :disabled="!acceptTerms" @click="confirmChange">Confirmer le changement</button>
+                  <button type="button" :class="$style.secondary" @click="pendingChange = null">Annuler</button>
+                </div>
+              </div>
+              <div v-if="!subInfo.isOwner && !hasActivePaidSub && !checkoutPlan" :class="$style.actions">
+                <input v-model="promoCode" placeholder="Code promo (optionnel)" aria-label="Code promo" />
+                <button type="button" :class="$style.secondary" @click="validatePromo">Vérifier le code</button>
+              </div>
+              <p v-if="promoInfo" :class="$style.info" role="status">{{ promoInfo }}</p>
+              <p v-if="promoError" :class="$style.error" role="alert">{{ promoError }}</p>
+              <label v-if="!subInfo.isOwner && (!checkoutPlan || (checkoutPlan.priceMonthlyCents && !isCurrentExact(checkoutPlan)))" :class="$style.terms">
+                <input v-model="acceptTerms" type="checkbox" />
+                <span>J'accepte les <NuxtLink to="/cgv" target="_blank" rel="noopener">conditions générales de vente et d'utilisation</NuxtLink><template v-if="cgvVersion"> (version {{ cgvVersion }})</template> et je demande l'exécution immédiate de l'abonnement en renonçant expressément à mon droit de rétractation pour ce contenu numérique (art. L221-28 du Code de la consommation).</span>
+              </label>
+              <p v-if="subInfo.isOwner" :class="$style.muted">Compte propriétaire : abonnement interne gratuit et sans limites — aucun paiement, aucune facture et aucun portail Stripe à gérer. Les tarifs ci-dessus sont ceux proposés à vos clients.</p>
+              <p v-else-if="checkoutPlan && !checkoutPlan.priceMonthlyCents" :class="$style.muted">{{ hasActivePaidSub ? 'Pour revenir au plan gratuit, gérez votre abonnement depuis le portail Stripe.' : 'Cette offre est gratuite.' }}</p>
+              <p v-else-if="checkoutPlan && isCurrentExact(checkoutPlan)" :class="$style.muted">Cette formule correspond à votre abonnement actuel.</p>
+              <p v-else-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>
+              <p v-else :class="$style.muted">Prix TTC. Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Un abonnement en cours conserve son prix jusqu’à un changement d’offre : changer de plan ou de période met à jour le même abonnement avec effet immédiat et prorata (upgrade facturé, downgrade crédité), sans second abonnement ni nouvel essai. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
+              <template v-if="checkoutPlan">
+                <NuxtLink v-if="!checkoutPlan.priceMonthlyCents || isCurrentExact(checkoutPlan)"
+                  :class="$style.secondary" :to="dashboardTabPath('subscription')">Retour à mon abonnement</NuxtLink>
+                <button v-else-if="!pendingChange" type="button" :class="$style.primary"
+                  :disabled="!subInfo.billingConfigured || !acceptTerms" @click="subscribe(checkoutPlan.code)">
+                  {{ hasActivePaidSub ? (checkoutPlan.code === subInfo.plan.code ? 'Passer en ' + period : 'Changer pour ' + checkoutPlan.name) : 'Passer à ' + checkoutPlan.name }}
+                </button>
+              </template>
+            </section>
+          </div>
+        </section>
+        <template v-if="tab === 'invoices' || (tab === 'subscription' && subInfo && !checkoutPlan && invoices.length)">
+          <div v-if="tab === 'invoices'" :class="$style.heading"><h2>Mes factures</h2><p>Retrouvez vos factures et vos avoirs, et téléchargez-les au format PDF.</p></div>
+          <section :class="$style.panel">
+            <div :class="$style.sectionTitle">
+              <h3>{{ tab === 'invoices' ? 'Historique des factures' : 'Factures récentes' }}</h3>
+              <p v-if="tab === 'subscription'">Détail complet et PDF dans la vue « Factures »</p>
+            </div>
+            <ul v-if="invoices.length" :class="$style.list">
+              <li v-for="i in tab === 'invoices' ? invoices : invoices.slice(0, 3)" :key="i.id">
+                <div :class="$style.itemName"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong>
+                  <span v-if="i.issuedAt || i.createdAt">{{ dateLabel(i.issuedAt ?? i.createdAt) }}</span>
+                </div>
+                <span :class="i.paidAt ? $style.success : $style.badge">{{ i.paidAt ? 'Payée' : i.status }}</span>
+                <strong>{{ euros(i.amountCents) }}</strong>
+                <template v-if="tab === 'invoices'">
+                  <a v-if="i.abbyInvoiceId" :class="$style.secondary" :href="'/api/me/invoices/' + i.id + '/pdf'">PDF</a>
+                  <span v-else :class="$style.muted">Facture en cours d’émission</span>
+                </template>
+              </li>
+            </ul>
+            <p v-else :class="$style.muted">Aucune facture pour le moment.</p>
+            <button v-if="tab === 'subscription'" type="button" :class="$style.secondary" @click="goTab('invoices')">Toutes mes factures →</button>
+          </section>
+        </template>
+        <section v-if="tab === 'profile' || tab === 'invoices'" :class="$style.flatSection">
+          <div v-if="tab === 'profile'" :class="$style.heading">
+            <h2>Mon profil</h2>
+            <p>Les informations de votre compte et vos coordonnées de facturation.</p>
+          </div>
+          <form :class="$style.panel" @submit.prevent="saveProfile">
+            <div v-if="tab === 'profile'" :class="$style.identity">
+              <span :class="$style.initials" aria-hidden="true">{{ identityInitials }}</span>
+              <div :class="$style.itemName">
+                <strong>{{ overview?.user.displayName }}</strong>
+                <span><template v-if="overview?.user.createdAt">Membre depuis le {{ dateLabel(overview.user.createdAt) }} · </template><span :class="$style.badge">{{ subInfo?.plan.name }}</span></span>
+              </div>
+            </div>
+            <h3 v-else>Informations de facturation</h3>
+            <fieldset v-if="tab === 'profile'" :class="$style.fields">
               <legend>Identité</legend>
               <label>Nom affiché<input v-model="profile.displayName" /></label>
               <label>Email<input :value="profile.email" disabled /></label>
             </fieldset>
-            <fieldset :class="$style.formSection">
+            <fieldset :class="$style.fields">
               <legend>Facturation</legend>
               <label>Nom facturé<input v-model="profile.billingName" placeholder="Nom ou raison sociale sur vos factures" /></label>
-              <p :class="$style.muted">Nom qui apparaîtra sur vos factures. Laissez vide pour utiliser votre nom affiché.</p>
               <label>TVA intracommunautaire<input v-model="profile.billingVatNumber" /></label>
             </fieldset>
-            <fieldset :class="$style.formSection">
+            <fieldset :class="$style.fields">
               <legend>Adresse</legend>
               <label>Adresse de facturation<input v-model="profile.billingAddress" /></label>
             </fieldset>
-            <button :class="$style.primary">Enregistrer</button>
+            <div :class="$style.actions">
+              <button :class="$style.primary">Enregistrer</button>
+              <p :class="$style.muted">Laissez le nom facturé vide pour utiliser votre nom affiché.</p>
+            </div>
           </form>
         </section>
-        <section v-else-if="tab === 'subscription' && subInfo" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mon abonnement</h2>
-          <p>Plan actuel : <strong>{{ subInfo.plan.name }}</strong> — {{ subInfo.isOwner ? 'propriétaire, abonnement interne gratuit, sans limites' : (subInfo.subscription?.status ?? 'actif') }}<span v-if="!subInfo.isOwner && subInfo.subscription?.currentPeriodEnd"> · période jusqu’au {{ new Date(subInfo.subscription.currentPeriodEnd).toLocaleDateString('fr-FR') }}</span></p>
-          <!-- Même apparence que le visuel de référence, y compris en état
-               propriétaire : toggle, cartes d'offres, note et lien restent
-               affichés ; seuls les libellés changent (aucun paiement ni
-               portail Stripe pour le propriétaire). -->
-          <p v-if="!subInfo.isOwner && subInfo.subscription?.status === 'impaye'" :class="$style.error">Paiement en échec : régularisez via le portail Stripe pour conserver votre plan.</p>
-          <div :class="$style.inline" role="group" aria-label="Périodicité">
-            <button type="button" :data-active="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
-            <button type="button" :data-active="period === 'annuel'" @click="period = 'annuel'">Annuel</button>
-          </div>
-          <div :class="$style.grid">
-            <div v-for="p in subInfo.plans" :key="p.code" :class="[$style.plan, (preselectedPlan === p.code || (subInfo.isOwner && p.code === 'classe_pro')) && $style.planHot]">
-              <h3>{{ p.name }}</h3><span v-if="p.priceMonthlyCents === 0" :class="$style.planBadgeFree">GRATUIT</span><span v-if="subInfo.plan.code === p.code" :class="$style.planBadgeCurrent">Plan actuel</span><p :class="$style.big">{{ period === 'annuel' ? euros(p.priceYearlyCents) + '/an' : euros(p.priceMonthlyCents) + '/mois' }} TTC</p>
-              <p>{{ euros(p.priceMonthlyCents) }} TTC/mois · {{ euros(p.priceYearlyCents) }} TTC/an<template v-if="p.code !== 'decouverte' && hasActivePaidSub && !isCurrentExact(p)"> · changement immédiat avec prorata, sans nouvel essai</template><template v-else-if="p.code !== 'decouverte' && subInfo.trialEligible"> · essai de {{ subInfo.trialDays }} jours (une seule fois)</template><template v-else-if="p.code !== 'decouverte' && !subInfo.isOwner && subInfo.trialDays > 0"> · essai unique déjà utilisé</template></p>
-              <button v-if="subInfo.isOwner && p.code === 'classe_pro'" type="button" :class="$style.primary" disabled>Plan actuel — propriétaire</button>
-              <button v-else-if="subInfo.isOwner" type="button" disabled>{{ p.code === 'decouverte' ? 'Gratuit' : 'Inclus' }}</button>
-              <button v-else-if="p.code !== 'decouverte' && !isCurrentExact(p)" type="button" :class="$style.primary" :disabled="!subInfo.billingConfigured || !acceptTerms" @click="subscribe(p.code)">{{ hasActivePaidSub ? (p.code === subInfo.plan.code ? `Passer en ${period}` : `Changer pour ${p.name}`) : `Passer à ${p.name}` }}</button>
-              <button v-else type="button" disabled>{{ p.code === subInfo.plan.code ? 'Plan actuel' : 'Gratuit' }}</button>
+        <section v-else-if="tab === 'security'" :class="$style.flatSection">
+          <div :class="$style.heading"><h2>Sécurité</h2><p>Protégez votre compte et gérez vos données personnelles.</p></div>
+          <form :class="$style.panel" @submit.prevent="changePassword">
+            <h3>Mot de passe</h3>
+            <div :class="$style.fields">
+              <label>Mot de passe actuel<input v-model="currentPassword" autocomplete="current-password" type="password" required /></label>
+              <label>Nouveau mot de passe<input v-model="newPassword" autocomplete="new-password" type="password" required /></label>
             </div>
-          </div>
-          <div v-if="pendingChange" :class="$style.changeConfirm" role="alertdialog" aria-label="Confirmer le changement de plan">
-            <p>{{ pendingChangeText }}</p>
-            <div :class="$style.inline">
-              <button type="button" :class="$style.primary" @click="confirmChange">Confirmer le changement</button>
-              <button type="button" @click="pendingChange = null">Annuler</button>
+            <button :class="$style.primary">Modifier le mot de passe</button>
+            <p v-if="passwordError" role="alert" :class="$style.error">{{ passwordError }}</p>
+            <p v-if="passwordUpdated" role="status" :class="$style.info">Mot de passe modifié.</p>
+          </form>
+          <section :class="$style.panel">
+            <div :class="$style.sectionTitle">
+              <h3>Double authentification (TOTP)</h3>
+              <p>Un code à six chiffres, généré par votre application d’authentification, protège votre connexion.</p>
             </div>
-          </div>
-          <div v-if="!subInfo.isOwner && !hasActivePaidSub" :class="$style.inline">
-            <input v-model="promoCode" placeholder="Code promo (optionnel)" aria-label="Code promo" />
-            <button type="button" @click="validatePromo">Vérifier le code</button>
-          </div>
-          <p v-if="promoInfo" :class="$style.info" role="status">{{ promoInfo }}</p>
-          <p v-if="promoError" :class="$style.error" role="alert">{{ promoError }}</p>
-          <label v-if="!subInfo.isOwner" :class="$style.terms">
-            <input v-model="acceptTerms" type="checkbox" />
-            <span>J'accepte les <NuxtLink to="/cgv" target="_blank" rel="noopener">conditions générales de vente et d'utilisation</NuxtLink><template v-if="cgvVersion"> (version {{ cgvVersion }})</template> et je demande l'exécution immédiate de l'abonnement en renonçant expressément à mon droit de rétractation pour ce contenu numérique (art. L221-28 du Code de la consommation).</span>
-          </label>
-          <p v-if="subInfo.isOwner" :class="$style.muted">Compte propriétaire : abonnement interne gratuit et sans limites — aucun paiement, aucune facture et aucun portail Stripe à gérer. Les tarifs ci-dessus sont ceux proposés à vos clients.</p>
-          <p v-else-if="!subInfo.billingConfigured" :class="$style.muted">Paiement Stripe non configuré sur ce serveur : aucun prélèvement n’est possible pour le moment.</p>
-          <p v-else :class="$style.muted">Prix TTC. Paiement hébergé par Stripe (mode test pendant la bêta) : aucune carte ne transite par ArduinoBlock Studio. Un abonnement en cours conserve son prix jusqu’à un changement d’offre : changer de plan ou de période met à jour le même abonnement avec effet immédiat et prorata (upgrade facturé, downgrade crédité), sans second abonnement ni nouvel essai. Facture légale émise via Abby après chaque paiement.{{ subInfo.billingDevMode ? ' Mode développement local : paiement simulé.' : '' }}</p>
-          <button v-if="subInfo.isOwner" type="button" :class="$style.linkBtn" @click="goTab('classes')">Gérer ma classe</button>
-          <button v-else type="button" :class="$style.linkBtn" :disabled="!subInfo.billingConfigured" @click="openPortal">Gérer mon abonnement (portail Stripe)</button>
-        </section>
-        <section v-else-if="tab === 'invoices'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Mes factures</h2>
-          <ul :class="$style.list"><li v-for="i in invoices" :key="i.id"><strong>{{ i.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ i.id }}</strong><span>{{ euros(i.amountCents) }} · {{ i.status }}</span><NuxtLink v-if="i.abbyInvoiceId" :to="`/api/me/invoices/${i.id}/pdf`"><span aria-hidden="true">📄</span> PDF</NuxtLink><span v-else>Facture en cours d’émission</span></li></ul>
-          <p v-if="!invoices.length">Aucune facture pour le moment.</p>
-        </section>
-        <section v-else-if="tab === 'security'" :class="$style.flatSection"><h2 :class="$style.tabTitle">Sécurité</h2>
-          <p>Double authentification (TOTP) : <strong>{{ session?.totpEnabled ? 'activée' : 'non activée' }}</strong></p>
-          <template v-if="!session?.totpEnabled">
-            <button v-if="!totp" type="button" :class="$style.primary" @click="enrollTotp">Activer la double authentification</button>
-            <div v-else :class="$style.form">
-              <img :src="totp.qrDataUrl" alt="QR code d’enrôlement TOTP" width="220" height="220" />
-              <p>Scannez avec votre application d’authentification, ou saisissez la clé : <code>{{ totp.secret }}</code></p>
-              <label>Code à 6 chiffres<input v-model="totpCode" inputmode="numeric" /></label>
-              <button type="button" :class="$style.primary" @click="verifyTotp">Confirmer</button>
+            <span :class="session?.totpEnabled ? $style.success : $style.badge">{{ session?.totpEnabled ? 'Activée' : 'Non activée' }}</span>
+            <template v-if="!session?.totpEnabled">
+              <button v-if="!totp" type="button" :class="$style.primary" @click="enrollTotp">Activer la double authentification</button>
+              <form v-else :class="$style.column" @submit.prevent="verifyTotp">
+                <img :src="totp.qrDataUrl" alt="QR code d’enrôlement TOTP" width="220" height="220" />
+                <p>Scannez avec votre application d’authentification, ou saisissez la clé <code>{{ totp.secret }}</code></p>
+                <label>Code à 6 chiffres<input v-model="totpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required /></label>
+                <button :class="$style.primary">Confirmer</button>
+              </form>
+            </template>
+            <p v-else-if="session.adminRole || session.isOwner" :class="$style.muted">La double authentification est obligatoire pour les administrateurs.</p>
+            <button v-else type="button" :class="$style.secondary" @click="disableTotp">Désactiver la double authentification</button>
+          </section>
+          <section :class="$style.panel">
+            <h3>Données personnelles</h3>
+            <p :class="$style.muted">La suppression du compte est disponible sur demande au support pendant la bêta.</p>
+            <div :class="$style.actions">
+              <a :class="$style.secondary" href="/api/me/export">Exporter mes données (JSON)</a>
+              <button type="button" :class="$style.secondary" @click="goTab('help')">Contacter le support</button>
             </div>
-          </template>
-          <button v-else type="button" @click="disableTotp">Désactiver la double authentification</button>
-          <p :class="$style.muted">Export de vos données : <a href="/api/me/export">télécharger en JSON</a>. La suppression du compte est disponible sur demande au support pendant la bêta.</p>
+          </section>
         </section>
         <template v-else-if="tab === 'preferences'">
-          <div>
-            <h2 :class="$style.prefTitle">Préférences</h2>
+          <div :class="$style.heading">
+            <h2>Préférences</h2>
             <p :class="$style.muted">Personnalisez l'apparence de votre espace et la recherche par IA locale de ce navigateur.</p>
           </div>
-          <form :class="$style.form" @submit.prevent="saveProfile">
+          <form :class="$style.flatSection" @submit.prevent="saveProfile">
             <ThemePreferenceCards v-model="profile.themePreference" />
             <!-- Suffixe du titre (SPEC-91, Classe & Pro / propriétaire) :
-                 section plate, aucune carte imbriquée. Vide = aucun
+                 section autonome. Vide = aucun
                  suffixe, header sans tiret. -->
-            <fieldset :class="$style.formSection">
-              <legend>Titre personnalisé</legend>
+            <section :class="$style.panel">
+              <h3>Titre personnalisé</h3>
               <label>Suffixe du titre
                 <input v-model="profile.titleSuffix" data-title-suffix-input
                   :maxlength="TITLE_SUFFIX_MAX_LENGTH" :disabled="!canTitleSuffix"
@@ -609,14 +844,14 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
                 est inclus dans le plan Classe &amp; Pro.
                 <button type="button" :class="$style.linkBtn" @click="goTab('subscription')">Voir les offres</button>
               </p>
-            </fieldset>
-            <div :class="$style.prefActions">
-              <button :class="$style.prefSave">Enregistrer</button>
-            </div>
+            </section>
+            <button :class="$style.primary">Enregistrer</button>
           </form>
           <LocalAiSearchPreference />
         </template>
-        <HelpSupportPanel v-else-if="tab === 'help'" @navigate="navigateTab" />
+        <template v-else-if="tab === 'help'">
+          <HelpSupportPanel @navigate="navigateTab" />
+        </template>
       </div>
     </div>
     <!-- Page enfant de l’onglet (/dashboard/<onglet>) : le contenu est
@@ -626,109 +861,220 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
     <ImportSketchModal v-if="importOpen" :can-import="canImportSketch" :plan-name="session?.plan?.name" @close="importOpen = false" @imported="onSketchImported" />
     <nav :class="$style.bottomBar" aria-label="Sections principales">
       <NuxtLink v-for="key in mobileShortcuts" :key="key" :to="dashboardTabPath(key)"
-        :aria-current="tab === key ? 'page' : undefined" @click="closeMobileNav">{{ dashboardTabLabel(key) }}</NuxtLink>
+        :aria-current="tab === key ? 'page' : undefined" @click="closeMobileNav">
+        <span aria-hidden="true">{{ shortcutIcons[key] }}</span>{{ dashboardTabLabel(key) }}
+      </NuxtLink>
     </nav>
   </SaasShell>
 </template>
 <style module>
 .layout {
+  --dash-gap: 24px;
+  --dash-padding: 28px;
+  --dash-space: 16px;
+  --dash-border: light-dark(#cbd5e1, #2c3d59);
+  --dash-tint: light-dark(#e0f2f2, #0f3a3d);
+  --dash-link: light-dark(#00737a, #5eead4);
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  margin: 24px -32px -32px;
+  grid-template-columns: 264px minmax(0, 1fr);
   align-items: start;
+  color: var(--abs-text);
+  font-size: 14px;
+  line-height: 1.4;
 }
-.navigation { display: contents; }
-.bottomBar, .burgerButton, .scrim { display: none; }
+.navigation, .flatSection { display: contents; }
+.bottomBar, .burgerButton, .scrim, .mobileTitle { display: none; }
 .side {
   display: grid;
   align-content: start;
   gap: 6px;
-  padding: 24px 16px;
-  min-height: 72vh;
+  padding: 28px 20px;
   background: var(--abs-sidebar-client);
 }
+.sideGroup { color: var(--abs-muted); text-transform: uppercase; font-size: 11px; font-weight: 700; }
+.sideGroup:not(:first-child) { margin-top: 16px; }
 .sideTab, .sideLink {
-  display: block;
-  padding: 10px 11px;
-  min-height: 44px;
-  border-radius: 8px;
-  color: var(--saas-label);
+  border-radius: var(--abs-radius-sm);
+  padding: 10px 14px;
+  color: light-dark(#475569, #cbd5e1);
+  font-weight: 500;
   text-decoration: none;
-  font-weight: 600;
-  font-size: 14.5px;
 }
-.sideTab:hover { background: var(--abs-accent-bg); }
-.sideTab[data-active="true"] { background: var(--abs-teal); color: var(--abs-slate); }
-.sideLink { color: var(--abs-amber-soft); font-weight: 700; }
-.sideLink:hover { background: var(--abs-amber-bg); }
-.sideGroup { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); margin: 16px 10px 8px; }
-.sideGroup:first-child { margin-top: 0; }
-.content {
+.sideTab:hover, .sideLink:hover { background: var(--abs-line); }
+.sideTab[aria-current="page"] { color: white; background: var(--abs-brand); font-weight: 600; }
+.content, .column, .panel, .project {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  padding: 4px 32px 32px;
-  overflow-wrap: anywhere;
+  gap: var(--dash-gap);
+  align-content: start;
 }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }
-.big { font-size: 28px; font-weight: 800; color: var(--saas-fg); }
-.list { display: grid; gap: 10px; list-style: none; margin-top: 14px; }
-.list li { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; border-bottom: 1px solid var(--saas-line); padding: 13px 4px; }
-.list span { color: var(--saas-muted); } .list a { color: var(--saas-link); margin-inline-start: auto; }
-.inline { display: flex; gap: 10px; flex-wrap: wrap; }
-.inline input, .form input, .form select { min-width: 0; background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg); min-height: 46px; flex: 1; }
-.form { display: grid; gap: 15px; margin-top: 8px; }
-.formSection { display: grid; gap: 15px; border: 0; border-top: 1px solid var(--saas-line); padding: 20px 0 4px; margin: 0; min-width: 0; }
-.formSection legend { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--abs-muted); font-weight: 700; padding: 0 6px; }
-.formSection .muted { margin-top: 0; }
-.form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; }
-.linkBtn { color: var(--saas-link); background: transparent; border: 0; cursor: pointer; text-decoration: underline; padding: 6px 0; }
-.planHot { border: 2px solid #2dd4bf !important; box-shadow: 0 0 0 3px #2dd4bf33; }
-.plan { border: 1px solid #1d5a55; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
-.hello { font-size: 24px; font-weight: 800; } .ghostBtn { background: transparent; cursor: pointer; font: inherit; border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; color: var(--saas-link) !important; text-decoration: none; font-weight: 700; } .gauge { margin-bottom: 18px; } .gaugeHead { display: flex; justify-content: space-between; gap: 12px; font-size: 14.5px; margin-bottom: 7px; } .gaugeBar { height: 10px; border-radius: 999px; background: var(--saas-line); overflow: hidden; } .gaugeBar i { display: block; height: 100%; border-radius: 999px; background: var(--abs-brand); }
-.muted { color: var(--saas-muted); margin-top: 14px; } .muted a, .content a { color: var(--saas-link); }
-.error { color: var(--saas-error); margin-top: 16px; } .info { color: var(--saas-link); margin-top: 16px; }
-.changeConfirm{border:1px solid #2dd4bf;border-radius:12px;padding:16px;margin:16px 0;display:grid;gap:12px;line-height:1.55}
-.terms{display:flex;gap:10px;align-items:flex-start;line-height:1.5;margin:14px 0}.terms input{margin-top:3px;width:18px;height:18px;flex:none}.terms a{text-decoration:underline}
-.prefTitle { font-size: 34px; font-weight: 800; letter-spacing: -.02em; }
-.prefActions { display: flex; justify-content: flex-end; margin-top: 6px; }
-.prefSave { background: var(--abs-accent-bg); color: #042f2e; font-weight: 800; font-size: 16px; border: 0; border-radius: 10px; padding: 13px 26px; min-height: 50px; cursor: pointer; }
-.prefSave:hover { background: #2dd4bf; }
-.flatSection { display: grid; gap: 18px; align-content: start; }
-.tabTitle { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
-.planBadgeFree, .planBadgeCurrent {
-  align-self: flex-start;
-  padding: 2px 8px;
-  border-radius: 999px;
+.content { padding: 40px; }
+.content :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border-radius: var(--abs-radius-sm);
+  border: 1px solid var(--dash-border);
+  padding: 11px 14px;
+  color: var(--abs-text);
+  background: var(--abs-surface);
+  font: 400 14px/1.4 var(--abs-font);
+}
+.content :where(input, textarea)::placeholder { color: var(--abs-muted); opacity: 1; }
+.content :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--abs-brand); }
+.content :where(button, select, input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
+.content :where(button, input):disabled { cursor: default; opacity: .7; }
+.layout :focus-visible, .bottomBar a:focus-visible { outline: 3px solid var(--abs-brand); outline-offset: 3px; }
+.heading { display: grid; gap: 6px; }
+.heading h2 { font-size: 30px; font-weight: 800; }
+.heading p, .muted, .sectionTitle p, .itemName > span { color: var(--abs-muted); }
+.muted, .sectionTitle p, .itemName > span { font-size: 13px; }
+.content :where(h3) { font-size: 17px; font-weight: 700; }
+.sectionTitle, .itemName { display: grid; gap: 2px; }
+.itemName { flex: 1; min-width: 0; gap: 4px; }
+.itemName strong { font-weight: 600; }
+.panel, .project, .plan {
+  border: 1px solid var(--abs-line);
+  border-radius: var(--abs-radius);
+  background: var(--abs-surface);
+  gap: var(--dash-space);
+  padding: var(--dash-padding);
+}
+.actions, .identity, .badges, .projectIdentity, .gaugeHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.badges, .project .actions { gap: 8px; }
+.actions > input { flex: 1 1 170px; }
+.primary, .secondary, .linkBtn {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  justify-self: start;
+  font: 600 14px/1.4 var(--abs-font);
+  text-align: center;
+  text-decoration: none;
+  border-radius: var(--abs-radius-sm);
+  padding: 11px 20px;
+  color: var(--abs-text);
+  background: transparent;
+  border: 1px solid var(--dash-border);
+}
+.primary { background: var(--abs-brand); color: white; border: 0; }
+.linkBtn { color: var(--dash-link); border: 0; padding: 8px 0; }
+.primary:hover:enabled, a.primary:hover { background: #00737a; }
+.secondary:hover:enabled, a.secondary:hover { border-color: var(--abs-brand); }
+.linkBtn:hover { text-decoration: underline; }
+.badge, .planBadgeCurrent, .success {
+  display: inline-block;
+  justify-self: start;
+  padding: 4px 10px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
+  color: var(--dash-link);
+  background: var(--dash-tint);
+  border-radius: 999px;
 }
-.planBadgeFree { background: #dcfce7; color: #15803d; letter-spacing: .04em; }
-.planBadgeCurrent { background: var(--abs-teal); color: var(--abs-slate); }
-.plan button { margin-top: auto; width: 100%; }
-.plan:first-child .big { color: light-dark(#15803d, var(--abs-success)); font-size: 30px; }
-
-@media (max-width: 800px) {
-  .layout { margin: 16px -16px -20px; }
-  .content { padding: 4px 16px 20px; }
+.success { background: var(--abs-success-bg); color: light-dark(#15803d, #86efac); text-transform: capitalize; }
+.list { list-style: none; padding: 0; margin: 0; }
+.list li { display: flex; align-items: center; gap: 16px; padding: 14px 0; }
+.list li + li { border-top: 1px solid var(--abs-line); }
+.list .secondary, .project :is(.primary, .secondary) { padding: 8px 16px; }
+.gaugeHead, .projectIdentity { justify-content: space-between; }
+.gaugeBar { margin-top: 8px; height: 10px; background: var(--abs-line); border-radius: 999px; overflow: hidden; }
+.gaugeBar i { display: block; height: 100%; background: var(--abs-brand); border-radius: inherit; }
+.projectTools { display: grid; grid-template-columns: minmax(0, 1fr) 218px auto auto; gap: 12px; }
+.projects, .plans, .checkout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.project { padding: 24px; gap: 12px; }
+.project h3 { font-size: 16px; }
+.identity { gap: 16px; }
+.initials { padding: 0 12px; border-radius: 999px; background: var(--abs-brand); color: white; font-size: 22px; font-weight: 700; }
+.identity strong { font-size: 20px; font-weight: 700; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.fields legend { margin-bottom: 6px; font-weight: 700; }
+.fields label, .column > label { display: grid; gap: 6px; color: light-dark(#475569, #cbd5e1); font-size: 13px; font-weight: 500; }
+.fields label:only-of-type { grid-column: 1/-1; }
+.details > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 4px; font-size: 13px; border-top: 1px solid var(--abs-line); }
+.details > div:last-child { border-bottom: 1px solid var(--abs-line); }
+.details dt { color: var(--abs-muted); }
+.details dd { margin: 0; }
+.period { display: flex; padding: 4px; border-radius: 999px; background: var(--abs-line); justify-self: start; }
+.period button { border-radius: 999px; background: transparent; padding: 9px 22px; border: 0; font: 600 14px/1.4 var(--abs-font); color: var(--abs-muted); }
+.period button[aria-pressed="true"] { color: var(--abs-surface); background: var(--abs-text); }
+.plans { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.plan { display: flex; flex-direction: column; padding: 20px; min-height: 300px; gap: 12px; }
+.plan h3 { font-size: 19px; }
+.plan button { width: 100%; margin-top: auto; }
+.big { font-size: 26px; font-weight: 800; }
+.plan:first-child .big { color: light-dark(#15803d, #86efac); }
+.checkout { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: var(--dash-gap); }
+.offer { display: flex; align-items: center; padding: 16px; gap: 12px; cursor: pointer; border: 2px solid transparent; border-radius: 12px; }
+.offer:has(input:checked) { border-color: var(--abs-teal); background: light-dark(#ecfeff, #0f3a3d); }
+.offer input { width: 20px; height: 20px; }
+.offer strong { font-size: 16px; font-weight: 700; }
+.checkout .details dd { text-align: end; font-weight: 600; }
+.checkout > .panel > button { justify-self: stretch; }
+.terms { display: flex; gap: 10px; align-items: start; font-size: 13px; }
+.terms input { width: 18px; height: 18px; flex-shrink: 0; }
+.terms a { color: var(--dash-link); }
+.changeConfirm { display: grid; gap: 16px; }
+.error, .info { padding: 12px 16px; font-size: 14px; }
+.error { color: light-dark(#b91c1c, #fca5a5); background: var(--abs-danger-bg); }
+.info { color: var(--abs-accent-soft); background: var(--abs-accent-bg); }
+@media (max-width: 1210px) {
+  .content { padding: 28px; }
+  .layout { grid-template-columns: 228px minmax(0, 1fr); --dash-padding: 20px; }
+  .side { padding-inline: 12px; }
+  .checkout { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+}
+@media (max-width: 1060px) {
+  .projectTools, .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .projects, .checkout { grid-template-columns: minmax(0, 1fr); }
+  .plan { min-height: auto; }
 }
 @media (max-width: 760px) {
-  .layout { grid-template-columns: minmax(0, 1fr); margin: 16px 0 0; }
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; --dash-gap: 14px; --dash-padding: 16px; --dash-space: 12px; }
   .content { padding: 0; }
-  .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .heading { gap: 4px; }
+  .heading h2 { font-size: 24px; }
+  .heading p { font-size: 13px; }
+  .actions { gap: 10px; align-items: stretch; }
+  .primary, .secondary { min-height: 46px; border-radius: 12px; padding: 11px 10px; font-size: 13px; }
+  .actions > :is(.primary, .secondary) { flex: 1 1 132px; }
+  .panel > :is(.primary, .secondary, .linkBtn), .content > form > .primary { justify-self: stretch; }
+  .list li { flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+  .list li .itemName { flex: 1 0 100%; }
+  .list .secondary { min-height: 40px; }
+  .fields, .plans { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .offer { padding: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
+  .offer > strong { grid-column: 2; }
+  .panel .offer strong { font-size: 14px; }
+  .projectTools { gap: 10px; }
+  .projectTools button { justify-self: stretch; }
+  .projectTools input { grid-column: 1/-1; }
+  .mobileTitle { display: block; }
+  .projects { gap: 0; border: 1px solid var(--abs-line); background: var(--abs-surface); padding: 16px; border-radius: var(--abs-radius); }
+  .project { padding: 12px 0; border: 0; border-radius: 0; gap: 8px; }
+  .project + .project { border-top: 1px solid var(--abs-line); }
+  .project > div:first-child { display: none; }
+  .project .actions { gap: 6px; }
+  .project .actions :is(.primary, .secondary) { padding: 7px 10px; flex: none; border: 0; font-size: 11px; border-radius: 999px; min-height: 32px; }
+  .project .primary { background: var(--dash-tint); color: var(--dash-link); }
+  .project .secondary { background: var(--abs-sidebar-client); color: var(--abs-text); }
   .side { display: none; }
   .burgerButton {
     position: fixed;
-    top: 14px;
-    right: 14px;
+    top: 4px;
+    right: 8px;
     z-index: 62;
     display: grid;
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--abs-line);
+    border-radius: 10px;
+    border: 0;
     background: var(--abs-surface);
     color: var(--abs-text);
   }
@@ -761,22 +1107,28 @@ const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} 
     border-top: 1px solid var(--abs-line);
     padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
   }
+
+  .bottomBar { gap: 4px; }
   .bottomBar a {
-    display: grid;
-    place-items: center;
-    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 50px;
     text-align: center;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--abs-text);
+    font-size: 10px;
+    line-height: 1.4;
+    font-weight: 500;
+    color: var(--abs-muted);
     text-decoration: none;
-    border-radius: 8px;
-    padding: 4px 2px;
+    border-radius: 12px;
+    padding: 6px 2px;
   }
-  .bottomBar a[aria-current="page"] { color: var(--abs-accent-soft); background: var(--abs-accent-bg); }
+  .bottomBar a span { font-size: 16px; line-height: 22px; }
+  .bottomBar a[aria-current="page"] { color: var(--abs-accent-soft); background: light-dark(#e0f2f2, #0f3a3d); font-weight: 700; }
 }
-@media (min-width: 370px) and (max-width: 760px) {
-  .grid:not(:has(> .plan)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 379px) {
+  .bottomBar a { font-size: 9px; padding-inline: 0; }
 }
 </style>

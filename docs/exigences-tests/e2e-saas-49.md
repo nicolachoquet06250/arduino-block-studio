@@ -3,7 +3,7 @@ id: "E2E-SAAS-49"
 titre: "Exigence de test — chaque onglet du dashboard est une page distincte, refresh et avant/arrière"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-19"
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — chaque onglet du dashboard est une page distincte, refresh et avant/arrière
@@ -26,7 +26,7 @@ Valider : chaque onglet du dashboard est une page distincte, refresh et avant/ar
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et avant/arrière cohérents`
-- Résultat attendu : 10 onglets propriétaire : lien, URL, titre, aria-current, refresh même onglet, avant/arrière, anciennes URL migrées.
+- Chaque lien des dix onglets conserve son URL, son titre et son état actif après rechargement. Sur téléphone, le menu se ferme après sélection et chaque écran tient dans la largeur de la fenêtre. Le scénario vérifie aussi l’historique de navigation et les anciennes URL.
 
 ## Contraintes et limites
 

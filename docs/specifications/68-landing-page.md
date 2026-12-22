@@ -29,7 +29,7 @@ Présenter le produit, ses usages et ses offres sur la route `/`. Donner accès 
 - L’en-tête du visiteur mène à `/connexion`. Dans le contenu, le bouton « Essayer gratuitement » ouvre `/editor/?demo=1` et les liens de câblage ouvrent `/editor/?demo=1&mode=wiring`. La démo désactive compilation et téléversement. La mention « sans compte » reste exclue de l’accueil.
 - Après lecture de `/api/auth/session`, le compte connecté accède à son profil et à la déconnexion depuis l’en-tête. « Créer un projet » ouvre `/dashboard/projets`. Le lien secondaire de la première section disparaît et la capture de câblage reste cliquable.
 - L’en-tête s’adapte aux pseudos longs. Le titre donne accès au nom complet et la déconnexion reste disponible. À 800 px et moins, le menu regroupe les liens et le choix du thème. Les boutons du bloc principal prennent la largeur disponible avec 24 px de marge de chaque côté.
-- Le pied de page étendu aligne à gauche les crédits, les liens sociaux et les liens légaux. Documentation termine la liste. La variante compacte des autres pages conserve l’alignement à droite des liens légaux.
+- Le pied de page étendu aligne à gauche les crédits, les liens sociaux et les liens légaux. Documentation termine la liste. La documentation, le tableau de bord et l’administration utilisent cette même disposition. Les pages à pied compact conservent l’alignement à droite des liens légaux.
 
 ### Tarifs et données
 
@@ -43,7 +43,7 @@ Les polices variables Inter et Fira Code sont servies par l’application. Clair
 
 ## Contraintes et limites
 
-Les deux références locales montrent l’accueil en thème clair sur ordinateur et téléphone. Les captures de l’éditeur et du câblage dans `public/landing/` restent illustratives. Les actions utilisent des liens accessibles et des données réelles.
+Les [mesures de la maquette](../../REDESIGN_FIGMA.md) couvrent les variantes claires et sombres sur ordinateur et téléphone. Les étapes sont numérotées en thème sombre. La section des offres s’adapte à la longueur des conditions de vente. Les captures de l’éditeur et du câblage dans `public/landing/` restent illustratives. Les actions utilisent des liens accessibles et des données réelles.
 
 ## Validation
 

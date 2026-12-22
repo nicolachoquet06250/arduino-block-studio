@@ -5,13 +5,32 @@ import { blockDefinitions, categories, categoryFamilies } from '#shared/data/blo
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useUiStore } from '~/stores/ui'
 import { useBlockDnD } from '~/composables/useBlockDnD'
-import type { BlockCategory, BlockDefinition, BlockKey, CategoryFamily } from '#shared/types/blocks'
+import type { BlockCategory, BlockDefinition, BlockKey, Category, CategoryFamily } from '#shared/types/blocks'
 
 const emit = defineEmits<{ 'block-added': []; 'touch-drag-start': [] }>()
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
 const { startPaletteDrag, startTouchPaletteDrag, consumeTouchClick } = useBlockDnD()
 const editingFavorites = ref(false)
+const shortcuts: { key: Category; title: string }[] = [
+  { key: 'favorites', title: 'Favoris' },
+  { key: 'logic', title: 'Logique' },
+  { key: 'pins', title: 'E/S' },
+]
+function chooseCategory(category: Category) {
+  ui.paletteSearch = ''
+  ui.category = category
+}
+function preview(definition: BlockDefinition): string {
+  const fields = definition.fields
+  if (!fields?.length || fields.length > 2) return ''
+  return fields.map(field => {
+    const value = field.default ?? field.options?.[0]
+    return value == null || Array.isArray(value) || typeof value === 'object'
+      ? '' : String(value) + (field.unit ? ' ' + field.unit : '')
+  }).filter(Boolean).join(' · ')
+}
+
 
 // Search terms complement the visible labels, without changing block definitions or colors.
 const aliases: Partial<Record<BlockKey, string[]>> = {
@@ -77,10 +96,14 @@ const visibleBlocks = computed(() => {
 <template>
   <aside :class="$style.palettePanel">
     <div :class="$style.paletteHeader">
-      <span>Catégories de blocs</span><i class="fa-solid fa-cubes" :class="$style.i4" />
+      <h2>Catégories de blocs</h2>
+      <button type="button" :class="$style.favoritesManage" aria-label="Gérer les favoris"
+        :aria-expanded="editingFavorites" @click="editingFavorites = !editingFavorites">
+        <i class="fa-solid fa-pen-to-square" aria-hidden="true" />
+      </button>
     </div>
-    <div :class="$style.searchWrapper" role="search">
-      <label :class="$style.searchField">
+    <div role="search">
+      <div :class="$style.searchField">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
         <input v-model="ui.paletteSearch" type="search" aria-label="Rechercher un bloc"
           placeholder="Rechercher un bloc, PWM, I²C…" autocomplete="off"
@@ -89,18 +112,14 @@ const visibleBlocks = computed(() => {
           :class="$style.searchClear" @click="ui.paletteSearch = ''">
           <i class="fa-solid fa-xmark" aria-hidden="true" />
         </button>
-      </label>
+      </div>
     </div>
     <div :class="$style.paletteContent">
       <nav aria-label="Catégories" :class="$style.categoryNavigation">
-        <div :class="$style.favoritesRow">
-          <button type="button" :class="[$style.categoryButton, $style.favoriteCategory, ui.category === 'favorites' ? $style.state1 : $style.state2]"
-            :aria-pressed="ui.category === 'favorites'" @click="ui.category = 'favorites'">
-            <i class="fa-solid fa-star" :class="$style.iconStructure" aria-hidden="true" /><span :class="$style.categoryLabel">Favoris</span>
-          </button>
-          <button type="button" :class="$style.favoritesManage" aria-label="Gérer les favoris"
-            :aria-expanded="editingFavorites" @click="editingFavorites = !editingFavorites">
-            <i class="fa-solid fa-pen-to-square" aria-hidden="true" />
+        <div :class="$style.shortcuts">
+          <button v-for="shortcut in shortcuts" :key="shortcut.key" type="button"
+            :aria-pressed="ui.category === shortcut.key" @click="chooseCategory(shortcut.key)">
+            {{ shortcut.title }}
           </button>
         </div>
         <div v-if="editingFavorites" :class="$style.favoritesEditor">
@@ -116,7 +135,7 @@ const visibleBlocks = computed(() => {
             </button>
           </div>
         </div>
-        <div v-for="family in categoryFamilies" :key="family.key" :class="$style.familySection">
+        <div v-for="family in terms.length ? [] : categoryFamilies" :key="family.key">
           <button type="button" :class="$style.familyButton"
             :aria-expanded="ui.expandedFamilies.includes(family.key)"
             @click="ui.toggleFamily(family.key)">
@@ -128,22 +147,21 @@ const visibleBlocks = computed(() => {
           <div v-if="ui.expandedFamilies.includes(family.key)" :class="$style.familyCategories">
             <button v-for="cat in categories.filter(item => item.family === family.key)" :key="cat.key"
               type="button"
-              :class="[$style.categoryButton, ui.category === cat.key ? $style.state1 : $style.state2]"
+              :class="$style.categoryButton"
               :aria-pressed="ui.category === cat.key" @click="ui.category = cat.key">
               <i class="fa-solid" :class="`fa-${cat.icon}`" aria-hidden="true" /><span :class="$style.categoryLabel">{{ cat.label }}</span>
             </button>
           </div>
         </div>
       </nav>
-      <div id="palette-container"  :class="$style.paletteContainer">
+      <div id="palette-container" :class="$style.paletteContainer">
         <button v-for="[key, def] in visibleBlocks" :key="key" type="button" draggable="true"
           :data-palette-key="key" :data-color="def.color"
-          
           :class="[$style.paletteBlock, blockColors[def.color]]" @dragstart="startPaletteDrag($event, key)"
           @pointerdown="startTouchPaletteDrag($event, key, () => emit('touch-drag-start'))"
           @click="if (!consumeTouchClick()) { workspace.addBlock(key, {}, workspace.activeFunctionId); emit('block-added') }">
-          <span  :class="$style.blockLabel"><i class="fa-solid fa-puzzle-piece"  :class="$style.i2" /><span  :class="$style.blockTitle">{{ def.title }}</span></span>
-          <i class="fa-solid fa-plus"  :class="$style.i1" />
+          <span :class="$style.blockLabel">{{ def.title }}<span v-if="preview(def)"> — {{ preview(def) }}</span></span>
+          <i class="fa-solid fa-plus" aria-hidden="true" />
         </button>
         <p v-if="visibleBlocks.length === 0" :class="$style.emptyState" role="status">
           {{ terms.length ? 'Aucun bloc ne correspond à cette recherche.' : ui.category === null ? 'Sélectionnez une catégorie' : 'Aucun bloc dans cette catégorie.' }}
@@ -155,310 +173,146 @@ const visibleBlocks = computed(() => {
 
 <style module>
 .palettePanel {
-z-index: 10;
-display: flex;
-width: calc(var(--spacing) * 112);
-flex-shrink: 0;
-flex-direction: column;
-border-right-style: var(--ui-border-style);
-border-right-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-surface);
-
+  z-index: 10;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: var(--desktop-palette-width, 340px);
+  gap: 12px;
+  padding: 18px;
+  background: var(--abs-surface);
+  color: var(--abs-text);
+  border-right: 1px solid var(--abs-line);
 }
-
-.paletteHeader {
-display: flex;
-align-items: center;
-justify-content: space-between;
-border-bottom-style: var(--ui-border-style);
-border-bottom-width: 1px;
-border-color: var(--abs-muted);
-padding: calc(var(--spacing) * 3);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
---ui-font-weight: var(--font-weight-semibold);
-font-weight: var(--font-weight-semibold);
---ui-tracking: var(--tracking-wider);
-letter-spacing: var(--tracking-wider);
-color: var(--abs-muted);
-text-transform: uppercase;
-
+.paletteHeader, .searchField, .familyButton, .categoryButton, .favoriteOption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-
-
-.searchWrapper {
-  flex-shrink: 0;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--abs-line);
-  background-color: var(--abs-surface);
+.paletteHeader { justify-content: space-between; padding-right: 6px; }
+.paletteHeader h2 { font-size: 15px; font-weight: 700; }
+.favoritesManage, .searchClear {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--abs-muted);
 }
 .searchField {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--abs-surface-2);
-  border-radius: var(--radius-lg);
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--abs-line);
+  border-radius: 10px;
   color: var(--abs-muted);
-  background-color: var(--abs-surface);
-  font-size: var(--text-xs);
+  background: var(--abs-bg);
+  font-size: 13.5px;
 }
-.searchField:focus-within { border-color: var(--abs-accent); }
+.searchField:focus-within { border-color: var(--abs-accent); outline: 1px solid var(--abs-accent); }
 .searchInput {
   min-width: 0;
-  width: 100%;
   flex: 1;
   outline: none;
   background: transparent;
-  color: var(--abs-muted);
-  font: inherit;
+  color: var(--abs-text);
 }
-.searchInput::placeholder { color: var(--abs-muted); }
-.searchClear {
-  flex-shrink: 0;
-  color: var(--abs-muted);
-  cursor: pointer;
-}
-.familySection { display: flex; flex-direction: column; gap: 3px; }
-.familyButton {
+.searchInput::-webkit-search-cancel-button { display: none; }
+.paletteContent {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+}
+.categoryNavigation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 60%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.shortcuts { display: flex; gap: 8px; }
+.shortcuts button {
+  flex: 1;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--abs-line);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.categoryButton, .familyButton, .favoriteOption {
   width: 100%;
-  padding: 8px;
-  border: 0;
-  color: var(--abs-muted);
+  min-height: 34px;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
   text-align: left;
-  font-size: 11px;
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
 }
-.familyButton:hover, .favoritesManage:hover { background-color: var(--abs-muted); }
-.familyLabel { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
-.familyCategories { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-left: 12px; }
-.favoritesRow { display: flex; align-items: stretch; gap: 2px; min-width: 0; }
-.favoriteCategory { flex: 1; min-width: 0; }
-.favoritesManage {
-  padding: 0 10px;
-  color: var(--abs-muted);
-  cursor: pointer;
-  font-size: 11px;
+.familyButton { font-weight: 600; }
+.categoryButton, .favoriteOption { color: var(--abs-muted); }
+.familyCategories { display: grid; gap: 2px; padding-left: 12px; }
+.familyLabel, .categoryLabel, .favoriteOption > span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
-.favoritesEditor { padding: 5px 4px 8px; }
-.favoritesHelp { padding: 5px 6px; color: var(--abs-muted); font-size: 10px; }
-.favoritesList { display: flex; flex-direction: column; max-height: 176px; overflow-y: auto; }
-.favoriteOption {
+.palettePanel button:focus-visible { outline-offset: -2px; }
+.palettePanel button:hover, .favoritesManage[aria-expanded="true"] { background: var(--abs-surface-2); color: var(--abs-text); }
+.shortcuts button[aria-pressed="true"], .categoryButton[aria-pressed="true"] {
+  background: #2dd4bf;
+  color: #042f2e;
+  border-color: transparent;
+}
+.favoritesHelp { padding: 6px; color: var(--abs-muted); font-size: 11px; }
+.favoritesList { max-height: 176px; overflow-y: auto; }
+.favoriteOption[aria-pressed="true"] { color: var(--abs-accent-soft); }
+.emptyState { padding: 12px; color: var(--abs-muted); text-align: center; font-size: 12px; }
+.paletteContainer {
   display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.paletteBlock {
+  display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 6px;
-  color: var(--abs-muted);
+  min-height: 42px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--block-color) 20%, var(--abs-surface));
+  color: var(--abs-text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 600;
   text-align: left;
-  font-size: 10px;
+  cursor: grab;
+  user-select: none;
 }
-.favoriteOption > span { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-.favoriteOption > i { flex-shrink: 0; }
-.favoriteOption:hover { background-color: var(--abs-muted); }
-.favoriteOption[aria-pressed="true"] { color: var(--abs-accent-soft); }
-.emptyState {
-  padding: 16px 4px;
-  color: var(--abs-muted);
-  text-align: center;
-  font-size: var(--text-xs);
+.palettePanel .paletteBlock:hover { background: color-mix(in srgb, var(--block-color) 35%, var(--abs-surface)); }
+.blockLabel { min-width: 0; overflow-wrap: anywhere; }
+.paletteBlock i { flex: none; font-size: 11px; }
+.iconStructure { color: var(--abs-amber-soft); }
+.iconIo, .iconOperations { color: var(--abs-accent-soft); }
+.iconMatrix { color: #db2777; }
+.iconSerial { color: #3b82f6; }
+@media (max-height: 720px) {
+  .palettePanel, .paletteContent { gap: 8px; }
+  .palettePanel { padding-inline: 12px; padding-bottom: 10px; }
+  .searchField { min-height: 38px; }
+  .categoryNavigation { max-height: 45%; }
+  .shortcuts button { min-height: 34px; font-size: 12px; }
 }
-
-.i4 {
-color: var(--abs-accent);
-
+@media (max-height: 480px) {
+  .paletteHeader h2 { font-size: 13px; }
+  .palettePanel { overflow-y: auto; }
+  .paletteContent { min-height: 140px; }
 }
-
-.paletteContent {
-display: flex;
-flex: 1;
-min-height: 0;
-min-width: 0;
-overflow: hidden;
-}
-
-.categoryNavigation {
-display: flex;
-width: 224px;
-min-width: 0;
-flex-shrink: 0;
-flex-direction: column;
-gap: 4px;
-overflow-y: auto;
-overflow-x: hidden;
-border-right-style: var(--ui-border-style);
-border-right-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-surface);
-padding-block: calc(var(--spacing) * 2);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-}
-
-.categoryButton {
-display: flex;
-width: 100%;
-min-width: 0;
-flex-direction: row;
-align-items: center;
-justify-content: flex-start;
-gap: 8px;
-border-left-style: var(--ui-border-style);
-border-left-width: 2px;
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 2);
-font-size: 11px;
-text-align: left;
-cursor: pointer;
-}
-
-.categoryLabel {
-flex: 1;
-min-width: 0;
-white-space: normal;
-overflow-wrap: anywhere;
-line-height: 1.35;
-}
-.categoryButton > i,
-.familyButton > i,
-.favoritesManage > i {
-flex-shrink: 0;
-}
-
-.i3 {
-font-size: var(--text-sm);
-line-height: var(--ui-leading, var(--text-sm--line-height));
-
-}
-
-.paletteContainer {
-display: flex;
-flex: 1;
-min-width: 0;
-min-height: 0;
-flex-direction: column;
-gap: 8px;
-overflow-y: auto;
-padding: calc(var(--spacing) * 3);
-}
-
-.paletteBlock {
-gap: 8px;
-display: flex;
-flex-shrink: 0;
-width: 100%;
-align-items: center;
-justify-content: space-between;
-border-radius: var(--radius-lg);
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-left-style: var(--ui-border-style);
-border-left-width: 4px;
-border-color: var(--abs-muted);
-padding: calc(var(--spacing) * 2.5);
-text-align: left;
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
---ui-shadow: 0 4px 6px -1px var(--ui-shadow-color, rgb(0 0 0 / 0.1)), 0 2px 4px -2px var(--ui-shadow-color, rgb(0 0 0 / 0.1));
-box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
--webkit-user-select: none;
-user-select: none;
-&:hover {
-    @media (hover: hover) {
-      border-color: var(--abs-accent);
-    }
-  }
-cursor:grab; transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
-}
-
-.blockLabel {
-gap: 8px;
-display: flex;
-align-items: center;
-
-}
-
-.i2 {
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--abs-muted);
-
-}
-
-.blockTitle {
---ui-font-weight: var(--font-weight-medium);
-font-weight: var(--font-weight-medium);
-color: var(--abs-muted);
-
-}
-
-.i1 {
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--abs-muted);
-&:hover {
-    @media (hover: hover) {
-      color: var(--abs-accent-soft);
-    }
-  }
-
-}
-
-.state1 {
-border-color: var(--abs-accent);
-background-color: color-mix(in srgb, oklch(27.9% 0.041 260.031) 80%, transparent);
-@supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--abs-line) 80%, transparent);
-  }
-color: var(--abs-accent-soft);
-
-}
-
-.state2 {
-border-color: transparent;
-color: var(--abs-muted);
-&:hover {
-    @media (hover: hover) {
-      background-color: color-mix(in srgb, oklch(27.9% 0.041 260.031) 80%, transparent);
-      @supports (color: color-mix(in lab, red, red)) {
-        background-color: color-mix(in oklab, var(--abs-line) 80%, transparent);
-      }
-    }
-  }
-
-}
-
-.iconAll { color:#2dd4bf; }
-.iconStructure { color:var(--abs-amber); }
-.iconIo { color:#2dd4bf; }
-.iconMatrix { color:#f472b6; }
-.iconControl { color:#fb923c; }
-.iconOperations { color:#22d3ee; }
-.iconSerial { color:#60a5fa; }
-@media (pointer: coarse) { .paletteBlock { touch-action:auto; } }
-@media (min-width: 1025px) { .paletteHeader { padding-right: 36px; } }
-
-@media (max-width: 560px) {
-  .paletteContent { flex-direction: column; }
-  .categoryNavigation {
-    width: 100%;
-    max-height: 42%;
-    border-right-width: 0;
-    border-bottom: 1px solid var(--abs-line);
-  }
-}
-
-/* LOT2-A palette categories et pieces */
-.paletteBlock { padding: 13.5px; border-radius: 14px; margin-bottom: 10px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
-.searchInput { padding: 10px 13.5px; border-radius: 999px; background: var(--abs-surface); color: var(--abs-text); border: 1.5px solid var(--abs-line); }
-.categoryHeading { font-family: var(--abs-font); font-weight: 800; color: var(--abs-text); }
-.paletteBlockTitle { font-weight: 800; }
-
 </style>

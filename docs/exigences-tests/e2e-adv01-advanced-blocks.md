@@ -3,7 +3,7 @@ id: "E2E-ADV01"
 titre: "Exigence de test — advanced palette blocks and simulated digital serial inputs are accessible"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — advanced palette blocks and simulated digital serial inputs are accessible
@@ -20,7 +20,7 @@ Valider la présence des dix boutons de palette et des contrôles d'entrée num�
 
 ### Exigence et résultat attendu
 
-Les dix blocs restent accessibles. Une entrée digitale virtuelle peut être basculée et un octet série envoyé. Les légendes et unités des champs gardent une taille de 10 px sur tablette et desktop, et passent à 9 px uniquement sur smartphone (≤ 600 px), en cohérence avec les blocs compacts.
+Les dix blocs restent accessibles. Une entrée digitale virtuelle peut être basculée et un octet série envoyé. Les légendes et unités utilisent une taille de 11 px. Le champ de fréquence s’affiche sur une ligne avec une bordure en pointillés pour indiquer le dépôt d’une expression.
 
 ### Réalisation automatisée
 

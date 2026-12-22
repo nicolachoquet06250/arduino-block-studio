@@ -247,7 +247,7 @@ const comparisonRows: ComparisonRow[] = [
   justify-self: center;
   padding: 4px;
   gap: 4px;
-  background: var(--abs-line);
+  background: light-dark(var(--abs-line), #1b2740);
   border-radius: 999px;
 }
 .toggle button {
@@ -262,7 +262,7 @@ const comparisonRows: ComparisonRow[] = [
 /* La surface interactive dépasse la pastille visible sur l’axe vertical. */
 .toggle button::before { content: ''; position: absolute; inset: -5px 0; }
 .toggle button:hover { color: var(--abs-text); }
-.toggle button[aria-pressed="true"] { background: var(--abs-text); color: var(--abs-surface); }
+.toggle button[aria-pressed="true"] { background: light-dark(var(--abs-slate), #0b1220); color: white; }
 
 .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
 .plan {
@@ -282,13 +282,14 @@ const comparisonRows: ComparisonRow[] = [
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding-block: 94px 40px;
+  min-height: 100px;
+  margin-top: 56px;
   font-size: 12px;
   font-weight: 600;
   line-height: 16px;
 }
 .tag { color: var(--abs-accent); }
-.hot .planHeader { padding-top: 36px; }
+.hot .planHeader { margin-top: 0; }
 .badge {
   padding: 4px 10px;
   border-radius: 999px;
@@ -327,7 +328,7 @@ const comparisonRows: ComparisonRow[] = [
   justify-content: center;
   min-height: 44px;
   padding: 10px;
-  border: 1px solid var(--color-slate-300);
+  border: 1px solid light-dark(#cbd5e1, #334155);
   border-radius: 10px;
   text-align: center;
   text-decoration: none;
@@ -374,10 +375,13 @@ a.cta:hover { background: var(--abs-surface-2); border-color: var(--abs-accent);
 .faq p { color: var(--abs-muted); font-size: 14px; line-height: 20px; margin-bottom: 20px; }
 .faq details:last-child[open] p { margin-bottom: 0; }
 
+@media (min-width: 1280px) {
+  .pricing { position: relative; left: 24px; }
+}
 @media (max-width: 980px) {
   .plans { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .plan { gap: 10px; padding: 24px; font-size: 13px; line-height: 18px; border-radius: 16px; }
-  .planHeader, .hot .planHeader { align-items: start; padding-block: 0 86px; font-size: 11px; }
+  .planHeader, .hot .planHeader { align-items: start; margin-top: 0; font-size: 11px; }
   .name { font-size: 22px; line-height: 30px; }
   .price { font-size: 28px; line-height: 38px; }
   .billed { font-size: 12px; line-height: 16px; }

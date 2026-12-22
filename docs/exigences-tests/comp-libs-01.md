@@ -3,7 +3,7 @@ id: "COMP-LIBS-01"
 titre: "Exigence de test — ouvre le catalogue, sélectionne Wire et montre la dépendance dans le projet"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-18"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — ouvre le catalogue, sélectionne Wire et montre la dépendance dans le projet
@@ -20,7 +20,7 @@ Vérifier : ouvre le catalogue, sélectionne Wire et montre la dépendance dans 
 
 ### Exigence vérifiable
 
-**COMP-LIBS-01** valide un comportement de SPEC-63.
+Le filtre `i2c` ou `ecrans` retrouve Wire avec sa sélection active. La saisie `Servo.h` limite les résultats à la bibliothèque correspondante. Le bouton de fermeture et l’événement natif d’annulation ferment chacun le dialogue.
 
 ### Scénario de test
 

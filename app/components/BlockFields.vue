@@ -143,12 +143,12 @@ function charValue(field: FieldDefinition, event: Event) {
 
 <template>
   <template v-for="field in definitions" :key="field.name">
-  <span v-if="shown(field)"
+  <span v-if="field.type !== 'matrix_grid' && shown(field)"
     :data-expression-field="bindable(field) ? field.name : undefined"
     :data-expression-owner="bindable(field) ? block.id : undefined"
-     :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '', hasMultipleVisibleFields && field.type !== 'matrix_grid' ? $style.labeledField : '']"
+    :class="[$style.fieldSlot, bindable(field) && $style.dropSlot]"
     @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
-    <span v-if="hasMultipleVisibleFields && field.type !== 'matrix_grid'" :class="$style.fieldCaption" :data-input-caption="field.name">{{ inputCaption(field) }}</span>
+    <span :class="$style.fieldCaption" :data-input-caption="hasMultipleVisibleFields ? field.name : undefined">{{ inputCaption(field) }}</span>
     <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name]) || isFieldFunctionCall(block.fields[field.name]) || isFieldBuiltin(block.fields[field.name])">
       <span :class="$style.valueWithUnit">
         <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
@@ -158,32 +158,31 @@ function charValue(field: FieldDefinition, event: Event) {
     <select v-else-if="block.key === 'param' && field.name === 'parameterId'"
       aria-label="Paramètre utilisé" :value="block.fields.parameterId"
       @change="update(field, ($event.target as HTMLSelectElement).value)"
-      @click.stop @mousedown.stop :class="$style.fieldName3">
+      @click.stop @mousedown.stop :class="$style.fieldSelect">
       <option v-for="param in workspace.functionParameters(workspace.containingFunction(block.id) ?? '')"
         :key="param.id" :value="param.id">{{ param.name || param.id }}</option>
     </select>
     <select v-else-if="block.key === 'function_call' && field.name === 'functionId'"
       aria-label="Fonction à appeler" :value="block.fields.functionId"
       @change="update(field, ($event.target as HTMLSelectElement).value)"
-      @click.stop @mousedown.stop :class="$style.fieldName3">
+      @click.stop @mousedown.stop :class="$style.fieldSelect">
       <option v-for="fn in workspace.functions" :key="fn.id" :value="fn.id">{{ fn.fields.name || fn.id }}</option>
     </select>
     <span v-else-if="field.name.startsWith('arg_') && block.key === 'function_call'" :class="$style.argument">
-      <span v-if="!hasMultipleVisibleFields">{{ argumentLabel(field) }}</span>
       <input v-if="valueEditor(field).kind === 'checkbox'" type="checkbox" role="switch"
         :aria-label="`Argument ${argumentLabel(field)}`" :checked="block.fields[field.name] === 1"
         @change="checkboxValue(field, $event)" @click.stop @mousedown.stop :class="$style.switchInput" />
       <input v-else-if="valueEditor(field).kind === 'character'" type="text" maxlength="1" inputmode="text"
         :aria-label="`Argument ${argumentLabel(field)}`" :value="characterFromValue(block.fields[field.name])"
-        @input="charValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+        @input="charValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldInput" />
       <input v-else type="number" :aria-label="`Argument ${argumentLabel(field)}`"
         :value="block.fields[field.name]" :step="valueEditor(field).step"
         :min="valueEditor(field).min" :max="valueEditor(field).max" :inputmode="valueEditor(field).inputMode"
-        @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+        @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldInput" />
     </span>
     <span v-else-if="field.type === 'select'" :class="$style.valueWithUnit">
       <select :aria-label="field.name" :value="block.fields[field.name]"
-        @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">
+        @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldSelect">
         <option v-for="option in field.options" :key="option" :value="option">
           {{ field.name === 'mode' ? (({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] || option) : option }}
         </option>
@@ -194,24 +193,24 @@ function charValue(field: FieldDefinition, event: Event) {
       :value="nameOptions().includes(String(block.fields.name ?? '')) ? block.fields.name : ''"
       :disabled="nameOptions().length === 0"
       @change="update(field, ($event.target as HTMLSelectElement).value)"
-      @click.stop @mousedown.stop :class="$style.fieldName3">
+      @click.stop @mousedown.stop :class="$style.fieldSelect">
       <option value="" disabled>{{ nameOptions().length ? 'Choisir une déclaration' : 'Aucune déclaration' }}</option>
       <option v-for="name in nameOptions()" :key="name" :value="name">{{ name }}</option>
     </select>
     <input v-else-if="field.type === 'text'" type="text" :aria-label="field.name" :value="block.fields[field.name]" placeholder="Nom..."
-      @input="update(field, ($event.target as HTMLInputElement).value)" @click.stop @mousedown.stop :class="$style.fieldName2" />
+      @input="update(field, ($event.target as HTMLInputElement).value)" @click.stop @mousedown.stop :class="$style.textInput" />
     <input v-else-if="field.type === 'number' && valueEditor(field).kind === 'checkbox'"
       type="checkbox" role="switch" :aria-label="field.name" :checked="block.fields[field.name] === 1"
       @change="checkboxValue(field, $event)" @click.stop @mousedown.stop :class="$style.switchInput" />
     <input v-else-if="field.type === 'number' && valueEditor(field).kind === 'character'"
       type="text" maxlength="1" inputmode="text" :aria-label="field.name"
       :value="characterFromValue(block.fields[field.name])"
-      @input="charValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+      @input="charValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldInput" />
     <span v-else-if="field.type === 'number'" :class="$style.valueWithUnit">
       <input type="number" :aria-label="field.name" :value="block.fields[field.name]"
         :min="valueEditor(field).min" :max="valueEditor(field).max"
         :step="valueEditor(field).step" :inputmode="valueEditor(field).inputMode"
-        @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName1" />
+        @input="numberValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldInput" />
       <span v-if="field.unit" :class="$style.unitSuffix" :data-field-unit="field.name" aria-hidden="true">{{ field.unit }}</span>
     </span>
   </span>
@@ -219,118 +218,65 @@ function charValue(field: FieldDefinition, event: Event) {
 </template>
 
 <style module>
-.fieldName3 {
-border-radius: 0.25rem;
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-muted);
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 1);
-font-family: var(--font-mono);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--abs-accent-soft);
-&:focus {
-    border-color: var(--abs-accent);
-  }
-&:focus {
-    --ui-outline-style: none;
-    outline-style: none;
-  }
-
+.fieldSlot {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 1px 9px;
+  gap: 4px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 7px;
+  background: rgb(255 255 255 / 18%);
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  color: #fff;
 }
-
-.fieldName2 {
-width: calc(var(--spacing) * 28);
-border-radius: 0.25rem;
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-muted);
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 1);
-font-family: var(--font-mono);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-pink-400);
-&:focus {
-    border-color: var(--color-pink-500);
-  }
-&:focus {
-    --ui-outline-style: none;
-    outline-style: none;
-  }
-
+.fieldCaption { overflow-wrap: anywhere; }
+.fieldCaption::after { content: " :"; }
+.dropSlot {
+  border-style: dashed;
+  border-color: rgb(255 255 255 / 90%);
+  background: rgb(0 0 0 / 20%);
 }
-
-.fieldName1 {
-width: calc(var(--spacing) * 20);
-border-radius: 0.25rem;
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-muted);
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 1);
-font-family: var(--font-mono);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--abs-success);
-&:focus {
-    border-color: var(--abs-accent);
-  }
-&:focus {
-    --ui-outline-style: none;
-    outline-style: none;
-  }
-
+.dropSlot::before { content: "◇"; }
+.dropSlot:has([data-expression-path]) { border-style: solid; padding-right: 2px; }
+.fieldSlot:is(:hover, :focus-within) { border-color: white; }
+.fieldSlot:focus-within { outline: 2px solid white; outline-offset: 1px; }
+.valueWithUnit, .argument {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
 }
-.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--abs-accent); cursor:pointer; }
- .fieldSlot { display:inline-flex; align-items:center; max-width:100%; }
-.labeledField { flex-direction:column; align-items:flex-start; gap:4px; }
-.fieldCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color: var(--abs-muted); letter-spacing:.01em; white-space:nowrap; }
-.valueWithUnit { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; }
-.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color: var(--abs-muted); white-space:nowrap; }
-.dropSlot { border-radius:5px; outline:1px dashed transparent; min-height:26px; }
-.dropSlot:hover { outline-color:rgba(45,212,191,.35); }
-.dropSlot:has(> .referenceChip) { outline:none; }
-.referenceChip { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--abs-accent); border-radius:6px; background:#0f3b3a; padding:3px 5px; color:#99f6e4; font-size:10px; cursor:default; }
-.referenceName { width:76px; min-width:0; background:var(--abs-surface); padding:3px; border:1px solid #115e59; border-radius:3px; color:var(--abs-on-accent); font:inherit; }
-.removeRef { color:#fda4af; font-weight:bold; padding:0 3px; }
- .argument { display:inline-flex; align-items:center; gap:4px; color:var(--abs-muted); font-size:10px; }
-
-/* Keep field editors dense on phones without changing input semantics. */
-@media (max-width: 600px) {
-  .fieldSlot { min-width: 0; }
-  .labeledField { gap: 2px; }
-  .fieldCaption { font-size: 9px; line-height: 1.2; }
-  .fieldName1, .fieldName2, .fieldName3 {
-    min-height: 28px;
-    padding: 3px 6px;
-    font-size: 11px;
-    line-height: 1.25;
-    max-width: 100%;
-  }
-  .fieldName1 { width: 58px; }
-  .fieldName2 { width: 94px; }
-  .fieldName3 { max-width: 135px; }
-  .valueWithUnit { gap: 3px; }
-  .unitSuffix { font-size: 9px; }
-  .dropSlot { min-height: 28px; }
-  .referenceChip { gap: 3px; padding: 2px 4px; }
-  .referenceName { width: 68px; }
-  .argument { gap: 3px; }
+.unitSuffix { flex: none; }
+.fieldSlot :is(.fieldInput, .textInput, .fieldSelect) {
+  field-sizing: content;
+  min-width: 3ch;
+  max-width: min(100%, 24ch);
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: text;
 }
-
-/* LOT2-A chips slots et champs */
-.field { gap: 6px; }
-.fieldInput, .fieldSelect { padding: 7px 10px; border-radius: 999px; background: rgba(255,255,255,.92); color: #0f172a; border: 1.5px solid rgba(255,255,255,.9); font-family: var(--abs-font-code); font-weight: 700; }
-.referenceInput { padding: 7px 10px; border-radius: 999px; border: 1.5px dashed rgba(255,255,255,.85); background: rgba(15,23,42,.18); color: #fff; font-family: var(--abs-font-code); }
-.referenceInput::placeholder { color: rgba(255,255,255,.85); font-style: italic; }
-.referenceInput[readonly] { border-style: solid; background: rgba(255,255,255,.28); opacity: .92; }
-.referenceBadge { padding: 3px 8px; border-radius: 999px; background: rgba(15,23,42,.35); color: #fff; font-size: 11px; font-weight: 800; }
-.fieldCaption { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .9; }
-.fieldUnit { font-family: var(--abs-font-code); font-weight: 700; }
-
+.fieldSlot .fieldInput { min-width: 5ch; }
+.fieldSlot .textInput { min-width: 8ch; }
+.fieldSlot .fieldSelect { cursor: pointer; }
+.fieldSelect option { background: var(--abs-surface); color: var(--abs-text); }
+.fieldSelect:disabled { opacity: .8; cursor: not-allowed; }
+.textInput::placeholder { color: rgb(255 255 255 / 80%); }
+.switchInput { width: 16px; height: 16px; accent-color: var(--abs-accent); cursor: pointer; }
+@media (max-width: 600px), (pointer: coarse) {
+  .fieldSlot { min-height: 32px; padding-inline: 6px; gap: 3px; }
+  .fieldSlot :is(.fieldInput, .textInput, .fieldSelect) { height: 28px; }
+}
 </style>

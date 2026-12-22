@@ -20,6 +20,7 @@ import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // connecté lu via la session (déconnecté : aucun suffixe).
 const props = withDefaults(defineProps<{
   section?: 'Studio' | 'Doc'
+  context?: string
   titleSuffix?: string | null
 }>(), { section: 'Studio', titleSuffix: undefined })
 
@@ -30,11 +31,12 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
 </script>
 
 <template>
-  <span :class="$style.brandLogo" data-brand-mark :aria-label="ariaLabel">
+  <span :class="[$style.brandLogo, context && $style.withContext]" data-brand-mark :aria-label="ariaLabel">
     <img src="/brand/pictogramme.webp" :class="$style.brandIcon" data-brand-logo width="44" height="44" alt="" aria-hidden="true" />
     <span :class="$style.brandWordmark">
       <span :class="$style.brandWordmarkTitle" data-brand-title>Arduino <span :class="$style.brandAccent">Block</span><template v-if="suffix"> - {{ suffix }}</template></span>
       <span :class="$style.brandWordmarkSection" data-brand-section>{{ section }}</span>
+      <span v-if="context" :class="$style.context">{{ context }}</span>
     </span>
   </span>
 </template>
@@ -77,6 +79,13 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
 }
 .brandAccent { color: var(--brand-accent, var(--color-brand-400, var(--abs-accent))); }
 
+.withContext { gap: 24px; }
+.withContext .brandWordmark { display: grid; grid-template-columns: minmax(0, auto) auto; gap: 4px; }
+.withContext .brandWordmarkTitle { max-width: 100%; }
+.context { grid-column: 1 / -1; color: var(--abs-muted); font: 400 12px/1.4 var(--abs-font); }
+@media (max-width: 760px) {
+  .context { display: none; }
+}
 @media (max-width: 800px) {
   .brandLogo { gap: 6px; }
   .brandIcon { width: 36px; height: 36px; }

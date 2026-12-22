@@ -3,7 +3,7 @@ id: "E2E-D31"
 titre: "Exigence de test — category icons stay beside wrapped labels inside widened left column"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-17"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — category icons stay beside wrapped labels inside widened left column
@@ -14,7 +14,7 @@ Contrôle visuel automatisé de la navigation de catégories dans la palette Ard
 
 ## Objectifs
 
-Sur desktop, la navigation possède une colonne élargie, ses 20 libellés restent dans leurs boutons sur deux lignes au plus, les icônes sont à leur gauche et les cartes de blocs conservent leur accès.
+Sur ordinateur, une palette de 340 px superpose la navigation aux résultats dans le flux vertical. Chaque zone dispose d’au moins 300 px de largeur. Les 20 libellés restent dans leurs boutons sur deux lignes au plus avec leurs icônes à gauche.
 
 ## Description
 

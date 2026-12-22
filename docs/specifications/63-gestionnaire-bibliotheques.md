@@ -3,20 +3,22 @@ id: "SPEC-63"
 titre: "SPEC-63 — Gestionnaire des bibliothèques Arduino"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-18"
+mise_a_jour: "2026-12-22"
 ---
 
 # Gestionnaire des bibliothèques Arduino
 
 ## Contexte
 
-Le compilateur AVR WebAssembly contient une sélection figée d'en-têtes et de bibliothèques utilisables. L'application ne possède pas de gestionnaire visible pour déclarer explicitement celles utilisées par un projet.
+Le compilateur AVR WebAssembly contient une sélection figée d'en-têtes et de bibliothèques utilisables. Le gestionnaire permet de déclarer les dépendances d’un projet.
 
 ## Objectifs
 
 Afficher les dépendances automatiques des blocs et permettre de sélectionner des bibliothèques prises en charge par la toolchain embarquée, dans chaque projet.
 
 ## Description
+
+Le menu Outils ouvre un dialogue de recherche. Le filtre accepte le nom, l’en-tête, la catégorie ou un terme de la description. Il ignore la casse, les accents et la différence entre « I²C » et « I2C ». La touche Échap ferme le dialogue.
 
 Un catalogue fermé de bibliothèques connues (Wire, Servo, LedControl, math.h) et le noyau Arduino obligatoire présente description et compatibilité. Les sélections manuelles sont enregistrées par projet et exportées/importées avec le JSON du projet. Le générateur ajoute leurs `#include` dédupliqués au C++ sans changer les blocs non concernés. Le code, la compilation et l'état du firmware partagent les mêmes sélections. Les dépendances utilisées implicitement par les blocs s'affichent comme automatiques et ne peuvent pas être supprimées.
 
@@ -30,4 +32,4 @@ Tests unitaires du catalogue, du C++ généré, de la sérialisation/import/expo
 
 ## Références
 
-[Compilateur AVR](48-compilation-arduino-wasm.md) · [Projets](56-gestion-projets.md)
+[LibrariesModal.vue](../../app/components/LibrariesModal.vue) · [Compilateur AVR](48-compilation-arduino-wasm.md) · [Projets](56-gestion-projets.md)

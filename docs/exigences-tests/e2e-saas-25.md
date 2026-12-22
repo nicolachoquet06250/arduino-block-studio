@@ -3,21 +3,18 @@ id: "E2E-SAAS-25"
 titre: "Exigence de test — essai unique de bout en bout"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — essai unique de bout en bout
 
 ## Contexte
 
-Demande Nicolas 2026-12-18 : home connectée sans lien « Mon espace »
-(vignette pseudo), bouton du plan en cours désactivé, essai gratuit
-unique par compte (jamais redonné au changement de plan payant),
-comparatif fusionné dans les cartes prix sans doublon.
+Le compte connecté voit sa formule actuelle dans les tarifs de l’accueil et sur la page des abonnements. Le comparatif détaillé récapitule les fonctionnalités de chaque formule.
 
 ## Objectifs
 
-essai unique de bout en bout.
+Vérifier qu’un changement de formule ou de période de facturation conserve la date de fin de l’essai déjà engagé.
 
 ## Description
 
@@ -25,7 +22,7 @@ essai unique de bout en bout.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redonné au changement de plan`
-- Résultat attendu : comportement vérifié par le cas associé.
+- Le plan actuel est désactivé sur les deux pages de tarifs. Le passage à Classe & Pro puis à la facturation annuelle conserve l’abonnement et la même échéance d’essai, sans nouvelle période gratuite.
 
 ## Contraintes et limites
 

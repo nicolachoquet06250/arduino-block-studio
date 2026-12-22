@@ -3,7 +3,7 @@ id: "E2E-SAAS-29"
 titre: "Exigence de test — codes promo assignés et synchronisation Stripe, feature flags toggle et suppression"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — codes promo assignés et synchronisation Stripe, feature flags toggle et suppression
@@ -14,7 +14,7 @@ Codes promo globaux/assignés synchronisés Stripe et feature flags supprimables
 
 ## Objectifs
 
-Vérifier le comportement décrit par le cas de test associé.
+Vérifier le périmètre des codes promo et leur synchronisation avec Stripe. Activer et désactiver un flag, puis vérifier que l’annulation de la suppression préserve le flag et que la confirmation le supprime.
 
 ## Description
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Contenu partagé par l'éditeur, les pages publiques et les espaces
-// connectés. Seule la page d'accueil utilise la présentation étendue.
+// connectés. La page d’accueil, la documentation et les espaces client et admin utilisent la présentation étendue.
 import { computed } from 'vue'
 import { brandFooterTitle, normalizeTitleSuffix } from '#shared/saas/titleSuffix'
 import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
@@ -93,7 +93,7 @@ const copyrightYear = new Date().getFullYear()
 
 .home {
   padding: 24px max(4.4444%, (100% - 1312px) / 2) 26px;
-  background: light-dark(#eef4f6, var(--abs-surface));
+  background: light-dark(#eef4f6, var(--abs-night));
   color: light-dark(#334155, var(--abs-text));
   font-size: .9375rem;
   line-height: 24px;
@@ -108,7 +108,7 @@ const copyrightYear = new Date().getFullYear()
 .home .footerLinks i { font-size: 20px; }
 .home .footerLinks > a:first-child i { font-size: 22px; }
 .home .footerLegalGroup { display: flex; flex-wrap: wrap; gap: 4px 28px; }
-.home a { color: var(--abs-accent); text-underline-offset: .2em; }
+.home a { color: light-dark(var(--abs-brand), var(--abs-teal)); text-underline-offset: .2em; }
 .home a:hover { color: var(--abs-accent-soft); }
 @media (max-width: 800px) {
   .home { padding: 20px 24px; font-size: .875rem; line-height: 22px; }

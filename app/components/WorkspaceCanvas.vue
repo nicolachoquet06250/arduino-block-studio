@@ -73,7 +73,7 @@ function onTabClick(id: string, event: MouseEvent) {
       <p v-if="history.timeline.length === 1" :class="$style.historyHint">Aucune modification à annuler.</p>
     </aside>
     <div  :class="$style.workspaceToolbar">
-      <span  :class="$style.span1"><i class="fa-solid fa-hand-pointer"  :class="$style.i2" /> Zone de montage (Glisser / Déposer pour imbriquer)</span>
+      <h2 :class="$style.programTitle">Programme</h2>
       <button id="btn-pin-diagnostics" type="button"
         :class="[$style.diagnosticsToggle, pinDiagnostics.some(item => item.severity === 'error') && $style.diagnosticsError]"
         @click="ui.pinDiagnosticsOpen = true">
@@ -98,148 +98,72 @@ function onTabClick(id: string, event: MouseEvent) {
 
 <style module>
 .workspacePanel {
-position: relative;
-display: flex;
-flex: 1;
-flex-direction: column;
-overflow: auto;
-background-color: var(--abs-surface);
-background-size:20px 20px; background-image:radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1px);
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: auto;
+  background: var(--abs-bg);
 }
-
 .workspaceToolbar {
-position: absolute;
-/* Toolbar follows the function tabs instead of intercepting their clicks. */
-top: 54px;
-left: calc(var(--spacing) * 3);
-z-index: 10;
-display: flex;
-align-items: center;
-:where(& > :not(:last-child)) {
-    --ui-space-x-reverse: 0;
-    margin-inline-start: calc(calc(var(--spacing) * 2) * var(--ui-space-x-reverse));
-    margin-inline-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--ui-space-x-reverse)));
-  }
-border-radius: var(--radius-lg);
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--abs-muted);
-background-color: color-mix(in srgb, oklch(20.8% 0.042 265.755) 90%, transparent);
-@supports (color: color-mix(in lab, red, red)) {
-    background-color: color-mix(in oklab, var(--abs-surface) 90%, transparent);
-  }
-padding: calc(var(--spacing) * 1.5);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
---ui-shadow: 0 10px 15px -3px var(--ui-shadow-color, rgb(0 0 0 / 0.1)), 0 4px 6px -4px var(--ui-shadow-color, rgb(0 0 0 / 0.1));
-box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
---ui-backdrop-blur: blur(8px);
--webkit-backdrop-filter: var(--ui-backdrop-blur,) var(--ui-backdrop-brightness,) var(--ui-backdrop-contrast,) var(--ui-backdrop-grayscale,) var(--ui-backdrop-hue-rotate,) var(--ui-backdrop-invert,) var(--ui-backdrop-opacity,) var(--ui-backdrop-saturate,) var(--ui-backdrop-sepia,);
-backdrop-filter: var(--ui-backdrop-blur,) var(--ui-backdrop-brightness,) var(--ui-backdrop-contrast,) var(--ui-backdrop-grayscale,) var(--ui-backdrop-hue-rotate,) var(--ui-backdrop-invert,) var(--ui-backdrop-opacity,) var(--ui-backdrop-saturate,) var(--ui-backdrop-sepia,);
-
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
 }
-
-.span1 {
-padding-inline: calc(var(--spacing) * 2);
---ui-font-weight: var(--font-weight-medium);
-font-weight: var(--font-weight-medium);
-color: var(--abs-muted);
-
+.programTitle {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--abs-text);
 }
-
-.i2 {
-margin-right: calc(var(--spacing) * 1.5);
-color: var(--abs-accent);
-
-}
-
 .blockCount {
-border-radius: var(--radius-md);
-background-color: var(--abs-muted);
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 0.5);
-font-size: 10px;
-color: var(--abs-muted);
-
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--abs-surface-2);
+  color: var(--abs-muted);
+  font-size: 11px;
 }
-
 .workspaceViewport {
-position: relative;
-min-height: 800px;
-min-width: 1000px;
-flex: 1;
-padding: calc(var(--spacing) * 10);
-
+  position: relative;
+  flex: 1 0 auto;
+  padding: 0 20px 30px;
 }
-
 .emptyPlaceholder {
-pointer-events: none;
-position: absolute;
-inset: calc(var(--spacing) * 0);
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-color: var(--abs-muted);
-
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--abs-muted);
+  padding: 20px;
+  text-align: center;
+  pointer-events: none;
 }
-
-.i1 {
-margin-bottom: calc(var(--spacing) * 3);
-font-size: var(--text-5xl);
-line-height: var(--ui-leading, var(--text-5xl--line-height));
-opacity: 30%;
-
-}
-
-.p2 {
-font-size: var(--text-sm);
-line-height: var(--ui-leading, var(--text-sm--line-height));
---ui-font-weight: var(--font-weight-medium);
-font-weight: var(--font-weight-medium);
-
-}
-
-.p1 {
-margin-top: calc(var(--spacing) * 1);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-opacity: 60%;
-
-}
-
+.i1 { font-size: 42px; opacity: .4; }
+.p2 { font-size: 14px; font-weight: 600; }
+.p1 { font-size: 12px; }
 .blockList {
-display: flex;
-flex-direction: column;
-gap: 12px;
-min-height: 600px;
-border-radius: var(--radius-xl);
-border-style: var(--ui-border-style);
-border-width: 2px;
---ui-border-style: dashed;
-border-style: dashed;
-border-color: transparent;
-padding: calc(var(--spacing) * 4);
-transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to;
-transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
-transition-duration: var(--ui-duration, var(--default-transition-duration));
-
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 100%;
+  max-width: 860px;
+  margin-inline: auto;
+  border-radius: 8px;
 }
-
-.state1 {
-
-outline:2px dashed var(--abs-brand); background-color:rgba(0,151,157,.15)!important;
+.state1 { outline: 2px dashed var(--abs-accent); background: var(--abs-accent-bg); }
+@media (max-width: 1024px), (pointer: coarse) {
+  .workspaceViewport { padding: 0 12px 26px 36px; }
+  .workspaceToolbar { padding: 10px 12px; }
 }
-@media (max-width: 1024px) {
-  .workspaceViewport { min-width:0; min-height:100%; padding:62px 8px 20px; }
-  .blockList { padding:8px; min-height:calc(100dvh - 160px); }
-  .workspaceToolbar { top:50px; left:12px; right:12px; width:max-content; max-width:calc(100% - 24px); }
-  .span1 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (max-width: 600px) {
+  .blockList { gap: 16px; }
 }
-@media (max-width: 480px) {
-  .workspaceToolbar .span1 { max-width:120px; }
-}
- .functionTabs { display:flex; align-items:center; gap:3px; flex-shrink:0; padding:6px 10px 0; overflow-x:auto; min-height:42px; border-bottom:1px solid var(--abs-line); background:var(--abs-surface); scrollbar-width:thin; scrollbar-color:var(--abs-muted) transparent; }
+.functionTabs { display:flex; align-items:center; gap:3px; flex-shrink:0; padding:6px 10px 0; overflow-x:auto; min-height:42px; border-bottom:1px solid var(--abs-line); background:var(--abs-surface); scrollbar-width:thin; scrollbar-color:var(--abs-muted) transparent; }
 .functionTabs::-webkit-scrollbar { height:3px; }
 .functionTabs::-webkit-scrollbar-thumb { background:var(--abs-muted); border-radius:3px; }
 .functionTabs::-webkit-scrollbar-track { background:transparent; }
@@ -250,7 +174,7 @@ outline:2px dashed var(--abs-brand); background-color:rgba(0,151,157,.15)!import
 .closeTab:hover { color:var(--abs-danger); }
 .addTab { padding:7px 12px; border:1px dashed var(--abs-muted); border-radius:4px; font-size:11px; white-space:nowrap; color:var(--abs-accent-soft); }
 .renameInput { width:110px; background:var(--abs-bg); border:1px solid var(--abs-accent); color:var(--abs-text); font-size:12px; padding:7px; }
-@media(max-width:1024px) { .functionTabs { padding-top:6px; } .workspaceToolbar { top:54px; } .workspaceViewport { padding-top:60px; } }
+
 
 .historyControls { display:flex; align-items:center; gap:4px; margin-left:auto; }
 .historyButton { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:6px 9px;
@@ -274,13 +198,4 @@ outline:2px dashed var(--abs-brand); background-color:rgba(0,151,157,.15)!import
 .diagnosticsToggle { display:inline-flex; align-items:center; gap:6px; padding:3px 7px; color:var(--abs-accent-soft); background:var(--abs-line); border:1px solid var(--abs-surface-2); border-radius:var(--radius-md); font-size:10px; white-space:nowrap; }
 .diagnosticsToggle:hover { border-color:var(--abs-accent); }
 .diagnosticsError { color:var(--abs-danger); }
-/* Phone-only: give more horizontal space to nested block cards. */
-@media (max-width: 600px) {
-  .workspaceViewport { padding-inline: 5px; }
-  .blockList { gap: 7px; padding: 4px; }
-}
-/* Keep a full tap-sized breakpoint gutter even on phone-sized compact cards. */
-@media (max-width: 1024px) {
-  .blockList { padding-left: 42px; }
-}
-:global([data-theme=light]) .workspacePanel,:global([data-theme=light]) .workspaceViewport{background:var(--abs-bg);color:var(--abs-text)}</style>
+</style>

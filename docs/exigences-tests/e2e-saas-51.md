@@ -32,6 +32,8 @@ Valider automatiquement : header documentation vignette profil, brand home, aide
 
 Modèles simulés, aucune donnée réelle. Jamais de cartes imbriquées.
 
+Sur mobile, ouvrir le menu du compte avant de choisir la rubrique Aide / Support.
+
 ## Validation
 
 Exécuter la suite du fichier associé, puis les suites complètes et la

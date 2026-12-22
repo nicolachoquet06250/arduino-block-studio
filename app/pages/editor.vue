@@ -45,11 +45,17 @@ function onKeydown(event: KeyboardEvent) {
 }
 onMounted(() => {
   projects.initialize()
-  // ?projetClasse=<id> : consultation enseignant en copie locale
-  // (SPEC-81), après résolution de la session serveur.
+  // Un lien enseignant garde la priorité pour que la copie de consultation
+  // reste isolée des projets personnels et de leur synchronisation.
   void projects.initCloud().then(() => {
-    const classProjectId = Number(route.query.projetClasse)
-    if (Number.isInteger(classProjectId) && classProjectId > 0) void projects.openClassProjectCopy(classProjectId)
+    if (!projects.cloudUser) return
+    const teacherCopy = route.query.projetClasse !== undefined
+    const rawId = teacherCopy ? route.query.projetClasse : route.query.projet
+    if (typeof rawId !== 'string' || !/^[1-9]\d*$/.test(rawId)) return
+    const projectId = Number(rawId)
+    if (!Number.isSafeInteger(projectId)) return
+    if (teacherCopy) void projects.openClassProjectCopy(projectId)
+    else void projects.openCloudProject(projectId)
   })
   history.reset()
   window.addEventListener('keydown', onKeydown)
@@ -66,7 +72,7 @@ onUnmounted(() => {
     <AppHeader />
     <div v-if="access.resolved && access.demo" :class="$style.demoBanner" role="status">
       <strong>Mode démo</strong>
-      <span>Compilation et téléversement désactivés — créez un compte ou connectez-vous pour les activer. Blocs, câblage et simulateur restent utilisables ; aucun projet n'est enregistré sur le serveur.</span>
+      <span>Compilation et téléversement désactivés. Vos projets restent sur cet appareil.</span>
       <NuxtLink to="/connexion">Se connecter</NuxtLink>
       <NuxtLink to="/inscription">Créer un compte</NuxtLink>
     </div>
@@ -145,20 +151,20 @@ onUnmounted(() => {
 </template>
 
 <style module>
-.demoBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#3b2f0b; color:#fde68a; border-bottom:1px solid #92600e; font-size:13px; }
+.demoBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:var(--abs-amber-bg); color:var(--abs-amber-soft); border-bottom:1px solid var(--abs-line); font-size:12px; }
 .demoBanner strong { text-transform:uppercase; letter-spacing:.04em; }
 .demoBanner a { color:var(--abs-accent-soft); font-weight:700; }
-.classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#042f2e; color:#99f6e4; border-bottom:1px solid #115e59; font-size:13px; }
+.classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:var(--abs-accent-bg); color:var(--abs-accent-soft); border-bottom:1px solid var(--abs-line); font-size:13px; }
 .classBanner strong { text-transform:uppercase; letter-spacing:.04em; }
 .classBanner a { color:var(--abs-accent-soft); font-weight:700; }
 .appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color: var(--abs-surface); color:var(--abs-text); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
-.workspaceRegion { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
+.workspaceRegion { container-type:inline-size; display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
 .cloudIndicator { position:absolute; right:12px; display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border:1px solid var(--abs-surface-2); border-radius:99px; background:var(--abs-surface); color:var(--abs-muted); font-size:11px; white-space:nowrap; }
 .cloudIndicator[data-cloud-state="enregistre"] { color:var(--abs-success); border-color:var(--color-emerald-700, var(--abs-surface-2)); }
 .cloudIndicator[data-cloud-state="erreur"], .cloudIndicator[data-cloud-state="hors-ligne"] { color:var(--abs-amber-soft); }
-@media (max-width: 720px) { .cloudIndicator span { display:none; } }
+@container (max-width: 720px) { .cloudIndicator span { display:none; } }
 .editorModeBar { position:relative; display:flex; justify-content:center; align-items:center; flex:none; min-height:46px; padding:5px 52px; border-bottom:1px solid var(--abs-line); background:var(--abs-surface); }
 .editorSwitch { display:flex; align-items:center; padding:5px 9px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-lg); background:var(--abs-surface); }
 .modeControl { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--abs-muted); cursor:pointer; white-space:nowrap; }
@@ -175,7 +181,7 @@ onUnmounted(() => {
 @media (min-width: 1025px) {
   /* The palette slides on its own composited layer; the editor reclaims its space. */
   .mainLayout {
-    --desktop-palette-width: calc(var(--spacing) * 112);
+    --desktop-palette-width: 340px;
     padding-left: var(--desktop-palette-width);
     transition: padding-left .28s cubic-bezier(.2, .8, .2, 1);
   }
@@ -237,7 +243,7 @@ onUnmounted(() => {
   .drawerToggle[aria-expanded="true"] { color:var(--abs-accent-soft); border-color:var(--abs-accent); }
   .drawerBackdrop { display:block; position:absolute; inset:0; z-index:27; background:rgba(2,6,23,.5); }
   .leftDrawer, .rightDrawer { position:absolute !important; top:0; bottom:0; height:100%; overflow:hidden; z-index:28 !important; padding-top:44px; transition:transform .18s ease; }
-  .leftDrawer { left:0; width:min(448px, calc(100vw - 30px)) !important; transform:translateX(-102%); visibility:hidden; }
+  .leftDrawer { left:0; width:min(358px, calc(100vw - 30px)) !important; transform:translateX(-102%); visibility:hidden; }
   .rightDrawer { right:0; width:min(384px, calc(100vw - 30px)) !important; transform:translateX(102%); visibility:hidden; }
   .drawerVisible { transform:translateX(0); visibility:visible; }
 }
@@ -248,4 +254,12 @@ onUnmounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .leftDrawer, .rightDrawer, .mainLayout, .desktopPaletteToggle, .workspaceRegion > main > nav[role="tablist"] { transition:none; }
 }
-/* LOT2-A chrome light */.appShell[data-theme=light]{background:var(--abs-bg);color:var(--abs-text)} .appShell[data-theme=light] .workspaceRegion,.appShell[data-theme=light] .workspacePanel{background:var(--abs-bg)}</style>
+@media (max-width: 600px) {
+  .demoBanner, .classBanner { font-size: 11px; gap: 3px 12px; padding: 6px 12px; }
+  .drawerControls { top: 6px; }
+  .editorModeBar { min-height: 78px; padding-top: 40px; }
+}
+@media (max-height: 600px) {
+  .demoBanner, .classBanner { gap: 2px 8px; padding-block: 4px; }
+}
+</style>

@@ -3,7 +3,7 @@ id: "SPEC-76"
 titre: "Administration super admin — pilotage de la plateforme"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-19"
+mise_a_jour: "2026-12-22"
 ---
 
 # Administration super admin — pilotage de la plateforme
@@ -32,15 +32,28 @@ matrice de permissions par rôle. Implémenté au lot 2 (routes /dashboard et /a
 
 - **Accès** : compte Cognito membre d'un groupe d'administration
   ([SPEC-74](74-comptes-cognito-mfa.md)) **et** MFA TOTP enrôlé (obligatoire pour
-  les super admins) ; droits vérifiés côté serveur Nuxt à chaque requête. La home
-  publique et le dashboard client ne lient **jamais** vers l'administration.
+  les super admins). Le serveur Nuxt vérifie les droits à chaque requête.
+  Seul le propriétaire voit le lien Administration du dashboard client.
 - **Propriétaire** : Nicolas est le propriétaire, non révocable. Lui seul désigne
   et révoque les autres administrateurs et leur attribue un rôle.
 - **Rôles** : Super admin (pilotage complet), Support (utilisateurs et
   support/modération, sans les réglages financiers), Finance (abonnements,
   paiements, factures, codes promo, sans la modération) ; le détail par écran est
   la matrice de [ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md).
-- Écrans proposés (lots ultérieurs) :
+### Interface d’administration
+
+La page `app/pages/admin.vue` affiche les sections autorisées et signale le chargement des données. Le paramètre `tab` identifie la section. Sur mobile, le menu donne accès à toutes les sections permises. La barre basse reprend les raccourcis autorisés parmi les indicateurs, les utilisateurs, les paiements et le support. Les trois éditeurs légaux restent accessibles selon les droits du compte.
+
+- **Indicateurs.** Le serveur calcule le revenu mensuel récurrent (MRR) instantané. Le graphique de `app/components/saas/AdminOverviewPanel.vue` présente les encaissements nets de chacun des douze derniers mois, mois courant compris. Il additionne les factures payées ou rapprochées et déduit les avoirs de mêmes statuts. La répartition par plan reprend les abonnements actifs du serveur, sous forme d’anneau sur ordinateur et de barres sur téléphone.
+- **Comptes.** La recherche de l’en-tête ouvre la liste filtrée via le paramètre `q`. L’export CSV porte sur les résultats visibles. « Fiche client » ouvre la modération avec l’adresse du compte sélectionné.
+- **Confirmations.** L’annulation définitive d’un code promo et la suppression d’un feature flag passent par un dialogue qui nomme la cible. Fermer ce dialogue ou choisir « Annuler » ne déclenche aucune requête d’écriture.
+- **Audit.** Le filtrage par type se combine avec la recherche dans le nom des actions.
+
+### Fonctionnalités envisagées dans la maquette
+
+Les points suivants décrivent le périmètre envisagé à terme. Les métriques de résiliation et de conversion, l’historique du MRR et les actions financières absentes des API ne sont pas simulés.
+
+- Écrans proposés pour les lots ultérieurs
   - **KPI plateforme** : inscrits, abonnés par plan, revenu récurrent, essais en
     cours, impayés, churn — agrégats calculés côté serveur depuis MySQL/Stripe.
   - **Utilisateurs** : recherche, fiche utilisateur (plan, abonnement, projets en
@@ -108,14 +121,11 @@ ou secours environnement), chaque changement journalisé
 - L'administration n'est pas un « dashboard client enrichi » : écrans, routes et
   droits sont séparés ([ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md)).
 - Interface dans le thème du produit, comme les maquettes d'administration validées.
-- Lot 1 : spec proposée, aucun écran ni groupe Cognito n'existe encore.
+- L’administration utilise les données de `server/api/admin/[...path].ts`. La mention « Données d’exemple » dépend du mode de démonstration de la session.
 
 ## Validation
 
-Lots ultérieurs : tests Vitest de la matrice de permissions (chaque rôle × chaque
-écran/action, propriétaire non révocable, journalisation systématique) et
-Playwright des parcours KPI, fiche utilisateur, code promo, feature flag et audit.
-Aucun de ces tests n'existe au lot 1.
+Les tests `tests/components/adminRedesign.test.ts`, `tests/components/adminKpiCharts.test.ts` et `tests/components/saasAdminLoader.test.ts` couvrent la navigation, la recherche, les graphiques et le chargement. Les parcours d’administration sont vérifiés dans `tests/e2e/saasSmoke.spec.ts`.
 
 ## Références
 
@@ -171,8 +181,7 @@ du filtre courant, et pour chaque compte une action réelle :
   refusée, modérer un administrateur est réservé au propriétaire,
   compte déjà suspendu / non suspendu / supprimé : refus 409 explicite,
   motif absent ou durée invalide : refus 400. L'onglet Utilisateurs
-  renvoie vers cet écran (« Modérer… ») au lieu d'une suspension sans
-  motif. Section plate, aucune carte imbriquée.
+  ouvre cet écran depuis « Fiche client ». Le motif reste obligatoire.
 
 Validation : `UNIT-SAAS-MOD-01..02` (validation motif/durée,
 échéance/expiration, recherche/filtres, refus selon droits),

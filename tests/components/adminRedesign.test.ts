@@ -8,8 +8,8 @@ const admin = () => readFileSync('app/pages/admin.vue', 'utf8')
 describe('admin redesign lot 4', () => {
   it('COMP-ADMIN-01 affiche les quatorze sections autorisées et suit les URL', async () => {
     const { wrapper, route } = await mountAdmin()
-    const keys = ['kpi', 'users', 'subscriptions', 'plans', 'promos', 'flags', 'projects', 'legal-mentions',
-      'legal-cgv', 'legal-confidentialite', 'support', 'admins', 'audit', 'settings']
+    const keys = ['kpi', 'users', 'subscriptions', 'plans', 'promos', 'flags', 'projects',
+      'support', 'admins', 'audit', 'settings', 'legal-mentions', 'legal-cgv', 'legal-confidentialite']
     const sections = wrapper.findAll('#admin-sections button')
     expect(sections).toHaveLength(keys.length)
     for (const [i, key] of keys.entries()) {
@@ -60,6 +60,10 @@ describe('admin redesign lot 4', () => {
     expect(wrapper.get('[data-admin-tab]').text()).not.toContain('Bao')
     await field.setValue('')
     expect(wrapper.get('[data-admin-tab]').text()).toContain('Bao')
+    await wrapper.get('[data-admin-tab=users] li button').trigger('click')
+    await nextTick()
+    expect(wrapper.get('[data-admin-tab]').attributes('data-admin-tab')).toBe('support')
+    expect((wrapper.get('[data-moderation-search]').element as HTMLInputElement).value).toBe('alice@example.invalid')
     expect(admin().toLowerCase()).not.toContain('recherche par ia')
     wrapper.unmount()
   })

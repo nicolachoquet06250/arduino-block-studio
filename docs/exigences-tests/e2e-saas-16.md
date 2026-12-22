@@ -3,18 +3,18 @@ id: "E2E-SAAS-16"
 titre: "Exigence de test — vignette display name et déconnexion en icône"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — vignette display name et déconnexion en icône
 
 ## Contexte
 
-Demande de Nicolas le 2026-12-17 : dans toutes les pages en mode connecté où l'adresse email et le bouton déconnecté sont visibles, les compacter en une vignette affichant le display name, avec le bouton déconnexion en SVG seul collé à droite ; le clic sur la vignette redirige vers Mon profil. L'en-tête concerné est celui du shell partagé `SaasShell` (dashboard client et administration super admin) ; l'éditeur et la home connectée n'affichent ni email ni bouton déconnexion.
+L’en-tête du tableau de bord utilise une vignette de profil. Sur ordinateur, les initiales accompagnent le nom complet et le courriel. Sur téléphone, les initiales restent visibles et les technologies d’assistance annoncent le nom complet.
 
 ## Objectifs
 
-Valider automatiquement en navigateur réel : la vignette affiche le display name sans l'email, le bouton déconnexion est une icône SVG seule avec `aria-label`, le clic sur la vignette ouvre Mon profil, et le clic sur l'icône déconnecte sans naviguer vers le profil.
+Vérifier que le lien de profil et la déconnexion sont accessibles séparément sur les deux formats.
 
 ## Description
 
@@ -22,7 +22,7 @@ Valider automatiquement en navigateur réel : la vignette affiche le display nam
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône`
-- Résultat attendu : display name visible, email absent de l'en-tête, icône seule, profil au clic vignette, déconnexion au clic icône.
+- Le lien de profil affiche les initiales et son nom accessible correspond au nom complet. Il mène à `/dashboard/profil`. Le courriel figure dans l’en-tête et le bouton de déconnexion utilise une icône SVG seule avec un nom accessible.
 
 ## Contraintes et limites
 

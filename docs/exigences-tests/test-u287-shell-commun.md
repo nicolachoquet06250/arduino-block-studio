@@ -32,7 +32,7 @@ Le test **TEST-U287** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Le contenu du shell a un fond uni. Le titre mesure 34 px sur ordinateur. Le menu latéral client utilise la couleur `--abs-sidebar-client`.
+Le contenu du shell a un fond uni. Les titres des pages publiques mesurent 34 px sur ordinateur. Le menu latéral client utilise `--abs-sidebar-client`.
 
 ### Traçabilité
 

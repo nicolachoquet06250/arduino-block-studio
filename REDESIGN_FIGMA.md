@@ -6,16 +6,43 @@ statut: implemente
 mise_a_jour: 2026-12-22
 ---
 
+# ArduinoBlock Studio — suivi de la refonte Figma
+
 ## Contexte
-Refonte graphique SaaS depuis les maquettes Figma, branche feat/saas-nuxt4, PR 112.
+
+La branche `feat/figma-pixel-perfect` part de `feat/saas-nuxt4` à la révision `250217e`. La branche principale reste gelée. Le travail utilise les huit pages du [fichier de conception](https://www.figma.com/design/sP4LQxKBlgLJ14WOjWWbs3/Maquettes-SaaS-ArduinoBlock-Studio-Redesign).
 
 ## Objectifs
-Tokens light/dark, blocs puzzle version A, pages home prix dashboard admin editeur.
+
+Adapter les vues existantes à la maquette sur ordinateur et téléphone dans les thèmes clair, sombre et système. Conserver les liens directs, les autorisations, les données du compte et les opérations disponibles dans le produit.
 
 ## Description
-# Refonte SaaS — suivi maquettes Figma
 
-Branche feat/saas-nuxt4, PR #112, main gelee, aucun merge ni deploiement.
+| Page Figma claire / sombre | Écrans du produit | Comportement |
+| --- | --- | --- |
+| `0:1` / `14:3939` | [Accueil](app/pages/index.vue), [abonnements](app/pages/abonnements.vue), [documentation](app/pages/docs/[[...slug]].vue) | Sélecteur de thème, présentation des blocs et du câblage, prix mensuels et annuels, FAQ, recherche et sommaire |
+| `1:4` / `14:182` | [Espace client](app/pages/dashboard.vue) | Vue d’ensemble, projets, classe, profil, abonnement, changement d’offre, factures, sécurité, préférences et assistance |
+| `1:5` / `14:1876` | [Administration](app/pages/admin.vue) | Indicateurs, clients, paiements, plans, promotions, fonctionnalités, projets, modération, rôles, audit, paramètres et confirmation des actions sensibles |
+| `13:2` / `14:4421` | [Éditeur](app/pages/editor.vue) | Blocs et emboîtements, recherche de blocs et de bibliothèques, palette repliable et panneaux mobiles |
+
+### Correspondances vérifiées
+
+Les dimensions sont en pixels CSS. Les mesures proviennent du rendu Chromium de Nuxt. Le bandeau de navigation du prototype et les cadres d’annotation sont exclus.
+
+| Repère | Référence | Mesure ou contrôle |
+| --- | --- | --- |
+| Accueil clair à 1 440 px | `3:2` | En-tête 88, introduction 1 075, fonctionnalités 350, câblage 658, pied de page 113 |
+| Accueil sombre à 1 440 px | `14:3940` | Fond `#0a0f1e`, fonctionnalités `#0b1220` sur 366, cartes `#141e33` |
+| Accueil à 390 px | `3:304` / `14:4241` | En-tête 140, marges de 24, introduction 688 au lieu de 689, pied de page 188 |
+| Documentation | `97:320` / `97:398` | En-tête 76, début du lecteur à 116, sommaire de 380, article à 444, espace de 24 entre les deux |
+| Documentation mobile | `97:360` / `97:438` | Sommaire au-dessus de l’article à l’entrée. Panneau repliable dans une fiche. La hauteur varie avec les résultats et le clavier |
+| Client | `4:2` / `14:183` | En-tête 136 et menu 264 sur ordinateur. Largeur de contenu 358 à 390. Les sections et les raccourcis suivent les droits |
+| Administration | `5:2` / `14:1877` | Bandeau de 51 sur ordinateur et 33 sur mobile. Les 14 sections accessibles au propriétaire incluent les pages légales existantes |
+| Éditeur | `6:5` / `14:4425`, `97:476` / `97:583` | Onze couleurs, emboîtement de blocs, code et catalogue réels. Les liens personnels ouvrent le projet demandé après vérification de la session |
+
+### Historique
+
+Les premières étapes ont utilisé les captures [ordinateur](docs/redesign-paires/home-desktop-light.png) et [mobile](docs/redesign-paires/home-mobile-light.png) de l’accueil clair.
 
 ### Lot 1 (dd9ca0e)
 - Tokens Figma light/dark dans app/assets/css/redesign.css (Inter, Fira Code, brand #00979d, teal #14b8a6, fond sombre #0a0f1e, slate #0f172a, muted #64748b, line #e2e8f0, fond clair #f6f8fb, amber #d97706, 11 couleurs de blocs).
@@ -32,22 +59,20 @@ Home dark + light, abonnements, connexion (redirection dashboard), editeur/blocs
 - Les sections existantes (hero, fonctionnalites, prix, FAQ, footer complet, NuxtLink) sont conservees et restylees, pas reecrites.
 - Icones SVG formats et donnees factices de maquette: non ajoutees quand le fonctionnel reel existe deja.
 
-### Accueil et navigation sur `feat/figma-pixel-perfect`
-
-Le travail part de `feat/saas-nuxt4` à la révision `250217e`. Les parties gauches des captures de référence [ordinateur](docs/redesign-paires/home-desktop-light.png) et [mobile](docs/redesign-paires/home-mobile-light.png) montrent l’accueil en thème clair.
-
-- [Accueil](app/pages/index.vue) et [tarifs](app/components/landing/PricingSection.vue) reprennent la composition des deux captures. Les polices Inter et Fira Code sont servies localement. Les icônes de formats sont en SVG.
-- Les cartes et le tableau affichent les prix, quotas et droits du catalogue. La FAQ conserve la question sur le prorata. Les cinq réponses sont visibles sur l’accueil. La page des abonnements propose un accordéon exclusif.
-- Les [espaces connectés](app/components/saas/SaasShell.vue) suivent le thème choisi, y compris si le système utilise l’autre thème. Le pied de page reste accessible au-dessus de la barre mobile.
-- Dans [le tableau de bord](app/pages/dashboard.vue) et [l’administration](app/pages/admin.vue), le mobile reprend les entrées autorisées du menu latéral. La section admin active suit l’URL. Les graphiques et l’export CSV de la vue d’ensemble utilisent les indicateurs du serveur.
-
 ## Contraintes et limites
-La branche principale reste gelée. Le dépôt ne contient que les deux captures de l’accueil. La comparaison avec les calques Figma, les variantes sombres et les autres écrans reste à faire.
 
-La marque garde les dimensions partagées de SPEC-91. L’accueil omet la promesse « Sans compte » conformément à SPEC-68. Les captures de l’éditeur et les données commerciales restent celles du produit. Ces écarts modifient notamment la hauteur des sections tarifs et FAQ.
+La collecte REST de `figma-pixel-perfect` et les téléchargements de ressources Figma ont renvoyé un refus HTTP 403. Les calques, styles, interactions et captures de référence ont été consultés par le connecteur Figma. Les images du produit et les pictogrammes disponibles dans le dépôt sont réutilisés. La comparaison des rendus et des styles ne constitue pas une certification pixel par pixel.
+
+- La marque garde les dimensions partagées de SPEC-91. Les en-têtes gardent la déconnexion et les raccourcis utiles. Le menu mobile donne accès aux destinations autorisées.
+- L’accueil conserve les liens de démonstration et la page des abonnements. Les textes « Sans compte » et le bandeau « Éditeur gratuit » retirés à la demande du projet restent absents, y compris dans la variante sombre.
+- Les cartes et le tableau suivent le catalogue de prix, les plafonds, la disponibilité de l’essai et les droits. La question sur le prorata reste disponible. Ces contenus allongent la section par rapport aux exemples Figma.
+- La documentation garde les liens vers l’index Markdown. Les réponses et sources visibles dépendent de la requête, du navigateur et des préférences du compte.
+- Le revenu mensuel récurrent est une valeur instantanée. Le graphique chronologique représente les encaissements nets, calculables à partir des factures et avoirs disponibles.
 
 ## Validation
-Vérifier la compilation Nuxt, les tests Vitest, les exigences et les règles du dépôt. Les parcours [landing](tests/e2e/landing.spec.ts) et [SaaS](tests/e2e/saasSmoke.spec.ts) vérifient notamment les largeurs intermédiaires, le menu, les thèmes, les liens du pied de page, le changement de période et les droits des comptes de démonstration.
+
+Les tests [accueil](tests/e2e/landing.spec.ts), [documentation](tests/e2e/docs.spec.ts) et [SaaS](tests/e2e/saasSmoke.spec.ts) s’exécutent sur la version compilée avec les comptes locaux de démonstration. Les tests de l’éditeur couvrent les interactions souris et tactiles. Les contrôles automatisés ne déclenchent aucun paiement réel.
 
 ## Références
-Maquettes Figma SaaS ArduinoBlock Studio Redesign, PR 112.
+
+[Couleurs et typographie](app/assets/css/redesign.css) · [Navigation des comptes](app/components/saas/SaasShell.vue) · [Tarifs](app/components/landing/PricingSection.vue) · [Exigences de test](docs/exigences-tests/README.md)

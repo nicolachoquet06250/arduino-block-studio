@@ -60,14 +60,17 @@ const expiry = () => props.participation?.expiresAt
 </template>
 <style module>
 .card > button { justify-self: start; }
-.card { background: var(--saas-card, #07272e); border: 1px solid #1d5a55; border-radius: 12px; padding: 18px; margin-bottom: 16px; display: grid; gap: 12px; }
-.card h2 { font-size: 16.5px; color: var(--saas-fg, #e6f4f1); }
+.card { background: var(--saas-card, #07272e); border: 1px solid var(--abs-line); border-radius: var(--abs-radius); padding: var(--dash-padding); display: grid; gap: var(--dash-space); }
+.card h2 { font-size: 17px; color: var(--saas-fg, #e6f4f1); }
 .active { color: var(--saas-link, var(--abs-accent-soft)); }
 .inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; display: inline-flex; align-items: center; text-decoration: none; border: 0; cursor: pointer; }
-.inline button:not(.primary) { border: 1px solid #334155; border-radius: 10px; padding: 11px 16px; min-height: 46px; color: var(--saas-label, var(--abs-line)); background: transparent; cursor: pointer; }
+.primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 600; border-radius: 10px; padding: 11px 20px; min-height: 42px; display: inline-flex; align-items: center; text-decoration: none; border: 0; cursor: pointer; }
+.inline button:not(.primary) { border: 1px solid var(--dash-border); border-radius: 10px; padding: 11px 16px; min-height: 46px; color: var(--saas-label, var(--abs-line)); background: transparent; cursor: pointer; }
 .form { display: grid; gap: 12px; }
 .form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label, var(--abs-line)); }
-.form input { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg, #e6f4f1); min-height: 46px; text-transform: uppercase; letter-spacing: .08em; }
-.error { color: #fca5a5; }
+.form input { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--dash-border); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg, #e6f4f1); min-height: 46px; text-transform: uppercase; letter-spacing: .08em; }
+.error { color: light-dark(#b91c1c, #fca5a5); }
+@media (max-width: 760px) {
+  .inline button { width: 100%; }
+}
 </style>

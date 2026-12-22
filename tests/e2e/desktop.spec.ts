@@ -137,6 +137,7 @@ test('E2E-D15: palette maintains semantic colors of each block family', async ({
 test('E2E-D16: an existing block exposes temporary trash zone and drops to delete', async ({ page }) => {
   const original = await cards(page).count()
   const block = cards(page).last()
+  await block.scrollIntoViewIfNeeded()
   const source = await block.boundingBox()
   const button = await page.locator('[data-trash-trigger]').boundingBox()
   if (!source || !button) throw Error('Missing block or trash trigger')
@@ -402,13 +403,14 @@ test('E2E-D31: category icons stay beside wrapped labels inside widened left col
     })
     return {
       paletteWidth: palette.getBoundingClientRect().width,
-      navWidth: navRect.width, navRight: navRect.right, blockLeft: blockRect.left,
+      navWidth: navRect.width, navBottom: navRect.bottom, blockTop: blockRect.top, blockWidth: blockRect.width,
       scrollWidth: nav.scrollWidth, clientWidth: nav.clientWidth, labels,
     }
   })
-  expect(geometry.paletteWidth).toBeGreaterThanOrEqual(440)
-  expect(geometry.navWidth).toBeGreaterThanOrEqual(220)
-  expect(geometry.navRight).toBeLessThanOrEqual(geometry.blockLeft + 1)
+  expect(geometry.paletteWidth).toBe(340)
+  expect(geometry.navWidth).toBeCloseTo(geometry.blockWidth, 0)
+  expect(geometry.navWidth).toBeGreaterThanOrEqual(300)
+  expect(geometry.navBottom).toBeLessThanOrEqual(geometry.blockTop)
   expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1)
   expect(geometry.labels.length).toBeGreaterThanOrEqual(20)
   for (const label of geometry.labels) {
@@ -432,10 +434,10 @@ test('E2E-D32: desktop palette slides away and the editor fills the vacated spac
 
   await expand.click()
   await expect(palette).toBeVisible()
-  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(448)
+  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(340)
   await expect(page.getByRole('button', { name: 'Replier le panneau Palette' })).toHaveAttribute('aria-expanded', 'true')
   const openedEditor = await editor.boundingBox()
-  expect(openedEditor!.width).toBeLessThan(expandedEditor!.width - 400)
+  expect(openedEditor!.width).toBeCloseTo(expandedEditor!.width - 340, 0)
   await expect(await showPaletteBlock(page, 'delay')).toBeVisible()
 
   await page.getByRole('button', { name: 'Replier le panneau Palette' }).click()
@@ -449,6 +451,6 @@ test('E2E-D32: desktop palette slides away and the editor fills the vacated spac
 
   await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
   await expect(palette).toBeVisible()
-  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(448)
+  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(340)
   expect((await editor.boundingBox())!.width).toBeCloseTo(openedEditor!.width, -1)
 })

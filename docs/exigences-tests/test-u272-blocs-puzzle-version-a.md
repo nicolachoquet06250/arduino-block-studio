@@ -3,7 +3,7 @@ id: "TEST-U272"
 titre: "Exigence de test - COMP-BLOCS-A-02 rend chaque famille en piece puzzle version A"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — COMP-BLOCS-A-02 rend chaque famille en piece puzzle version A
@@ -32,18 +32,7 @@ Le test **TEST-U272** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+Le test monte chaque définition via Vue Test Utils et contrôle la couleur et la présence d’une zone enfant. Le catalogue totalise 13 conteneurs, 34 pièces d’expression et 28 instructions.
 
 ### Traçabilité
 

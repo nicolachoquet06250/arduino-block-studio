@@ -3,7 +3,7 @@ id: "E2E-SAAS-07"
 titre: "Exigence de test — super admin propriétaire TOTP, KPI et audit"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-16
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — super admin propriétaire TOTP, KPI et audit
@@ -14,7 +14,7 @@ Lot 2 SaaS : comptes, dashboard client et super admin en mode développement doc
 
 ## Objectifs
 
-Valider automatiquement : super admin propriétaire TOTP, KPI et audit.
+Vérifier l’accès du propriétaire aux indicateurs, au journal d’audit et aux rôles après validation du second facteur. Sur mobile, le parcours utilise le menu replié à chaque changement de section.
 
 ## Description
 

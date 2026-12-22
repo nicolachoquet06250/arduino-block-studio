@@ -3,14 +3,16 @@ id: "TEST-U275"
 titre: "Exigence de test - COMP-DASH-01 couvre les dix vues du dashboard client"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — COMP-DASH-01 couvre les dix vues du dashboard client
 
 ## Contexte
 
-Exigence associée au test de composants Vitest intitulé « COMP-DASH-01 couvre les dix vues du dashboard client
+Ce scénario couvre le tableau de bord client décrit dans [SPEC-75](../specifications/75-dashboard-client.md).
+
+Le test s’intitule « COMP-DASH-01 couvre les dix vues du dashboard client ».
 
 ## Objectifs
 
@@ -32,18 +34,11 @@ Le test **TEST-U275** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+- Vérifier les dix clés d’onglet et leurs chemins canoniques.
+- Vérifier que le tableau de bord rend le pied de page du site.
+- Monter l’aperçu avec un projet vide, puis lui transmettre un projet cloud contenant
+  des enfants et une clé inconnue. Vérifier les cinq premiers blocs reconnus dans
+  l’ordre de lecture et le lien vers l’identifiant serveur.
 
 ### Traçabilité
 

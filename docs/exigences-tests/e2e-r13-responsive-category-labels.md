@@ -3,7 +3,7 @@ id: "E2E-R13"
 titre: "Exigence de test — category text and icons fit the responsive drawer without horizontal overflow"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-17"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — category text and icons fit the responsive drawer without horizontal overflow
@@ -14,7 +14,7 @@ Contrôle visuel automatisé de la navigation de catégories dans la palette Ard
 
 ## Objectifs
 
-Sur tablette et mobile, le tiroir reste dans le viewport, la navigation s'affiche à gauche ou au-dessus suivant la largeur, les icônes restent sur la même rangée que le texte, sans débordement.
+Sur tablette et mobile, le tiroir reste dans le viewport, la navigation précède les résultats qui occupent la largeur disponible, les icônes restent sur la même rangée que le texte, sans débordement.
 
 ## Description
 

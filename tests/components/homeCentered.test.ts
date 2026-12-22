@@ -17,7 +17,7 @@ describe('correction etape 2 home centree', () => {
   it('COMP-HOMEC-03 prix centrés, période active sombre et libellés des offres visibles', () => {
     const pricing = read('app/components/landing/PricingSection.vue')
     expect(pricing).toMatch(/\.title\s*\{[^}]*text-align:\s*center/)
-    expect(pricing).toMatch(/button\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--abs-text\)/)
+    expect(pricing).toMatch(/button\[aria-pressed="true"\]\s*\{[^}]*background:\s*light-dark\(var\(--abs-slate\), #0b1220\)/)
     expect(pricing).toContain('$style.tag')
     expect(pricing).not.toMatch(/\.tag\s*\{[^}]*display:\s*none/)
   })

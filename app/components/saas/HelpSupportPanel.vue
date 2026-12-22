@@ -101,12 +101,6 @@ async function runLocalAiSearch() {
 </script>
 <template>
   <div :class="$style.wrap">
-    <header :class="$style.hero">
-      <p :class="$style.eyebrow">Aide / Support</p>
-      <h2>Comment pouvons-nous vous aider ?</h2>
-      <p>Guides, réponses aux questions fréquentes et raccourcis vers les réglages de votre compte — tout est ici, sans quitter votre espace.</p>
-    </header>
-
     <section :class="$style.search" data-help-search>
       <label :class="$style.searchField">
         <span>Rechercher dans l’aide</span>
@@ -163,6 +157,34 @@ async function runLocalAiSearch() {
       </p>
     </section>
 
+    <header :class="$style.hero">
+      <h2>Aide / Support</h2>
+      <h3>Comment pouvons-nous vous aider ?</h3>
+    </header>
+
+    <div :class="$style.columns">
+      <section :class="$style.questions" aria-label="Questions fréquentes">
+        <h3 :class="$style.sectionTitle">Questions fréquentes</h3>
+        <div :class="$style.faqs">
+          <details v-for="(faq, index) in faqs" :key="faq.q" :open="index === 0" :class="$style.faq">
+            <summary>{{ faq.q }}</summary>
+            <p>{{ faq.a }}</p>
+          </details>
+        </div>
+      </section>
+
+      <section :class="$style.contact" aria-label="Contacter le support">
+        <div>
+          <h3>Vous ne trouvez pas votre réponse ?</h3>
+          <p>Commencez par la documentation : la plupart des questions sur les blocs, le câblage et la compilation y sont traitées pas à pas. Pour votre compte, vos factures ou la suppression de vos données pendant la bêta, les réglages ci-dessus mènent directement au bon endroit.</p>
+        </div>
+        <div :class="$style.contactActions">
+          <NuxtLink to="/docs/" :class="$style.primary">Consulter la documentation</NuxtLink>
+          <button type="button" @click="emit('navigate', 'invoices')">Voir mes factures</button>
+        </div>
+      </section>
+    </div>
+
     <section aria-label="Démarrage rapide">
       <h3 :class="$style.sectionTitle">Démarrage rapide</h3>
       <div :class="$style.grid">
@@ -200,37 +222,17 @@ async function runLocalAiSearch() {
         </button>
       </div>
     </section>
-
-    <section aria-label="Questions fréquentes">
-      <h3 :class="$style.sectionTitle">Questions fréquentes</h3>
-      <div :class="$style.faqs">
-        <details v-for="faq in faqs" :key="faq.q" :class="$style.faq">
-          <summary>{{ faq.q }}</summary>
-          <p>{{ faq.a }}</p>
-        </details>
-      </div>
-    </section>
-
-    <section :class="$style.contact" aria-label="Contacter le support">
-      <div>
-        <h3>Vous ne trouvez pas votre réponse ?</h3>
-        <p>Commencez par la documentation : la plupart des questions sur les blocs, le câblage et la compilation y sont traitées pas à pas. Pour votre compte, vos factures ou la suppression de vos données pendant la bêta, les réglages ci-dessus mènent directement au bon endroit.</p>
-      </div>
-      <div :class="$style.contactActions">
-        <NuxtLink to="/docs/" :class="$style.primary">Consulter la documentation</NuxtLink>
-        <button type="button" @click="emit('navigate', 'invoices')">Voir mes factures</button>
-      </div>
-    </section>
   </div>
 </template>
 <style module>
 
-.wrap { display: grid; gap: 34px; }
-.hero { display: grid; gap: 10px; max-width: 760px; }
-.eyebrow { color: var(--saas-link, var(--abs-accent-soft)); font-weight: 800; text-transform: uppercase; letter-spacing: .1em; font-size: 12.5px; }
-.hero h2 { font-size: clamp(28px, 4vw, 38px); font-weight: 800; letter-spacing: -.02em; line-height: 1.12; }
-.hero p:last-child { color: var(--saas-muted, var(--abs-muted)); font-size: 17px; line-height: 1.65; }
-.sectionTitle { font-size: 21px; font-weight: 800; margin-bottom: 16px; }
+.wrap { display: grid; gap: var(--dash-gap); grid-template-columns: minmax(0, 1fr); }
+.hero { display: grid; gap: 6px; }
+.hero h2 { font-size: 30px; font-weight: 800; }
+.hero h3 { color: var(--abs-muted); font-size: 14px; font-weight: 400; }
+.sectionTitle { font-size: 17px; font-weight: 700; margin-bottom: 12px; }
+.columns { display: grid; gap: var(--dash-gap); grid-template-columns: minmax(0, 1.33fr) minmax(0, 1fr); align-items: start; }
+.search, .questions, .contact { padding: var(--dash-padding); border-radius: var(--abs-radius); background: var(--abs-surface); border: 1px solid var(--abs-line); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .card { display: grid; gap: 9px; align-content: start; text-align: left; padding: 22px; border: 1px solid var(--saas-line, var(--abs-line)); border-radius: 16px; background: var(--saas-card, #111a2e); color: var(--saas-fg, var(--abs-text)); text-decoration: none; cursor: pointer; font: inherit; }
 .card:hover { border-color: #2dd4bf; }
@@ -239,23 +241,23 @@ async function runLocalAiSearch() {
 .card strong { font-size: 17.5px; }
 .card span { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; }
 .card em { color: var(--saas-link, var(--abs-accent-soft)); font-style: normal; font-weight: 700; margin-top: 4px; }
-.faqs { display: grid; gap: 12px; }
-.faq { border: 1px solid var(--saas-line, var(--abs-line)); border-radius: 14px; background: var(--saas-card, #111a2e); padding: 4px 22px; }
-.faq summary { cursor: pointer; font-weight: 700; font-size: 16.5px; padding: 16px 0; line-height: 1.45; }
-.faq p { color: var(--saas-muted, var(--abs-muted)); line-height: 1.75; padding-bottom: 20px; max-width: 820px; }
-.contact { display: grid; grid-template-columns: minmax(0, 1.6fr) auto; gap: 26px; align-items: center; border: 1px solid #1d5a55; border-radius: 18px; padding: 28px; background: linear-gradient(135deg, rgba(20, 184, 166, .14), transparent 65%), var(--saas-card, #111a2e); }
-.contact h3 { font-size: 21px; font-weight: 800; margin-bottom: 10px; }
-.contact p { color: var(--saas-muted, var(--abs-muted)); line-height: 1.75; }
+.faq + .faq { border-top: 1px solid var(--abs-line); }
+.faq summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 16px 0; }
+.faq p { color: var(--abs-muted); font-size: 13px; padding-bottom: 16px; }
+.contact { display: grid; gap: 16px; }
+.contact h3 { font-size: 17px; margin-bottom: 10px; }
+.contact p { color: var(--abs-muted); font-size: 13px; line-height: 1.5; }
 .contactActions { display: grid; gap: 12px; justify-items: stretch; }
 .primary { background: var(--abs-brand); color: var(--abs-on-accent); font-weight: 800; border-radius: 11px; padding: 13px 20px; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .contactActions button { border: 1px solid var(--saas-input-line, #334155); border-radius: 11px; padding: 13px 20px; min-height: 50px; background: transparent; color: var(--saas-label, var(--abs-line)); font-weight: 700; cursor: pointer; }
-@media (max-width: 800px) { .contact { grid-template-columns: 1fr; } }
-.search { display: grid; gap: 12px; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding-bottom: 26px; }
-.searchField { display: grid; gap: 7px; font-weight: 800; color: var(--saas-fg, var(--abs-text)); }
-.searchField input { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 12px 15px; color: var(--saas-fg, var(--abs-text)); min-height: 48px; font: inherit; font-weight: 400; }
+@media (max-width: 1040px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .hero h2 { font-size: 24px; } }
+.search { display: grid; gap: var(--dash-space); grid-template-columns: minmax(0, 1fr); }
+.searchField { display: grid; gap: 14px; font-size: 17px; font-weight: 700; color: var(--saas-fg, var(--abs-text)); }
+.searchField input { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 12px 15px; color: var(--saas-fg, var(--abs-text)); min-height: 51px; font-size: 13.5px; border-color: var(--dash-border); }
 .searchField input:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
 .aiActions { display: flex; gap: 10px; flex-wrap: wrap; }
-.aiButton { justify-self: start; background: transparent; border: 1px solid #2dd4bf; color: var(--saas-link, var(--abs-accent-soft)); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
+.aiButton { justify-self: start; width: min(240px, 100%); background: var(--abs-teal-strong); color: white; border: 0; font-weight: 600; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
 .aiButton:disabled { opacity: .65; cursor: wait; }
 .note { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; }
 .result { display: grid; gap: 8px; }

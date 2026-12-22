@@ -3,14 +3,16 @@ id: "TEST-U278"
 titre: "Exigence de test - COMP-DASH-04 garde recherche reglage et icone format PDF"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — COMP-DASH-04 garde recherche reglage et icone format PDF
 
 ## Contexte
 
-Exigence associée au test de composants Vitest intitulé « COMP-DASH-04 garde recherche reglage et icone format PDF
+Ce scénario couvre le tableau de bord client décrit dans [SPEC-75](../specifications/75-dashboard-client.md).
+
+Le test s’intitule « COMP-DASH-04 garde recherche reglage et icone format PDF ».
 
 ## Objectifs
 
@@ -32,18 +34,11 @@ Le test **TEST-U278** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(components).toHaveLength(12)
-expect(source, filename).toContain('<style module>')
-expect(source, filename).not.toMatch(/@tailwind|@apply|\btailwind\.config\b/)
-expect(source, filename).not.toMatch(/class="(?:bg-|p-|flex|border-|text-)/)
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-```
+- Vérifier le lien vers les PDF des factures et le libellé de mesure indisponible
+  dans la préférence de recherche locale.
+- Monter la recherche en limitant les destinations à la sécurité. Saisir
+  « authentification », vérifier qu’un unique bouton est proposé et que le clic
+  émet la destination `security`.
 
 ### Traçabilité
 

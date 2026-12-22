@@ -16,7 +16,7 @@ function vueFiles(dir: string): string[] {
 describe('lot 1 tokens redesign', () => {
   it('COMP-REDESIGN-01: definit les tokens Figma en light et en dark', () => {
     const css = read('assets/css/redesign.css')
-    for (const token of ['--abs-brand: #00979d', '--abs-teal: #14b8a6', '--abs-amber: #d97706', '--abs-bg: #f6f8fb', '--abs-bg: #0a0f1e', '--abs-surface: #0f172a', '--abs-muted: #64748b', '--abs-line: #e2e8f0']) {
+    for (const token of ['--abs-brand: #00979d', '--abs-teal: #14b8a6', '--abs-amber: #d97706', '--abs-bg: #f6f8fb', '--abs-bg: #0a0f1e', '--abs-surface: #141e33', '--abs-muted: #64748b', '--abs-line: #e2e8f0']) {
       expect(css).toContain(token)
     }
     expect(css).toContain('body:has([data-theme="dark"])')

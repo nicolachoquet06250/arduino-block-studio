@@ -3,7 +3,7 @@ id: "E2E-SAAS-28"
 titre: "Exigence de test — préférences thèmes appliqués et persistés, aide aérée sans carte imbriquée"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — préférences thèmes appliqués et persistés, aide aérée sans carte imbriquée
@@ -22,7 +22,7 @@ Vérifier le parcours navigateur complet décrit par le cas de test associé.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-28: préférences thèmes appliqués et persistés, aide aérée sans carte imbriquée`
-- Résultat attendu : le cas passe, assertions du fichier de test.
+- Les choix de thème sont appliqués et persistent après rechargement. Le menu mobile permet de rejoindre les préférences et l’aide. L’accordéon révèle la réponse sur la participation des élèves.
 
 ## Contraintes et limites
 

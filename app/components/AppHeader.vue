@@ -86,7 +86,7 @@ function trashDrop(event: DragEvent) {
   <header :class="$style.siteHeader">
     <div :class="$style.brandSection">
       <BrandMark section="Studio" />
-      <span :class="$style.span2">v2.5</span>
+      <span :class="$style.projectName">Éditeur de blocs<span v-if="projects.activeProject"> — {{ projects.activeProject.name }}</span> · Arduino Uno R3</span>
     </div>
     <div :class="$style.headerActions">
       <nav ref="desktopMenus" :class="$style.desktopMenus" aria-label="Navigation principale">
@@ -224,11 +224,15 @@ function trashDrop(event: DragEvent) {
 .brandSection {
   display:flex; align-items:center; gap: 12px; flex-shrink:0; min-width:0; color:var(--abs-text);
 }
-.span2 {
-  border:1px solid color-mix(in srgb,var(--abs-accent) 20%,transparent);
-  border-radius:4px; background:var(--abs-line); padding:2px 8px;
-  font-size:var(--text-xs); font-weight:600; color:var(--abs-accent-soft);
+.projectName {
+  max-width: min(440px, calc(100vw - 1060px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
 }
+@media (max-width: 1330px) { .projectName { display: none; } }
 .headerActions {
   display:flex; align-items:center; gap: 12px; min-width:0;
 }
@@ -236,8 +240,8 @@ function trashDrop(event: DragEvent) {
 .menuAnchor { position:relative; }
 .navButton, .clearButton {
   display:flex; align-items:center; justify-content:center; gap: 6px;
-  border:1px solid var(--abs-surface-2); border-radius:var(--radius-lg);
-  background:var(--abs-line); color: var(--abs-muted);
+  border:1px solid var(--abs-line); border-radius:10px;
+  background:var(--abs-surface); color:var(--abs-text);
   padding:7px 11px; font-size:12px; text-decoration:none; white-space:nowrap;
 }
 .navButton { gap: 8px; }
@@ -260,7 +264,7 @@ function trashDrop(event: DragEvent) {
   min-height:37px; padding:8px 12px; border-radius:var(--radius-md);
   color: var(--abs-muted); font-size:12px; text-decoration:none;
 }
-.menuItem:hover, .exampleItem:hover { color:var(--color-white); background:var(--abs-line); }
+.menuItem:hover, .exampleItem:hover { color:var(--abs-accent-soft); background:var(--abs-surface-2); }
 .menuItem > i:first-child, .exampleItem > i:first-child { width:17px; text-align:center; flex-shrink:0; }
 .menuItem > span, .exampleItem > span { flex:1; }
 .trailingIcon { margin-left:auto; font-size:11px; color:var(--abs-muted); }
@@ -277,18 +281,18 @@ function trashDrop(event: DragEvent) {
 .iconSerial { color:#4ade80; }
 .simulateButton {
   display:flex; align-items:center; justify-content:center; gap: 8px;
-  padding:7px 14px; border-radius:var(--radius-lg); color:white;
+  padding:7px 14px; color:white;
   white-space:nowrap; font-size:12px; font-weight:600;
-  box-shadow:0 5px 12px rgb(0 0 0 / .12);
+  border-radius:10px;
 }
 .simulateButton:hover:not(:disabled) { filter:brightness(1.08); }
 .simulateButton:disabled { opacity:.45; cursor:not-allowed; }
 .clearButton:disabled { opacity:.45; cursor:not-allowed; }
 .state1 { background:var(--color-red-600); }
 .state2 { background:var(--color-emerald-600); }
-.compileButton { background:var(--abs-accent); }
-.usbButton { color:var(--abs-muted); }
-.usbConnected { color:var(--abs-success); border-color:var(--abs-accent); }
+.compileButton { background:var(--abs-surface); border:1px solid var(--abs-line); color:var(--abs-text); }
+.usbButton { color:#042f2e; background:#2dd4bf; border-color:transparent; }
+.usbConnected { background:var(--abs-accent-bg); color:var(--abs-accent-soft); border-color:var(--abs-accent); }
 .usbLabel { white-space:nowrap; }
 .clearButton:hover:not(:disabled)[data-trash-trigger] { color:var(--abs-danger); border-color:var(--abs-danger); }
 .mobileMenus { display:none; position:relative; }
@@ -307,7 +311,7 @@ function trashDrop(event: DragEvent) {
   .headerActions { gap:5px; }
   .desktopMenus { display:none; }
   .mobileMenus { display:block; }
-  .span2, .simulateButton > span, .usbLabel, .clearLabel { display:none; }
+  .simulateButton > span, .usbLabel, .clearLabel { display:none; }
   .simulateButton, .clearButton { width:36px; height:36px; padding:0; flex-shrink:0; }
   .mobileDropdown {
     right:0; left:auto; width:min(290px,calc(100vw - 16px));

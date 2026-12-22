@@ -32,7 +32,7 @@ Le test **TEST-U290** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Le fond et le menu latéral suivent le thème actif. Les règles liées au système sont limitées à `[data-theme="system"]`. E2E-SAAS-14 vérifie aussi le style calculé dans Chromium.
+Les deux espaces partagent un fond clair `#f6f8fb` ou sombre `#0a0f1e`. La barre client utilise `#eef4f6` en thème clair et la barre admin `#fef3c7`. Les règles système ne modifient pas un thème explicite.
 
 ### Traçabilité
 

@@ -17,8 +17,19 @@ export async function mountAdmin(role = 'proprietaire') {
     if (url === '/api/admin/overview') return {
       users: 42, projects: 17, mrrCents: 5200, subscriptions: 12, byPlan: { maker: 3, classe_pro: 9 },
     }
+    if (url === '/api/admin/subscriptions') {
+      const now = new Date()
+      const current = now.toISOString()
+      const previous = new Date(now.getFullYear(), now.getMonth() - 1, 15).toISOString()
+      return { invoices: [
+        { id: 1, kind: 'facture', status: 'payee', amountCents: 3200, paidAt: previous, createdAt: previous },
+        { id: 2, kind: 'avoir', status: 'rapprochee', amountCents: 1200, issuedAt: previous, createdAt: previous },
+        { id: 3, kind: 'facture', status: 'payee', amountCents: 4000, paidAt: current, createdAt: current },
+        { id: 4, kind: 'facture', status: 'en_attente', amountCents: 4000, createdAt: current },
+      ] }
+    }
     if (url === '/api/admin/users') return { users: [
-      { id: 1, displayName: 'Alice' }, { id: 2, displayName: 'Bao' },
+      { id: 1, displayName: 'Alice', email: 'alice@example.invalid' }, { id: 2, displayName: 'Bao', email: 'bao@example.invalid' },
     ] }
     return {}
   }))

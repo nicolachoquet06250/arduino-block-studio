@@ -83,10 +83,13 @@ async function runLocalAiSearch() {
   <section :class="$style.section" data-settings-search>
     <label :class="$style.field">
       <span :class="$style.label">Rechercher un réglage</span>
-      <input v-model="query" type="search" autocomplete="off"
+      <span :class="$style.search">
+        <span aria-hidden="true">⌕</span>
+        <input v-model="query" type="search" autocomplete="off"
         placeholder="Ex. : activer la double authentification, changer mon thème…"
         data-settings-search-input
         @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
+      </span>
     </label>
     <div v-if="query.trim() && (engineChoice === 'local' || engineChoice === 'gemini')" :class="$style.aiActions">
       <button v-if="engineChoice === 'local'" type="button" :class="$style.aiButton"
@@ -104,6 +107,7 @@ async function runLocalAiSearch() {
       <template v-else-if="engineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur, rien n’est envoyé.</template>
       <template v-else>IA locale indisponible dans ce navigateur : Gemini prend le relais (toggle activé) — votre demande est envoyée à notre serveur, qui la transmet à Google Gemini avec les extraits de réglages pertinents ; la réponse s’affiche progressivement.</template>
     </p>
+    <p v-else :class="$style.note">IA locale en priorité si disponible · Gemini en repli uniquement si l’IA locale est indisponible et le réglage activé · sinon, recherche par mots-clés.</p>
     <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-settings-ai-result>
       <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible)' : 'Réponse de l’IA locale (Gemini Nano, dans votre navigateur)' }}</p>
       <p v-if="answer" :class="$style.answer">{{ answer }}</p>
@@ -129,21 +133,25 @@ async function runLocalAiSearch() {
   </section>
 </template>
 <style module>
-.section { display: grid; gap: 12px; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding-bottom: 20px; }
-.field { display: grid; gap: 7px; }
-.label { font-weight: 800; color: var(--saas-fg, var(--abs-text)); }
-.field input { background: var(--saas-input, var(--abs-surface)); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 12px 15px; color: var(--saas-fg, var(--abs-text)); min-height: 48px; font: inherit; }
-.field input:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
-.aiActions { display: flex; gap: 10px; flex-wrap: wrap; }
-.aiButton { justify-self: start; background: transparent; border: 1px solid #2dd4bf; color: var(--saas-link, var(--abs-accent-soft)); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
+.section, .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.label { font-size: 14px; font-weight: 700; }
+.search { position: relative; }
+.search > span { position: absolute; inset: 0 auto 0 15px; display: grid; align-items: center; font-size: 18px; color: var(--abs-muted); pointer-events: none; }
+.field .search input { height: 51px; padding: 14px 15px 14px 36px; font-size: 13.5px; }
+.aiActions, .links { display: flex; gap: 10px; flex-wrap: wrap; }
+.aiButton, .link { width: min(100%, 260px); background: var(--abs-teal-strong); border: 0; color: white; font: 600 14px/1.4 var(--abs-font); border-radius: 10px; padding: 11px 18px; cursor: pointer; }
+.link { width: auto; min-width: min(100%, 220px); background: var(--abs-surface); border: 1px solid var(--dash-border); color: var(--abs-text); }
 .aiButton:disabled { opacity: .65; cursor: wait; }
-.note { color: var(--saas-muted, var(--abs-muted)); line-height: 1.6; }
+.note { color: var(--abs-muted); font-size: 12.5px; }
 .result { display: grid; gap: 8px; }
-.caption { color: var(--saas-muted, var(--abs-muted)); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.answer { color: var(--saas-fg, var(--abs-text)); line-height: 1.65; white-space: pre-wrap; overflow-wrap:anywhere; }
-.error { color: var(--saas-error, #fca5a5); line-height: 1.6; }
-.links { display: flex; gap: 10px; flex-wrap: wrap; }
-.link { background: var(--abs-accent-bg); color: #042f2e; font-weight: 800; border: 0; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
+.caption { color: var(--abs-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.answer { font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.error { color: var(--abs-danger); }
+@media (max-width: 760px) {
+  .field .search input { min-height: 48px; text-overflow: ellipsis; }
+  .aiButton, .link { width: 100%; }
+  .note { font-size: 12px; }
+}
 .list { list-style: none; display: grid; }
 .item { display: grid; gap: 3px; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--saas-line, var(--abs-line)); padding: 12px 4px; cursor: pointer; color: var(--saas-fg, var(--abs-text)); font: inherit; }
 .item span { color: var(--saas-muted, var(--abs-muted)); line-height: 1.55; font-size: 14px; }

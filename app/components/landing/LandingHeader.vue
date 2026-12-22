@@ -88,7 +88,7 @@ function closeMenu(event: KeyboardEvent) {
   gap: var(--action-gap);
   min-height: 88px;
   padding-inline: max(4.4444%, (100% - 1312px) / 2);
-  background: var(--abs-surface);
+  background: light-dark(white, var(--abs-night));
   color: var(--abs-text);
   font-size: .875rem;
 }
@@ -125,10 +125,10 @@ function closeMenu(event: KeyboardEvent) {
 .nav .signIn:hover { background: var(--abs-surface-2); text-decoration: none; }
 .headerActions { gap: var(--action-gap); min-width: 0; justify-content: flex-end; }
 .header [data-theme-toggle] {
-  --surface: light-dark(#f3f8f6, var(--abs-surface-2));
-  --line: light-dark(#d3e2df, var(--abs-line));
+  --surface: light-dark(#f3f8f6, #16252b);
+  --line: light-dark(#d3e2df, #3a4c55);
   --muted: var(--nav-ink);
-  --cta: light-dark(#006b64, var(--abs-teal));
+  --cta: light-dark(#006b64, #54dfc9);
   --on-cta: light-dark(white, var(--abs-slate));
   --mint: var(--abs-accent-bg);
 }
@@ -141,15 +141,15 @@ function closeMenu(event: KeyboardEvent) {
   min-height: 44px;
   padding-inline: 20px;
   border-block: 1px solid transparent;
-  background-color: var(--abs-accent);
+  background-color: var(--abs-brand);
   background-clip: padding-box;
-  color: light-dark(white, var(--abs-slate));
+  color: white;
   border-radius: var(--abs-radius-sm);
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
 }
-.navCta:hover { background-color: var(--abs-accent-soft); }
+.navCta:hover { background-color: #007f85; }
 .navCta i { font-size: .75rem; }
 .userChip {
   display: inline-flex;
@@ -194,7 +194,7 @@ function closeMenu(event: KeyboardEvent) {
   .navCta { display: none; }
 }
 @media (max-width: 800px) {
-  .header { --action-gap: 6px; min-height: 108px; padding: 0 10px 30px 20px; }
+  .header { --action-gap: 6px; min-height: 140px; padding: 20px 10px 20px 20px; }
   /* Laisser au moins 100 px au profil, 44 px au menu et deux espaces. */
   .brand { flex: none; max-width: calc(100% - 156px); }
   .headerActions { flex: 1 1 auto; }
@@ -204,14 +204,14 @@ function closeMenu(event: KeyboardEvent) {
   .nav {
     display: none;
     position: absolute;
-    inset: 78px 12px auto;
+    inset: 100px 12px auto;
     gap: 0;
     padding: 8px 16px;
     background: var(--abs-surface);
     border: 1px solid var(--abs-line);
     border-radius: var(--abs-radius-sm);
     box-shadow: var(--abs-shadow);
-    max-height: calc(100dvh - 90px);
+    max-height: calc(100dvh - 112px);
     overflow: auto;
   }
   .nav[data-open="true"] { display: grid; }

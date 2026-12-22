@@ -7,6 +7,7 @@ import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, resolveAiEngine, type LocalA
 import { checkLocalAiState, searchWithLocalAi, selectLocalAiCandidates, type LocalAiCandidate } from '~/services/localAiSearch'
 import { searchWithGemini } from '~/services/geminiSearch'
 import { clearBrandTitleSuffix, useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
+import { THEME_STORAGE_KEY, type InterfaceTheme } from '#shared/saas/themePreference'
 import { brandFooterTitle } from '#shared/saas/titleSuffix'
 
 const docsTitleSuffix = useBrandTitleSuffix()
@@ -30,7 +31,23 @@ const route = useRoute()
 const slug = Array.isArray(route.params.slug) ? route.params.slug.join('/') : (route.params.slug ?? '')
 const page = findDocsPage('/docs/' + (slug ? slug + '/' : ''))
 useSeoMeta({ title: page ? page.title + ' — Documentation ArduinoBlock Studio' : 'Documentation — ArduinoBlock Studio', ogTitle: page?.title, ogImage: '/icons/icon-512.png' })
+const isHome = page?.route === ''
 const html = page ? renderDocsMarkdown(page) : ''
+const guides = [
+  ['Premiers pas', '01-demarrage-application'],
+  ['Câblage', '64-editeur-cablage'],
+  ['Compiler', '48-compilation-arduino-wasm'],
+  ['Téléverser', '49-televersement-usb-arduino-uno'],
+  ['Sessions de classe', '81-sessions-classe-plusieurs'],
+]
+const blockGroups = [
+  ['Programmation & logique', 'programmation-et-logique'],
+  ['Données & opérations', 'donnees-et-operations'],
+  ['Matériel & contrôle', 'materiel-et-controle'],
+  ['Affichage & interfaces', 'affichage-et-interfaces'],
+  ['Communications', 'communications'],
+]
+const blockCount = docsEntries.filter(entry => entry.route.startsWith('blocks/') && !entry.sourcePath.endsWith('/README.md')).length
 const activeRoute = page?.route ?? ''
 const isBlockRoute = (route: string) => route === 'blocks' || route.startsWith('blocks/')
 const tabs = [
@@ -53,8 +70,13 @@ const sections = tabs.map(tab => {
 })
 const activeTab = ref<(typeof tabs)[number]['id']>(isBlockRoute(activeRoute) ? 'blocks' : 'documentation')
 const sidebarOpen = ref(false)
-const docsTheme = ref('light')
-onMounted(() => { const stored = window.localStorage.getItem('arduino-block-studio.landing-theme'); if (stored === 'dark' || stored === 'system' || stored === 'light') docsTheme.value = stored })
+const docsTheme = ref<InterfaceTheme>('system')
+onMounted(() => {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+    if (stored === 'dark' || stored === 'light') docsTheme.value = stored
+  } catch { /* Suivre le système si le stockage du navigateur est désactivé. */ }
+})
 
 // Recherche IA documentation (SPEC-83 + SPEC-85, règles Nicolas
 // 2026-12-19) : uniquement si utilisateur CONNECTÉ et toggle activé
@@ -77,6 +99,7 @@ const aiEngineChoice = computed(() => resolveAiEngine(localAiEnabled.value, loca
 // confirmé (ou si déconnecté), aucune UI IA dans la documentation.
 const connected = ref(false)
 const displayName = ref('')
+const planName = ref('')
 const docsAiVisible = computed(() => connected.value && localAiEnabled.value)
 async function refreshLocalAi() {
   localAiEnabled.value = readLocalAiEnabled(window.localStorage)
@@ -86,10 +109,10 @@ async function refreshConnected() {
   try {
     const response = await fetch('/api/auth/session')
     connected.value = response.ok
-    displayName.value = response.ok
-      ? ((await response.json().catch(() => null))?.user?.displayName ?? '')
-      : ''
-  } catch { connected.value = false; displayName.value = '' }
+    const session = response.ok ? await response.json() : null
+    displayName.value = session?.user?.displayName ?? ''
+    planName.value = session?.plan?.name ?? ''
+  } catch { connected.value = false; displayName.value = ''; planName.value = '' }
 }
 // Vignette profil / déconnexion du header (Nicolas 2026-12-19),
 // identique aux autres pages (LandingHeader, SaasShell) : pseudo
@@ -195,7 +218,7 @@ const breadcrumbs = computed(() => {
 </script>
 
 <template>
-  <div :class="$style.shell" :data-theme="docsTheme">
+  <div :class="[$style.shell, isHome && $style.home]" :data-theme="docsTheme">
     <header :class="$style.header">
       <!-- Header documentation (Nicolas 2026-12-19) : à gauche le
            titre / logo pointe sur la home, plus l'éditeur ; à droite
@@ -205,10 +228,11 @@ const breadcrumbs = computed(() => {
            gratuitement (déconnecté, comme la home). -->
       <NuxtLink to="/" :class="$style.brand" aria-label="Arduino Block Doc — Accueil" data-docs-brand>
         <BrandMark section="Doc" />
+        <span :class="$style.headerCaption">Documentation et référence des blocs</span>
       </NuxtLink>
       <div :class="$style.headerRight">
         <span v-if="connected" :class="$style.userChip" data-docs-user-chip>
-          <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}</NuxtLink>
+          <NuxtLink to="/dashboard/profil" :class="$style.userName" title="Mon profil">{{ displayName.trim() || 'Mon profil' }}<span v-if="planName"> · {{ planName }}</span></NuxtLink>
           <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="logout">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
           </button>
@@ -218,18 +242,17 @@ const breadcrumbs = computed(() => {
           <NuxtLink to="/connexion" :class="$style.tryLink" data-docs-try>Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
         </template>
         <button type="button" :class="$style.menuToggle" aria-label="Afficher le sommaire"
-          :aria-expanded="sidebarOpen" @click="sidebarOpen = !sidebarOpen">
+          aria-controls="docs-navigation" :aria-expanded="sidebarOpen" @click="sidebarOpen = !sidebarOpen">
           <i class="fa-solid fa-bars" aria-hidden="true" />
         </button>
       </div>
     </header>
+    <div :class="$style.scrollArea">
     <div :class="$style.layout">
       <button v-if="sidebarOpen" type="button" :class="$style.backdrop"
         aria-label="Fermer le sommaire" @click="sidebarOpen = false" />
       <aside id="docs-navigation" :class="[$style.sidebar, sidebarOpen ? $style.sidebarOpen : '']" aria-label="Navigation de la documentation">
-        <div :class="$style.sideHeader">
-          <div :class="$style.sideHeading"><i class="fa-solid fa-book-open" aria-hidden="true" /><span>Sommaire</span></div>
-        </div>
+        <h2 :class="$style.sideHeading">Sommaire</h2>
         <div role="tablist" aria-label="Sections du sommaire" :class="$style.tabs" @keydown="switchTab">
           <button v-for="tab in tabs" :id="'docs-tab-' + tab.id" :key="tab.id" type="button" role="tab"
             :aria-selected="activeTab === tab.id" :aria-controls="'docs-panel-' + tab.id"
@@ -239,14 +262,15 @@ const breadcrumbs = computed(() => {
         </div>
         <div v-for="section in sections" v-show="activeTab === section.id" :id="'docs-panel-' + section.id"
           :key="section.id" role="tabpanel" :aria-labelledby="'docs-tab-' + section.id" :class="$style.panel">
-          <label :class="$style.searchField">
+          <label :for="'docs-search-' + section.id" :class="$style.searchLabel">{{ section.searchLabel }}</label>
+          <div :class="$style.searchField">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true" />
-            <input v-model="section.query.value" type="search" autocomplete="off"
+            <input :id="'docs-search-' + section.id" v-model="section.query.value" type="search" autocomplete="off"
               :aria-label="section.searchLabel" :placeholder="section.placeholder" />
             <button v-if="section.query.value" type="button" aria-label="Effacer la recherche" @click="section.query.value = ''">
               <i class="fa-solid fa-xmark" aria-hidden="true" />
             </button>
-          </label>
+          </div>
           <div v-if="docsAiVisible && section.query.value.trim()" :class="$style.localAi" data-local-ai-search>
             <button v-if="aiEngineChoice === 'local'" type="button" :class="$style.localAiButton"
               :disabled="localAiLoading" data-local-ai-run @click="runLocalAiSearch(section)">
@@ -299,13 +323,27 @@ const breadcrumbs = computed(() => {
         <div :class="$style.articleArea">
           <div v-if="page" :class="$style.content">
             <nav :class="$style.breadcrumb" aria-label="Fil d’Ariane">
-              <NuxtLink :to="docsHomeHref"><i class="fa-solid fa-house" aria-hidden="true" /> Documentation</NuxtLink>
+              <NuxtLink :to="docsHomeHref">Documentation</NuxtLink>
               <template v-for="(crumb, index) in breadcrumbs" :key="index">
                 <i class="fa-solid fa-chevron-right" aria-hidden="true" />
                 <NuxtLink v-if="crumb.href && index < breadcrumbs.length - 1" :to="crumb.href">{{ crumb.label }}</NuxtLink>
                 <span v-else>{{ crumb.label }}</span>
               </template>
             </nav>
+            <article v-if="isHome" data-docs-markdown :class="$style.introduction">
+              <h1>Documentation ArduinoBlock Studio</h1>
+              <p>Guides de démarrage et référence complète des {{ blockCount }} blocs. Recherchez une page ou un bloc dans le sommaire par mots-clés.<template v-if="docsAiVisible"> La recherche par IA utilise en priorité le modèle local de votre navigateur. Gemini prend le relais si le modèle local est indisponible.</template></p>
+              <h2>Guides</h2>
+              <p><template v-for="([label, path], index) in guides" :key="path"><span v-if="index"> · </span><NuxtLink :to="'/docs/specifications/' + path + '/'">{{ label }}</NuxtLink></template></p>
+              <h2>Référence des blocs</h2>
+              <p><template v-for="([label, path], index) in blockGroups" :key="path"><span v-if="index"> · </span><NuxtLink :to="'/docs/blocks/' + path + '/'">{{ label }}</NuxtLink></template></p>
+              <p>La recherche parcourt le catalogue de documentation et les fiches des blocs. Pour créer un câblage ou un diagramme, consultez la rubrique Aide et support de votre espace client.</p>
+            </article>
+            <details v-if="isHome" :class="$style.index">
+              <summary>Index complet du projet</summary>
+              <div ref="article" :class="$style.markdown" v-html="html"></div>
+            </details>
+            <template v-else>
             <div :class="$style.documentMeta">
               <span><i class="fa-solid fa-file-lines" aria-hidden="true" /> DOCUMENTATION</span>
               <span>{{ page.sourcePath }}</span>
@@ -318,6 +356,7 @@ const breadcrumbs = computed(() => {
                 <i class="fa-brands fa-github" aria-hidden="true" /> Voir le Markdown source
               </a>
             </footer>
+            </template>
           </div>
           <div v-else :class="$style.missing" role="status">
             <i class="fa-solid fa-file-circle-question" aria-hidden="true" />
@@ -328,23 +367,47 @@ const breadcrumbs = computed(() => {
         </div>
       </main>
     </div>
+    <LandingFooter home :title-suffix="docsTitleSuffix" />
+    </div>
   </div>
 </template>
 
 <style module>
-.shell { display:flex; flex-direction:column; height:100vh; height:100dvh; max-height:100dvh; overflow:hidden; min-width:0; background:var(--abs-bg); color:var(--abs-text); }
-.header { height:56px; flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 22px; border-bottom:1px solid var(--abs-line); background:var(--abs-surface); }
-.brand { display:flex; align-items:center; text-decoration:none; min-width:0; color:var(--abs-text); }
+.shell {
+  --primary: light-dark(var(--abs-teal-strong), #2dd4bf);
+  --on-primary: light-dark(white, var(--abs-slate));
+  --control-line: light-dark(#cbd5e1, #334155);
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  max-height:100dvh;
+  overflow:hidden;
+  min-width:0;
+  background:var(--abs-bg);
+  color:var(--abs-text);
+  line-height:1.45;
+}
+.header {
+  min-height:76px;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px max(40px, (100% - 1360px) / 2);
+  border-bottom:1px solid var(--abs-line);
+  background:var(--abs-surface);
+}
+.brand { display:flex; align-items:center; gap:20px; text-decoration:none; min-width:0; color:var(--abs-text); }
 .brand:focus-visible { outline:2px solid var(--abs-accent-soft); outline-offset:3px; }
+.headerCaption { color:var(--abs-muted); font-size:12px; }
 .headerRight { display:flex; gap:9px; align-items:center; }
-/* Vignette profil/déconnexion : mêmes couleurs et géométrie que
-   LandingHeader / SaasShell (dashboard, admin, home). */
-.userChip { display:inline-flex; align-items:stretch; border:1px solid #1d5a55; border-radius:999px; overflow:hidden; background:#0a2e33; max-width:min(46vw,280px); }
-.userName { display:inline-flex; align-items:center; padding:8px 6px 8px 16px; min-height:40px; color:var(--abs-accent-soft); font-weight:650; font-size:14px; text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.userChip { display:inline-flex; align-items:center; border-radius:999px; overflow:hidden; background:light-dark(#ccfbf1,#134e4a); max-width:min(46vw,300px); }
+.userName { padding:5px 6px 5px 14px; color:var(--abs-accent-soft); font-weight:600; font-size:12px; text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .userName:hover { text-decoration:underline; }
 .userName:focus-visible, .logout:focus-visible, .loginLink:focus-visible, .tryLink:focus-visible { outline:2px solid #2dd4bf; outline-offset:-2px; }
-.logout { display:inline-flex; align-items:center; justify-content:center; border:none; border-left:1px solid #1d5a55; background:transparent; color:var(--abs-text); padding:8px 12px; min-height:40px; min-width:44px; cursor:pointer; flex:none; }
-.logout:hover { background:#123f45; }
+.logout { display:inline-flex; align-items:center; justify-content:center; border:none; background:transparent; color:var(--abs-text); padding:6px; min-height:36px; min-width:40px; cursor:pointer; flex:none; }
+.logout:hover { background:var(--abs-accent-bg); }
 /* Déconnecté : cohérent avec la home (Se connecter + CTA vers la
    connexion, jamais de vignette ni de déconnexion). */
 .loginLink { display:inline-flex; align-items:center; min-height:40px; padding:8px 6px; font-size:14px; font-weight:550; color:var(--abs-text); text-decoration:none; white-space:nowrap; }
@@ -352,27 +415,67 @@ const breadcrumbs = computed(() => {
 .tryLink { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:40px; padding:8px 14px; font-size:14px; font-weight:700; color:var(--abs-on-accent); background:#006b64; border-radius:8px; text-decoration:none; white-space:nowrap; }
 .tryLink:hover { filter:brightness(1.12); }
 .menuToggle { display:none; padding:9px; color: var(--abs-muted); }
-.layout { display:flex; flex:1; min-height:0; min-width:0; position:relative; }
-/* Hauteur max = hauteur de la page (Nicolas 2026-12-19) : la sidebar
-   ne dépasse jamais le viewport, le contenu long défile à l'intérieur. */
-.sidebar { width:290px; flex-shrink:0; min-width:0; min-height:0; max-height:100%; overflow:hidden; display:flex; flex-direction:column; border-right:1px solid var(--abs-line); background:var(--abs-surface); }
-.sideHeader { flex-shrink:0; display:flex; align-items:center; justify-content:space-between; padding:20px 17px 12px; gap:8px; }
-.sideHeading { display:flex; align-items:center; gap:10px; color:var(--abs-text); font-weight:700; font-size:13px; }
-.sideHeading i { color:var(--abs-accent-soft); }
-.tabs { flex-shrink:0; display:flex; gap:4px; margin:0 14px 12px; padding:3px; border:1px solid var(--abs-surface-2); border-radius:var(--radius-md); background:var(--abs-bg); }
-.tabs button { flex:1; padding:8px 6px; border-radius:var(--radius-sm); color:var(--abs-muted); font-size:12px; font-weight:600; }
-.tabs button:hover { color:var(--abs-text); }
-.tabs button[aria-selected="true"] { background:var(--abs-line); color:var(--abs-accent-soft); }
-.tabs button:focus-visible { outline:2px solid var(--abs-accent-soft); outline-offset:-2px; }
-.panel { display:flex; flex:1; flex-direction:column; min-height:0; overflow:hidden; }
-.searchField { flex-shrink:0; display:flex; align-items:center; gap:9px; padding:9px 11px; margin:0 14px 12px; border:1px solid var(--abs-surface-2); background:var(--abs-bg); border-radius:var(--radius-md); color:var(--abs-muted); font-size:12px; }
-.searchField:focus-within { border-color:var(--abs-accent); }
-.searchField input { min-width:0; flex:1; outline:none; color:var(--abs-text); }
-.searchField input::placeholder { color:var(--abs-muted); }
+.scrollArea { flex:1; min-height:0; overflow-y:auto; }
+.layout {
+  display:grid;
+  grid-template-columns: minmax(310px, 380px) minmax(0, 1fr);
+  align-items:start;
+  width:min(100%, 1440px);
+  margin:auto;
+  padding:40px;
+  gap:24px;
+}
+.sidebar, .content {
+  border:1px solid var(--abs-line);
+  border-radius:var(--abs-radius);
+  background:var(--abs-surface);
+}
+.sidebar {
+  position:sticky;
+  top:16px;
+  padding:16px;
+  min-width:0;
+  min-height:0;
+  height:min(665px, calc(100dvh - 132px));
+  max-height:100%;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.sideHeading { font-size:15px; font-weight:700; }
+.tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tabs button, .localAiButton {
+  min-height:42px;
+  border:1px solid var(--control-line);
+  border-radius:10px;
+  font-size:14px;
+  font-weight:600;
+  cursor:pointer;
+}
+.tabs button:hover { border-color:var(--primary); }
+.tabs button[aria-selected="true"], .localAiButton { background:var(--primary); color:var(--on-primary); border-color:transparent; }
+.panel { display:flex; flex:1; flex-direction:column; gap:12px; min-height:0; overflow:hidden; }
+.searchLabel { font-size:13px; font-weight:700; }
+.searchField {
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:8px;
+  padding:0 14px;
+  min-height:51px;
+  border:1px solid var(--control-line);
+  border-radius:10px;
+  color:var(--abs-muted);
+  background:light-dark(white, var(--abs-slate));
+  font-size:13px;
+}
+.searchField:focus-within { outline:2px solid var(--primary); }
+.searchField input { min-width:0; flex:1; background:transparent; outline:none; color:var(--abs-text); }
 .searchField button { flex-shrink:0; }
-.localAi { margin:0 14px 12px; display:flex; flex-direction:column; gap:10px; flex:0 1 auto; min-height:0; }
-.localAiButton { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:9px; padding:10px 12px; border:1px solid color-mix(in srgb, var(--abs-accent) 55%, transparent); background:var(--abs-bg); color:var(--abs-accent-soft); border-radius:var(--radius-md); font-size:12px; font-weight:700; cursor:pointer; }
-.localAiButton:hover:not(:disabled) { color:var(--color-white); border-color:var(--abs-accent); }
+.localAi { display:flex; flex-direction:column; gap:12px; flex:0 1 auto; min-height:0; }
+.localAiButton { flex-shrink:0; display:flex; align-items:center; justify-content:center; gap:9px; padding:6px; }
+.localAiButton:hover:not(:disabled) { filter:brightness(.92); }
 .localAiButton:disabled { opacity:.65; cursor:wait; }
 .localAiNote { flex-shrink:0; color:var(--abs-muted); font-size:12px; line-height:1.55; }
 /* Au-delà de la hauteur disponible dans la sidebar, la section
@@ -381,21 +484,32 @@ const breadcrumbs = computed(() => {
 .localAiResult { border-top:1px solid var(--abs-surface-2); padding-top:10px; padding-right:4px; display:grid; gap:8px; flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; }
 .localAiResult:focus-visible { outline:2px solid var(--abs-accent-soft); outline-offset:-2px; }
 .localAiCaption { color:var(--abs-muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
-.localAiAnswer { color: var(--abs-muted); font-size:13px; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
-.localAiError { color:#fca5a5; font-size:12px; line-height:1.55; }
-.navigation { flex:1; min-height:clamp(48px, 15%, 120px); overflow-y:auto; overflow-x:hidden; padding:6px 10px 30px; }
-.resultCaption { padding:7px 10px; font-size:11px; color:var(--abs-muted); }
-.searchResult { display:flex; align-items:flex-start; gap:9px; padding:10px; font-size:12px; color:var(--abs-muted); text-decoration:none; border-left:2px solid transparent; }
+.localAiAnswer { color:var(--abs-text); font-size:13px; line-height:1.45; white-space:pre-wrap; overflow-wrap:anywhere; }
+.localAiError { color:var(--abs-danger); font-size:12px; line-height:1.55; }
+.navigation { flex:1; min-height:clamp(48px, 15%, 120px); overflow-y:auto; overflow-x:hidden; padding:0 4px 8px 0; }
+.resultCaption { padding:0 0 6px; font-size:12px; color:var(--abs-muted); }
+.searchResult { display:flex; align-items:flex-start; gap:9px; padding:7px 0; font-size:13px; font-weight:600; color:var(--abs-text); text-decoration:none; border-left:2px solid transparent; }
+.localAiResult .searchResult { color:var(--abs-accent-soft); font-weight:400; }
 .searchResult i { margin-top:2px; color:var(--abs-muted); }
 .searchResult span { min-width:0; overflow-wrap:anywhere; }
 .searchResult small { display:block; color:var(--abs-muted); font-size:10px; margin-top:3px; }
 .searchResult:hover, .resultActive { background:var(--abs-line); color:var(--abs-accent-soft); }
 .noResults { color:var(--abs-muted); font-size:12px; padding:12px; }
-.main { display:flex; flex:1; min-height:0; min-width:0; overflow-y:auto; overflow-x:hidden; background:var(--abs-bg); }
-.articleArea { width:100%; min-width:0; padding:32px clamp(20px, 5vw, 74px) 64px; }
-.content { max-width:980px; margin:0 auto; }
-.breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--abs-muted); font-size:11px; line-height:1.5; margin-bottom:33px; }
-.breadcrumb a { color:var(--abs-muted); text-decoration:none; }
+.main, .articleArea { min-width:0; }
+.home .main { max-width:900px; }
+.index { margin-top:14px; font-size:12px; color:var(--abs-accent-soft); }
+.index summary { cursor:pointer; }
+.index[open] summary { margin-bottom:16px; }
+.content { padding:28px; }
+.introduction { display:grid; gap:14px; font-size:14px; }
+.introduction h1 { font-size:32px; font-weight:800; }
+.introduction h2 { font-size:17px; font-weight:700; }
+.introduction a { color:inherit; }
+.introduction a:hover { color:var(--abs-accent-soft); text-decoration:underline; }
+.introduction p:first-of-type, .introduction p:last-of-type { color:var(--abs-muted); }
+.introduction p:last-of-type { font-size:12px; }
+.breadcrumb { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--abs-muted); font-size:12px; margin-bottom:14px; }
+.breadcrumb a { color:var(--abs-accent-soft); font-weight:500; text-decoration:none; }
 .breadcrumb a:hover { color:var(--abs-accent-soft); }
 .breadcrumb > i { font-size:8px; }
 .documentMeta { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:9px; border-bottom:1px solid var(--abs-line); padding-bottom:13px; margin-bottom:28px; color:var(--abs-muted); font-size:10px; }
@@ -415,17 +529,17 @@ const breadcrumbs = computed(() => {
 .markdown :global(li) { padding-left:3px; margin:4px 0; }
 .markdown :global(li > ul), .markdown :global(li > ol) { margin:6px 0; }
 .markdown :global(a) { color:var(--abs-accent-soft); text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--abs-accent-soft) 40%, transparent); text-underline-offset:3px; }
-.markdown :global(a:hover) { color:var(--color-white); }
+.markdown :global(a:hover) { color:var(--abs-text); }
 .markdown :global(strong) { color:var(--abs-text); }
-.markdown :global(code) { font-size:12px; color:#9de1d9; background:var(--abs-surface); border:1px solid var(--abs-line); padding:2px 5px; border-radius:3px; }
+.markdown :global(code) { font-size:12px; color:var(--abs-accent-soft); background:var(--abs-surface-2); border:1px solid var(--abs-line); padding:2px 5px; border-radius:3px; }
 .markdown :global(pre) { padding:17px 20px; overflow-x:auto; border:1px solid var(--abs-line); border-left:3px solid var(--abs-accent); background:#101827; border-radius:var(--radius-md); line-height:1.6; }
-.markdown :global(pre code) { border:0; padding:0; color: var(--abs-muted); background:transparent; font-size:12px; white-space:pre; }
+.markdown :global(pre code) { border:0; padding:0; color:#e8eef7; background:transparent; font-size:12px; white-space:pre; }
 .markdown :global(blockquote) { padding:10px 17px; border-left:3px solid var(--abs-accent); background:var(--abs-surface); color:var(--abs-muted); }
 .markdown :global(blockquote p:last-child) { margin-bottom:0; }
 .markdown :global(table) { display:block; width:100%; overflow-x:auto; border-collapse:collapse; font-size:12px; }
 .markdown :global(th), .markdown :global(td) { padding:10px 13px; border:1px solid var(--abs-surface-2); text-align:left; }
 .markdown :global(th) { background:var(--abs-surface); color:var(--abs-text); font-weight:700; }
-.markdown :global(tr:nth-child(even)) { background:rgba(30,41,59,.3); }
+.markdown :global(tr:nth-child(even)) { background:var(--abs-surface-2); }
 .markdown :global(img) { display:block; max-width:100%; height:auto; margin:20px 0; border:1px solid var(--abs-line); border-radius:var(--radius-md); }
 .markdown :global(hr) { border-top:1px solid var(--abs-line); margin:30px 0; }
 .markdown :global(input[type="checkbox"]) { margin-right:7px; }
@@ -438,21 +552,46 @@ const breadcrumbs = computed(() => {
 .missing p { color:var(--abs-muted); margin-bottom:22px; }
 .missing a { color:var(--abs-accent-soft); }
 .backdrop { display:none; }
+@media (max-width:1100px) {
+  .layout { grid-template-columns:320px minmax(0, 1fr); padding:24px; }
+  .header { padding-inline:24px; }
+  .headerCaption { display:none; }
+}
 @media (max-width:850px) {
-  .sidebar { position:absolute; top:0; bottom:0; left:0; z-index:22; width:min(310px,calc(100vw - 45px)); transform:translateX(-103%); visibility:hidden; transition:transform .18s ease; box-shadow:0 10px 30px rgb(0 0 0 / .28); }
-  .sidebarOpen { transform:translateX(0); visibility:visible; }
-  .backdrop { display:block; position:absolute; inset:0; z-index:21; background:rgba(2,6,23,.65); }
-  .menuToggle { display:block; }
-  .articleArea { padding:22px 20px 45px; }
-  .breadcrumb { margin-bottom:24px; }
+  .layout { grid-template-columns:minmax(0, 1fr); padding:16px; }
+  .header { padding:12px 16px; }
+  .sidebar { position:static; height:min(520px, calc(100dvh - 108px)); }
+  .sidebar:has(.localAi) { height:min(700px, calc(100dvh - 108px)); }
+  .shell:not(.home) .sidebar {
+    position:fixed;
+    z-index:22;
+    inset:12px auto auto 12px;
+    height:calc(100dvh - 24px);
+    width:min(380px, calc(100vw - 56px));
+    visibility:hidden;
+    transform:translateX(-110%);
+    transition:transform .18s ease;
+  }
+  .shell:not(.home) .sidebarOpen { visibility:visible; transform:none; }
+  .backdrop { display:block; position:fixed; inset:0; z-index:21; background:rgba(2,6,23,.65); }
+  .shell:not(.home) .menuToggle { display:block; }
+  .content { padding:16px; }
+  .introduction h1 { font-size:24px; }
+  .tryLink { display:none; }
 }
 @media (max-width:480px) {
-  .header { padding:0 11px; }
-  .tryLink { display:none; }
-  .userName { padding-left:12px; }
-  .headerRight { gap:5px; }
+  .header { padding:12px; }
+  .userName { padding-left:10px; }
+  .userName span { display:none; }
+  .userChip { max-width:36vw; }
+  .headerRight { gap:3px; }
   .documentMeta > span:last-child { text-align:left; }
   .markdown :global(pre) { padding:12px; }
+}
+@media (max-height:620px) {
+  .sidebar { position:static; height:520px; max-height:none; }
+  .shell:not(.home) .sidebar { overflow-y:auto; }
+  .panel { min-height:365px; }
 }
 @media (prefers-reduced-motion:reduce) { .sidebar { transition:none; } }
 
@@ -517,4 +656,4 @@ const breadcrumbs = computed(() => {
   .markdown :global(.docs-diagram-toolbar) { padding:7px 9px; }
   .markdown :global(.docs-diagram-title) { font-size:9px; }
 }
-.layout{gap:20px;padding:20px}.sidebar{border:1px solid var(--abs-line);border-radius:20px}.content{background:var(--abs-surface);border:1px solid var(--abs-line);border-radius:20px;padding:28px}@media(max-width:820px){.layout{padding:12px;gap:12px}.content{padding:20px}}</style>
+</style>

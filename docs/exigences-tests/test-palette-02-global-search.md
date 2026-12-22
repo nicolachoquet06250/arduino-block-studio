@@ -3,7 +3,7 @@ id: "TEST-PALETTE-02"
 titre: "Exigence de test — searches globally by title, keyword, accent and category irrespective of current selection"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-17"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — searches globally by title, keyword, accent and category irrespective of current selection
@@ -14,7 +14,7 @@ Nouvelle navigation hiérarchique de la palette d'ArduinoBlock Studio.
 
 ## Objectifs
 
-Vérifier recherche PWM, I²C, moteur, absence de résultat et retour à la catégorie.
+Vérifier la recherche de PWM, I²C et moteur, l’absence de résultat et le retour à la catégorie. Le raccourci E/S efface la recherche active et affiche le bloc Configurer Broche avec ses valeurs par défaut.
 
 ## Description
 

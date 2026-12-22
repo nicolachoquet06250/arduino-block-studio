@@ -1,12 +1,12 @@
 ---
 id: "SPEC-25"
-titre: "Espace de montage adaptatif sans refonte"
+titre: "Espace de montage adaptatif"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
-# Espace de montage adaptatif sans refonte
+# Espace de montage adaptatif
 
 ## Contexte
 
@@ -14,15 +14,15 @@ Fonctionnalité responsive et/ou stratégie E2E ajoutée à ArduinoBlock Studio.
 
 ## Objectifs
 
-Espace de montage adaptatif sans refonte.
+Espace de montage adaptatif.
 
 ## Description
 
-Préserver au-delà de 1024 px la structure, les dimensions et les styles d’origine. Sur mobile et tablette, laisser l’espace central occuper la largeur disponible et rendre son contenu accessible sans défilement horizontal global. Garder les familles de couleurs, la structure de bloc et les espacements initiaux.
+Le programme occupe la largeur disponible jusqu’à 860 px. Les instructions imbriquées suivent la largeur du conteneur. Le panneau central défile indépendamment des tiroirs, des commandes de l’éditeur et du reste de la page. Une marge à gauche donne accès aux points d’arrêt sur écran tactile.
 
 ## Contraintes et limites
 
-Aucune modification des couleurs, des cartes ou de la disposition desktop. Une tablette iPad simulée par Chromium ne remplace pas un test physique sur Safari.
+La largeur minimale de 190 px par pièce peut entraîner un défilement interne pour les imbrications profondes. Une tablette iPad simulée par Chromium ne remplace pas un test physique sur Safari.
 
 ## Validation
 

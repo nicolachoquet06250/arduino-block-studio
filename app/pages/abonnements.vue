@@ -41,32 +41,14 @@ useSeoMeta({
 
 <style module>
 .page {
-  --bg: var(--abs-bg); --fg: var(--abs-text); --muted: var(--abs-muted); --line: var(--abs-line);
-  --accent: var(--abs-accent); --cta: var(--abs-accent); --on-cta: var(--abs-on-accent); --mint: var(--abs-accent-soft);
-  --surface: var(--abs-surface); --badge: var(--abs-amber-bg); --badge-text: var(--abs-amber-soft); --shadow: #163f3b4d;
-  --night-bg: var(--abs-night); --night-fg: var(--abs-night-text); --night-muted: var(--abs-night-muted);
-  --night-line: var(--abs-night-line); --night-accent: var(--abs-night-accent); --night-cta: var(--abs-teal);
-  --night-on-cta: var(--abs-on-accent); --night-mint: var(--abs-night-accent); --night-surface: var(--abs-night-surface);
-  --night-badge: var(--abs-night-badge); --night-badge-text: var(--abs-night-badge-text); --night-shadow: var(--abs-night);
-  color-scheme: light; min-height: 100vh; background: var(--bg); color: var(--fg);
-  font-family: Inter, system-ui, sans-serif; user-select: text;
+  --accent: var(--abs-accent);
+  --line: var(--abs-line);
+  min-height: 100vh;
+  background: var(--abs-bg);
+  color: var(--abs-text);
+  font-family: var(--abs-font);
 }
-.page[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: var(--night-bg); --fg: var(--night-fg); --muted: var(--night-muted);
-  --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
-  --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
-  --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
-}
-@media (prefers-color-scheme: dark) {
-  .page[data-theme="system"] {
-    color-scheme: dark;
-    --bg: var(--night-bg); --fg: var(--night-fg); --muted: var(--night-muted);
-    --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
-    --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
-    --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
-  }
-}
+.page[data-theme="light"] { color-scheme: light; }
 .page :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 .shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
 @media (max-width: 800px) { .shell { width: calc(100% - 48px); } }

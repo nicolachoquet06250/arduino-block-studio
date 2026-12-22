@@ -52,10 +52,10 @@ const { copyCode, downloadCode } = useCodeExport()
 <template>
   <div id="tab-code"  :class="$style.codePanel">
     <div  :class="$style.codeActions">
-      <button  @click="copyCode(code)" :class="$style.button2"><i class="fa-solid fa-copy" /><span>Copier</span></button>
-      <button  @click="downloadCode(code)" :class="$style.button1"><i class="fa-solid fa-download" /><span>Télécharger .ino</span></button>
+      <button  @click="copyCode(code)"><i class="fa-solid fa-copy" /><span>Copier</span></button>
+      <button  @click="downloadCode(code)" :class="$style.download"><i class="fa-solid fa-download" /><span>Télécharger .ino</span></button>
     </div>
-    <pre ref="scrollBox" :class="$style.pre1"><code id="code-output"><span v-for="(line, index) in lines" :key="index"
+    <pre ref="scrollBox" :class="$style.code"><code id="code-output"><span v-for="(line, index) in lines" :key="index"
       :data-code-line="index + 1"
       :class="[selectedLine(index + 1) && $style.highlightedLine, $style.codeLine]"
       @click="clickCodeLine(index + 1)">{{ line }}{{ index < lines.length - 1 ? '\n' : '' }}</span></code></pre>
@@ -64,107 +64,41 @@ const { copyCode, downloadCode } = useCodeExport()
 
 <style module>
 .codePanel {
-display: flex;
-flex: 1;
-flex-direction: column;
-overflow: hidden;
-
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--abs-text);
+  background: var(--abs-surface);
 }
-
 .codeActions {
-display: flex;
-justify-content: flex-end;
-:where(& > :not(:last-child)) {
-    --ui-space-x-reverse: 0;
-    margin-inline-start: calc(calc(var(--spacing) * 2) * var(--ui-space-x-reverse));
-    margin-inline-end: calc(calc(var(--spacing) * 2) * calc(1 - var(--ui-space-x-reverse)));
-  }
-border-bottom-style: var(--ui-border-style);
-border-bottom-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-surface);
-padding: calc(var(--spacing) * 2);
-
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  border-bottom: 1px solid var(--abs-line);
+  padding: 8px;
 }
-
-.button2 {
-display: flex;
-align-items: center;
-:where(& > :not(:last-child)) {
-    --ui-space-x-reverse: 0;
-    margin-inline-start: calc(calc(var(--spacing) * 1) * var(--ui-space-x-reverse));
-    margin-inline-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--ui-space-x-reverse)));
-  }
-border-radius: 0.25rem;
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--abs-muted);
-background-color: var(--abs-muted);
-padding-inline: calc(var(--spacing) * 2.5);
-padding-block: calc(var(--spacing) * 1);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--abs-muted);
-transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
-transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
-transition-duration: var(--ui-duration, var(--default-transition-duration));
-&:hover {
-    @media (hover: hover) {
-      background-color: var(--abs-muted);
-    }
-  }
-
+.codeActions button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--abs-line);
+  border-radius: 7px;
 }
-
-.button1 {
-display: flex;
-align-items: center;
-:where(& > :not(:last-child)) {
-    --ui-space-x-reverse: 0;
-    margin-inline-start: calc(calc(var(--spacing) * 1) * var(--ui-space-x-reverse));
-    margin-inline-end: calc(calc(var(--spacing) * 1) * calc(1 - var(--ui-space-x-reverse)));
-  }
-border-radius: 0.25rem;
-background-color: var(--abs-accent);
-padding-inline: calc(var(--spacing) * 2.5);
-padding-block: calc(var(--spacing) * 1);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
---ui-font-weight: var(--font-weight-medium);
-font-weight: var(--font-weight-medium);
-color: var(--color-white);
---ui-shadow: 0 1px 3px 0 var(--ui-shadow-color, rgb(0 0 0 / 0.1)), 0 1px 2px -1px var(--ui-shadow-color, rgb(0 0 0 / 0.1));
-box-shadow: var(--ui-inset-shadow), var(--ui-inset-ring-shadow), var(--ui-ring-offset-shadow), var(--ui-ring-shadow), var(--ui-shadow);
-transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --ui-gradient-from, --ui-gradient-via, --ui-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter, display, visibility, content-visibility, overlay, pointer-events;
-transition-timing-function: var(--ui-ease, var(--default-transition-timing-function));
-transition-duration: var(--ui-duration, var(--default-transition-duration));
-&:hover {
-    @media (hover: hover) {
-      background-color: var(--abs-accent);
-    }
-  }
-
+.codeActions button:hover { border-color: var(--abs-accent); }
+.download { background: var(--abs-teal); color: var(--abs-slate); }
+.codeLine { cursor: pointer; }
+.codeLine:hover { background: var(--abs-surface-2); }
+.highlightedLine { background: var(--abs-accent-bg); color: var(--abs-accent-soft); }
+.code {
+  flex: 1;
+  overflow: auto;
+  background: var(--abs-surface);
+  color: var(--abs-text);
+  padding: 16px;
+  font: 12px/1.6 var(--abs-font-code);
 }
-
-.codeLine { cursor:pointer; }
-.codeLine:hover { background:var(--abs-line); }
-.highlightedLine { background:color-mix(in srgb, var(--abs-accent) 20%, transparent); color:var(--abs-text); }
-.pre1 {
-flex: 1;
-overflow: auto;
-background-color: var(--abs-surface);
-padding: calc(var(--spacing) * 4);
-font-family: var(--font-mono);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
---ui-leading: var(--leading-relaxed);
-line-height: var(--leading-relaxed);
-color: var(--abs-success);
-
-}
-
-/* LOT2-A panneau code Light */
-:global([data-theme="light"]) .codePanel { background: var(--abs-surface); color: var(--abs-text); border-left: 1px solid var(--abs-line); }
-:global([data-theme="light"]) .pre { background: var(--abs-surface-2); color: var(--abs-text); }
-
-:global([data-theme=light]) .codeActions,:global([data-theme=light]) .pre{background:var(--abs-surface);color:var(--abs-text)}:global([data-theme=light]) .codeLine{color:var(--abs-text)}</style>
+</style>

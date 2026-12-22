@@ -3,7 +3,7 @@ id: "SPEC-22"
 titre: "Panneau gauche repliable mobile et tablette"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Panneau gauche repliable mobile et tablette
@@ -18,11 +18,11 @@ Panneau gauche repliable mobile et tablette.
 
 ## Description
 
-À 1024 px et moins, la palette native devient un tiroir superposé, fermé au démarrage. Le bouton « Blocs » le déplie et le replie ; le fond masquant et la touche Échap ferment les tiroirs. Le tiroir peut atteindre 448 px sur tablette ; sur un téléphone étroit, la navigation et la liste de blocs s'empilent et défilent séparément. Les icônes des catégories restent à gauche des libellés même lorsqu'ils passent sur deux lignes, sans dépasser de la colonne. Les cartes de blocs et leurs couleurs restent identiques.
+À 1024 px et moins, la palette native devient un tiroir superposé, fermé au démarrage. Le bouton « Blocs » le déplie et le replie ; le fond masquant et la touche Échap ferment les tiroirs. Le tiroir mesure au plus 358 px et conserve une marge extérieure minimale de 30 px. La navigation précède la liste des blocs et les deux zones défilent séparément. Les icônes des catégories restent à gauche des libellés même lorsqu'ils passent sur deux lignes, sans dépasser de la colonne. Les aperçus utilisent les mêmes couleurs métier que sur ordinateur.
 
 ## Contraintes et limites
 
-Aucune modification des couleurs, des cartes ou de la disposition desktop. Une tablette iPad simulée par Chromium ne remplace pas un test physique sur Safari.
+Une tablette iPad simulée par Chromium ne remplace pas un test physique sur Safari.
 
 ## Validation
 

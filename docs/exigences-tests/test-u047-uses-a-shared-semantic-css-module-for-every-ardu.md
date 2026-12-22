@@ -3,7 +3,7 @@ id: "TEST-U047"
 titre: "Exigence de test — uses a shared semantic CSS Module for every Arduino block family"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — uses a shared semantic CSS Module for every Arduino block family
@@ -32,18 +32,7 @@ Le test **TEST-U047** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(colors).toContain(`.${name} { background-color: ${background}`)
-expect(read(`app/components/${file}`)).toContain('blockColors[')
-expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
-expect(declarations).toContain(`gap: ${gap}px;`)
-expect(start, `.${selector}`).toBeGreaterThan(-1)
-expect(declarations, `.${selector}`).toContain('gap: 8px;')
-expect(declarations, `.${selector}`).not.toContain('margin-inline-end:')
-expect(start, `.${selector}`).toBeGreaterThan(-1)
-```
+La palette et les pièces de l’éditeur importent le module `blockColors.module.css`. Chaque famille expose sa couleur métier via `--block-color`. Les onze valeurs sont contrôlées.
 
 ### Traçabilité
 

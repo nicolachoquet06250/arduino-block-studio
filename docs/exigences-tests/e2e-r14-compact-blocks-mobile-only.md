@@ -3,7 +3,7 @@ id: "E2E-R14"
 titre: "Exigence de test — blocs compacts uniquement sur smartphone"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-18"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — blocs compacts uniquement sur smartphone
@@ -20,7 +20,7 @@ Vérifier automatiquement les espacements, la hauteur visuelle et la présence d
 
 ### Exigence vérifiable
 
-Sous 390 px de largeur, l'espacement des cartes doit être de 6 px et leur padding supérieur de 7 px ; le bouton de suppression doit être visible. À 820 px, l'espacement original de 10 px et le padding de 12 px doivent être conservés.
+À 390 px de largeur, l’en-tête d’une instruction réserve 12 px en haut et 6 px entre le titre et les champs. Le bouton de suppression reste visible. À 820 px, ces valeurs passent à 14 et 10 px.
 
 ### Implémentation du test
 

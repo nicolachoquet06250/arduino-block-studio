@@ -14,7 +14,7 @@ La page `app/pages/admin.vue` dessert le menu mobile et la navigation sur ordina
 
 ## Objectifs
 
-La recherche de l’en-tête transmet le paramètre q à la liste des utilisateurs. La liste ne conserve que les noms correspondants, quelle que soit la casse. Vider le champ rétablit les résultats.
+La recherche de l’en-tête transmet le paramètre q à la liste des utilisateurs. La liste ne conserve que les noms correspondants, quelle que soit la casse. Vider le champ rétablit les résultats. Le bouton « Fiche client » transmet le compte choisi à la recherche de modération.
 
 ## Description
 

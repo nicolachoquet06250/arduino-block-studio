@@ -18,6 +18,8 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
+- [COMP-EDITOR-LINK — Liens de projet vers l’éditeur](comp-editor-link.md) — [`tests/components/editorProjectLink.test.ts`](../../tests/components/editorProjectLink.test.ts)
+
 - [E2E-SAAS-01 — home Nuxt, landing réelle](e2e-saas-01.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-02 — /api/health ok](e2e-saas-02.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-03 — route éditeur charge l'éditeur existant](e2e-saas-03.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
