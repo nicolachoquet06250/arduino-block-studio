@@ -58,7 +58,7 @@ describe('landing page', () => {
     const wrapper = mount(LandingPage)
     try {
       expect(wrapper.text()).toContain('Sans compte · Sans installation')
-      expect(wrapper.text()).not.toContain('Sans installation')
+      expect(wrapper.text()).toContain('Sans installation')
       expect(wrapper.get('#fonctionnalites').text()).toContain('navigateur compatible')
       expect(wrapper.get('#fonctionnalites').findAll('li')).toHaveLength(3)
     } finally { wrapper.unmount() }
