@@ -68,6 +68,9 @@ test('E2E-DOCS-03: readers can search the whole tree and return home via the bra
   // = Se connecter / Essayer gratuitement comme la home.
   const brand = page.locator('header a[aria-label="Arduino Block Studio — Accueil"]')
   await expect(brand).toHaveAttribute('href', '/')
+  const logo = brand.locator('img[data-brand-logo]')
+  await expect(logo).toBeVisible()
+  await expect(logo).toHaveAttribute('src', '/figma-public/pictogramme.png')
   await expect(page.locator('header [data-docs-login]')).toBeVisible()
   await expect(page.locator('header [data-docs-user-chip]')).toHaveCount(0)
   await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
@@ -95,7 +98,7 @@ test('E2E-DOCS-03: readers can search the whole tree and return home via the bra
   await results.getByRole('link').first().click()
   await expect(page.locator('[data-docs-markdown]')).toContainText('EEPROM')
   // Le titre / logo ramène à la home (plus l'éditeur).
-  await brand.click()
+  await logo.click()
   await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
 })
 

@@ -22,7 +22,7 @@ Le lecteur présente une navigation hiérarchique **sans répertoire dupliqué**
 
 Sur `/docs/`, [DocsOverview](../../app/components/DocsOverview.vue) affiche les guides, le nombre de fiches et les cinq familles de blocs. Son lien Documentation ouvre l’index Markdown complet `docs/README.md` sur `/docs/?index=1`. Les liens directs vers les ancres de cet index restent valables. Le fichier `docs/technique/architecture.md` devient `/docs/technique/architecture/` et les `README.md` imbriqués deviennent la route du répertoire.
 
-La [page Nuxt](../../app/pages/docs/[[...slug]].vue) utilise le thème des pages publiques et leur pied de page. Son en-tête affiche la marque textuelle « Arduino Block Studio », le suffixe éventuel du compte et « Documentation et référence des blocs ». La marque renvoie à l’accueil. Les actions de connexion, de profil et de déconnexion suivent [SPEC-90](90-header-documentation-liens-aide.md).
+La [page Nuxt](../../app/pages/docs/[[...slug]].vue) utilise le thème des pages publiques et leur pied de page. Sur l’accueil de la documentation et sur chaque fiche, le pictogramme de l’accueil du site apparaît à gauche du titre « Arduino Block Studio » et du sous-titre « Documentation et référence des blocs ». Le titre reprend le suffixe éventuel du compte. Le pictogramme et les deux lignes de texte forment un seul lien vers l’accueil du site. Les actions de connexion, de profil et de déconnexion suivent [SPEC-90](90-header-documentation-liens-aide.md).
 
 Le sommaire précède l’article sur l’accueil mobile. Sur les fiches mobiles, le bouton de l’en-tête le déplie à la demande. Les réponses et sources ne sont affichées qu’après une recherche réelle et selon les conditions de [SPEC-85](85-ia-gemini-serveur-interactions-streaming.md).
 

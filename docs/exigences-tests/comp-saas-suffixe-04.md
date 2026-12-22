@@ -3,7 +3,7 @@ id: "COMP-SAAS-SUFFIXE-04"
 titre: "Exigence de test — marque publique et marque de l’éditeur, suffixe et titre de documentation"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-20"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — marque publique et marque de l’éditeur, suffixe et titre de documentation
@@ -23,7 +23,7 @@ Valider automatiquement : marque publique et marque de l’éditeur, suffixe et 
 
 - Fichier de test : [`tests/components/brandMark.test.ts`](../../tests/components/brandMark.test.ts)
 - Nom / identification : `COMP-SAAS-SUFFIXE-04: marque publique et marque de l’éditeur, suffixe et titre de documentation`
-- La marque publique affiche le pictogramme Figma et ArduinoBlock avec le suffixe du compte. L’éditeur conserve ses dimensions. La documentation emploie la marque textuelle et le même suffixe. Les données du dashboard sont disponibles dès le rendu serveur.
+- La marque publique affiche le pictogramme Figma et ArduinoBlock avec le suffixe du compte. L’éditeur conserve ses dimensions. Dans la documentation, le lien de la marque utilise `BrandMark` et reprend le suffixe du compte via `brandHeaderLine(docsTitleSuffix)`. Les données du dashboard sont disponibles dès le rendu serveur.
 
 ## Contraintes et limites
 

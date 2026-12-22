@@ -3,7 +3,7 @@ id: "ADR-0045"
 titre: "Marque unique BrandMark, suffixe du titre en base réservé Classe & Pro, dashboard SSR via useRequestFetch"
 type: "adr"
 statut: "adopté"
-mise_a_jour: "2026-12-20"
+mise_a_jour: "2026-12-22"
 ---
 
 # Marque unique, suffixe du titre et dashboard SSR
@@ -28,10 +28,13 @@ rempli sans fuite de données entre utilisateurs.
 
 ### Décision constatée
 
-- **Marque unique** : `app/components/BrandMark.vue` porte le
-  pictogramme, le titre deux lignes et les seules dimensions
-  (44 px/17 px desktop, 36 px/14 px mobile ≤ 800 px). Tous les
-  headers l'utilisent ; aucun ne redéfinit de taille de marque.
+- **Marque unique**. Tous les en-têtes de marque utilisent
+  `app/components/BrandMark.vue`. Le composant conserve le pictogramme
+  même quand une page personnalise le texte dans son emplacement Vue.
+  La documentation y place le titre et son sous-titre. Comme sur
+  l’accueil et les abonnements, le pictogramme y mesure 44 × 44 px
+  à toutes les largeurs. Les en-têtes compacts passent à 36 × 36 px
+  jusqu’à 800 px de large. Les tailles de texte figurent dans la SPEC-91.
 - **Suffixe en base** : `users.title_suffix` nullable (migration
   Drizzle `0010`), préférence du compte comme le thème, éditée en
   Préférences. Droit décidé par le plan réel côté serveur

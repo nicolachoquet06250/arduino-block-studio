@@ -23,7 +23,9 @@ Mesurer la marque de chaque en-tête et vérifier que le plan Maker ne permet pa
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker`
-- Résultat attendu : Accueil et abonnements conservent le logo de 44 px et le titre en 17 px. Les autres pages avec logo passent de 44 et 17 px à 36 et 14 px sur mobile. La documentation emploie une marque textuelle en 16 px et un sous-titre en 12 px. Le champ de suffixe est désactivé en Maker et le serveur répond 403.
+- Le navigateur doit charger et décoder le pictogramme attendu sur chaque page contrôlée, y compris dans un guide de la documentation avec un compte connecté.
+- L’accueil et les abonnements conservent le logo de 44 × 44 px et le titre en 17 px. Le navigateur décode et affiche le même pictogramme (`/figma-public/pictogramme.png`) en 44 × 44 px sur tous les écrans, à la fois sur l’accueil de la documentation en visite anonyme et sur une fiche après connexion. À sa droite, le titre « Arduino Block Studio » reste en 16 px gras et le sous-titre en 12 px.
+- Sur la page de connexion, dans l’éditeur, le dashboard et l’administration, le logo passe de 44 à 36 px et le titre de 17 à 14 px jusqu’à 800 px de largeur d’écran. Le champ de suffixe est désactivé en Maker et le serveur répond 403.
 
 ## Contraintes et limites
 

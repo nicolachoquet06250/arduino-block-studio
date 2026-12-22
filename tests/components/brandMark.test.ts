@@ -1,3 +1,4 @@
+import './nuxtAutoImport'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -60,6 +61,7 @@ describe('marque unique et suffixe du titre', () => {
       'app/components/landing/LandingHeader.vue',
       'app/components/saas/SaasShell.vue',
       'app/components/AppHeader.vue',
+      'app/pages/docs/[[...slug]].vue',
     ]) {
       const source = read(header)
       expect(source, header).toContain('BrandMark')

@@ -25,10 +25,12 @@ const ariaLabel = computed(() => brandHeaderTitle(suffix.value, props.section))
 <template>
   <span :class="[$style.brandLogo, publicDesign && $style.publicBrand]" data-brand-mark :aria-label="ariaLabel">
     <img :src="publicDesign ? '/figma-public/pictogramme.png' : '/brand/pictogramme.webp'" :class="$style.brandIcon" data-brand-logo width="44" height="44" alt="" aria-hidden="true" />
-    <span :class="$style.brandWordmark">
-      <span :class="$style.brandWordmarkTitle" data-brand-title>{{ publicDesign ? 'Arduino' : 'Arduino ' }}<span :class="$style.brandAccent">Block</span><template v-if="suffix"> - {{ suffix }}</template></span>
-      <span :class="$style.brandWordmarkSection" data-brand-section>{{ section }}</span>
-    </span>
+    <slot>
+      <span :class="$style.brandWordmark">
+        <span :class="$style.brandWordmarkTitle" data-brand-title>{{ publicDesign ? 'Arduino' : 'Arduino ' }}<span :class="$style.brandAccent">Block</span><template v-if="suffix"> - {{ suffix }}</template></span>
+        <span :class="$style.brandWordmarkSection" data-brand-section>{{ section }}</span>
+      </span>
+    </slot>
   </span>
 </template>
 

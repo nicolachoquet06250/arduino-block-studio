@@ -2469,13 +2469,19 @@ test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis 
 test('E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker', async ({ page }, testInfo) => {
   test.setTimeout(180_000)
   const mobile = (page.viewportSize()?.width ?? 0) <= 800
-  const checkBrand = async (url: string, publicDesign = false) => {
-    await page.goto(url)
-    const logo = page.locator('[data-brand-logo]').first()
+  const checkLogo = async (publicDesign: boolean) => {
+    const logo = page.locator('[data-brand-mark] img[data-brand-logo]')
     const compact = mobile && !publicDesign
     await expect(logo).toBeVisible()
+    await expect(logo).toHaveAttribute('src', publicDesign ? '/figma-public/pictogramme.png' : '/brand/pictogramme.webp')
+    await logo.evaluate((image: HTMLImageElement) => image.decode())
     await expect(logo).toHaveCSS('width', compact ? '36px' : '44px')
     await expect(logo).toHaveCSS('height', compact ? '36px' : '44px')
+  }
+  const checkBrand = async (url: string, publicDesign = false) => {
+    await page.goto(url)
+    await checkLogo(publicDesign)
+    const compact = mobile && !publicDesign
     const title = page.locator('[data-brand-title]').first()
     await expect(title).toHaveText(publicDesign ? 'ArduinoBlock' : 'Arduino Block')
     await expect(title).toHaveCSS('font-size', compact ? '14px' : '17px')
@@ -2488,7 +2494,7 @@ test('E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker'
   await page.goto('docs/')
   const docs = page.locator('header [data-docs-brand]')
   await expect(docs).toBeVisible()
-  await expect(docs.locator('[data-brand-logo]')).toHaveCount(0)
+  await checkLogo(true)
   await expect(docs.locator('[data-brand-title]')).toHaveText('Arduino Block')
   await expect(docs.locator('[data-brand-section]')).toHaveText('Studio')
   for (const selector of ['[data-brand-title]', '[data-brand-section]']) {
@@ -2500,6 +2506,9 @@ test('E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker'
   await expect(subtitle).toHaveText('Documentation et référence des blocs')
   await expect(subtitle).toHaveCSS('font-size', '12px')
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.goto('docs/guides/allumer-une-led/ecrire/')
+  await expect(page.locator('[data-docs-user-chip]')).toBeVisible()
+  await checkLogo(true)
   await checkBrand('dashboard/preferences')
   await checkBrand('admin')
   // Maker : champ verrouillé dans les Préférences, refus serveur 403,

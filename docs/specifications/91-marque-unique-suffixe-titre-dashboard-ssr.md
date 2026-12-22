@@ -42,10 +42,11 @@ puis les onglets apparaissaient après l'affichage).
 
 ### Marque et variantes des maquettes publiques
 
-- `app/components/BrandMark.vue` affiche le pictogramme et le titre sur deux lignes, « Arduino Block [- suffixe] » puis « Studio ».
+- Par défaut, `app/components/BrandMark.vue` affiche le pictogramme et le titre sur deux lignes, « Arduino Block [- suffixe] » puis « Studio ».
 - Sur l’accueil et `/abonnements`, `LandingHeader` utilise la variante `public-design`. La première ligne s’écrit « ArduinoBlock [- suffixe] ». Le pictogramme de 44 × 44 px et les deux lignes en 17 px gardent les mêmes dimensions sur mobile.
-- Sur les autres pages avec pictogramme (connexion, éditeur, dashboard, administration), la marque mesure 44 × 44 px pour le logo et 17 px pour le titre. Jusqu’à 800 px de large, ces dimensions passent à 36 × 36 px et 14 px. Un suffixe long est tronqué visuellement.
-- `app/pages/docs/[[...slug]].vue` affiche la marque textuelle « Arduino Block [- suffixe] Studio » en 16 px gras, suivie de « Documentation et référence des blocs » en 12 px. Le lien renvoie vers l’accueil.
+- `app/pages/docs/[[...slug]].vue` utilise `BrandMark` avec `public-design` pour afficher le pictogramme de l’accueil en 44 × 44 px sur tous les écrans. La page fournit au composant son propre texte à droite du pictogramme via le slot par défaut. Le titre « Arduino Block [- suffixe] Studio » en 16 px gras surmonte le sous-titre « Documentation et référence des blocs » en 12 px. L’ensemble renvoie vers l’accueil.
+  Si le suffixe est tronqué, le lien garde son nom accessible complet. Les actions passent à la ligne quand la largeur disponible ne permet plus de les afficher à côté du titre.
+- Sur la page de connexion, dans l’éditeur, le dashboard et l’administration, la marque mesure 44 × 44 px pour le logo et 17 px pour le titre. Jusqu’à 800 px de large, ces dimensions passent à 36 × 36 px et 14 px. Un suffixe long est tronqué visuellement.
 - Les écrans de chargement statiques (éditeur, VR) n'affichent plus
   le suffixe codé en dur : « Arduino Block » / « Studio ».
 

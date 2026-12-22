@@ -41,7 +41,12 @@ portait aucun lien.
 
 ### Header documentation
 
-- À gauche, la marque « Arduino Block Studio » avec le suffixe éventuel du compte renvoie à `/`. « Documentation et référence des blocs » apparaît en dessous.
+- À gauche, un seul lien vers `/` regroupe le pictogramme de l’accueil
+  (`/figma-public/pictogramme.png`), le titre « Arduino Block Studio »
+  avec le suffixe éventuel du compte et, sous le titre, « Documentation et
+  référence des blocs ». Le pictogramme décoratif (`alt=""`) reste à gauche
+  du texte sur tous les écrans. Le nom accessible du lien reprend le titre
+  suivi de « — Accueil ».
 - À droite, les deux boutons Documentation / Éditeur sont
   abandonnés. Connecté : vignette profil / déconnexion identique à
   la home, au dashboard et à l'administration (`LandingHeader`,
@@ -101,8 +106,8 @@ inventé réduit au texte, prompt), composants
 `tests/components/docsPage.test.ts` (`COMP-DOCSWEB-01` mis à jour,
 `05` déconnecté, `06` connecté + déconnexion) et
 `tests/components/saasHelpAi.test.ts` (`COMP-SAAS-AIDE-07` lien
-direct Variable), e2e `E2E-DOCS-03` (brand home, header
-déconnecté) et `E2E-SAAS-51` (aide lien direct cliqué jusqu'à la
+direct Variable), e2e `E2E-DOCS-03` (pictogramme et titre du lien de
+retour à l’accueil, en-tête déconnecté) et `E2E-SAAS-51` (aide lien direct cliqué jusqu'à la
 page du bloc, header connecté, déconnexion, header déconnecté,
 captures). Validations complètes et CI de la PR #112.
 

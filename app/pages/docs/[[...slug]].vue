@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useSeoMeta } from '#imports'
+import BrandMark from '~/components/BrandMark.vue'
 import { docsEntries, docsHomeHref, findDocsPage, makeDocsTree } from '~/services/docsCatalog'
 import { renderDocsMarkdown } from '~/services/docsMarkdown'
 import { LOCAL_AI_CHANGE_EVENT, readLocalAiEnabled, resolveAiEngine, type LocalAiState } from '#shared/saas/localAiSearch'
@@ -200,8 +201,15 @@ const breadcrumbs = computed(() => {
     <div :class="$style.scrollArea">
       <header :class="$style.header">
         <NuxtLink to="/" :class="$style.brand" :aria-label="brandHeaderLine(docsTitleSuffix) + ' Studio — Accueil'" data-docs-brand>
-          <span><span data-brand-title>{{ brandHeaderLine(docsTitleSuffix) }}</span> <span data-brand-section>Studio</span></span>
-          <span :class="$style.subtitle" data-docs-subtitle>Documentation et référence des blocs</span>
+          <BrandMark public-design :title-suffix="docsTitleSuffix">
+            <span :class="$style.wordmark">
+              <span :class="$style.brandLine">
+                <span data-brand-title :title="docsTitleSuffix ? brandHeaderLine(docsTitleSuffix) : undefined">{{ brandHeaderLine(docsTitleSuffix) }}</span>
+                <span data-brand-section>Studio</span>
+              </span>
+              <span :class="$style.subtitle" data-docs-subtitle>Documentation et référence des blocs</span>
+            </span>
+          </BrandMark>
         </NuxtLink>
         <div :class="$style.headerRight">
           <span v-if="connected" :class="$style.userChip" data-docs-user-chip>
@@ -330,6 +338,7 @@ const breadcrumbs = computed(() => {
 </template>
 
 <style module>
+body:has(.shell) { min-width:0; }
 .shell {
   --docs-border:light-dark(#e2e8f0, var(--line));
   --docs-link:light-dark(#0f766e, var(--accent));
@@ -349,11 +358,14 @@ const breadcrumbs = computed(() => {
   align-items:center;
   justify-content:space-between;
   gap:12px;
-  padding:16px max(40px, (100% - 1360px) / 2);
+  padding:15px max(40px, (100% - 1360px) / 2);
   background:var(--surface);
   border:1px solid var(--docs-border);
 }
-.brand { display:grid; gap:2px; min-width:0; color:inherit; font-size:16px; font-weight:800; line-height:23px; text-decoration:none; overflow-wrap:anywhere; }
+.brand { min-width:0; color:inherit; text-decoration:none; }
+.wordmark { display:grid; gap:2px; min-width:0; font-size:16px; font-weight:800; line-height:23px; overflow-wrap:anywhere; }
+.brandLine { display:flex; flex-wrap:wrap; column-gap:4px; min-width:0; }
+.brandLine [data-brand-title] { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .subtitle { font-weight:400; font-size:12px; line-height:17px; color:var(--subtle); }
 .headerRight, .userChip { display:flex; align-items:center; gap:12px; }
 .headerRight a { text-decoration:none; }
@@ -500,8 +512,9 @@ const breadcrumbs = computed(() => {
   .markdown :global(pre) { padding:12px; }
 }
 @media (max-width:600px) {
-  .brand { max-width:200px; }
-  .headerRight { gap:6px; }
+  .header { flex-wrap:wrap; padding-block:16px; }
+  .brand { flex:1 0 180px; max-width:256px; }
+  .headerRight { gap:6px; margin-left:auto; }
   .planName, .tryLink { display:none; }
   .userName { max-width:24vw; }
   .loginLink { font-size:12px; }

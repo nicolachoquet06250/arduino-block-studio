@@ -22,7 +22,7 @@ Valider automatiquement : renders documentation with the public header, Markdown
 
 - Fichier de test : [`tests/components/docsPage.test.ts`](../../tests/components/docsPage.test.ts)
 - Nom / identification : `COMP-DOCSWEB-01: renders documentation with the public header, Markdown links and images`
-- Résultat attendu : La marque textuelle Arduino Block Studio, son sous-titre et le retour à l’accueil restent accessibles sur les fiches. Le sommaire mobile des fiches s’ouvre et se ferme. Les liens Markdown et les images continuent de fonctionner.
+- Sur une fiche, le lien vers `/` conserve le nom accessible « Arduino Block Studio — Accueil ». Il contient le pictogramme `/figma-public/pictogramme.png` avec `alt=""`, le titre « Arduino Block Studio » et le sous-titre « Documentation et référence des blocs ». Le sommaire mobile des fiches s’ouvre et se ferme. Les liens Markdown et les images continuent de fonctionner.
 
 ## Contraintes et limites
 
