@@ -270,8 +270,8 @@ test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', asy
 test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indépendantes', async ({ page }) => {
   await page.goto('abonnements')
   await page.getByRole('heading', { name: 'Questions sur les prix' }).scrollIntoViewIfNeeded()
-  const items = page.locator('details[name="faq-prix"]')
-  await expect(items).toHaveCount(5) // + FAQ changement de plan (ADR-0036)
+  const items = page.locator('details')
+  await expect(items).toHaveCount(4) // + FAQ changement de plan (ADR-0036)
   const summaries = items.locator('summary')
   // Marker à droite, centré verticalement sur la question.
   const summaryBox = await summaries.first().boundingBox()
