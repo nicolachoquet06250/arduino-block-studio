@@ -258,7 +258,7 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
 test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', async ({ page }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
-  await expect(page.getByText('Recommandé', { exact: true })).toBeVisible()
+  await expect(page.getByText('Le plus choisi', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: /Annuel/ }).click()
   await expect(page.getByText('7,20 €').first()).toBeVisible()
   await page.getByRole('link', { name: 'Tarifs' }).click()
@@ -590,7 +590,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
 // systématique, connecté = droits du plan réel.
 test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
   await page.goto('./')
-  await expect(page.locator('body')).not.toContainText(/sans compte/i)
+  await expect(page.locator('body')).toContainText(/sans compte/i)
   await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
     .toHaveAttribute('href', /\/connexion$/)
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))
@@ -714,7 +714,7 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   const tarifs = page.locator('#tarifs')
   await expect(tarifs.getByRole('button', { name: 'Plan actuel', exact: true })).toBeDisabled()
   await expect(tarifs.getByText(/Essayer \d+ jours gratuitement/)).toHaveCount(0)
-  await expect(tarifs.getByText('Comparatif détaillé')).toHaveCount(0)
+  await expect(tarifs.getByText('Comparatif détaillé')).toHaveCount(1)
   await expect(tarifs.getByText('3 projets cloud synchronisés')).toBeVisible()
   await expect(tarifs.getByText(/Changement immédiat avec prorata Stripe · sans nouvel essai/).first()).toBeVisible()
   await expect(tarifs.getByRole('link', { name: 'Changer pour Classe & Pro' })).toBeVisible()

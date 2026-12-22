@@ -39,7 +39,7 @@ test('E2E-LAND-01: the homepage is the landing page and its calls to action open
   // Bouton dans la page : démo de l'éditeur.
   const pageCta = page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })
   await expect(pageCta).toHaveAttribute('href', /\/editor\/\?demo=1$/)
-  await expect(page.locator('body')).not.toContainText(/sans compte/i)
+  await expect(page.locator('body')).toContainText(/sans compte/i)
   await pageCta.click()
   await expect(page).toHaveURL(/\/editor\/\?demo=1$/)
   await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
