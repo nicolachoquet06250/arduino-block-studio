@@ -3,7 +3,7 @@ id: "SPEC-78"
 titre: "Déploiement Alwaysdata du SaaS Nuxt 4"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-18"
+mise_a_jour: "2026-12-22"
 ---
 
 # Déploiement Alwaysdata du SaaS Nuxt 4
@@ -36,7 +36,9 @@ Pipeline de déploiement manuel (lot ultérieur, sur la branche SaaS puis sur la
 branche qui lui succédera ; déclenchement et environnements ci-dessous) :
 
 1. Installation des dépendances, typecheck, tests Vitest et Playwright.
-2. Build Nuxt 4 produisant le dossier `.output/`.
+2. En CI, `npm run build` exécute [le nettoyage de `.output/`](../../ci/clean-nuxt-output.mjs)
+   sur le runner avant que Nuxt 4 ne recrée ce dossier. Le build s'arrête si
+   le nettoyage échoue. Cette étape respecte le site déjà déployé.
 3. **Migrations Drizzle** versionnées appliquées à la base MySQL Alwaysdata ;
    **si une migration échoue, le déploiement est bloqué** et l'ancienne version
    continue de servir ([ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md)).

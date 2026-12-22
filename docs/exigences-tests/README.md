@@ -3,7 +3,7 @@ id: "GUIDE-EXIGENCES-TESTS"
 titre: "Registre des exigences de tests"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-22"
 ---
 
 # Registre des exigences de tests
@@ -655,3 +655,4 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [E2E-SAAS-50 — connexion et inscription déjà connecté redirigent selon l’arrivée](e2e-saas-50.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-51 — header documentation vignette profil, brand home, aide IA lien direct documentation](e2e-saas-51.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [UNIT-SAAS-DEPLOY-10 — installation Chromium Playwright retentée trois fois avant échec](unit-saas-deploy-10.md) — [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)
+- [UNIT-SAAS-DEPLOY-11 — Nettoyage de .output avant le build Nuxt en CI](unit-saas-deploy-11.md) — [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)

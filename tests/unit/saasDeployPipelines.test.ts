@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 // @ts-expect-error script .mjs sans types, importé pour tester la génération .env
 import { buildRuntimeEnv } from '../../scripts/generate-runtime-env.mjs'
 
@@ -44,6 +47,35 @@ function referencedSecrets(workflow: string): string[] {
 }
 
 describe('pipelines de déploiement manuels staging / production', () => {
+  it('nettoie uniquement .output avant le build Nuxt en CI', () => {
+    const script = 'ci/clean-nuxt-output.mjs'
+    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'))
+    expect(scripts.prebuild).toBe(`node ${script} && npm run prepare:compiler`)
+
+    const root = mkdtempSync(join(tmpdir(), 'nuxt-prebuild-'))
+    const run = (CI: string) => execFileSync(process.execPath, [script], {
+      cwd: root, env: { ...process.env, CI },
+    })
+    try {
+      mkdirSync(join(root, 'ci'))
+      copyFileSync(script, join(root, script))
+      const output = join(root, '.output')
+      mkdirSync(join(output, 'public', '_nuxt'), { recursive: true })
+      const asset = join(output, 'public', '_nuxt', 'ancien.css')
+      writeFileSync(asset, 'ancien')
+      writeFileSync(join(root, '.env'), 'exemple')
+
+      run('false')
+      expect(existsSync(asset)).toBe(true)
+      run('true')
+      expect(existsSync(output)).toBe(false)
+      run('true') // Un runner neuf peut démarrer sans .output.
+      expect(readFileSync(join(root, '.env'), 'utf8')).toBe('exemple')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('pipeline automatique push et PR checks et e2e sans déploiement', () => {
     expect(auto).toContain('push:')
     expect(auto).toContain('pull_request:')

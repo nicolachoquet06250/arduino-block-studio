@@ -3,7 +3,7 @@ id: "CI-SAAS-README"
 titre: "Pipelines SaaS — copie des workflows, déploiements manuels staging/production"
 type: "technique"
 statut: "implémenté"
-mise_a_jour: "2026-12-19"
+mise_a_jour: "2026-12-22"
 ---
 
 # Pipelines SaaS — copie des workflows et déploiements manuels
@@ -50,6 +50,19 @@ et il ajouterait un quatrième fichier à copier à la main. Toute
 modification d'un pipeline manuel doit être appliquée à l'autre.
 
 ## Description
+
+### Reconstruction de Nuxt en CI
+
+Chaque `npm run build` passe par le script `prebuild` de
+[`package.json`](../package.json). Avec `CI=true` ou `CI=1`,
+[`clean-nuxt-output.mjs`](clean-nuxt-output.mjs) supprime le dossier
+`.output/` du dépôt sur le runner avant la préparation du compilateur et la
+compilation Nuxt. Un dossier absent est accepté. Une erreur de suppression
+interrompt le build. Le script ne touche ni au fichier `.env` ni au site en ligne.
+
+Après un retour arrière, vérifier le SHA affiché par le job `checks`.
+Un build propre reproduit les sources du commit choisi. Le transfert SCP sur
+Alwaysdata reste une étape distincte des déploiements manuels.
 
 ### Environnements GitHub et secrets (mêmes noms, aucun préfixe)
 
