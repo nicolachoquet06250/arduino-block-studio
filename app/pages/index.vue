@@ -144,7 +144,7 @@ const benefits = [
 .skip { position: absolute; z-index: 4; left: 16px; top: 16px; padding: 10px 14px; background: var(--bg); color: var(--fg); transform: translateY(-180%); }
 .skip:focus { transform: none; }
 .shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
-.header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border-bottom: 1px solid var(--line); position: relative; }
+.header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border:none; position: relative; }
 .brand { display: inline-flex; gap: 10px; align-items: center; font-weight: 800; color: var(--fg); text-decoration: none; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
 .brand img { width: clamp(34px, 4vw, 50px); height: auto; }
 .accent, .link { color: var(--accent); }
@@ -165,7 +165,7 @@ const benefits = [
 .heroCopy > p { font-size: clamp(1.05rem, 1.55vw, 1.35rem); line-height: 1.45; color: var(--muted); margin: 20px 0; max-width: 33ch; }
 .actions { flex-wrap: wrap; gap: 12px 20px; }
 .heroVisual { min-width: 0; position: relative; margin: 0 1.5% 0 0; padding: 0 1% 8%; }
-.blocksShot, .wiringVisual img { width: 100%; height: auto; display: block; border: 1px solid #61767d; border-radius: 12px; background: #101820; box-shadow: 0 14px 28px var(--shadow), 0 3px 4px #0005; }
+.blocksShot, .wiringVisual img { width: 100%; height: auto; display: block; border:none; border-radius: 12px; background: #101820; box-shadow: 0 14px 28px var(--shadow), 0 3px 4px #0005; }
 .blocksShot { transform: rotate(3deg); }
 .hardware { position: absolute; z-index: 1; width: 64%; right: -3%; bottom: -7%; height: auto; pointer-events: none; }
 .features { padding: clamp(20px, 3vw, 39px) 0; scroll-margin-top: 18px; }
@@ -176,7 +176,7 @@ const benefits = [
 .benefits h3 { font-size: 1rem; line-height: 1.22; }
 .benefits p, .wiring p { color: var(--muted); line-height: 1.45; }
 .benefits p { margin-top: 4px; }
-.wiring { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: clamp(20px, 4vw, 65px); align-items: center; padding: clamp(22px, 3vw, 46px) 0; border-top: 1px solid var(--line); }
+.wiring { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: clamp(20px, 4vw, 65px); align-items: center; padding: clamp(22px, 3vw, 46px) 0; border:none; }
 .wiring p { margin: 14px 0 12px; max-width: 31ch; }
 .wiringVisual { min-width: 0; }
 .wiringVisual img { transform: rotate(-3.5deg); }
@@ -197,10 +197,10 @@ const benefits = [
   .shell { width: calc(100% - 32px); }
   .header { min-height: 64px; gap: 8px; }
   .navCta { display: none; }
-  .menuButton { display: inline-grid; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; }
+  .menuButton { display: inline-grid; place-items: center; width: 44px; min-height: 44px; border:none; border-radius: 8px; }
   .headerActions { gap: 6px; }
   .brand { gap: 6px; font-size: clamp(16px, 4.5vw, 21px); }
-  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border:none; border-radius: 10px; }
   .nav[data-open="true"] { display: grid; }
   .nav a { display: flex; min-height: 44px; align-items: center; }
   .hero { padding-block: 26px; gap: 22px; }
@@ -218,8 +218,8 @@ const benefits = [
   .headerActions { gap: 4px; }
 }
 @media (forced-colors: active) {
-  .button, .menuButton { border: 1px solid ButtonText; }
+  .button, .menuButton { border:none; }
 }
 .hero{grid-template-columns:1fr;justify-items:center;text-align:center;background:var(--abs-hero-bg);padding:64px 24px}.hero::before{display:none}.heroCopy{display:grid;justify-items:center;max-width:900px}.hero h1{font-size:clamp(40px,5vw,58px)}.hero h1 span{display:inline}.lead{margin-inline:auto}.ctaRow{justify-content:center}.heroVisual{width:min(920px,92vw);margin-top:44px}.wiringVisual img{transform:none}@media (max-width:800px){.hero{padding:40px 16px}.hero h1{font-size:36px}.heroVisual{width:94vw}}.hero{overflow:hidden}.hero h1{white-space:nowrap}@media (max-width:800px){.hero h1{white-space:normal}.heroVisual{width:88vw}}.hero{border-radius:0;margin:0}.heroNote{color:var(--abs-muted);font-size:.9rem;margin-top:14px}.heroActions a{padding:16px 28px;font-size:1.05rem}.features,.wiring{max-width:1180px;margin-left:auto;margin-right:auto}@media(max-width:720px){.hero{text-align:left}.heroActions{flex-direction:column;align-items:stretch}.heroActions a{width:100%;text-align:center}}@media(min-width:1280px){.heroCopy{max-width:1020px;margin:0 auto;text-align:center}.heroCopy h1,.heroCopy>p{max-width:none;margin-left:auto;margin-right:auto}.heroCopy>p{white-space:nowrap}}
-.hero{width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);border-radius:0}.actions{gap:16px}.actions a{flex:none;width:auto;white-space:nowrap;min-height:56px;padding:16px 30px;border-radius:999px;font-size:1.05rem;font-weight:700}.actions a+a{background:var(--abs-surface);color:var(--abs-text);border:1.5px solid var(--abs-line);text-decoration:none}.benefits i{display:none}.benefits li{grid-template-columns:1fr}.benefits{gap:28px;margin-top:36px}.wiring{max-width:1180px;margin-inline:auto}
+.hero{width:100vw;max-width:100vw;margin-inline:calc(50% - 50vw);border-radius:0}.actions{gap:16px}.actions a{flex:none;width:auto;white-space:nowrap;min-height:56px;padding:16px 30px;border-radius:999px;font-size:1.05rem;font-weight:700}.actions a+a{background:var(--abs-surface);color:var(--abs-text);border:none;text-decoration:none}.benefits i{display:none}.benefits li{grid-template-columns:1fr}.benefits{gap:28px;margin-top:36px}.wiring{max-width:1180px;margin-inline:auto}
 </style>
