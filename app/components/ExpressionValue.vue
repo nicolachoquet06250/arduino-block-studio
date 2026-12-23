@@ -4,7 +4,7 @@ import { blockDefinitions } from '#shared/data/blocks'
 import { builtinType } from '~/services/builtins'
 import { fieldCaption } from '~/services/fieldCaptions'
 import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '#shared/types/blocks'
-import { useWorkspaceStore } from '~/stores/workspace'
+import { useBlockWorkspace } from '~/composables/useBlockWorkspace'
 import { applyReferenceDrop, parseReferencePayload } from '~/services/fieldReferences'
 import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '~/services/valueEditors'
 import type { ExpressionSide, FieldValue, FieldDefinition } from '#shared/types/blocks'
@@ -17,12 +17,12 @@ const props = withDefaults(defineProps<{
   path?: ExpressionSide[]
   defaultValue?: FieldValue
 }>(), { path: () => [], defaultValue: 0 })
-const store = useWorkspaceStore()
+const store = useBlockWorkspace()
 const reference = computed(() => isFieldReference(props.value) ? props.value : null)
 const operation = computed(() => isFieldOperation(props.value) ? props.value : null)
 const builtin = computed(() => isFieldBuiltin(props.value) ? props.value : null)
 const builtinFields = computed((): FieldDefinition[] => builtin.value && builtin.value.key !== 'for_counter'
-  ? [...(blockDefinitions[builtin.value.key].fields ?? [])] : [])
+  ? [...(blockDefinitions[builtin.value.key]?.fields ?? [])] : [])
 function showBuiltinField(field: FieldDefinition): boolean {
   if (!builtin.value) return false
   if (builtin.value.key === 'random_number' && field.name === 'min' && builtin.value.args.mode !== 'range') return false
@@ -146,7 +146,7 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
         @click.stop="reset">×</button>
     </span>
     <span v-else-if="builtin" :class="$style.operation" data-builtin-expression>
-      <span :class="$style.operator">{{ builtin.key === 'for_counter' ? 'Compteur for' : blockDefinitions[builtin.key].title }}</span>
+      <span :class="$style.operator">{{ builtin.key === 'for_counter' ? 'Compteur for' : blockDefinitions[builtin.key]?.title ?? builtin.key }}</span>
       <span v-for="field in builtinFields" v-show="showBuiltinField(field)" :key="field.name"
         :class="[$style.argument, hasMultipleBuiltinFields ? $style.labeledArgument : '']">
         <span :class="hasMultipleBuiltinFields ? $style.inputCaption : ''"

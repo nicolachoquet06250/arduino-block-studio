@@ -559,6 +559,7 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [COMP-SAAS-DASH-04 — modale import, champ fichier unique stylisé et erreur de décompilation sans création](comp-saas-dash-04.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
 - [COMP-SAAS-DASH-05 — modale import, .ino valide crée le projet cloud et émet imported](comp-saas-dash-05.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
 - [COMP-SAAS-DASH-06 — modale import refusée en Découverte, champ désactivé et message clair](comp-saas-dash-06.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
+- [COMP-SAAS-DASH-07 — aperçu fidèle et isolé des fonctions du projet](comp-saas-dash-07.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
 - [UNIT-SAAS-PROFIL-01 — null en base reste vide à l'écran, jamais « null »](unit-saas-profil-01.md) — [`tests/unit/saasProfile.test.ts`](../../tests/unit/saasProfile.test.ts)
 - [UNIT-SAAS-PROFIL-02 — enregistrer vide reste null côté serveur](unit-saas-profil-02.md) — [`tests/unit/saasProfile.test.ts`](../../tests/unit/saasProfile.test.ts)
 - [UNIT-SAAS-PROFIL-03 — valeurs renseignées conservées, autres champs intacts](unit-saas-profil-03.md) — [`tests/unit/saasProfile.test.ts`](../../tests/unit/saasProfile.test.ts)

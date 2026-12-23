@@ -564,7 +564,6 @@ watch([tab, menuOpen], () => {
             <NuxtLink to="/admin" :class="$style.sideTab"><span :class="$style.symbol" aria-hidden="true">⚙</span>Administration</NuxtLink>
           </div>
           <div :class="$style.mobileActions">
-            <NuxtLink to="/editor/" :class="ui.primary">Ouvrir l’éditeur →</NuxtLink>
             <button type="button" :class="ui.secondary" @click="logout">Se déconnecter</button>
             <button type="button" :class="ui.link" @click="toggleMenu">Fermer le menu</button>
           </div>
@@ -585,7 +584,6 @@ watch([tab, menuOpen], () => {
                   <img src="/figma-dashboard/ino.svg" alt="" width="20" height="20" />
                   <img src="/figma-dashboard/hex.svg" alt="" width="20" height="20" />
                 </button>
-                <NuxtLink :class="ui.secondary" to="/editor/?mode=wiring">Éditeur de câblage</NuxtLink>
               </div>
             </div>
             <section :class="ui.panel">

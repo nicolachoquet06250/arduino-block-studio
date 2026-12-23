@@ -27,9 +27,7 @@ defineEmits<{ toggle: [], logout: [] }>()
         </span>
       </BrandMark>
     </NuxtLink>
-    <slot name="actions">
-      <NuxtLink to="/editor/" :class="[ui.primary,$style.editor]">Ouvrir l’éditeur →</NuxtLink>
-    </slot>
+    <slot name="actions" />
     <NuxtLink to="/dashboard/profil" :class="$style.user" :aria-label="'Mon profil · ' + (name || 'Compte')" title="Mon profil">
       <span :class="$style.avatar">{{ initials }}</span>
       <span :class="$style.identity">
@@ -58,7 +56,7 @@ defineEmits<{ toggle: [], logout: [] }>()
 .wordmark span:first-child,.identity strong,.identity > span:last-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .accent { color:light-dark(#00a39c,#2dd4bf); }
 .subtitle { font-size:12px; color:var(--saas-muted); }
-.editor { flex:none; }
+
 .user,.line { display:flex; align-items:center; gap:12px; }
 .user { max-width:min(36vw,410px); }
 .avatar { display:grid; place-items:center; background:var(--dash-accent); color:var(--dash-on-accent); font-size:15px; font-weight:700; width:42px; border-radius:999px; flex:none; }
@@ -83,7 +81,7 @@ defineEmits<{ toggle: [], logout: [] }>()
 @media (max-width: 800px) {
   .header { padding:12px 16px; min-height:53px; gap:10px; border-bottom:1px solid var(--dash-divider); }
   .toggle { display:grid; font-size:20px; font-weight:700; height:28px; width:28px; }
-  .identity,.header .editor,.logout { display:none; }
+  .identity,.logout { display:none; }
   .avatar { width:34px; min-height:20px; font-size:11px; color:var(--saas-link); background:var(--dash-soft); }
   .admin .avatar { background:var(--admin-badge); color:var(--admin-label); }
   .admin .accent { color:light-dark(#b45309,#fbbf24); }

@@ -3,7 +3,7 @@ id: "SPEC-65"
 titre: "Navigation du header responsive"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-19"
+mise_a_jour: "2026-12-23"
 ---
 
 # Navigation du header responsive
@@ -19,6 +19,8 @@ Regrouper les outils sans déplacer les actions principales et sans modifier les
 ## Description
 
 ### Comportement
+
+- Le logo et le titre de l’éditeur ramènent à l’accueil. La marque s’affiche sans numéro de version.
 
 - Sur desktop, **Projet** contient le gestionnaire **Projets** et un sous-menu **Exemples** présentant les exemples existants ; **Outils** regroupe **Câblage**, **Bibliothèques** et **Débogage** ; **Documentation** demeure un accès direct.
 - **Simuler / Arrêter**, **Compiler**, **Arduino USB** et **Effacer** restent accessibles directement depuis le header, dans leur ordre original. Le bouton USB garde son libellé sur une ligne desktop.

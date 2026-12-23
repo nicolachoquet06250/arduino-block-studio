@@ -3,7 +3,7 @@ id: "E2E-SAAS-05"
 titre: "Exigence de test — projets et factures du compte Maker"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-22"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — projets et factures du compte Maker
@@ -24,7 +24,7 @@ Vérifier les raccourcis, les droits du compte, le filtre des projets et l’ouv
 - Nom / identification : `E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)`
 
 1. Se connecter avec le compte de Marie. La vue d’ensemble affiche le plan Maker et l’historique illimité sans barre de progression. Le lien « Ma classe » est absent.
-2. Vérifier les destinations de « Éditeur de câblage » (`/editor/?mode=wiring`) et « Ouvrir l’éditeur → » (`/editor/`). Jusqu’à 800 px, ouvrir puis refermer le menu pour contrôler ce second lien.
+2. Vérifier l’absence des liens génériques vers les deux éditeurs. Après import et duplication, contrôler le champ de 500 ms du bloc imbriqué dans la boucle en lecture seule, y compris sur mobile. Vérifier que la liste accessible expose aussi la durée dans la boucle.
 3. Vérifier que la documentation figure dans le pied de page avec les crédits et les liens légaux. Les mentions légales se placent sous les réseaux sociaux sur mobile et sur tablette de 834 px, à leur droite sur ordinateur de 1 440 px.
 4. Ouvrir la modale « Importer .ino / .hex ». Le focus arrive sur le bouton de fermeture et revient au bouton d’import après Échap. Rouvrir la modale. L’unique champ accepte les deux extensions. Un fichier `.hex` impossible à décompiler affiche une erreur et indique qu’aucun projet n’a été créé. Un `.ino` valide ferme la modale et fait apparaître le projet importé.
 5. Dupliquer le projet importé. Sur ordinateur et tablette, les deux aperçus montrent la pause de 500 ms du sketch. Confirmer le partage puis la suppression de la copie. Le projet original reste privé et disponible. Saisir « TRICOLORE » dans le filtre de « Mes projets ». Seul « Feu tricolore » doit rester dans la liste.

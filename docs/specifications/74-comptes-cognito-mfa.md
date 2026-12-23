@@ -20,6 +20,7 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
 ## Objectifs
 
 - Inscription et connexion email + mot de passe, confirmation de l'adresse email.
+- Les pages `/connexion` et `/inscription` partagent le logo public lié à l’accueil, le choix du thème et le formulaire. Dès 960 px, une illustration de la carte Uno accompagne le formulaire. Le champ de nom est facultatif. Les consignes du mot de passe sont associées au champ.
 - Redirection post-connexion (2026-12-17) : une page protégée ouverte déconnecté redirige vers `/connexion?redirect=<destination encodée>` ; le paramètre `redirect`, chemin interne validé anti open-redirect, est propagé à travers inscription, confirmation, mot de passe oublié et TOTP, puis utilisé après connexion. Destination invalide ou absente : repli dashboard ou présélection de plan.
 - Connexion ou inscription visitée alors que déjà connecté
   (2026-12-19, [SPEC-89](89-navigation-dashboard-pages-onglets-connexion-connecte.md)) :

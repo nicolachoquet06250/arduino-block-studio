@@ -6,11 +6,11 @@ import { applyReferenceDrop, isBindableField, parseReferencePayload } from '~/se
 import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '~/services/valueEditors'
 import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '#shared/types/blocks'
 import ExpressionValue from './ExpressionValue.vue'
-import { useWorkspaceStore } from '~/stores/workspace'
+import { useBlockWorkspace } from '~/composables/useBlockWorkspace'
 import type { Block, FieldDefinition, FieldValue } from '#shared/types/blocks'
 
-const props = defineProps<{ block: Block }>()
-const workspace = useWorkspaceStore()
+const props = defineProps<{ block: Block, summary?: boolean }>()
+const workspace = useBlockWorkspace()
 const definitions = computed(() => {
   if (props.block.key === 'param' && props.block.fields.usage === 'use') {
     return [{name:'parameterId', type:'select' as const}]
@@ -34,6 +34,40 @@ function argumentLabel(field: FieldDefinition): string {
 function inputCaption(field: FieldDefinition): string {
   return field.name.startsWith('arg_') ? argumentLabel(field) : fieldCaption(field.name)
 }
+
+// Le résumé utilise les mêmes champs, conditions de visibilité et unités que l’éditeur.
+function describeValue(value: FieldValue, name: string): string {
+  if (typeof value === 'string' || typeof value === 'number') {
+    if (name === 'functionId' || name === 'parameterId')
+      return String(workspace.findBlock(String(value))?.fields.name || 'non sélectionné')
+    return String(value) || 'vide'
+  }
+  if (Array.isArray(value)) return value.join(' ')
+  switch (value.kind) {
+    case 'reference': return value.name
+    case 'parameter': return describeValue(value.parameterId, 'parameterId')
+    case 'operation': {
+      const operator = { '+': 'plus', '-': 'moins', '*': 'fois', '/': 'divisé par', '%': 'modulo' }[value.operator]
+      return `(${describeValue(value.left, 'left')} ${operator} ${describeValue(value.right, 'right')})`
+    }
+    case 'function':
+    case 'builtin': {
+      const title = value.kind === 'function' ? describeValue(value.functionId, 'functionId')
+        : value.key === 'for_counter' ? 'Compteur for' : blockDefinitions[value.key]?.title ?? value.key
+      const args = Object.entries(value.args).map(([key, arg]) => {
+        const label = key.startsWith('arg_') ? describeValue(key.slice(4), 'parameterId') : fieldCaption(key)
+        return `${label} ${describeValue(arg, key)}`
+      })
+      return args.length ? `${title} (${args.join(', ')})` : title
+    }
+  }
+}
+
+const summaryText = computed(() => definitions.value.filter(shown).map(field => {
+  const value = props.block.fields[field.name] ?? field.default ?? field.options?.[0] ?? ''
+  const caption = field.type === 'matrix_grid' ? 'Matrice' : inputCaption(field)
+  return [caption, describeValue(value, field.name), field.unit].filter(Boolean).join(' ')
+}).join(', '))
 
 function update(field: FieldDefinition, value: FieldValue) {
   workspace.updateField(props.block.id, field.name, value)
@@ -140,7 +174,10 @@ function charValue(field: FieldDefinition, event: Event) {
 </script>
 
 <template>
-  <template v-for="field in definitions" :key="field.name">
+  <template v-if="summary">
+    <span v-if="summaryText"> — {{ summaryText }}</span>
+  </template>
+  <template v-else v-for="field in definitions" :key="field.name">
   <span v-if="shown(field) && field.type !== 'matrix_grid'"
     :data-expression-field="bindable(field) ? field.name : undefined"
     :data-expression-owner="bindable(field) ? block.id : undefined"

@@ -216,7 +216,6 @@ function description(plan: SaasPlan) {
           <template v-if="selected.code === 'decouverte'">
             <p :class="ui.muted">Offre gratuite, sans renouvellement.</p>
             <button v-if="active" :class="ui.primary" type="button" :disabled="!billing.billingConfigured" @click="$emit('portal')">Gérer la résiliation sur Stripe</button>
-            <NuxtLink v-else :class="ui.primary" to="/editor/">Ouvrir l’éditeur gratuitement →</NuxtLink>
           </template>
           <template v-else>
             <dl :class="[$style.details, $style.summary]" aria-live="polite">

@@ -29,32 +29,29 @@ async function submit() {
   finally { busy.value = false }
 }
 </script>
+
 <template>
-  <SaasShell public title="Se connecter" subtitle="Retrouvez vos projets cloud et votre abonnement.">
-    <div :class="$style.wrap">
-      <SaasCard :title="mfaSession ? 'Code d’authentification' : 'Bon retour'">
-        <form :class="$style.form" @submit.prevent="submit">
-          <template v-if="!mfaSession">
-            <label>Email<input v-model="email" type="email" required autocomplete="email" /></label>
-            <label>Mot de passe<input v-model="password" type="password" required autocomplete="current-password" /></label>
-          </template>
-          <label v-else>Code à 6 chiffres<input v-model="code" inputmode="numeric" required autocomplete="one-time-code" /></label>
-          <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
-          <button :class="$style.primary" :disabled="busy">{{ busy ? 'Connexion…' : 'Se connecter' }}</button>
-        </form>
-        <p :class="$style.links"><NuxtLink :to="inscriptionHref">Créer un compte</NuxtLink> · <NuxtLink :to="forgotHref">Mot de passe oublié</NuxtLink></p>
-      </SaasCard>
-    </div>
-  </SaasShell>
+  <AuthLayout :title="mfaSession ? 'Code d’authentification' : 'Bon retour !'"
+    :subtitle="mfaSession ? 'Saisissez le code de votre application d’authentification.' : 'Connectez-vous pour retrouver vos projets.'">
+    <form @submit.prevent="submit">
+      <template v-if="!mfaSession">
+        <div>
+          <label for="email">Adresse e-mail</label>
+          <input id="email" v-model="email" type="email" required autocomplete="email" placeholder="vous@exemple.fr" />
+        </div>
+        <div>
+          <label for="password">Mot de passe</label>
+          <NuxtLink :to="forgotHref">Mot de passe oublié ?</NuxtLink>
+          <input id="password" v-model="password" type="password" required autocomplete="current-password" placeholder="••••••••••" />
+        </div>
+      </template>
+      <div v-else>
+        <label for="code">Code à 6 chiffres</label>
+        <input id="code" v-model="code" inputmode="numeric" required autocomplete="one-time-code" />
+      </div>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <button :disabled="busy">{{ busy ? 'Connexion…' : 'Se connecter' }}</button>
+    </form>
+    <p>Pas encore de compte ? <NuxtLink :to="inscriptionHref">Créer un compte</NuxtLink></p>
+  </AuthLayout>
 </template>
-<style module>
-.wrap { max-width: 460px; margin: 40px auto 0; }
-.form { display: grid; gap: 16px; }
-.form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
-.form input { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 12px 14px; color: var(--saas-fg); min-height: 48px; }
-.primary { background: var(--saas-primary); color: var(--saas-on-primary); font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
-.primary:disabled { opacity: .6; }
-.error { color: var(--saas-error); }
-.links { margin-top: 18px; color: var(--saas-muted); }
-.links a { color: var(--saas-link); }
-</style>

@@ -153,7 +153,7 @@ describe('documentation browser', () => {
     expect(syntaxLanguage('html')).toBe('xml')
     expect(syntaxLanguage('non-standard-language')).toBe('non-standard-language')
     expect(clampDiagramZoom(0.1)).toBe(0.35)
-    expect(clampDiagramZoom(5)).toBe(4)
+    expect(clampDiagramZoom(100)).toBe(100)
     expect(clampDiagramZoom(1.25)).toBe(1.25)
   })
 })

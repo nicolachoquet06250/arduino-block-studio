@@ -54,7 +54,8 @@ puis les onglets apparaissaient après l'affichage).
   Jusqu’à 800 px inclus, l’élément `picture` sélectionne
   `/figma-public/pictogramme.png` en 28 × 28 px et le titre passe à 15 px.
   Le sous-titre reste accessible aux lecteurs d’écran.
-- Sur la page de connexion et dans l’éditeur, le logo
+- Sur les pages de connexion et d’inscription, le pictogramme public mesure 44 × 44 px et le titre 17 px, y compris sur mobile.
+- Dans l’éditeur, le logo
   mesure 44 × 44 px et le titre est en 17 px. Jusqu’à 800 px de large, ces
   dimensions passent à 36 × 36 px et 14 px. Un suffixe long est tronqué
   visuellement.

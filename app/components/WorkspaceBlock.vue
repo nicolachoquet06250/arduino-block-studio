@@ -3,7 +3,7 @@ import blockColors from '~/assets/css/blockColors.module.css'
 import { blockPieces, pieceLabels } from '~/services/blockPieces'
 import { computed } from 'vue'
 import { blockDefinitions } from '#shared/data/blocks'
-import { useWorkspaceStore } from '~/stores/workspace'
+import { useBlockWorkspace } from '~/composables/useBlockWorkspace'
 import { useUiStore } from '~/stores/ui'
 import { useDebuggerStore } from '~/stores/debugger'
 import { useCodeNavigationStore } from '~/stores/codeNavigation'
@@ -12,8 +12,8 @@ import type { Block } from '#shared/types/blocks'
 import BlockFields from './BlockFields.vue'
 import MatrixEditor from './MatrixEditor.vue'
 
-const props = defineProps<{ block: Block, errors?: Map<string, string> }>()
-const workspace = useWorkspaceStore()
+const props = defineProps<{ block: Block, preview?: boolean, errors?: Map<string, string> }>()
+const workspace = useBlockWorkspace()
 const ui = useUiStore()
 const debuggerStore = useDebuggerStore()
 const codeNavigation = useCodeNavigationStore()
@@ -46,8 +46,8 @@ function toggleBreakpointOnClick() {
 const { hover, startBlockDrag, startTouchBlockDrag, acceptDrag, drop, dropBeside } = useBlockDnD()
 const definition = computed(() => blockDefinitions[props.block.key])
 const piece = computed(() => blockPieces[props.block.key])
-const breakpoint = computed(() => debuggerStore.breakpointIds.includes(props.block.id))
-const selected = computed(() => codeNavigation.selectedBlockId === props.block.id)
+const breakpoint = computed(() => !props.preview && debuggerStore.breakpointIds.includes(props.block.id))
+const selected = computed(() => !props.preview && codeNavigation.selectedBlockId === props.block.id)
 const diagnostic = computed(() => props.errors?.get(props.block.id))
 const canBreakpoint = computed(() => definition.value.type !== 'container')
 function overCard(event: DragEvent) {
@@ -62,8 +62,8 @@ function overCard(event: DragEvent) {
     :data-block-error="diagnostic"
     :style="{ '--piece': 'url(/figma-blocks/' + piece[1] + '.svg)' }"
     :class="[$style.blockCard, blockColors[definition.color],
-      debuggerStore.currentBlockId === block.id && debuggerStore.enabled && $style.debugCurrent]"
-    draggable="true"
+      !preview && debuggerStore.currentBlockId === block.id && debuggerStore.enabled && $style.debugCurrent]"
+    :draggable="!preview"
     @dragstart="startBlockDrag($event, block.id)" @dragend="hover = null"
     @dragover="overCard" @dragleave.stop="hover = null" @drop="dropBeside($event, block)">
     <div :class="$style.blockHeader" @pointerdown="startTouchBlockDrag($event, block.id)"
@@ -71,7 +71,7 @@ function overCard(event: DragEvent) {
       <div :class="$style.blockHeadline">
         <span>{{ definition.title }}</span>
         <span :class="$style.pieceLabel">{{ pieceLabels[piece[0]] }}</span>
-        <div :class="$style.headerActions" @pointerdown.stop @touchstart.stop @pointerup.stop @dragstart.stop.prevent>
+        <div v-if="!preview" :class="$style.headerActions" @pointerdown.stop @touchstart.stop @pointerup.stop @dragstart.stop.prevent>
           <button v-if="workspace.canToggleBlock(block)" type="button"
             :title="block.disabled ? 'Réactiver le bloc' : 'Désactiver le bloc'"
             :aria-label="(block.disabled ? 'Réactiver ' : 'Désactiver ') + definition.title"
@@ -86,7 +86,7 @@ function overCard(event: DragEvent) {
             <i class="fa-solid fa-xmark" aria-hidden="true" />
           </button>
         </div>
-        <button v-if="canBreakpoint" type="button" draggable="false" :class="$style.breakpointButton"
+        <button v-if="!preview && canBreakpoint" type="button" draggable="false" :class="$style.breakpointButton"
           :aria-label="breakpoint ? 'Retirer point d’arrêt' : 'Ajouter point d’arrêt'" :aria-pressed="breakpoint"
           @pointerdown.stop @touchstart.stop @pointerup.stop="toggleBreakpointOnPointerUp"
           @dragstart.stop.prevent @click.stop="toggleBreakpointOnClick">
@@ -106,12 +106,12 @@ function overCard(event: DragEvent) {
     <template v-if="definition.type === 'container'">
       <div :class="$style.childrenDropZone" :data-drop-inside="block.id"
         @dragover="acceptDrag($event, 'inside')" @dragleave.stop="hover = null" @drop="drop($event, block.id)">
-        <WorkspaceBlock v-for="child in block.children" :key="child.id" :block="child" :errors="errors" />
-        <div v-if="block.children.length === 0" :class="$style.emptyChildren">
+        <WorkspaceBlock v-for="child in block.children" :key="child.id" :block="child" :preview="preview" :errors="errors" />
+        <div v-if="!preview && block.children.length === 0" :class="$style.emptyChildren">
           Glissez un bloc ici pour l'imbriquer
         </div>
       </div>
-      <div :class="$style.addInstructionRow">
+      <div v-if="!preview" :class="$style.addInstructionRow">
         <button type="button" @click.stop="ui.childModalParent = block.id" :class="$style.addInstructionButton">
           <i class="fa-solid fa-plus" aria-hidden="true" /><span>Ajouter une instruction à l'intérieur</span>
         </button>

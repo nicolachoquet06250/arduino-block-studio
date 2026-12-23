@@ -3,7 +3,7 @@ id: "E2E-SAAS-03"
 titre: "Exigence de test — la route éditeur charge l’éditeur existant"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-16
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — la route éditeur charge l’éditeur existant
@@ -14,7 +14,7 @@ Lot 1 SaaS (branche feat/saas-nuxt4) : squelette Nuxt 4 servant la home réelle,
 
 ## Objectifs
 
-Valider automatiquement : la route éditeur charge l’éditeur existant.
+Vérifier le chargement de l’éditeur, l’absence du badge de version et le retour à l’accueil par le titre.
 
 ## Description
 

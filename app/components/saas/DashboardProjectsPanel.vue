@@ -130,7 +130,7 @@ watch(() => props.projects.length, (count, previous) => {
 form.creation { align-items: end; }
 .creation label { flex: 1 1 220px; }
 .mobileTitle { display: none; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; list-style: none; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; list-style: none; }
 .project {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -171,7 +171,6 @@ form.creation { align-items: end; }
   .grid, .project { grid-template-columns: minmax(0, 1fr); }
   .project { padding: 0; gap: 6px; border: 0; border-radius: 0; background: transparent; }
   .project + .project { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--saas-line); }
-  .project .preview { display: none; }
   .project .name { font-size: 14px; font-weight: 600; }
   .meta { font-size: 12.5px; line-height: 18px; }
   .project .status, .project .preview ~ .status { grid-column: 1; grid-row: auto; }

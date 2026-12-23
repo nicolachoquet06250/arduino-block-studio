@@ -51,7 +51,7 @@ function validateValue(value: unknown, depth = 0): value is FieldValue {
   }
   return false
 }
-function validateBlocks(value: unknown): value is Block[] {
+export function validateBlocks(value: unknown): value is Block[] {
   if (!Array.isArray(value)) return false
   const ids = new Set<string>()
   let count = 0
