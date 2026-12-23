@@ -14,7 +14,7 @@ SPEC-79 : le bénéfice cloud doit exister dans l’éditeur, pas seulement au d
 
 ## Objectifs
 
-Compte Maker connecté : indicateur enregistré, projets cloud listés dans la modale, ouverture effective.
+Sur un navigateur vierge, le compte Maker voit le projet initial comme local. Reporter son import conserve cet état. Ouvrir un projet cloud affiche ensuite l’état enregistré.
 
 ## Description
 

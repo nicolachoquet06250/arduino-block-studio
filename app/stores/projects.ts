@@ -23,6 +23,7 @@ import {
 } from '~/services/projects'
 
 export const useProjectsStore = defineStore('projects', () => {
+  const access = useEditorAccessStore()
   const workspace = useWorkspaceStore()
   const history = useHistoryStore()
   const codeNav = useCodeNavigationStore()
@@ -127,6 +128,8 @@ export const useProjectsStore = defineStore('projects', () => {
 
   function persist(): boolean {
     if (!collection.value) return false
+    // Les opérations de câblage et les changements de projet restent en mémoire en démo.
+    if (access.demo) return true
     try {
       writeProjectCollection(collection.value)
       error.value = ''
@@ -158,7 +161,7 @@ export const useProjectsStore = defineStore('projects', () => {
   function initialize(): boolean {
     if (initialized.value) return true
     try {
-      const saved = readProjectCollection()
+      const saved = access.demo ? null : readProjectCollection()
       if (saved) {
         collection.value = saved
         restore(saved.projects.find(p => p.id === saved.activeProjectId)!)
@@ -299,7 +302,7 @@ export const useProjectsStore = defineStore('projects', () => {
     return result
   }
   function exportCurrent(): string | null {
-    if (!activeProject.value) return null
+    if (access.demo || !activeProject.value) return null
     saveCurrent()
     return serializeProject(activeProject.value)
   }
@@ -310,7 +313,7 @@ export const useProjectsStore = defineStore('projects', () => {
   }, { deep: true, flush: 'sync' })
 
   // ---- Éditeur cloud (SPEC-79) : local-first, synchro compte connecté ----
-  // Déconnecté : mode démo systématique (projets navigateur, compilation et
+  // Déconnecté : mode démo systématique (projets éphémères, compilation et
   // téléversement désactivés, demande Nicolas 2026-12-17). Connecté : projets cloud
   // listés/ouverts ici, autosauvegarde débouncée du projet actif mappé,
   // copie locale toujours écrite d'abord (hors-ligne sans perte).
@@ -324,14 +327,52 @@ export const useProjectsStore = defineStore('projects', () => {
   const cloudMap = ref<Record<string, number>>({})
   const cloudError = ref('')
   const importProposal = ref(false)
-  const cloudLabel = computed(() => CLOUD_SYNC_LABELS[cloudState.value])
   const activeCloudId = computed(() => activeProjectId.value ? cloudMap.value[activeProjectId.value] ?? null : null)
+  // Le chargement de la liste cloud ne garantit pas que le projet actif y figure.
+  const activeSyncState = computed<CloudSyncState>(() =>
+    cloudState.value === 'enregistre' && !activeCloudId.value ? 'local' : cloudState.value)
+  const cloudLabel = computed(() => CLOUD_SYNC_LABELS[activeSyncState.value])
   const unmappedLocalProjects = computed(() => projects.value.filter(p => !cloudMap.value[p.id]))
+  let pendingSave: string | undefined
   let saveTimer: ReturnType<typeof setTimeout> | null = null
   let knownLocalIds = new Set<string>()
   let cloudReady = false
+  let generation = 0
+  let stopWatchingProjects: (() => void) | undefined
+  function onOnline() { if (cloudState.value === 'hors-ligne') void retryCloudSync() }
 
-  function persistCloudMap() { if (cloudUser.value) writeCloudMap(cloudUser.value.id, cloudMap.value) }
+  // Pinia survit aux navigations Nuxt. Un essai ne doit jamais devenir le
+  // projet initial du compte, ni reprendre la collection de la session précédente.
+  function leaveEditor() {
+    // Terminer la sauvegarde différée du compte avant de vider sa collection.
+    if (pendingSave && !access.demo) void flushCloudSave(pendingSave)
+    pendingSave = undefined
+    generation++
+    stopWatchingProjects?.()
+    window.removeEventListener('online', onOnline)
+    if (saveTimer) clearTimeout(saveTimer)
+    initialized.value = false
+    cloudReady = false
+    collection.value = null
+    cloudUser.value = null
+    cloudProjects.value = []
+    cloudPlanName.value = ''
+    cloudMax.value = null
+    cloudMap.value = {}
+    classSession.value = null
+    classConsultation.value = null
+    importProposal.value = false
+    cloudState.value = 'demo'
+    cloudError.value = error.value = ''
+    open.value = false
+    access.setDemo()
+    access.resolved = false
+    workspace.clearWorkspace()
+    history.reset()
+    codeNav.clear()
+  }
+
+  function persistCloudMap() { if (!access.demo && cloudUser.value) writeCloudMap(cloudUser.value.id, cloudMap.value) }
   function setCloudFailure(cause: unknown) {
     if (cause instanceof CloudApiError && (cause.code === 'OFFLINE' || (typeof navigator !== 'undefined' && !navigator.onLine))) {
       cloudState.value = 'hors-ligne'
@@ -342,7 +383,10 @@ export const useProjectsStore = defineStore('projects', () => {
     }
   }
   async function refreshCloud(): Promise<void> {
+    if (access.demo) return
+    const current = generation
     const data = await listCloudProjects()
+    if (current !== generation) return
     cloudProjects.value = data.projects
     classSession.value = data.classSession ?? null
     cloudMax.value = data.maxCloudProjects
@@ -357,13 +401,25 @@ export const useProjectsStore = defineStore('projects', () => {
   async function initCloud(): Promise<void> {
     if (cloudReady || cloudState.value === 'chargement') return
     cloudState.value = 'chargement'
+    const current = generation
     try {
       const session = await cloudSession()
+      if (current !== generation) return
+      // Seule une session vérifiée peut restaurer la bibliothèque locale.
+      if (access.demo) {
+        initialized.value = false
+        collection.value = null
+        workspace.clearWorkspace()
+      }
       cloudUser.value = { id: session.user.id, themePreference: session.user.themePreference, displayName: session.user.displayName }
-      useEditorAccessStore().setConnected(session.plan?.code ?? null, !!session.isOwner, session.user.displayName, session.editor ?? null)
+      access.setConnected(session.plan?.code ?? null, !!session.isOwner, session.user.displayName, session.editor ?? null)
+      if (access.demo) throw new Error('Droits indisponibles')
+      initialize()
+      history.reset()
       cloudPlanName.value = session.plan?.name ?? ''
       cloudMap.value = readCloudMap(session.user.id)
       await refreshCloud()
+      if (current !== generation) return
       cloudReady = true
       knownLocalIds = new Set(projects.value.map(p => p.id))
       cloudState.value = 'enregistre'
@@ -372,69 +428,85 @@ export const useProjectsStore = defineStore('projects', () => {
       // mappés, sans rien déplacer ni supprimer (refus mémorisé par compte).
       importProposal.value = unmappedLocalProjects.value.length > 0 && !importDismissed(session.user.id)
       if (typeof window !== 'undefined')
-        window.addEventListener('online', () => { if (cloudState.value === 'hors-ligne') void retryCloudSync() })
+        window.addEventListener('online', onOnline)
       // Nouveau projet local créé connecté -> copie cloud immédiate.
-      watch(() => projects.value.map(p => p.id), (ids) => {
-        for (const id of ids) if (!knownLocalIds.has(id)) { knownLocalIds.add(id); void pushLocalToCloud(id, true) }
+      stopWatchingProjects = watch(() => projects.value.map(p => p.id), (ids) => {
+        for (const id of ids) if (!knownLocalIds.has(id)) { knownLocalIds.add(id); void pushLocalToCloud(id) }
       })
     } catch (cause) {
+      if (current !== generation) return
       cloudReady = false
-      if (cause instanceof CloudApiError && cause.status === 401) {
-        cloudState.value = 'demo'; cloudUser.value = null; cloudError.value = ''
-        useEditorAccessStore().setDemo()
-      } else { useEditorAccessStore().setDemo(); setCloudFailure(cause) }
+      if (access.connected && !access.demo && !(cause instanceof CloudApiError && cause.status === 401)) {
+        setCloudFailure(cause)
+        return
+      }
+      if (cloudUser.value) leaveEditor()
+      cloudState.value = 'demo'
+      access.setDemo()
+      initialize()
     }
   }
-  async function pushLocalToCloud(localId: string, automatic = false): Promise<boolean> {
+  async function pushLocalToCloud(localId: string): Promise<boolean> {
+    const current = generation
     const project = projects.value.find(p => p.id === localId)
     if (!cloudUser.value || !project || cloudMap.value[localId]) return false
-    // Les projets préexistants attendent le choix d'import de l'utilisateur.
-    if (automatic && importProposal.value) return false
     saveCurrent()
     cloudState.value = 'en-cours'
     try {
       const { project: created } = await createCloudProject(project.name, toCloudContent(project))
+      if (current !== generation) return false
       cloudMap.value[localId] = created.id
       persistCloudMap()
       await refreshCloud()
+      if (current !== generation) return false
       cloudState.value = 'enregistre'; cloudError.value = ''
       return true
-    } catch (cause) { setCloudFailure(cause); return false }
+    } catch (cause) { if (current === generation) setCloudFailure(cause); return false }
   }
   function scheduleCloudSave(localId = activeProjectId.value ?? undefined): void {
     if (!cloudUser.value || !localId || !cloudMap.value[localId]) return
     if (saveTimer) clearTimeout(saveTimer)
     cloudState.value = 'en-cours'
-    saveTimer = setTimeout(() => { void flushCloudSave(localId) }, 1200)
+    pendingSave = localId
+    saveTimer = setTimeout(() => {
+      pendingSave = undefined
+      void flushCloudSave(localId)
+    }, 1200)
   }
   async function flushCloudSave(localId: string): Promise<boolean> {
+    const current = generation
     const project = projects.value.find(p => p.id === localId)
     const cloudId = cloudMap.value[localId]
-    if (!project || !cloudId) return false
+    if (access.demo || !project || !cloudId) return false
     if (localId === activeProjectId.value) saveCurrent()
     try {
       await saveCloudProject(cloudId, project.name, toCloudContent(project))
+      if (current !== generation) return false
       cloudState.value = 'enregistre'; cloudError.value = ''
       const row = cloudProjects.value.find(p => p.id === cloudId)
       if (row) { row.name = project.name; row.updatedAt = new Date().toISOString() }
       return true
-    } catch (cause) { setCloudFailure(cause); return false }
+    } catch (cause) { if (current === generation) setCloudFailure(cause); return false }
   }
   async function retryCloudSync(): Promise<void> {
+    const current = generation
     if (!cloudUser.value) return initCloud()
     cloudState.value = 'en-cours'
     try {
       await refreshCloud()
+      if (current !== generation) return
       if (activeProjectId.value && cloudMap.value[activeProjectId.value])
         await flushCloudSave(activeProjectId.value)
       if (cloudState.value === 'en-cours') { cloudState.value = 'enregistre'; cloudError.value = '' }
-    } catch (cause) { setCloudFailure(cause) }
+    } catch (cause) { if (current === generation) setCloudFailure(cause) }
   }
   async function openCloudProject(cloudId: number): Promise<boolean> {
-    if (!collection.value) return false
+    if (access.demo || !collection.value) return false
+    const current = generation
     cloudState.value = 'en-cours'
     try {
       const { project: row, content } = await getCloudProject(cloudId)
+      if (current !== generation) return false
       const now = Date.now()
       const existingLocalId = Object.entries(cloudMap.value).find(([, id]) => id === cloudId)?.[0]
       const candidate: StudioProject = {
@@ -464,15 +536,17 @@ export const useProjectsStore = defineStore('projects', () => {
       persist()
       cloudState.value = 'enregistre'; cloudError.value = ''
       return true
-    } catch (cause) { setCloudFailure(cause); return false }
+    } catch (cause) { if (current === generation) setCloudFailure(cause); return false }
   }
   // Consultation enseignant (SPEC-81) : copie locale non mappée au
   // cloud de l'élève ; aucune autosauvegarde ne repart vers son projet.
   async function openClassProjectCopy(cloudId: number): Promise<boolean> {
-    if (!collection.value) return false
+    if (access.demo || !collection.value) return false
+    const current = generation
     cloudState.value = 'en-cours'
     try {
       const { project: row, content } = await getClassProjectForTeacher(cloudId)
+      if (current !== generation) return false
       const now = Date.now()
       const candidate: StudioProject = {
         id: createProjectId(),
@@ -494,42 +568,47 @@ export const useProjectsStore = defineStore('projects', () => {
       persist()
       cloudState.value = 'enregistre'; cloudError.value = ''
       return true
-    } catch (cause) { setCloudFailure(cause); return false }
+    } catch (cause) { if (current === generation) setCloudFailure(cause); return false }
   }
   async function importLocalProjects(): Promise<{ imported: number, skipped: number } | null> {
+    const current = generation
     if (!cloudUser.value) return null
     saveCurrent()
     cloudState.value = 'en-cours'
     try {
       const items = unmappedLocalProjects.value.map(p => ({ name: p.name, content: toCloudContent(p) }))
       const result = await importCloudProjects(items)
+      if (current !== generation) return null
       for (const row of result.imported) {
         const localId = decodeCloudProject(row.blocks, row.name).localId
         if (localId) cloudMap.value[localId] = row.id
       }
       persistCloudMap()
       await refreshCloud()
+      if (current !== generation) return null
       importProposal.value = false
       cloudState.value = 'enregistre'
       cloudError.value = result.skippedCount
         ? `${result.skippedCount} projet(s) non importé(s) : limite du plan ${cloudPlanName.value} atteinte. Ils restent dans ce navigateur.`
         : ''
       return { imported: result.imported.length, skipped: result.skippedCount }
-    } catch (cause) { setCloudFailure(cause); return null }
+    } catch (cause) { if (current === generation) setCloudFailure(cause); return null }
   }
   function dismissImportProposal(): void {
     importProposal.value = false
     if (cloudUser.value) dismissImport(cloudUser.value.id)
   }
   async function removeCloudCopy(localId: string): Promise<void> {
+    const current = generation
     const cloudId = cloudMap.value[localId]
     if (!cloudId) return
     try {
       await deleteCloudProject(cloudId)
+      if (current !== generation) return
       delete cloudMap.value[localId]
       persistCloudMap()
       cloudProjects.value = cloudProjects.value.filter(p => p.id !== cloudId)
-    } catch (cause) { setCloudFailure(cause) }
+    } catch (cause) { if (current === generation) setCloudFailure(cause) }
   }
 
   return {
@@ -538,9 +617,9 @@ export const useProjectsStore = defineStore('projects', () => {
     wiringDevices, wiringDiagnostics, wiringErrors, loadExampleWiring, addWiringDevice, removeWiringDevice, renameWiringDevice, moveWiringDevice, setWiringPin, syncWiringFromBlocks,
     initialize, createProject, selectProject, renameProject, deleteProject,
     importProject, createProjectFromIno, createProjectFromHex, exportCurrent, saveCurrent, close,
-    cloudState, cloudUser, cloudPlanName, cloudMax, cloudProjects, cloudMap, cloudError, cloudLabel, classSession, classConsultation,
+    cloudState: activeSyncState, cloudUser, cloudPlanName, cloudMax, cloudProjects, cloudMap, cloudError, cloudLabel, classSession, classConsultation,
     activeCloudId, importProposal, unmappedLocalProjects,
-    initCloud, refreshCloud, openCloudProject, openClassProjectCopy, importLocalProjects, dismissImportProposal,
+    initCloud, leaveEditor, refreshCloud, openCloudProject, openClassProjectCopy, importLocalProjects, dismissImportProposal,
     pushLocalToCloud, retryCloudSync,
   }
 })

@@ -1,3 +1,4 @@
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useWorkspaceStore } from '~/stores/workspace'
@@ -10,6 +11,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.restoreAllMocks()
   setActivePinia(createPinia())
+  useEditorAccessStore().setConnected('decouverte', false)
 })
 
 describe('SPEC-56: gestion des projets', () => {
@@ -26,6 +28,7 @@ describe('SPEC-56: gestion des projets', () => {
     expect(readProjectCollection()?.projects).toHaveLength(2)
     expect(original).not.toBe(projects.activeProjectId)
     setActivePinia(createPinia())
+    useEditorAccessStore().setConnected('decouverte', false)
     const restored = useProjectsStore()
     expect(restored.initialize()).toBe(true)
     expect(restored.activeProject?.name).toBe('Station météo')

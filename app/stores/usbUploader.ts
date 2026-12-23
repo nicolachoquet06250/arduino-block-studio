@@ -69,6 +69,7 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
   }
 
   async function startWatching() {
+    if (!useEditorAccessStore().rights.upload) return
     const serial = getWebSerial()
     supported.value = !!serial
     if (!serial) return
@@ -90,6 +91,7 @@ export const useUsbUploaderStore = defineStore('usbUploader', () => {
 
   /** This must be called synchronously from a click, before any await. */
   async function choosePort() {
+    if (!useEditorAccessStore().rights.upload) return false
     const serial = getWebSerial()
     if (monitorActive.value) {
       connectionError.value = 'Ferme le moniteur série avant de changer de port.'

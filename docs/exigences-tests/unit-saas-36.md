@@ -14,7 +14,7 @@ Phase vendable 2026-12-17 (SPEC-79/ADR-0030) : synchronisation cloud local-first
 
 ## Objectifs
 
-Valider automatiquement : libellés des états de synchronisation.
+Vérifier les sept états de synchronisation, dont « Sur cet appareil uniquement » pour un projet sans copie cloud.
 
 ## Description
 

@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { openCodeTab } from './helpers'
+
+const projectKey = 'arduino-block-studio:projects:v1'
 
 // Lot 1 SaaS (SPEC-73) : le squelette Nuxt 4 sert la home réelle, l'éditeur
 // existant en client-only et l'endpoint de santé du serveur Nitro.
@@ -478,9 +481,13 @@ test('E2E-SAAS-17: éditeur connecté, projets cloud retrouvés et ouverts, indi
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
-  // Indicateur cloud dans la barre de mode, état enregistré (compte Maker).
-  await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
-  await page.locator('[data-cloud-state]').click()
+  // Une liste cloud accessible ne signifie pas que le projet initial est synchronisé.
+  const local = page.locator('[data-cloud-state="local"]')
+  await expect(local).toHaveAccessibleName('Sur cet appareil uniquement')
+  await local.click()
+  await expect(page.locator('#cloud-import-confirm')).toBeVisible()
+  await page.locator('#cloud-import-dismiss').click()
+  await expect(local).toBeVisible()
   await expect(page.getByRole('dialog', { name: /Mes projets/ })).toBeVisible()
   // Les projets cloud du compte sont listés dans l'éditeur.
   await expect(page.getByLabel('Projets cloud du compte').getByText('Feu tricolore')).toBeVisible()
@@ -492,10 +499,17 @@ test('E2E-SAAS-17: éditeur connecté, projets cloud retrouvés et ouverts, indi
 })
 
 test('E2E-SAAS-18: première connexion, import des projets locaux proposé sans perte', async ({ page }) => {
-  // Déconnecté = démo : un projet local existe dans ce navigateur.
+  // Un ancien projet doit rester intact et invisible pendant la démo.
+  const archive = JSON.stringify({ version: 1, activeProjectId: 'legacy', projects: [{
+    id: 'legacy', name: 'Mon projet', createdAt: 1, updatedAt: 1, blocks: [], activeFunctionId: null,
+  }] })
+  await page.goto('./')
+  await page.evaluate(([key, data]) => localStorage.setItem(key, data), [projectKey, archive])
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   await expect(page.locator('[data-cloud-state="demo"]')).toBeVisible()
+  await expect(page.locator('[data-block-id]')).toHaveCount(7)
+  expect(await page.evaluate(key => localStorage.getItem(key), projectKey)).toBe(archive)
   // Inscription + connexion (plan Découverte, limite 3).
   const email = `import-${Date.now()}@exemple.fr`
   await page.goto('inscription')
@@ -566,6 +580,11 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   // Le plan synchronisé débloque le cloud illimité dans l'éditeur.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await page.locator('[data-cloud-state="local"]').click()
+  await page.locator('#cloud-import-confirm').click()
+  await expect(page.getByLabel('Projets cloud du compte').getByText('Mon projet', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
+  await page.reload()
   await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
 })
 
@@ -706,6 +725,31 @@ test('E2E-SAAS-22: accueil déconnecté, connexion, ancre câblage et accès dir
   await expect(page.locator('#btn-compile')).toBeDisabled()
   await expect(page.locator('#btn-usb')).toBeDisabled()
   await expect(page.locator('[data-cloud-state="demo"]')).toBeVisible()
+  await page.locator('[data-cloud-state="demo"]').click()
+  await expect(page.locator('#project-export')).toHaveCount(0)
+  await page.getByLabel('Fermer les projets').click()
+  await page.locator('#btn-run').click()
+  await expect(page.locator('#btn-run')).toHaveAttribute('aria-label', 'Arrêter')
+  await page.locator('#btn-run').click()
+  await openCodeTab(page)
+  await expect(page.locator('#tab-btn-serial, #tab-btn-plot, #tab-code button')).toHaveCount(0)
+  const code = page.locator('#code-output')
+  await expect(code).toContainText('void loop()')
+  await expect(code).toHaveCSS('user-select', 'none')
+  expect(await code.evaluate(node => ['contextmenu', 'copy', 'cut', 'selectstart', 'dragstart'].every(type =>
+    !node.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }))))).toBe(true)
+  expect(await code.evaluate(node => {
+    const selection = document.getSelection()!
+    selection.selectAllChildren(node)
+    const blocked = !document.dispatchEvent(new Event('copy', { cancelable: true }))
+    selection.removeAllRanges()
+    return blocked
+  })).toBe(true)
+  await page.locator('#tab-btn-debug').click()
+  await page.locator('#debug-step').click()
+  await expect(page.locator('#debug-panel')).toContainText('En pause')
+  await page.locator('#debug-stop').click()
+  expect(await page.evaluate(key => localStorage.getItem(key), projectKey)).toBeNull()
 })
 
 test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais import et partage refusés', async ({ page }) => {
@@ -749,6 +793,12 @@ test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais imp
   await expect(page.locator('[data-editor-access="decouverte"]')).toBeVisible()
   await expect(page.locator('#btn-compile')).toBeEnabled()
   await expect(page.locator('#btn-usb')).toBeEnabled()
+  await openCodeTab(page)
+  await expect(page.getByRole('button', { name: 'Télécharger .ino' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Copier', exact: true })).toBeEnabled()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Télécharger .ino' }).click()
+  expect((await download).suggestedFilename()).toBe('sketch_arduino.ino')
   // Partage refusé côté serveur en Découverte.
   const created = await (await page.request.post('api/me/projects', { data: { name: 'Partage test' } })).json()
   const share = await page.request.patch(`api/me/projects/${created.project.id}`, { data: { visibility: 'partage_lecture' } })

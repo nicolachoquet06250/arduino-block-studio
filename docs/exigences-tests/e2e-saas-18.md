@@ -14,7 +14,7 @@ SPEC-79 : un invité devenu client ne doit perdre aucun projet local.
 
 ## Objectifs
 
-Invité avec projet local, inscription Découverte, proposition d’import, import confirmé, copie locale conservée et marquée Cloud.
+Projet local préexistant ignoré et préservé pendant la démo, inscription Découverte, proposition d’import, import confirmé, copie locale conservée et marquée Cloud.
 
 ## Description
 

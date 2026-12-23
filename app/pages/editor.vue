@@ -42,28 +42,33 @@ function onKeydown(event: KeyboardEvent) {
     if (event.shiftKey ? history.redo() : history.undo()) event.preventDefault()
   } else if (key === 'y' && !event.shiftKey && history.redo()) event.preventDefault()
 }
+let active = true
 onMounted(() => {
   projects.initialize()
+  history.reset()
   // ?projetClasse=<id> : consultation enseignant en copie locale
   // (SPEC-81), après résolution de la session serveur.
   void projects.initCloud().then(() => {
+    if (!active) return
+    if (access.demo) return
+    void usb.startWatching()
     const classProjectId = Number(route.query.projetClasse)
     const projectId = Number(route.query.projet)
     if (Number.isInteger(classProjectId) && classProjectId > 0) void projects.openClassProjectCopy(classProjectId)
     else if (Number.isSafeInteger(projectId) && projectId > 0) void projects.openCloudProject(projectId)
   })
-  history.reset()
   window.addEventListener('keydown', onKeydown)
-  void usb.startWatching()
 })
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
+  active = false
   usb.stopWatching()
+  projects.leaveEditor()
 })
 </script>
 
 <template>
-  <div :class="$style.appShell" :data-theme="projects.cloudUser ? interfaceThemeFor(projects.cloudUser.themePreference) : theme" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
+  <div :inert="!access.resolved" :aria-busy="!access.resolved" :class="$style.appShell" :data-theme="projects.cloudUser ? interfaceThemeFor(projects.cloudUser.themePreference) : theme" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
     <AppHeader />
     <EditorNotices v-if="editorMode === 'blocks'" />
     <div :class="[$style.mainLayout, (!desktopPaletteOpen || editorMode === 'wiring') ? $style.paletteCollapsed : '']"
@@ -115,8 +120,8 @@ onUnmounted(() => {
             </label>
           </div>
           <button type="button" :class="$style.cloudIndicator" :data-cloud-state="projects.cloudState"
-            :title="projects.cloudError || projects.cloudLabel" @click="projects.open = true">
-            <i class="fa-solid" :class="projects.cloudState === 'enregistre' ? 'fa-cloud' : projects.cloudState === 'en-cours' || projects.cloudState === 'chargement' ? 'fa-cloud-arrow-up' : projects.cloudState === 'demo' ? 'fa-hard-drive' : 'fa-triangle-exclamation'" aria-hidden="true" />
+            :aria-label="projects.cloudLabel" :title="projects.cloudError || projects.cloudLabel" @click="projects.open = true">
+            <i class="fa-solid" :class="projects.cloudState === 'enregistre' ? 'fa-cloud' : projects.cloudState === 'en-cours' || projects.cloudState === 'chargement' ? 'fa-cloud-arrow-up' : projects.cloudState === 'demo' ? 'fa-clock' : projects.cloudState === 'local' ? 'fa-hard-drive' : 'fa-triangle-exclamation'" aria-hidden="true" />
             <span role="status">{{ projects.cloudLabel }}</span>
           </button>
         </div>

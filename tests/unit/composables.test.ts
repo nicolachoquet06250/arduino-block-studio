@@ -1,3 +1,4 @@
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
@@ -246,6 +247,7 @@ describe('useToast composable', () => {
 })
 
 describe('useCodeExport composable', () => {
+  beforeEach(() => { useEditorAccessStore().setConnected('decouverte', false) })
   it('composable: copying C++ code announces success', async () => {
     const writeText=vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}})

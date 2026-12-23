@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { useUsbUploaderStore } from '~/stores/usbUploader'
 import type { UnoSerialPort } from '~/services/unoSerial'
 
@@ -58,6 +59,7 @@ export const useSerialMonitorStore = defineStore('serialMonitor', () => {
   }
   function clear() { entries.value = [] }
   async function connect(): Promise<boolean> {
+    if (!useEditorAccessStore().rights.upload) return false
     if (port || task || status.value === 'connecting' || usb.monitorActive || usb.uploading ||
       !usb.selected || !usb.supported || !SERIAL_BAUD_RATES.includes(baudRate.value as typeof SERIAL_BAUD_RATES[number])) {
       error.value = 'Sélectionne un port USB libre et un débit valide avant de te connecter.'

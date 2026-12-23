@@ -9,7 +9,7 @@ const access = useEditorAccessStore()
 <template>
   <div v-if="access.resolved && access.demo" :class="$style.demoBanner" role="status">
     <strong>Mode démo</strong>
-    <span>Compilation et téléversement désactivés — créez un compte ou connectez-vous pour les activer. Blocs, câblage et simulateur restent utilisables ; aucun projet n'est enregistré sur le serveur.</span>
+    <span>Testez les blocs, le câblage, la simulation et le débogage. Sans compte, aucun projet n’est sauvegardé. Compilation et téléversement désactivés, code en lecture seule.</span>
     <NuxtLink to="/connexion">Se connecter</NuxtLink>
     <NuxtLink to="/inscription">Créer un compte</NuxtLink>
   </div>

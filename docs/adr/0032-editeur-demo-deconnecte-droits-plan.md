@@ -34,9 +34,9 @@ Aucun nouveau modèle tarifaire : lecture cohérente des plans existants
 
 ```mermaid
 flowchart LR
-  V[Visiteur déconnecté] -->|home page / câblage / accès direct| DEMO[Éditeur démo<br/>blocs + câblage + simulateur]
+  V[Visiteur déconnecté] -->|home page / câblage / accès direct| DEMO[Éditeur démo<br/>blocs + câblage + simulation + débogage]
   V -->|CTA en-tête| LOGIN[/connexion/]
-  DEMO -.->|compilation, téléversement,<br/>cloud, import .ino/.hex désactivés| LOGIN
+  DEMO -.->|compilation, téléversement,<br/>sauvegarde, export et import .ino/.hex désactivés| LOGIN
   U[Utilisateur connecté] --> SESS[/api/auth/session<br/>plan + droits éditeur/]
   SESS --> ED[Éditeur selon plan]
   ED --> API[API revérifie<br/>cloud, partage, classes]
@@ -45,6 +45,10 @@ flowchart LR
 | Capacité éditeur | Démo (déconnecté) | Découverte | Maker | Classe & Pro | Propriétaire |
 |---|---|---|---|---|---|
 | Blocs, câblage, simulateur, code C++ | Oui | Oui | Oui | Oui | Oui |
+| Débogage pas à pas | Oui | Oui | Oui | Oui | Oui |
+| Sauvegarde locale et export JSON ou SVG | Non | Oui | Oui | Oui | Oui |
+| Copie du code et téléchargement .ino | Non | Oui | Oui | Oui | Oui |
+| Série USB et graphique associé | Non | Oui | Oui | Oui | Oui |
 | Compilation WASM | Non | Oui | Oui | Oui | Oui |
 | Téléversement USB | Non | Oui | Oui | Oui | Oui |
 | Projets cloud | Non | Limité (3 en base) | Illimité | Illimité | Illimité |
@@ -60,8 +64,7 @@ flowchart LR
 - État client fermé par défaut (`app/stores/editorAccess.ts`) : démo
   non résolue au chargement, compilation/téléversement désactivés tant
   que la session serveur n'a pas prouvé connexion et plan. Session
-  absente (401) ou injoignable : démo, projets locaux navigateur,
-  aucune sauvegarde serveur.
+  absente (401) ou injoignable, la démo reste en mémoire uniquement.
 - Gardes au niveau des stores compilation/USB en plus des boutons
   désactivés : aucun contournement par l'UI.
 - `?demo=1` (et `&mode=wiring`) est le point d'entrée home ; connecté,
@@ -88,8 +91,11 @@ flowchart LR
 La compilation et le téléversement sont locaux au navigateur (WASM,
 Web Serial) : le serveur ne peut pas les revérifier, la garde est
 client (boutons + stores) et la session décide des droits affichés.
-Les projets démo restent dans le navigateur (localStorage), comme
-l'ancien mode invité, sans aucun appel cloud.
+Les essais ne lisent et ne modifient aucune collection de projets du navigateur.
+Quitter ou recharger l’éditeur efface les essais. Les anciens projets restent
+disponibles après authentification. La sélection, le glisser-déposer du texte,
+le menu contextuel et la copie sont bloqués dans l’aperçu C++ de la démo.
+Le code affiché côté client reste accessible aux outils de développement.
 
 ## Validation
 

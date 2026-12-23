@@ -1,3 +1,6 @@
+import { useCodeExport } from '~/composables/useCodeExport'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { PROJECTS_STORAGE_KEY } from '~/services/projects'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
@@ -52,6 +55,33 @@ describe('éditeur démo déconnecté et droits par plan', () => {
     expect(compiler.status).toBe('idle')
     expect(await usb.upload()).toBe(false)
     expect(usb.canUpload).toBe(false)
+    expect(await usb.choosePort()).toBe(false)
+    const projects = useProjectsStore()
+    const workspace = useWorkspaceStore()
+    localStorage.setItem(PROJECTS_STORAGE_KEY, 'archive existante')
+    expect(projects.initialize()).toBe(true)
+    workspace.addBlock('delay')
+    expect(projects.addWiringDevice('led')).toBeTruthy()
+    expect(projects.exportCurrent()).toBeNull()
+    expect(localStorage.getItem(PROJECTS_STORAGE_KEY)).toBe('archive existante')
+    const write = vi.fn()
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: write } })
+    try {
+      const exporter = useCodeExport()
+      await exporter.copyCode('void loop() {}')
+      exporter.downloadCode('void loop() {}')
+      expect(write).not.toHaveBeenCalled()
+      expect(download).not.toHaveBeenCalled()
+    } finally {
+      download.mockRestore()
+      if (original) Object.defineProperty(navigator, 'clipboard', original)
+      else Reflect.deleteProperty(navigator, 'clipboard')
+    }
+    projects.leaveEditor()
+    expect(workspace.blocks).toHaveLength(0)
+    expect(projects.projects).toHaveLength(0)
     header.unmount(); modal.unmount()
   })
 
