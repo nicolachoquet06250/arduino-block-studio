@@ -1,4 +1,7 @@
 import './nuxtAutoImport'
+import { createPinia } from 'pinia'
+import { useWorkspaceStore } from '~/stores/workspace'
+import DashboardProjectPreview from '~/components/saas/DashboardProjectPreview.vue'
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -145,4 +148,25 @@ describe('corrections dashboard 2026-12-18', () => {
     // Aucune carte imbriquée introduite : conteneurs d’onglet plats.
     expect(dashboard).toContain(':class="$style.flatSection"')
   })
+})
+
+it('COMP-SAAS-DASH-07: aperçu fidèle et isolé des fonctions du projet', async () => {
+  const pinia = createPinia()
+  const editor = useWorkspaceStore(pinia)
+  editor.loadExample('blink')
+  const original = JSON.stringify(editor.blocks)
+  const blocks = [
+    { id: 'fn', key: 'function_def', parentId: null, fields: { name: 'clignoter' }, children: [] },
+    { id: 'main', key: 'loop', parentId: null, fields: {}, children: Array.from({ length: 6 }, (_, index) =>
+      ({ id: 'call-' + index, key: 'function_call', parentId: 'main', fields: { functionId: 'fn' }, children: [] })) },
+  ]
+  const preview = mount(DashboardProjectPreview, { props: { blocks }, global: { plugins: [pinia] } })
+  await nextTick()
+  expect(preview.findAll('[inert] [data-key="loop"] [data-key="function_call"]')).toHaveLength(6)
+  expect(preview.get('select[aria-label="Fonction à appeler"] option').text()).toBe('clignoter')
+  expect(preview.find('[draggable="true"]').exists()).toBe(false)
+  expect(JSON.stringify(editor.blocks)).toBe(original)
+  await preview.setProps({ blocks: [{ key: 'inconnu' }] })
+  expect(preview.find('[data-block-id]').exists()).toBe(false)
+  preview.unmount()
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useProjectsStore } from '~/stores/projects'
 import { useUiStore } from '~/stores/ui'
 import { useWorkspaceStore } from '~/stores/workspace'
@@ -11,6 +11,12 @@ import { analyzePinResources } from '~/services/pinDiagnostics'
 import { WIRING_BOARD, WIRING_CANVAS, WIRING_DEVICE_BOX, WIRING_WIRE,
   wiringConnectorColor, wiringWireColor } from '#shared/data/wiringVisual'
 
+defineEmits<{ simulator: [] }>()
+type Panel = 'components' | 'inspector' | 'alerts'
+const panel = ref<Panel | null>(null)
+function togglePanel(name: Panel) {
+  panel.value = panel.value === name ? null : name
+}
 const projects = useProjectsStore()
 const ui = useUiStore()
 const workspace = useWorkspaceStore()
@@ -21,7 +27,16 @@ const importErrors = ref<string[]>([])
 const draftPosition = ref<{ id: string; x: number; y: number } | null>(null)
 let gesture: { id: string; pointerId: number; fromX: number; fromY: number; x: number; y: number } | null = null
 const viewport = ref({ x: 0, y: 0 })
-const viewBox = computed(() => `${viewport.value.x} ${viewport.value.y} ${WIRING_CANVAS.width} ${WIRING_CANVAS.height}`)
+const zoom = ref(1)
+const viewBox = computed(() => {
+  const { width, height } = WIRING_CANVAS
+  return [viewport.value.x + (width - width / zoom.value) / 2,
+    viewport.value.y + (height - height / zoom.value) / 2, width / zoom.value, height / zoom.value].join(' ')
+})
+// Le SVG conserve ses proportions, y compris en portrait.
+function canvasScale(rect: DOMRect) {
+  return Math.min(rect.width / WIRING_CANVAS.width, rect.height / WIRING_CANVAS.height) * zoom.value
+}
 let pan: { pointerId: number; fromX: number; fromY: number; x: number; y: number; active: boolean; touch: boolean } | null = null
 let holdTimer: ReturnType<typeof setTimeout> | null = null
 function clearHold() {
@@ -53,7 +68,7 @@ function movePan(event: PointerEvent) {
   const rect = canvas.value.getBoundingClientRect()
   if (!rect.width || !rect.height) return
   if (event.cancelable) event.preventDefault()
-  viewport.value = { x: pan.x - dx * WIRING_CANVAS.width / rect.width, y: pan.y - dy * WIRING_CANVAS.height / rect.height }
+  viewport.value = { x: pan.x - dx / canvasScale(rect), y: pan.y - dy / canvasScale(rect) }
 }
 function endPan(event: PointerEvent) {
   if (!pan || pan.pointerId !== event.pointerId) return
@@ -66,6 +81,7 @@ const devices = computed<WiringDevice[]>(() => projects.wiringDevices.map(node =
 const selected = computed(() => projects.wiringDevices.find(d => d.id === selectedId.value) ?? null)
 const issues = computed(() => projects.wiringDiagnostics)
 const blueprintWarnings = computed(() => analyzePinResources(workspace.activeBlocks).filter(d => d.severity === 'error'))
+const alertCount = computed(() => issues.value.length + blueprintWarnings.value.length + importErrors.value.length + Number(!!error.value))
 const digitalContacts = DIGITAL_PINS.map(name => ({name, point: boardPinPoint(name)!}))
 const analogContacts = ANALOG_PINS.map(name => ({name, point: boardPinPoint(name)!}))
 const wires = computed(() => devices.value.flatMap(node =>
@@ -84,9 +100,11 @@ const wires = computed(() => devices.value.flatMap(node =>
   })))
 function choose(id: string) { selectedId.value = id; error.value = '' }
 function addDevice(type: WiringType) {
+  panel.value = null
   importErrors.value = []
   const id = projects.addWiringDevice(type)
   if (!id) {
+    panel.value = 'alerts'
     error.value = !projects.activeProject || devices.value.length >= 40
       ? 'Maximum de 40 périphériques atteint ou aucun projet actif.'
       : wiringDefinition(type).title + ' : aucune broche compatible libre pour ajouter le composant.'
@@ -98,6 +116,7 @@ function syncBlocks() {
   error.value = ''
   const { added, errors } = projects.syncWiringFromBlocks()
   importErrors.value = errors
+  if (errors.length) panel.value = 'alerts'
   if (added || !errors.length) {
     ui.notify(added ? added + ' périphérique(s) ajouté(s) au schéma.' : 'Aucun nouveau périphérique à importer.', 'info')
   }
@@ -121,8 +140,8 @@ function duringDrag(event: PointerEvent) {
   if (!rect.width || !rect.height) return
   draftPosition.value = {
     id: gesture.id,
-    x: Math.max(0, Math.min(680, gesture.x + (event.clientX - gesture.fromX) * WIRING_CANVAS.width / rect.width)),
-    y: Math.max(0, Math.min(400, gesture.y + (event.clientY - gesture.fromY) * WIRING_CANVAS.height / rect.height)),
+    x: Math.max(0, Math.min(680, gesture.x + (event.clientX - gesture.fromX) / canvasScale(rect))),
+    y: Math.max(0, Math.min(400, gesture.y + (event.clientY - gesture.fromY) / canvasScale(rect))),
   }
 }
 function endDrag(event: PointerEvent) {
@@ -137,9 +156,27 @@ function deleteSelected() {
   projects.removeWiringDevice(selected.value.id)
   selectedId.value = null
 }
+// En portrait, cadrer le montage réel autour de la carte et des périphériques.
+// Ne pas déplacer la vue pendant le glissement d’un composant.
+function fitCircuit() {
+  viewport.value = { x: 0, y: 0 }
+  zoom.value = 1
+  const rect = canvas.value?.getBoundingClientRect()
+  if (!rect || rect.width >= rect.height) return
+  const left = Math.min(WIRING_BOARD.x, ...devices.value.map(d => d.x))
+  const right = Math.max(WIRING_BOARD.x + WIRING_BOARD.width, ...devices.value.map(d => d.x + WIRING_DEVICE_BOX.width))
+  zoom.value = Math.max(1, Math.min(1.8, WIRING_CANVAS.width / (right - left + 60),
+    rect.height / rect.width * WIRING_CANVAS.width / (WIRING_CANVAS.height + 110)))
+  viewport.value.x = (left + right - WIRING_CANVAS.width) / 2
+}
+onMounted(fitCircuit)
+watch([() => projects.activeProject?.id, () => devices.value.length], fitCircuit, { flush: 'post' })
+
 function exportDiagram() {
   if (!canvas.value) return
-  const markup = new XMLSerializer().serializeToString(canvas.value)
+  const diagram = canvas.value.cloneNode(true) as SVGSVGElement
+  diagram.setAttribute('viewBox', `0 0 ${WIRING_CANVAS.width} ${WIRING_CANVAS.height}`)
+  const markup = new XMLSerializer().serializeToString(diagram)
   const url = URL.createObjectURL(new Blob([markup], {type:'image/svg+xml;charset=utf-8'}))
   const link = document.createElement('a')
   link.href = url
@@ -152,7 +189,7 @@ function exportDiagram() {
 </script>
 
 <template>
-  <div id="wiring-editor" :class="$style.overlay">
+  <div id="wiring-editor" @keydown.esc="panel = null" :class="$style.overlay">
     <section aria-labelledby="wiring-title" :class="$style.dialog">
       <header :class="$style.header">
         <div>
@@ -160,12 +197,6 @@ function exportDiagram() {
           <p :class="$style.subtitle">Arduino Uno R3 · {{ projects.activeProject?.name ?? 'Aucun projet' }} · {{ devices.length }} périphérique{{ devices.length > 1 ? 's' : '' }}</p>
         </div>
       </header>
-      <div :class="$style.toolbar">
-        <button v-for="item in wiringCatalog" :key="item.type" type="button" :data-add-wiring="item.type"
-          :title="item.title" :disabled="devices.length >= 40" :class="$style.tool" @click="addDevice(item.type)">
-          <i class="fa-solid" :class="item.icon" aria-hidden="true" /><span>{{ item.title }}</span>
-        </button>
-      </div>
       <div :class="$style.actions">
         <button id="wiring-sync" type="button" :class="$style.secondary" @click="syncBlocks">
           <i class="fa-solid fa-arrows-rotate" aria-hidden="true" /> Récupérer depuis les blocs
@@ -175,8 +206,37 @@ function exportDiagram() {
         </button>
         <span :class="$style.help">Glisse le fond pour naviguer (appui long au toucher), ou glisse un composant pour le déplacer.</span>
       </div>
-      <p v-if="importErrors.length" role="alert" :class="$style.warning">{{ importErrors.join(' ') }}</p>
+      <nav :class="$style.controls" aria-label="Panneaux du câblage">
+        <button id="toggle-components" type="button" aria-controls="wiring-components" aria-label="Composants"
+          :aria-expanded="panel === 'components'" @click="togglePanel('components')">
+          <i class="fa-solid fa-microchip" aria-hidden="true" /><span>Composants</span>
+        </button>
+        <button id="toggle-alerts" type="button" aria-controls="wiring-alerts"
+          :aria-expanded="panel === 'alerts'" @click="togglePanel('alerts')">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true" /> Alertes <span aria-live="polite">{{ alertCount }}</span>
+        </button>
+        <button id="toggle-inspector" type="button" aria-controls="wiring-inspector"
+          :aria-expanded="panel === 'inspector'" @click="togglePanel('inspector')">
+          <i class="fa-solid fa-sliders" aria-hidden="true" /> Inspecteur
+        </button>
+        <button type="button" aria-label="Afficher le simulateur et le code" aria-controls="mobile-inspector" @click="panel = null; $emit('simulator')">
+          <i class="fa-solid fa-play" aria-hidden="true" />
+        </button>
+      </nav>
+      <button v-if="panel" :class="$style.backdrop" type="button" aria-label="Fermer le panneau" @click="panel = null" />
       <div :class="$style.layout">
+        <aside id="wiring-components" aria-label="Composants disponibles" :class="[$style.toolbar, panel === 'components' && $style.open]">
+          <h4>Composants</h4>
+          <button v-for="item in wiringCatalog" :key="item.type" type="button" :data-add-wiring="item.type"
+            :title="item.title" :disabled="devices.length >= 40" :class="$style.tool" @click="addDevice(item.type)">
+            <i class="fa-solid" :class="item.icon" aria-hidden="true" /><span>{{ item.title }}</span>
+          </button>
+        </aside>
+        <div :class="$style.zoom">
+          <button type="button" aria-label="Agrandir le circuit" @click="zoom *= 1.25">+</button>
+          <button type="button" aria-label="Réduire le circuit" @click="zoom = Math.max(0.5, zoom / 1.25)">−</button>
+          <button type="button" aria-label="Recentrer le circuit" @click="fitCircuit"><i class="fa-solid fa-crosshairs" aria-hidden="true" /></button>
+        </div>
         <div :class="$style.diagramViewport">
           <svg ref="canvas" id="wiring-canvas" xmlns="http://www.w3.org/2000/svg"  :viewBox="viewBox"
             aria-label="Schéma de câblage Arduino Uno avec fils et composants déplaçables"
@@ -238,7 +298,7 @@ function exportDiagram() {
             </text>
           </svg>
         </div>
-        <aside :class="$style.inspector" aria-label="Configuration du câblage">
+        <aside id="wiring-inspector" :class="[$style.inspector, panel === 'inspector' && $style.open]" aria-label="Configuration du câblage">
           <div :class="$style.inspectorHeading">
             <h4><i class="fa-solid fa-sliders" aria-hidden="true" /> Inspecteur</h4>
             <span :class="$style.help">{{ selected ? 'Composant sélectionné' : 'Aucune sélection' }}</span>
@@ -270,19 +330,21 @@ function exportDiagram() {
               <i class="fa-solid fa-trash-can" aria-hidden="true" /> Retirer le composant
             </button>
           </template>
-          <p v-else :class="$style.help">Clique sur un composant du schéma pour modifier ses connexions, ou ajoute-en un avec la barre supérieure.</p>
+          <p v-else :class="$style.help">Clique sur un composant du schéma pour modifier ses connexions, ou ajoute-en un depuis le panneau Composants.</p>
+        </aside>
+        <aside id="wiring-alerts" aria-label="Alertes du câblage" :class="[$style.alerts, panel === 'alerts' && $style.open]">
+          <slot />
+          <p v-if="importErrors.length" role="alert" :class="$style.warning">{{ importErrors.join(' ') }}</p>
           <p v-if="error" role="alert" :class="$style.warning">{{ error }}</p>
           <div :class="$style.diagnosticTitle"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true" /> Vérification</div>
-          <p v-if="!issues.length && !blueprintWarnings.length" :class="$style.ok">
+          <p v-if="!alertCount" :class="$style.ok">
             <i class="fa-solid fa-circle-check" aria-hidden="true" /> Aucune incompatibilité entre les blocs et le câblage détectée.
           </p>
           <p v-for="issue in issues" :key="issue.id" :class="$style.warning">{{ issue.title }} : {{ issue.message }}</p>
-          <p v-for="issue in blueprintWarnings.slice(0, 4)" :key="issue.id" :class="$style.warning">Programme : {{ issue.title }}</p>
+          <p v-for="issue in blueprintWarnings" :key="issue.id" :class="$style.warning">Programme : {{ issue.title }}</p>
+          <p :class="$style.help">Vérifie les résistances, tensions et courants avant tout montage physique.</p>
         </aside>
       </div>
-      <footer :class="$style.footer">
-        <p>Schéma logique uniquement : vérifie toujours les résistances, tensions et courants avant tout montage physique.</p>
-      </footer>
     </section>
   </div>
 </template>
@@ -290,24 +352,29 @@ function exportDiagram() {
 <style module>
 .overlay { display:flex; flex:1; min-width:0; min-height:0; overflow:hidden; background:var(--color-slate-950); }
 .dialog { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; width:100%; overflow:hidden; padding:18px; background:var(--color-slate-900); color:var(--color-slate-200); gap:12px; }
-.header,.toolbar,.actions,.footer { display:flex; align-items:center; gap:8px; }
-.header,.footer { justify-content:space-between; }
+.header,.toolbar,.actions { display:flex; align-items:center; gap:8px; }
+.header { justify-content:space-between; }
 .header h3 { display:flex; align-items:center; gap:9px; font-size:var(--text-sm); font-weight:var(--font-weight-semibold); }
 .header h3 i { color:var(--color-brand-500); }
 .subtitle,.help { color:var(--color-slate-400); font-size:11px; }
 .subtitle { margin-top:5px; }
-.close { padding:7px; color:var(--color-slate-400); }
-.toolbar { overflow-x:auto; padding:5px 0; }
-.tool { display:flex; gap:7px; align-items:center; flex-shrink:0; padding:8px 10px; border-radius:var(--radius-md); border:1px solid var(--color-slate-700); background:var(--color-slate-950); color:var(--color-slate-200); white-space:nowrap; font-size:11px; }
+.toolbar { overflow:auto; flex-direction:column; align-items:stretch; font-size:13px; padding:12px; background:var(--color-slate-950); }
+.controls,.backdrop { display:none; }
+.alerts { grid-column:1/-1; display:grid; gap:6px; max-height:120px; overflow:auto; font-size:12px; }
+.zoom { position:absolute; right:250px; top:10px; display:flex; flex-direction:column; gap:4px; }
+.zoom button,.controls button { display:flex; align-items:center; justify-content:center; gap:6px; min-width:36px; min-height:36px; border-radius:9px; border:1px solid var(--color-slate-700); color:var(--color-slate-100); background:var(--color-slate-900); }
+.zoom button { font-size:17px; }
+.zoom i { font-size:13px; }
+.tool { display:flex; gap:7px; align-items:center; flex-shrink:0; padding:8px 10px; border-radius:var(--radius-md); border:1px solid var(--color-slate-700); background:var(--color-slate-950); color:var(--color-slate-200); text-align:left; font-size:11px; }
 .tool i { color:var(--color-brand-400); }
 .tool:hover { border-color:var(--color-brand-500); }
 .tool:disabled { opacity:.4; }
 .actions { flex-wrap:wrap; }
 .secondary { display:inline-flex; gap:7px; align-items:center; padding:8px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-800); color:var(--color-slate-100); font-size:11px; }
 .secondary:hover { background:var(--color-slate-700); }
-.layout { display:grid; grid-template-columns:minmax(0,1fr) 238px; gap:12px; overflow:hidden; min-height:0; flex:1; }
-.diagramViewport { min-height:280px; overflow:hidden; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:#0b1220; }
-.diagramViewport svg { display:block; width:100%; height:100%; min-height:290px; touch-action:none; user-select:none; }
+.layout { display:grid; position:relative; grid-template-columns:minmax(165px,20%) minmax(0,1fr) 228px; grid-template-rows:minmax(0,1fr) auto; gap:12px; overflow:hidden; min-height:0; flex:1; }
+.diagramViewport { min-height:0; overflow:hidden; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:#0b1220; }
+.diagramViewport svg { display:block; width:100%; height:100%; min-height:0; touch-action:none; user-select:none; }
 .draggable { cursor:grab; }
 .draggable:active { cursor:grabbing; }
 .inspector { display:flex; flex-direction:column; align-items:stretch; gap:8px; min-height:0; overflow:auto; padding:12px; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:var(--color-slate-950); font-size:var(--text-xs); }
@@ -324,7 +391,43 @@ function exportDiagram() {
 .diagnosticTitle { display:flex; align-items:center; gap:7px; padding-top:10px; margin-top:5px; border-top:1px solid var(--color-slate-800); font-weight:var(--font-weight-semibold); }
 .warning { color:var(--color-amber-400); font-size:11px; overflow-wrap:anywhere; }
 .ok { color:var(--color-emerald-400); font-size:11px; }
-.footer { border-top:1px solid var(--color-slate-800); padding-top:10px; font-size:11px; color:var(--color-slate-400); }
-.primary { padding:8px 14px; border-radius:var(--radius-md); background:var(--color-brand-600); color:var(--color-white); flex-shrink:0; }
-@media(max-width:760px) { .dialog { padding:11px; } .layout { display:flex; flex-direction:column; overflow-y:auto; } .diagramViewport { flex-shrink:0; } .inspector { flex-shrink:0; max-height:300px; } .footer { flex-wrap:wrap; } }
+@media(max-width:1024px) {
+  .dialog { position:relative; padding:0; gap:0; }
+  .header,.actions .help { display:none; }
+  .layout { display:block; position:static; }
+  .diagramViewport { height:100%; border:0; border-radius:0; background-color:#0b1220; }
+  .actions,.controls,.zoom { position:absolute; z-index:2; gap:6px; }
+  .actions { left:10px; bottom:60px; flex-direction:column; }
+  .actions button { width:38px; height:38px; justify-content:center; font-size:0; gap:0; padding:0; }
+  .actions i { font-size:15px; }
+  .toolbar,.inspector,.alerts { overscroll-behavior:contain; }
+  .zoom { top:auto; bottom:60px; right:10px; }
+  .controls { display:flex; inset:0; align-items:flex-end; justify-content:center; padding:10px; pointer-events:none; }
+  .controls button { pointer-events:auto; font-size:12px; padding:0 10px; height:40px; }
+  .controls button:first-child { position:absolute; top:10px; left:10px; height:36px; color:var(--color-brand-400); }
+  .controls button[aria-expanded=true] { border-color:var(--color-brand-400); color:var(--color-brand-400); }
+  .backdrop { display:block; position:absolute; inset:0; z-index:5; background:#02061766; }
+  .controls:has([aria-expanded=true]) { z-index:8; }
+  .toolbar,.inspector,.alerts {
+    display:none; position:absolute; z-index:7; top:56px; bottom:60px; padding:14px;
+    background:var(--color-slate-950); overflow:auto; border:1px solid var(--color-slate-700);
+  }
+  .toolbar { left:0; width:min(270px,85%); border-radius:0 14px 14px 0; }
+  .inspector { right:0; width:min(290px,85%); border-radius:14px 0 0 14px; }
+  .alerts { top:auto; left:10px; right:10px; border-radius:14px; max-height:calc(100% - 116px); flex-direction:column; gap:8px; }
+  .open { display:flex; }
+  .tool,.inspector input,.inspector select,.danger { min-height:40px; font-size:13px; }
+  .tool i { width:18px; text-align:center; }
+}
+@media(max-width:560px) {
+  .controls button:first-child span { display:none; }
+}
+@media(max-width:1024px) and (max-height:480px) {
+  .actions { flex-direction:row; }
+  .controls { padding:8px; }
+  .controls button { padding:0 6px; min-height:34px; height:36px; }
+  .actions { top:10px; bottom:auto; left:64px; }
+  .controls button:first-child span { display:none; }
+  .zoom { top:58px; bottom:auto; }
+}
 </style>

@@ -84,10 +84,9 @@ function trashDrop(event: DragEvent) {
 
 <template>
   <header :class="$style.siteHeader">
-    <div :class="$style.brandSection">
+    <NuxtLink to="/" :class="$style.brandSection" aria-label="Retour à l’accueil">
       <BrandMark section="Studio" />
-      <span :class="$style.span2">v2.5</span>
-    </div>
+    </NuxtLink>
     <div :class="$style.headerActions">
       <nav ref="desktopMenus" :class="$style.desktopMenus" aria-label="Navigation principale">
         <div :class="$style.menuAnchor">
@@ -222,12 +221,7 @@ function trashDrop(event: DragEvent) {
   border-bottom:1px solid var(--color-slate-800); background-color:var(--color-slate-900);
 }
 .brandSection {
-  display:flex; align-items:center; gap: 12px; flex-shrink:0; min-width:0; color:var(--color-slate-100);
-}
-.span2 {
-  border:1px solid color-mix(in srgb,var(--color-brand-500) 20%,transparent);
-  border-radius:4px; background:var(--color-slate-800); padding:2px 8px;
-  font-size:var(--text-xs); font-weight:600; color:var(--color-brand-400);
+  text-decoration:none; display:flex; align-items:center; gap: 12px; flex-shrink:0; min-width:0; color:var(--color-slate-100);
 }
 .headerActions {
   display:flex; align-items:center; gap: 12px; min-width:0;
@@ -307,7 +301,7 @@ function trashDrop(event: DragEvent) {
   .headerActions { gap:5px; }
   .desktopMenus { display:none; }
   .mobileMenus { display:block; }
-  .span2, .simulateButton > span, .usbLabel, .clearLabel { display:none; }
+  .simulateButton > span, .usbLabel, .clearLabel { display:none; }
   .simulateButton, .clearButton { width:36px; height:36px; padding:0; flex-shrink:0; }
   .mobileDropdown {
     right:0; left:auto; width:min(290px,calc(100vw - 16px));

@@ -54,7 +54,7 @@ function defaultFields(key: BlockKey, initial: BlockFields): BlockFields {
   return fields
 }
 
-export const useWorkspaceStore = defineStore('workspace', () => {
+export function createWorkspace() {
   const blocks = ref<Block[]>([])
   const activeBlocks = computed(() => activeProgram(blocks.value))
   function toggleBlock(id: string): boolean {
@@ -775,4 +775,6 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function loadExample(key: ExampleKey): void { blocks.value = createExample(key); activeFunctionId.value = null }
   return { activeBlocks, canToggleBlock, toggleBlock, canDropBlock, canSetExpressionValue, functionValueForField, parameterValueForField,
     setBuiltinField, blocks, blockCount, activeFunctionId, functions, functionParameters, functionReturnType, matchingFunctions, matchingFunctionsForField, matchingParametersForField, matchingSymbolsForField, expectedValueType, inputValueType, containingFunction, createFunction, renameFunction, deleteFunction, selectFunction, syncCallArguments, findBlock, declaredSymbols, symbolDeclarations, addBlock, removeBlock, moveBlock, updateField, setFieldReference, setParameterReference, setCurrentParameterReference, setExpressionValue, setOperationField, makeFunctionValue, setFunctionValue, togglePixel, clearGrid, clearWorkspace, loadExample }
-})
+}
+
+export const useWorkspaceStore = defineStore('workspace', createWorkspace)

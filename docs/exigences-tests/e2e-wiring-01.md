@@ -3,7 +3,7 @@ id: "E2E-WIRING-01"
 titre: "Exigence de test — édition du circuit Arduino Uno sur les formats desktop, tablette et mobile"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-18"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — édition du circuit Arduino Uno sur les formats desktop, tablette et mobile
@@ -14,7 +14,7 @@ Le schéma doit rester accessible sur tous les formats d'écran de l'application
 
 ## Objectifs
 
-Vérifier l'ouverture du schéma, l'ajout d'une LED, deux câbles SVG, la modification de broche et la fermeture.
+Vérifier l'ouverture du schéma, l'ajout d'une LED, les quatre câbles SVG des deux LED, la modification de broche et la fermeture.
 
 ## Description
 
@@ -27,7 +27,7 @@ Vérifier l'ouverture du schéma, l'ajout d'une LED, deux câbles SVG, la modifi
 - Fichier de test : [`tests/e2e/wiring.spec.ts`](../../tests/e2e/wiring.spec.ts)
 - Nom / identification : `E2E-WIRING-01: édition du circuit Arduino Uno sur les formats desktop, tablette et mobile`
 - Préconditions : l'application et les projets sont initialisés dans Chromium.
-- Résultat attendu : les connexions se mettent à jour et le panneau peut être fermé.
+- Résultat attendu : les connexions se mettent à jour. Sur tablette et mobile, le canvas rejoint les deux barres de page. La palette, l’inspecteur et les alertes se déplient et se referment.
 
 ## Contraintes et limites
 

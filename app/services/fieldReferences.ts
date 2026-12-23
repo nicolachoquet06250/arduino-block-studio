@@ -4,7 +4,9 @@ import { isValueBlockKey, makeBuiltin } from '~/services/builtins'
 import type { BlockKey, ExpressionSide, DragPayload, FieldValue } from '#shared/types/blocks'
 import type { useWorkspaceStore } from '~/stores/workspace'
 
-type Workspace = ReturnType<typeof useWorkspaceStore>
+type Workspace = Pick<ReturnType<typeof useWorkspaceStore>,
+  'findBlock' | 'parameterValueForField' | 'matchingFunctionsForField' | 'functionValueForField'
+  | 'matchingSymbolsForField' | 'canSetExpressionValue' | 'setExpressionValue'>
 
 export function isReferenceSource(key: BlockKey, moving: boolean): boolean {
   return key === 'variable' || key === 'constant' || key === 'param' || key === 'function_call' ||

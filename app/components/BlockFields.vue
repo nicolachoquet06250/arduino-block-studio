@@ -6,11 +6,11 @@ import { applyReferenceDrop, isBindableField, parseReferencePayload } from '~/se
 import { characterFromValue, characterToValue, editorForType, parseEditorNumber } from '~/services/valueEditors'
 import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '#shared/types/blocks'
 import ExpressionValue from './ExpressionValue.vue'
-import { useWorkspaceStore } from '~/stores/workspace'
+import { useBlockWorkspace } from '~/composables/useBlockWorkspace'
 import type { Block, FieldDefinition, FieldValue } from '#shared/types/blocks'
 
 const props = defineProps<{ block: Block }>()
-const workspace = useWorkspaceStore()
+const workspace = useBlockWorkspace()
 const definitions = computed(() => {
   if (props.block.key === 'param' && props.block.fields.usage === 'use') {
     return [{name:'parameterId', type:'select' as const}]

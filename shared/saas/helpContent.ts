@@ -19,9 +19,9 @@ export const HELP_ENTRIES: HelpEntry[] = [
     href: '/docs/',
   },
   {
-    id: 'demarrage-editeur', section: 'Démarrage rapide', title: 'Éditeur de blocs',
-    content: 'Créez, simulez et téléversez vos projets Arduino. Ouvrir l’éditeur.',
-    href: '/editor/',
+    id: 'demarrage-editeur', section: 'Démarrage rapide', title: 'Mes projets',
+    content: 'Choisissez un projet puis cliquez sur « Ouvrir » pour accéder à l’éditeur de blocs.',
+    tab: 'projects',
   },
   {
     id: 'demarrage-abonnement', section: 'Démarrage rapide', title: 'Abonnement & factures',

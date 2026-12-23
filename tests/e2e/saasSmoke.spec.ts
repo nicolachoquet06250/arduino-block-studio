@@ -22,6 +22,9 @@ test('E2E-SAAS-03: la route éditeur charge l’éditeur existant', async ({ pag
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
   await expect(page.locator('[aria-label="Arduino Block Studio"]')).toBeVisible()
+  await expect(page.locator('header')).not.toContainText('v2.5')
+  await page.locator('header a[href="/"] [data-brand-title]').click()
+  await expect(page).toHaveURL(new URL('/', page.url()).href)
 })
 
 // Lot 2 SaaS : parcours auth/dashboard/admin en mode dev documenté
@@ -98,12 +101,7 @@ test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page 
 test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async ({ page }) => {
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  // L'éditeur reprend le projet courant du compte, sans session démo.
-  const mobile = (page.viewportSize()?.width ?? 0) <= 800
-  await expect(page.getByRole('link', { name: 'Éditeur de câblage', exact: true })).toHaveAttribute('href', '/editor/?mode=wiring')
-  if (mobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
-  await expect(page.getByRole('link', { name: 'Ouvrir l’éditeur →', exact: true })).toHaveAttribute('href', '/editor/')
-  if (mobile) await page.locator('header').getByRole('button', { name: 'Fermer le menu' }).click()
+  await expect(page.locator('a[href="/editor/"], a[href="/editor/?mode=wiring"]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Importer .ino / .hex', exact: true })).toBeVisible()
   await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
   // Documentation déjà dans le footer : pas de doublon dans la navigation
@@ -156,13 +154,13 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
     has: page.getByRole('heading', { name, exact: true }),
   })
   const imported = projectRow(importedName)
-  if (!mobile) await expect(imported.getByRole('list', { name: 'Aperçu des blocs' })).toContainText('Attendre 500 ms')
+  await expect(imported.locator('[inert] [data-key="loop"] [data-key="delay"] input')).toHaveValue('500')
   await imported.getByRole('button', { name: 'Dupliquer' }).click()
   await expect(page.getByLabel('Nom de la copie')).toHaveValue(`Copie de ${importedName}`)
   await page.getByRole('button', { name: 'Créer la copie' }).click()
   const copy = projectRow(`Copie de ${importedName}`)
   await expect(copy).toBeVisible()
-  if (!mobile) await expect(copy.getByRole('list', { name: 'Aperçu des blocs' })).toContainText('Attendre 500 ms')
+  await expect(copy.locator('[inert] [data-key="loop"] [data-key="delay"] input')).toHaveValue('500')
   page.once('dialog', dialog => dialog.accept())
   await copy.getByRole('button', { name: 'Partager', exact: true }).click()
   await expect(copy.getByRole('button', { name: 'Arrêter le partage' })).toBeVisible()

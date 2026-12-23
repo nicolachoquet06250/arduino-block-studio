@@ -28,9 +28,7 @@ useSeoMeta({ title: editorTitle, description: editorDescription, ogTitle: editor
 const route = useRoute()
 const editorMode = ref<EditorMode>(route.query.mode === 'wiring' ? 'wiring' : 'blocks')
 const leftOpen = ref(false)
-watch(editorMode, mode => {
-  if (mode === 'wiring') { leftOpen.value = false; desktopPaletteOpen.value = false }
-})
+watch(editorMode, closeDrawers)
 function closeDrawers() { leftOpen.value = false; ui.rightDrawerOpen = false }
 function toggleLeft() { ui.rightDrawerOpen = false; leftOpen.value = !leftOpen.value }
 function toggleRight() { leftOpen.value = false; ui.rightDrawerOpen = !ui.rightDrawerOpen }
@@ -67,31 +65,16 @@ onUnmounted(() => {
 <template>
   <div :class="$style.appShell" :data-theme="projects.cloudUser ? interfaceThemeFor(projects.cloudUser.themePreference) : theme" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
     <AppHeader />
-    <div v-if="access.resolved && access.demo" :class="$style.demoBanner" role="status">
-      <strong>Mode démo</strong>
-      <span>Compilation et téléversement désactivés — créez un compte ou connectez-vous pour les activer. Blocs, câblage et simulateur restent utilisables ; aucun projet n'est enregistré sur le serveur.</span>
-      <NuxtLink to="/connexion">Se connecter</NuxtLink>
-      <NuxtLink to="/inscription">Créer un compte</NuxtLink>
-    </div>
-    <div v-if="projects.classSession?.status === 'active'" :class="$style.classBanner" role="status">
-      <strong>Session à plusieurs active</strong>
-      <span>Classe « {{ projects.classSession.className }} » : tout nouveau projet créé sera enregistré dans le cloud dans cette classe et visible par votre enseignant, sans consommer vos projets personnels.</span>
-      <NuxtLink to="/dashboard/vue-ensemble">Mon espace</NuxtLink>
-    </div>
-    <div v-if="projects.classConsultation" :class="$style.classBanner" role="status">
-      <strong>Consultation</strong>
-      <span>Projet de {{ projects.classConsultation.authorDisplayName }} ({{ projects.classConsultation.className }}) ouvert en copie locale : vos modifications ne sont pas renvoyées à l'élève.</span>
-      <NuxtLink to="/dashboard/projets-classe">Projets par classe</NuxtLink>
-    </div>
+    <EditorNotices v-if="editorMode === 'blocks'" />
     <div :class="[$style.mainLayout, (!desktopPaletteOpen || editorMode === 'wiring') ? $style.paletteCollapsed : '']"
       :data-desktop-palette="desktopPaletteOpen && editorMode === 'blocks' ? 'open' : 'closed'">
       <!-- These controls and the overlay do not exist visually in the desktop layout. -->
-      <nav :class="$style.drawerControls" aria-label="Panneaux de l'éditeur">
+      <nav v-if="editorMode === 'blocks' || ui.rightDrawerOpen" :class="$style.drawerControls" aria-label="Panneaux de l'éditeur">
         <button v-if="editorMode === 'blocks'" type="button" :class="$style.drawerToggle" aria-label="Afficher la palette de blocs"
           aria-controls="mobile-palette" :aria-expanded="leftOpen" @click="toggleLeft">
           <i class="fa-solid fa-bars" aria-hidden="true" /><span>Blocs</span>
         </button>
-        <div :class="$style.mobileHistory" aria-label="Commandes d'historique">
+        <div v-if="editorMode === 'blocks'" :class="$style.mobileHistory" aria-label="Commandes d'historique">
           <button type="button" aria-label="Annuler la modification" :class="$style.historyButton"
             :disabled="!history.canUndo" @click="history.undo()">
             <i class="fa-solid fa-rotate-left" aria-hidden="true" />
@@ -120,7 +103,7 @@ onUnmounted(() => {
         aria-label="Fermer les panneaux" @click="closeDrawers" />
       <BlockPalette v-if="editorMode === 'blocks'" id="mobile-palette" :class="[$style.leftDrawer, leftOpen ? $style.drawerVisible : '']"
         @block-added="closeDrawers" @touch-drag-start="closeDrawers" />
-      <div :class="$style.workspaceRegion">
+      <div :class="[$style.workspaceRegion, editorMode === 'wiring' && $style.wiring]">
         <div :class="$style.editorModeBar">
           <div :class="$style.editorSwitch" role="group" aria-label="Mode d'édition">
             <label :class="$style.modeControl">
@@ -138,7 +121,9 @@ onUnmounted(() => {
           </button>
         </div>
         <WorkspaceCanvas v-show="editorMode === 'blocks'" />
-        <WiringEditor v-show="editorMode === 'wiring'" />
+        <WiringEditor v-if="editorMode === 'wiring'" @simulator="toggleRight">
+          <EditorNotices />
+        </WiringEditor>
       </div>
       <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, ui.rightDrawerOpen ? $style.drawerVisible : '']" />
     </div>
@@ -148,12 +133,7 @@ onUnmounted(() => {
 </template>
 
 <style module>
-.demoBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#3b2f0b; color:#fde68a; border-bottom:1px solid #92600e; font-size:13px; }
-.demoBanner strong { text-transform:uppercase; letter-spacing:.04em; }
-.demoBanner a { color:#5eead4; font-weight:700; }
-.classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#042f2e; color:#99f6e4; border-bottom:1px solid #115e59; font-size:13px; }
-.classBanner strong { text-transform:uppercase; letter-spacing:.04em; }
-.classBanner a { color:#5eead4; font-weight:700; }
+
 .appShell[data-theme="light"] { color-scheme:light; }
 .appShell[data-theme="dark"] { color-scheme:dark; }
 .appShell { color-scheme:light dark; display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
@@ -231,6 +211,14 @@ onUnmounted(() => {
 
 @media (max-width: 1024px) {
   .workspaceRegion > main { min-width:0; }
+  .wiring .editorModeBar {
+    position:absolute; inset:10px 0 auto; padding:0; min-height:0;
+    background:none; border:0; z-index:4; pointer-events:none;
+  }
+  .wiring .editorSwitch, .wiring .cloudIndicator { pointer-events:auto; }
+  .wiring .cloudIndicator { right:10px; height:36px; }
+  .wiring .cloudIndicator span { display:none; }
+  .drawerControls:has(> button:only-child) { justify-content:flex-end; }
   .editorModeBar { min-height:94px; padding:49px 8px 5px; }
   .drawerControls { position:absolute; display:flex; justify-content:space-between; top:12px; left:12px; right:12px; z-index:30; pointer-events:none; gap:8px; }
   .drawerToggle { display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-lg); background-color:var(--color-slate-900); color:var(--color-slate-200); font-size:var(--text-xs); box-shadow:0 2px 8px rgba(0,0,0,.2); pointer-events:auto; }

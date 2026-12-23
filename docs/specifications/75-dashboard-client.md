@@ -3,7 +3,7 @@ id: "SPEC-75"
 titre: "Dashboard client — espace personnel de chaque inscrit"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-22"
+mise_a_jour: "2026-12-23"
 ---
 
 # Dashboard client — espace personnel de chaque inscrit
@@ -33,14 +33,15 @@ onglet a son URL, conservée au rechargement et dans l’historique. La migratio
 des anciens liens `/dashboard?onglet=…` conserve les autres paramètres et
 l’ancre ([SPEC-89](89-navigation-dashboard-pages-onglets-connexion-connecte.md)).
 
-Sur ordinateur, l’en-tête présente le logo complet de 52 × 45 px, le lien
-« Ouvrir l’éditeur », le nom, l’adresse email et le plan du compte. La colonne
+Sur ordinateur, l’en-tête présente le logo complet de 52 × 45 px,
+le nom, l’adresse email et le plan du compte. La colonne
 de navigation mesure 264 px, puis 215 px entre 801 et 1 100 px. Jusqu’à
 800 px, le pictogramme de 28 × 28 px
 accompagne le titre. Une barre défilante en bas de l’écran permet de voir
-quatre entrées à la fois. Le menu donne aussi accès aux sections et à
-l’éditeur. L’utilisateur peut se déconnecter dans les deux présentations.
+quatre entrées à la fois. Le menu donne aussi accès aux sections. L’utilisateur peut se déconnecter dans les deux présentations.
 Le pied de page commun donne accès à la documentation et aux pages légales.
+
+L’action « Ouvrir » cible toujours un projet. Les aperçus de projets personnels et les consultations de classe réutilisent `WorkspaceBlock` en lecture seule. Ils conservent les imbrications, les valeurs et les expressions. Le contenu défile sur les petits écrans et les fonctions sont résolues dans le projet affiché.
 
 Le tableau décrit les dix écrans Figma. Le choix de l’offre est une vue de
 l’abonnement identifiée par le paramètre `plan`. La consultation des projets par
@@ -48,7 +49,7 @@ classe conserve sa propre page en complément.
 
 | Écran | URL | Actions et données |
 |---|---|---|
-| Vue d’ensemble | `/dashboard/vue-ensemble` | Consulter le plan, son usage et les projets récents. Créer ou importer un projet, ouvrir l’éditeur de câblage, gérer l’abonnement et consulter les factures. L’activité récente reprend les données des projets et des factures. |
+| Vue d’ensemble | `/dashboard/vue-ensemble` | Consulter le plan, son usage et les projets récents. Créer ou importer un projet, gérer l’abonnement et consulter les factures. L’activité récente reprend les données des projets et des factures. |
 | Mes projets | `/dashboard/projets` | Rechercher par nom, description ou classe. Créer, importer, ouvrir, dupliquer, gérer le partage selon les droits et supprimer après confirmation. Chaque lien `/editor/?projet=<id>` cible le projet choisi. |
 | Ma classe | `/dashboard/classe` | Créer, renommer ou supprimer une classe, gérer les codes de session, suivre les participants et ouvrir le canal vocal. L’accès enseignant dépend du plan. |
 | Mon profil | `/dashboard/profil` | Modifier le nom affiché, le nom facturé, le numéro de TVA et l’adresse de facturation. L’adresse email de l’identité Cognito reste en lecture seule. |
@@ -57,7 +58,7 @@ classe conserve sa propre page en complément.
 | Factures | `/dashboard/factures` | Consulter les montants TTC et l’état des factures et avoirs. Télécharger le PDF des pièces émises par Abby et modifier les coordonnées des prochaines factures. |
 | Sécurité | `/dashboard/securite` | Modifier ou réinitialiser son mot de passe, gérer la double authentification TOTP (obligatoire pour les administrateurs), se déconnecter de tous les appareils et télécharger ses données en JSON. |
 | Préférences | `/dashboard/preferences` | Enregistrer le thème Clair, Système ou Sombre et, selon les droits, le suffixe du titre. Gérer la recherche par IA dans le navigateur. |
-| Aide / Support | `/dashboard/aide` | Rechercher une réponse, déplier les questions fréquentes, accéder aux guides, à l’éditeur, à l’abonnement, aux factures et à la sécurité. |
+| Aide / Support | `/dashboard/aide` | Rechercher une réponse, déplier les questions fréquentes, accéder aux guides, aux projets, à l’abonnement, aux factures et à la sécurité. |
 
 **Projets et classes.** Dans la vue d’ensemble et dans « Mes projets », la
 modale d’import accepte un seul fichier `.ino` ou `.hex`. Un échec de lecture,

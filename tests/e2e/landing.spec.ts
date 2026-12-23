@@ -143,6 +143,7 @@ test('E2E-LAND-04: the wiring call to action opens the editor with wiring mode p
   await expect(page.locator('#wiring-editor')).toBeVisible()
   // Entrée démo déconnectée : bandeau démo, compilation désactivée.
   await expect(page.locator('[data-editor-access="demo"]')).toBeVisible()
+  if (await page.locator('#toggle-alerts').isVisible()) await page.locator('#toggle-alerts').click()
   await expect(page.getByText(/Compilation et téléversement désactivés/)).toBeVisible()
   await expect(page.locator('#btn-compile')).toBeDisabled()
   await expect(page.locator('#btn-usb')).toBeDisabled()

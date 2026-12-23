@@ -8,11 +8,33 @@ test('E2E-WIRING-01: édition du circuit Arduino Uno sur les formats desktop, ta
   await expect(page.locator('#editor-mode-switch')).toBeChecked()
   await expect(page.locator('#wiring-editor')).toBeVisible()
   await expect(page.locator('#wiring-canvas')).toBeVisible()
+  const compact = (page.viewportSize()?.width ?? 0) <= 1024
+  if (compact) {
+    const canvas = await page.locator('#wiring-canvas').boundingBox()
+    const header = await page.locator('header').first().boundingBox()
+    const footer = await page.locator('footer').last().boundingBox()
+    expect(canvas!.y).toBeCloseTo(header!.y + header!.height, 0)
+    expect(canvas!.y + canvas!.height).toBeCloseTo(footer!.y, 0)
+    await expect(page.locator('#wiring-components')).toBeHidden()
+    await page.locator('#toggle-components').click()
+  }
+  await expect(page.locator('#wiring-components')).toBeVisible()
   await page.locator('[data-add-wiring="led"]').click()
   await expect(page.locator('[data-wiring-node]')).toHaveCount(2)
   await expect(page.locator('[data-wiring-wire]')).toHaveCount(4)
+  if (compact) {
+    await expect(page.locator('#wiring-components')).toBeHidden()
+    await page.locator('#toggle-inspector').click()
+  }
   await page.locator('#wire-pin-SIG').selectOption('D4')
   await expect(page.locator('#wire-pin-SIG')).toHaveValue('D4')
+  if (compact) {
+    await page.locator('#toggle-alerts').click()
+    await expect(page.locator('#wiring-inspector')).toBeHidden()
+    await expect(page.locator('#wiring-alerts')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#wiring-alerts')).toBeHidden()
+  }
   await expect(page.locator('#wiring-export')).toBeVisible()
   await page.locator('label').filter({ has: page.locator('#editor-mode-switch') }).click()
   await expect(page.locator('#wiring-editor')).toBeHidden()

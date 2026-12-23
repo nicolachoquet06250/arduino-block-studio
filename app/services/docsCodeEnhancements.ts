@@ -1,7 +1,6 @@
 import DOMPurify from 'dompurify'
 
 const ZOOM_MIN = 0.35
-const ZOOM_MAX = 4
 const ZOOM_STEP = 1.25
 
 /** The fenced-code language is preserved as a CSS class by marked. */
@@ -26,7 +25,7 @@ export function syntaxLanguage(language: string): string {
 }
 
 export function clampDiagramZoom(scale: number): number {
-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale))
+  return Math.max(ZOOM_MIN, scale)
 }
 
 function control(icon: string, label: string): HTMLButtonElement {
