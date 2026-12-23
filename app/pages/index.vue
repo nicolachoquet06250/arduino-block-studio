@@ -65,13 +65,7 @@ const benefits = [
         </NuxtLink>
       </section>
 
-      <section :class="$style.offer" aria-labelledby="landing-offer-title">
-        <div>
-          <h2 id="landing-offer-title">Éditeur gratuit</h2>
-          <p>Créez, simulez et générez votre code librement.</p>
-        </div>
-        <a href="#tarifs">Abonnements</a>
-      </section>
+      <div :class="$style.divider" aria-hidden="true"></div>
       <PricingSection />
     </main>
     <LandingFooter public-design />
@@ -116,7 +110,7 @@ const benefits = [
 .blocksShot { left: 10%; top: 4.673%; width: 71.8025%; height: 85.57%; transform: rotate(3deg); }
 .hardware { left: 39.267%; top: 41.143%; width: 45.924%; height: 58.571%; }
 
-.features, .wiring, .offer {
+.features, .wiring {
   --gutter: max(4.4444vw, (100% - 1312px) / 2);
   padding: 72px var(--gutter);
 }
@@ -142,28 +136,22 @@ const benefits = [
   aspect-ratio: 808.604 / 513.886;
 }
 .wiringVisual img { width: 98.936%; height: auto; border-radius: 16px; transform: rotate(-1deg); }
-.offer {
-  display: var(--dark-only, none);
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  padding-block: 40px;
+.divider {
+  width: min(86%, 1120px);
+  height: 1px;
+  margin-inline: auto;
+  background: linear-gradient(90deg, transparent, var(--cta), transparent);
+  display: grid;
+  place-items: center;
+}
+.divider::before {
+  content: "";
+  width: 10px;
+  height: 10px;
   background: var(--cta);
-  color: var(--on-cta);
+  border-radius: 2px;
+  transform: translateY(-45%) rotate(45deg);
 }
-.offer h2 { font-size: 28px; font-weight: 800; line-height: 39px; }
-.offer p { margin-top: 4px; font-size: 15px; line-height: 21px; color: #e0f2f2; }
-.offer a {
-  background: #141e33;
-  color: #5eead4;
-  padding: 4px 10px;
-  font-size: 11px;
-  line-height: 15px;
-  font-weight: 700;
-  border-radius: 999px;
-  text-decoration: none;
-}
-.offer a:hover { text-decoration: underline; }
 @media (max-width: 1000px) {
   .features { padding-left: var(--gutter); }
   .wiring h2 { font-size: 30px; line-height: 42px; }
@@ -197,6 +185,5 @@ const benefits = [
   .wiringVisual { width: 100%; aspect-ratio: auto; gap: 16px; }
   .wiringVisual img { width: 100%; aspect-ratio: 342 / 214; object-fit: cover; border-radius: 12px; transform: none; }
   .wiringLabel { display: var(--dark-only, none); width: 100%; }
-  .offer { display: none; }
 }
 </style>

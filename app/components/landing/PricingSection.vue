@@ -6,7 +6,7 @@ import { annualDiscountPercent, mergePlanPrices, type PublicPlanPrice } from '#s
 
 const props = defineProps<{ exclusiveFaq?: boolean }>()
 
-// Les cartes, le récapitulatif annuel et le comparatif lisent tous le
+// Les cartes et le comparatif lisent le
 // même catalogue, y compris les plafonds personnalisés (ADR-0031/0033).
 const { data: pricingData } = useFetch('/api/pricing')
 const pricing = computed(() => mergePlanPrices(pricingData.value?.plans).plans)
@@ -166,22 +166,9 @@ const faq = computed(() => {
   <section id="tarifs" :class="$style.pricing" aria-labelledby="pricing-title">
     <h2 id="pricing-title">Commencez gratuitement, <span>évoluez quand vous voulez</span></h2>
     <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets <template v-if="unlimitedProjects">illimités et </template>synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement<template v-if="trialOffered">, essai de {{ trialLabel }} sans carte</template>.</p>
-    <div :class="period === 'annuel' && $style.annual">
-      <h3 v-if="period === 'annuel'">Tarifs — {{ annualLabel }}</h3>
-      <div :class="$style.toggle" role="group" aria-label="Période de facturation">
-        <button type="button" :aria-pressed="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
-        <button type="button" :aria-pressed="period === 'annuel'" @click="period = 'annuel'">{{ annualLabel }}</button>
-      </div>
-      <template v-if="period === 'annuel'">
-        <div v-for="card in cards" :key="card.plan.code" :class="$style.annualRow">
-          <div>
-            <strong>{{ card.plan.name }}</strong>
-            <p :class="$style.billed">{{ card.billed }}</p>
-          </div>
-          <p>{{ formatPrice(card.perMonth) }} / mois</p>
-        </div>
-        <p :class="$style.billed">Les fonctionnalités de chaque offre restent identiques à celles du tarif mensuel.</p>
-      </template>
+    <div :class="$style.toggle" role="group" aria-label="Période de facturation">
+      <button type="button" :aria-pressed="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
+      <button type="button" :aria-pressed="period === 'annuel'" @click="period = 'annuel'">{{ annualLabel }}</button>
     </div>
 
     <div :class="$style.plans">
@@ -279,20 +266,6 @@ const faq = computed(() => {
 .toggle button { color: var(--subtle); font-weight: 600; font-size: 14px; line-height: 20px; padding: 9px 21.5px; border-radius: inherit; }
 .toggle button:hover { color: var(--fg); }
 .toggle button[aria-pressed="true"] { color: #fff; background: light-dark(var(--fg), var(--band)); }
-
-.annual { display: flex; flex-direction: column; align-items: flex-start; width: min(100%, 760px); padding: 40px; gap: 20px; }
-.annual h3 { font-weight: 800; font-size: 24px; line-height: 34px; }
-.annualRow {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding-block: 20px 40px;
-  border-bottom: 1px solid var(--divider);
-}
-.annualRow strong { display: block; font-size: 18px; line-height: 25px; margin-bottom: 2px; }
-.annualRow > p { font-size: 22px; font-weight: 800; line-height: 31px; white-space: nowrap; }
 
 .plans {
   display: grid;
@@ -394,8 +367,6 @@ const faq = computed(() => {
   .pricing h2 span { color: inherit; margin-inline-start: 0; }
   .sub { display: none; }
   .toggle button { padding: 8px 17.5px; font-size: 13px; line-height: 18px; }
-  .annual { padding: 0; }
-  .annualRow { padding-block: 0 20px; flex-wrap: wrap; gap: 8px; }
   .plans { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .plan { padding: 24px; gap: 10px; font-size: 13px; line-height: 18px; border-radius: 16px; }
   .hot { padding: 24.5px; }
@@ -426,7 +397,6 @@ const faq = computed(() => {
   .faqAnswer { margin-top: 8px; }
 }
 @media (max-width: 480px) {
-  .annualRow { flex-direction: column; align-items: start; }
 }
 @media (max-width: 365px) {
   .pricing { padding-inline: 16px; }

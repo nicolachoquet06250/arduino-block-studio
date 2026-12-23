@@ -169,7 +169,8 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
   const surface = page.locator('[data-theme]')
   const hero = page.locator('section[aria-labelledby="landing-title"]')
   const cta = hero.getByRole('link', { name: 'Essayer gratuitement' })
-  const banner = page.getByText('Éditeur gratuit', { exact: true })
+  const divider = page.locator('#cablage + [aria-hidden="true"]')
+  await expect(page.getByText('Éditeur gratuit', { exact: true })).toHaveCount(0)
   const wiringLabel = page.locator('#cablage a').getByText(/Ouvrir l’éditeur de câblage/)
   const footerIcon = page.locator('footer img[src$="/linkedin.svg"]')
   const expectDarkLanding = async () => {
@@ -185,7 +186,7 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
     await expect(hero.getByText('prennent vie', { exact: true })).toHaveCSS('color', mobile ? white : 'rgb(20, 184, 166)')
     await expect(cta).toHaveCSS('background-color', 'rgb(0, 151, 157)')
     await expect(cta).toHaveCSS('color', white)
-    await expect(banner).toBeVisible({ visible: !mobile })
+    await expect(divider).toBeVisible()
     await expect(wiringLabel).toBeVisible({ visible: mobile })
   }
   const expectLightLanding = async () => {
@@ -194,7 +195,7 @@ test('E2E-LAND-05: system theme reacts live, and a manual override survives relo
     await expect(hero.locator('h1')).toHaveCSS('color', 'rgb(15, 23, 42)')
     await expect(page.locator('#fonctionnalites li > span:visible')).toHaveCount(0)
     await expect(footerIcon).toHaveJSProperty('currentSrc', new URL('/figma-public/linkedin.svg', page.url()).href)
-    await expect(banner).toBeHidden()
+    await expect(divider).toBeVisible()
     await expect(wiringLabel).toBeHidden()
   }
   await expect(system).toBeChecked()

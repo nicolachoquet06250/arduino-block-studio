@@ -325,7 +325,7 @@ test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', asy
   await expect(monthly).toHaveAttribute('aria-pressed', 'true')
   await annual.click()
   await expect(annual).toHaveAttribute('aria-pressed', 'true')
-  await expect(pricing.getByRole('heading', { name: 'Tarifs — Annuel −20 %' })).toBeVisible()
+  await expect(pricing.getByText('7,20 € / mois', { exact: true })).toHaveCount(1)
   await expect(maker.getByText('7,20 € / mois')).toBeVisible()
   await expect(maker.getByText(/86,40 €.*une fois par an/)).toBeVisible()
   const trial = maker.getByRole('link', { name: 'Essayer 14 jours gratuitement' })
