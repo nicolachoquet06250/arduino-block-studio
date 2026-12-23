@@ -22,7 +22,7 @@ Vérifier le comportement décrit par le cas de test associé.
 
 - Fichier de test : [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
 - Nom / identification : `COMP-SAAS-DASH-07: aperçu fidèle et isolé des fonctions du projet`
-- Résultat attendu : Les six appels imbriqués résolvent le nom local de la fonction et laissent le programme actif intact. Une entrée invalide ne produit aucun bloc.
+- Résultat attendu : Les six appels imbriqués résolvent le nom local de la fonction et laissent le programme actif intact. Une entrée invalide ne produit aucun bloc. La liste accessible conserve les appels imbriqués et décrit une expression avec son unité et son état désactivé, sans commandes interactives.
 
 ## Contraintes et limites
 

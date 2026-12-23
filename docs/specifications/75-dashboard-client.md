@@ -41,7 +41,7 @@ accompagne le titre. Une barre défilante en bas de l’écran permet de voir
 quatre entrées à la fois. Le menu donne aussi accès aux sections. L’utilisateur peut se déconnecter dans les deux présentations.
 Le pied de page commun donne accès à la documentation et aux pages légales.
 
-L’action « Ouvrir » cible toujours un projet. Les aperçus de projets personnels et les consultations de classe réutilisent `WorkspaceBlock` en lecture seule. Ils conservent les imbrications, les valeurs et les expressions. Le contenu défile sur les petits écrans et les fonctions sont résolues dans le projet affiché.
+L’action « Ouvrir » cible toujours un projet. Les aperçus de projets personnels et les consultations de classe réutilisent `WorkspaceBlock` en lecture seule. Ils conservent les imbrications, les valeurs et les expressions. Le contenu défile sur les petits écrans et les fonctions sont résolues dans le projet affiché. Une liste ordonnée imbriquée restitue aux lecteurs d’écran les noms, états, champs et unités des blocs, en dehors du rendu visuel inerte.
 
 Le tableau décrit les dix écrans Figma. Le choix de l’offre est une vue de
 l’abonnement identifiée par le paramètre `plan`. La consultation des projets par
