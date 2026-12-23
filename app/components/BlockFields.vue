@@ -30,8 +30,6 @@ function argumentLabel(field: FieldDefinition): string {
     .find(p => `arg_${p.id}` === field.name)
   return param?.name ?? field.name
 }
-const hasMultipleVisibleFields = computed(() =>
-  definitions.value.filter(field => shown(field) && field.type !== 'matrix_grid').length > 1)
 
 function inputCaption(field: FieldDefinition): string {
   return field.name.startsWith('arg_') ? argumentLabel(field) : fieldCaption(field.name)
@@ -143,12 +141,12 @@ function charValue(field: FieldDefinition, event: Event) {
 
 <template>
   <template v-for="field in definitions" :key="field.name">
-  <span v-if="shown(field)"
+  <span v-if="shown(field) && field.type !== 'matrix_grid'"
     :data-expression-field="bindable(field) ? field.name : undefined"
     :data-expression-owner="bindable(field) ? block.id : undefined"
-     :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '', hasMultipleVisibleFields && field.type !== 'matrix_grid' ? $style.labeledField : '']"
+     :class="[$style.fieldSlot, bindable(field) ? $style.dropSlot : '']"
     @dragover="onDragOver($event, field)" @drop="onDrop($event, field)">
-    <span v-if="hasMultipleVisibleFields && field.type !== 'matrix_grid'" :class="$style.fieldCaption" :data-input-caption="field.name">{{ inputCaption(field) }}</span>
+    <span :class="$style.fieldCaption" :data-input-caption="field.name">{{ inputCaption(field) }}</span>
     <template v-if="isFieldReference(block.fields[field.name]) || isFieldOperation(block.fields[field.name]) || isFieldParameterReference(block.fields[field.name]) || isFieldFunctionCall(block.fields[field.name]) || isFieldBuiltin(block.fields[field.name])">
       <span :class="$style.valueWithUnit">
         <ExpressionValue :block-id="block.id" :field-name="field.name" :value="block.fields[field.name] ?? 0" :default-value="field.default ?? field.options?.[0] ?? 0" />
@@ -169,7 +167,6 @@ function charValue(field: FieldDefinition, event: Event) {
       <option v-for="fn in workspace.functions" :key="fn.id" :value="fn.id">{{ fn.fields.name || fn.id }}</option>
     </select>
     <span v-else-if="field.name.startsWith('arg_') && block.key === 'function_call'" :class="$style.argument">
-      <span v-if="!hasMultipleVisibleFields">{{ argumentLabel(field) }}</span>
       <input v-if="valueEditor(field).kind === 'checkbox'" type="checkbox" role="switch"
         :aria-label="`Argument ${argumentLabel(field)}`" :checked="block.fields[field.name] === 1"
         @change="checkboxValue(field, $event)" @click.stop @mousedown.stop :class="$style.switchInput" />
@@ -219,107 +216,60 @@ function charValue(field: FieldDefinition, event: Event) {
 </template>
 
 <style module>
-.fieldName3 {
-border-radius: 0.25rem;
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 1);
-font-family: var(--font-mono);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-brand-400);
-&:focus {
-    border-color: var(--color-brand-500);
-  }
-&:focus {
-    --ui-outline-style: none;
-    outline-style: none;
-  }
-
+.fieldSlot, .valueWithUnit, .argument {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  min-width:0;
+  max-width:100%;
 }
-
-.fieldName2 {
-width: calc(var(--spacing) * 28);
-border-radius: 0.25rem;
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 1);
-font-family: var(--font-mono);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-pink-400);
-&:focus {
-    border-color: var(--color-pink-500);
-  }
-&:focus {
-    --ui-outline-style: none;
-    outline-style: none;
-  }
-
+.fieldSlot {
+  min-height:26px;
+  padding:4px 10px;
+  background:#ffffff2e;
+  border:1px solid #ffffff59;
+  border-radius:7px;
+  font:600 11px/14px 'Inter Variable', Inter, sans-serif;
+  color:white;
+  cursor:default;
+  touch-action:auto;
+  flex-wrap:wrap;
 }
-
-.fieldName1 {
-width: calc(var(--spacing) * 20);
-border-radius: 0.25rem;
-border-style: var(--ui-border-style);
-border-width: 1px;
-border-color: var(--color-slate-700);
-background-color: var(--color-slate-800);
-padding-inline: calc(var(--spacing) * 2);
-padding-block: calc(var(--spacing) * 1);
-font-family: var(--font-mono);
-font-size: var(--text-xs);
-line-height: var(--ui-leading, var(--text-xs--line-height));
-color: var(--color-emerald-400);
-&:focus {
-    border-color: var(--color-brand-500);
-  }
-&:focus {
-    --ui-outline-style: none;
-    outline-style: none;
-  }
-
+.dropSlot { background:#0003; border:1px dashed #ffffffe6; }
+.dropSlot .fieldCaption::before { content:"◇ "; }
+.fieldCaption { overflow-wrap:anywhere; }
+.fieldCaption::after { content:" :"; }
+.fieldSlot:has([data-expression-path]) { background:#0e7490; border-style:solid; padding:3px 6px; }
+.fieldSlot:focus-within { outline:2px solid white; outline-offset:1px; }
+.fieldName1, .fieldName2, .fieldName3 {
+  field-sizing:content;
+  min-width:1ch;
+  max-width:100%;
+  color:inherit;
+  background:transparent;
+  font:inherit;
+  cursor:text;
+  user-select:text;
+  appearance:none;
+  border-radius:3px;
+  touch-action:auto;
 }
-.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--color-brand-500); cursor:pointer; }
- .fieldSlot { display:inline-flex; align-items:center; max-width:100%; }
-.labeledField { flex-direction:column; align-items:flex-start; gap:4px; }
-.fieldCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; letter-spacing:.01em; white-space:nowrap; }
-.valueWithUnit { display:inline-flex; align-items:center; gap:4px; min-width:0; max-width:100%; }
-.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; white-space:nowrap; }
-.dropSlot { border-radius:5px; outline:1px dashed transparent; min-height:26px; }
-.dropSlot:hover { outline-color:rgba(45,212,191,.35); }
-.dropSlot:has(> .referenceChip) { outline:none; }
-.referenceChip { display:inline-flex; align-items:center; gap:5px; border:1px solid #14b8a6; border-radius:6px; background:#0f3b3a; padding:3px 5px; color:#99f6e4; font-size:10px; cursor:default; }
-.referenceName { width:76px; min-width:0; background:#0f172a; padding:3px; border:1px solid #115e59; border-radius:3px; color:#fff; font:inherit; }
-.removeRef { color:#fda4af; font-weight:bold; padding:0 3px; }
- .argument { display:inline-flex; align-items:center; gap:4px; color:var(--color-slate-300); font-size:10px; }
-
-/* Keep field editors dense on phones without changing input semantics. */
-@media (max-width: 600px) {
-  .fieldSlot { min-width: 0; }
-  .labeledField { gap: 2px; }
-  .fieldCaption { font-size: 9px; line-height: 1.2; }
-  .fieldName1, .fieldName2, .fieldName3 {
-    min-height: 28px;
-    padding: 3px 6px;
-    font-size: 11px;
-    line-height: 1.25;
-    max-width: 100%;
-  }
-  .fieldName1 { width: 58px; }
-  .fieldName2 { width: 94px; }
-  .fieldName3 { max-width: 135px; }
-  .valueWithUnit { gap: 3px; }
-  .unitSuffix { font-size: 9px; }
-  .dropSlot { min-height: 28px; }
-  .referenceChip { gap: 3px; padding: 2px 4px; }
-  .referenceName { width: 68px; }
-  .argument { gap: 3px; }
+.fieldName1::-webkit-inner-spin-button { appearance:none; }
+.fieldName2 { min-width:3ch; }
+.fieldName3 { cursor:pointer; }
+.fieldName3 option { background:#1e293b; color:white; }
+.fieldName1:is(:hover,:focus), .fieldName2:is(:hover,:focus), .fieldName3:is(:hover,:focus) { background:#0f172a55; }
+.fieldName3:disabled { opacity:.8; }
+.fieldName2::placeholder { color:#ffffffdb; }
+.unitSuffix { white-space:nowrap; }
+.switchInput { width:16px; height:16px; accent-color:#0f766e; cursor:pointer; }
+@supports not (field-sizing:content) {
+  .fieldName1 { width:7ch; }
+  .fieldName2 { width:14ch; }
+}
+@media (pointer:coarse) {
+  .fieldSlot { padding:2px 6px; }
+  .fieldName1, .fieldName2, .fieldName3 { min-width:24px; min-height:28px; }
+  .switchInput { width:24px; height:24px; }
 }
 </style>

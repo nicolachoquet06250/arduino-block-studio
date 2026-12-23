@@ -1,10 +1,38 @@
-import { ref } from 'vue'
+import { getCurrentScope, onScopeDispose, ref } from 'vue'
 import { blockDefinitions } from '#shared/data/blocks'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useToast } from '~/composables/useToast'
 import { useDragTrash } from '~/composables/useDragTrash'
-import { applyReferenceDrop } from '~/services/fieldReferences'
-import type { Block, BlockKey, DragPayload, ExpressionSide } from '#shared/types/blocks'
+import { isReferenceSource } from '~/services/fieldReferences'
+import { commitDrop, rejectedField, resolveDropTarget, type DropTarget } from '~/services/dropMagnet'
+import blockColors from '~/assets/css/blockColors.module.css'
+import magnet from '~/assets/css/dropMagnet.module.css'
+import type { Block, BlockKey, DragPayload } from '#shared/types/blocks'
+
+type Workspace = ReturnType<typeof useWorkspaceStore>
+let highlighted: HTMLElement | null = null
+let rejected: HTMLElement | null = null
+
+function highlight(target: DropTarget | null, error?: ReturnType<typeof rejectedField>) {
+  if (rejected && rejected !== error?.element) {
+    rejected.classList.remove(magnet.rejected!)
+    rejected.removeAttribute('data-drop-error')
+  }
+  rejected = error?.element ?? null
+  if (error) {
+    error.element.dataset.dropError = error.message
+    error.element.classList.add(magnet.rejected!)
+  }
+  if (highlighted && highlighted !== target?.element) {
+    highlighted.classList.remove(magnet.target!)
+    highlighted.removeAttribute('data-drop-magnet')
+  }
+  highlighted = target?.element ?? null
+  if (target) {
+    target.element.dataset.dropMagnet = target.position
+    target.element.classList.add(magnet.target!)
+  }
+}
 
 function readPayload(event: DragEvent): DragPayload | null {
   const raw = event.dataTransfer?.getData('text/plain')
@@ -13,11 +41,11 @@ function readPayload(event: DragEvent): DragPayload | null {
     const p: unknown = JSON.parse(raw)
     if (typeof p === 'object' && p !== null && 'action' in p) {
       const candidate = p as Record<string, unknown>
-      if (candidate.action === 'add' && typeof candidate.key === 'string' && candidate.key in blockDefinitions) return { action: 'add', key: candidate.key as BlockKey }
+      if (candidate.action === 'add' && typeof candidate.key === 'string' && Object.prototype.hasOwnProperty.call(blockDefinitions, candidate.key)) return { action: 'add', key: candidate.key as BlockKey }
       if (candidate.action === 'move' && typeof candidate.id === 'string') return { action: 'move', id: candidate.id }
     }
   } catch {
-    if (raw in blockDefinitions) return { action: 'add', key: raw as BlockKey }
+    if (Object.prototype.hasOwnProperty.call(blockDefinitions, raw)) return { action: 'add', key: raw as BlockKey }
   }
   return null
 }
@@ -26,81 +54,45 @@ function readPayload(event: DragEvent): DragPayload | null {
 // Gesture state is shared because palette and recursive workspace cards use separate composable instances.
 interface TouchGesture {
   pointerId: number
-  pointerType: string
+  workspace: Workspace
   x: number
   y: number
   active: boolean
   ready: boolean
   timer: ReturnType<typeof setTimeout>
   source: HTMLElement
-  key?: BlockKey
-  blockId?: string
+  payload: DragPayload
   onStart?: () => void
-  preview?: HTMLElement
-  target?: HTMLElement
+  preview?: { element: HTMLElement, halfWidth: number }
 }
 const LONG_PRESS_MS = 1000
 const MOVEMENT_TOLERANCE = 9
 let gesture: TouchGesture | null = null
 const trash = useDragTrash()
-let suppressTouchClick = false
-let suppressClickTimer: ReturnType<typeof setTimeout> | undefined
+let suppressTouchClickUntil = 0
 
-function finishGesture(event: PointerEvent, commit: boolean, workspace: ReturnType<typeof useWorkspaceStore>) {
-  const g = gesture
-  if (!g || event.pointerId !== g.pointerId) return
+function clearGesture(g: TouchGesture) {
   gesture = null
   window.removeEventListener('pointermove', moveTouch)
   window.removeEventListener('pointerup', endTouch)
   window.removeEventListener('pointercancel', cancelTouch)
   window.removeEventListener('touchmove', preventTouchScroll)
   clearTimeout(g.timer)
-  g.preview?.remove()
-  g.target?.removeAttribute('data-touch-target')
-  if (!g.active || !commit) { if (g.blockId) trash.end(); return }
-  suppressTouchClick = true
-  if (suppressClickTimer) clearTimeout(suppressClickTimer)
-  suppressClickTimer = setTimeout(() => { suppressTouchClick = false }, 400)
-  if (g.blockId && trash.drop(event.clientX, event.clientY)) return
-  if (g.blockId) trash.end()
-  const destination = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null
-  if (!destination) return
-  const slot = destination.closest<HTMLElement>('[data-expression-field][data-expression-owner]')
-  if (slot) {
-    const ownerId = slot.dataset.expressionOwner
-    const fieldName = slot.dataset.expressionField
-    if (ownerId && fieldName) {
-      const payload: DragPayload | null = g.key ? { action: 'add', key: g.key } :
-        g.blockId ? { action: 'move', id: g.blockId } : null
-      const parts = slot.dataset.expressionPath?.split('.').filter(Boolean) ?? []
-      const path = parts.filter((part): part is ExpressionSide => part === 'left' || part === 'right' || part.startsWith('arg_'))
-      if (path.length === parts.length) applyReferenceDrop(workspace, payload, ownerId, fieldName, path)
-    }
-    return
-  }
-  const childZone = destination.closest<HTMLElement>('[data-drop-inside]')
-  const card = destination.closest<HTMLElement>('[data-block-id]')
-  const canvas = destination.closest<HTMLElement>('#workspace')
-  let parentId: string | null = null
-  let index = -1
-  if (childZone) {
-    parentId = childZone.dataset.dropInside ?? null
-  } else if (card) {
-    const targetId = card.dataset.blockId
-    if (!targetId) return
-    const target = workspace.findBlock(targetId)
-    if (!target) return
-    parentId = target.parentId
-    const siblings = parentId ? workspace.findBlock(parentId)?.children : workspace.blocks
-    if (!siblings) return
-    const rect = card.getBoundingClientRect()
-    index = siblings.findIndex(b => b.id === targetId) + (event.clientY > rect.top + rect.height / 2 ? 1 : 0)
-  } else if (!canvas) {
-    return // Outside valid targets: drop is cancelled without altering the tree.
-  }
-  if (parentId === null && workspace.activeFunctionId) parentId = workspace.activeFunctionId
-  if (g.key) workspace.addBlock(g.key, {}, parentId, index)
-  else if (g.blockId) workspace.moveBlock(g.blockId, parentId, index)
+  g.preview?.element.remove()
+  highlight(null)
+}
+
+function finishGesture(event: PointerEvent, commit: boolean) {
+  const g = gesture
+  if (!g || event.pointerId !== g.pointerId) return
+  clearGesture(g)
+  if (!g.active || !commit) { trash.end(); return }
+  suppressTouchClickUntil = Date.now() + 400
+  const { clientX: x, clientY: y } = event
+  if (g.payload.action === 'move' && trash.drop(x, y)) return
+  const hit = document.elementFromPoint(x, y)
+  const target = resolveDropTarget(g.workspace, g.payload, hit, x, y, true)
+  if (target) commitDrop(g.workspace, g.payload, target)
 }
 
 function preventTouchScroll(event: TouchEvent) {
@@ -114,31 +106,37 @@ function moveTouch(event: PointerEvent) {
   const distance = Math.hypot(event.clientX - g.x, event.clientY - g.y)
   if (!g.ready) {
     // A swipe before the timeout is scrolling, not a drag. Let the browser handle it.
-    if (distance > MOVEMENT_TOLERANCE) finishGesture(event, false, activeWorkspace!)
+    if (distance > MOVEMENT_TOLERANCE) finishGesture(event, false)
     return
   }
   if (!g.active && distance < MOVEMENT_TOLERANCE) return
   if (!g.active) {
+    const key = g.payload.action === 'add' ? g.payload.key : g.workspace.findBlock(g.payload.id)?.key
+    if (!key) return finishGesture(event, false)
     g.active = true
     g.onStart?.()
-    if (g.blockId) trash.start(g.blockId)
-    const preview = g.source.cloneNode(true) as HTMLElement
-    preview.removeAttribute('id')
-    preview.removeAttribute('draggable')
-    preview.style.cssText = 'position:fixed;z-index:1000;pointer-events:none;opacity:.82;max-width:260px;min-width:130px;transform:translate(-50%,-50%);box-shadow:0 12px 24px #0007;'
+    if (g.payload.action === 'move') trash.start(g.payload.id)
+    // A compact label leaves the target visible and avoids duplicating controls,
+    // IDs and nested blocks (cloned selects can also show the wrong option).
+    const definition = blockDefinitions[key]
+    const preview = document.createElement('div')
+    preview.classList.add(magnet.preview!, blockColors[definition.color]!)
+    preview.textContent = definition.title
+    preview.inert = true
+    preview.setAttribute('aria-hidden', 'true')
     document.body.appendChild(preview)
-    g.preview = preview
+    g.preview = { element: preview, halfWidth: preview.offsetWidth / 2 }
   }
   if (event.cancelable) event.preventDefault()
-  if (g.preview) { g.preview.style.left = `${event.clientX}px`; g.preview.style.top = `${event.clientY}px` }
-  if (g.blockId) trash.move(event.clientX, event.clientY)
-  const element = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null
-  const next = element?.closest<HTMLElement>('[data-expression-field], [data-drop-inside], [data-block-id], #workspace-blocks') ?? undefined
-  if (next !== g.target) {
-    g.target?.removeAttribute('data-touch-target')
-    next?.setAttribute('data-touch-target', '')
-    g.target = next
+  if (g.preview) {
+    const { element, halfWidth } = g.preview
+    const margin = halfWidth + 8
+    element.style.left = `${Math.max(margin, Math.min(event.clientX, window.innerWidth - margin))}px`
+    element.style.top = `${event.clientY}px`
+    element.style.transform = event.clientY < 72 ? 'translate(-50%, 32px)' : 'translate(-50%, calc(-100% - 32px))'
   }
+  if (g.payload.action === 'move') trash.move(event.clientX, event.clientY)
+  const element = document.elementFromPoint(event.clientX, event.clientY)
   const viewport = element?.closest<HTMLElement>('main')
   if (viewport) {
     const r = viewport.getBoundingClientRect()
@@ -147,104 +145,123 @@ function moveTouch(event: PointerEvent) {
     if (event.clientX < r.left + 34) viewport.scrollLeft -= 12
     if (event.clientX > r.right - 34) viewport.scrollLeft += 12
   }
+  const hit = viewport ? document.elementFromPoint(event.clientX, event.clientY) : element
+  const target = resolveDropTarget(g.workspace, g.payload, hit, event.clientX, event.clientY, true)
+  highlight(target, target ? undefined : rejectedField(g.workspace, g.payload, hit))
 }
-function endTouch(event: PointerEvent) {
-  if (!gesture) return
-  // Deferred access is safe because this handler belongs to a single active gesture.
-  finishGesture(event, true, activeWorkspace!)
-}
-function cancelTouch(event: PointerEvent) {
-  if (activeWorkspace) finishGesture(event, false, activeWorkspace)
-}
-let activeWorkspace: ReturnType<typeof useWorkspaceStore> | undefined
-function beginTouch(event: PointerEvent, source: HTMLElement, data: { key?: BlockKey; blockId?: string }, onStart?: () => void) {
-  if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
-  if (!event.isPrimary || gesture || event.button !== 0) return
-  if ((event.target as HTMLElement).closest('input, select, textarea, button:not([data-palette-key]), [contenteditable]')) return
-  gesture = { pointerId:event.pointerId, pointerType:event.pointerType, x:event.clientX, y:event.clientY, active:false, ready:false, source, ...data, onStart, timer: setTimeout(() => { if (gesture?.pointerId === event.pointerId) gesture.ready = true }, LONG_PRESS_MS) }
-  window.addEventListener('pointermove', moveTouch, { passive:false })
-  window.addEventListener('pointerup', endTouch)
-  window.addEventListener('pointercancel', cancelTouch)
-  window.addEventListener('touchmove', preventTouchScroll, { passive: false })
-}
+function endTouch(event: PointerEvent) { finishGesture(event, true) }
+function cancelTouch(event: PointerEvent) { finishGesture(event, false) }
+
+let stopMouse: (() => void) | undefined
 
 export function useBlockDnD() {
   const workspace = useWorkspaceStore()
-  activeWorkspace = workspace
   const { showToast } = useToast()
   const hover = ref<'above' | 'below' | 'inside' | null>(null)
+  let touchSource: HTMLElement | undefined
+  let nativePayload: DragPayload | undefined
+
+  function beginTouch(event: PointerEvent, source: HTMLElement, payload: DragPayload, onStart?: () => void) {
+    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') return
+    if (!event.isPrimary || gesture || event.button !== 0) return
+    if ((event.target as HTMLElement).closest('input, select, textarea, button:not([data-palette-key]), [contenteditable]')) return
+    stopMouse?.()
+    touchSource = source
+    gesture = {
+      pointerId: event.pointerId, workspace, x: event.clientX, y: event.clientY, active: false, ready: false,
+      source, payload, onStart,
+      timer: setTimeout(() => { if (gesture?.pointerId === event.pointerId) gesture.ready = true }, LONG_PRESS_MS),
+    }
+    window.addEventListener('pointermove', moveTouch, { passive: false })
+    window.addEventListener('pointerup', endTouch)
+    window.addEventListener('pointercancel', cancelTouch)
+    window.addEventListener('touchmove', preventTouchScroll, { passive: false })
+  }
 
   function startPaletteDrag(event: DragEvent, key: BlockKey) {
-    if (!event.dataTransfer) return
-    event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'add', key } satisfies DragPayload))
-    event.dataTransfer.effectAllowed = 'copy'
-  }
-  function onMouseDragMove(event: DragEvent) {
-    // Drag events are emitted by the source even when a dropzone stops dragover bubbling.
-    // Some browsers report (0,0) for source drag events; ignore those coordinates.
-    if (event.clientX !== 0 || event.clientY !== 0) trash.move(event.clientX, event.clientY)
-  }
-  // Capture a parameter drop before nested card handlers can move its declaration.
-  // Dragging over a numeric input may target the input itself rather than its wrapper.
-  function parameterSlotAt(event: DragEvent): HTMLElement | null {
-    const selector = '[data-expression-field][data-expression-owner]'
-    const direct = event.target instanceof Element
-      ? event.target.closest<HTMLElement>(selector) : null
-    if (direct) return direct
-    return document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>(selector) ?? null
-  }
-  function onParamDragOver(event: DragEvent) {
-    if (!parameterSlotAt(event)) return
-    event.preventDefault()
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
-  }
-  function onParamValueDrop(event: DragEvent) {
-    if (!event.dataTransfer || !(event.target instanceof Element)) return
-    const slot = parameterSlotAt(event)
-    if (!slot) return
-    const payload = readPayload(event)
-    if (!payload || payload.action !== 'move' || workspace.findBlock(payload.id)?.key !== 'param') return
-    const owner = slot.dataset.expressionOwner
-    const name = slot.dataset.expressionField
-    const pieces = slot.dataset.expressionPath?.split('.').filter(Boolean) ?? []
-    const path = pieces.filter((part): part is ExpressionSide => part === 'left' || part === 'right' || part.startsWith('arg_'))
-    if (!owner || !name || path.length !== pieces.length) return
-    if (applyReferenceDrop(workspace, payload, owner, name, path)) {
-      event.preventDefault()
-      event.stopPropagation()
-      endMouseDrag()
-    }
-  }
-  function endMouseDrag() {
-    trash.end()
-    window.removeEventListener('dragover', onMouseDragMove, true)
-    window.removeEventListener('drag', onMouseDragMove, true)
-    window.removeEventListener('dragend', endMouseDrag)
-    window.removeEventListener('drop', endMouseDrag)
-    window.removeEventListener('drop', onParamValueDrop, true)
-    window.removeEventListener('dragover', onParamDragOver, true)
+    beginMouse(event, { action: 'add', key })
   }
   function startBlockDrag(event: DragEvent, id: string) {
-    if (!event.dataTransfer) return
     event.stopPropagation()
-    event.dataTransfer.setData('text/plain', JSON.stringify({ action: 'move', id } satisfies DragPayload))
-    // Value-capable blocks must support both moving as statements and copying into
-    // an expression field. "move" alone rejects a target requesting dropEffect="copy".
-    const key = workspace.findBlock(id)?.key
-    const copyable = key === 'param' || key === 'variable' || key === 'constant' ||
-      key === 'op_add' || key === 'op_subtract' || key === 'op_multiply' ||
-      key === 'op_divide' || key === 'op_modulo' || key === 'function_call'
-    event.dataTransfer.effectAllowed = copyable ? 'copyMove' : 'move'
-    trash.start(id)
-    if (workspace.findBlock(id)?.key === 'param') {
-      window.addEventListener('dragover', onParamDragOver, true)
-      window.addEventListener('drop', onParamValueDrop, true)
-    }
-    window.addEventListener('dragover', onMouseDragMove, true)
-    window.addEventListener('drag', onMouseDragMove, true)
-    window.addEventListener('dragend', endMouseDrag, { once: true })
-    window.addEventListener('drop', endMouseDrag, { once: true })
+    beginMouse(event, { action: 'move', id })
   }
+  function beginMouse(event: DragEvent, payload: DragPayload) {
+    if (!event.dataTransfer || gesture) return
+    stopMouse?.()
+    nativePayload = payload
+    stopMouse = endMouseDrag
+    event.dataTransfer.setData('text/plain', JSON.stringify(payload))
+    if (payload.action === 'add') event.dataTransfer.effectAllowed = 'copy'
+    else {
+      const key = workspace.findBlock(payload.id)?.key
+      event.dataTransfer.effectAllowed = key && isReferenceSource(key, true) ? 'copyMove' : 'move'
+      trash.start(payload.id)
+    }
+    // DataTransfer is protected until drop. Keep only the payload, never a
+    // second tree, and re-resolve against current geometry on release.
+    window.addEventListener('dragover', overWorkspace, true)
+    window.addEventListener('drop', dropOnWorkspace, true)
+    window.addEventListener('drag', onMouseDragMove, true)
+    window.addEventListener('dragleave', leaveWorkspace, true)
+    window.addEventListener('dragend', endMouseDrag, true)
+    window.addEventListener('drop', endMouseDrag)
+    window.addEventListener('blur', endMouseDrag)
+  }
+  function onMouseDragMove(event: DragEvent) {
+    if (event.clientX || event.clientY) trash.move(event.clientX, event.clientY)
+  }
+  function leaveWorkspace(event: DragEvent) {
+    if (!(event.relatedTarget instanceof Element && event.relatedTarget.closest('#workspace'))) highlight(null)
+  }
+  function overWorkspace(event: DragEvent) {
+    onMouseDragMove(event)
+    if (!nativePayload || !(event.target instanceof Element) || !event.target.closest('#workspace')) {
+      highlight(null)
+      return
+    }
+    const target = resolveDropTarget(workspace, nativePayload, event.target, event.clientX, event.clientY)
+    highlight(target, target ? undefined : rejectedField(workspace, nativePayload, event.target))
+    event.stopPropagation()
+    event.preventDefault()
+    if (event.dataTransfer) event.dataTransfer.dropEffect = !target ? 'none'
+      : target.position === 'field' || nativePayload.action === 'add' ? 'copy' : 'move'
+  }
+  function dropOnWorkspace(event: DragEvent) {
+    if (!nativePayload || !(event.target instanceof Element) || !event.target.closest('#workspace')) return
+    event.stopPropagation()
+    event.preventDefault()
+    const payload = readPayload(event)
+    const expected = nativePayload
+    endMouseDrag()
+    if (!payload || (payload.action === 'move'
+      ? expected.action !== 'move' || payload.id !== expected.id
+      : expected.action !== 'add' || payload.key !== expected.key)) return
+    const target = resolveDropTarget(workspace, payload, event.target, event.clientX, event.clientY)
+    if (target && !commitDrop(workspace, payload, target)) showToast('Déplacement impossible : destination invalide ou imbrication circulaire.', 'error')
+  }
+  function endMouseDrag() {
+    if (!nativePayload) return
+    nativePayload = undefined
+    stopMouse = undefined
+    highlight(null)
+    trash.end()
+    window.removeEventListener('dragover', overWorkspace, true)
+    window.removeEventListener('drop', dropOnWorkspace, true)
+    window.removeEventListener('drag', onMouseDragMove, true)
+    window.removeEventListener('dragleave', leaveWorkspace, true)
+    window.removeEventListener('dragend', endMouseDrag, true)
+    window.removeEventListener('drop', endMouseDrag)
+    window.removeEventListener('blur', endMouseDrag)
+  }
+  if (getCurrentScope()) onScopeDispose(() => {
+    endMouseDrag()
+    if (gesture && gesture.source === touchSource) {
+      clearGesture(gesture)
+      trash.end()
+    }
+  })
+
+  // Keep the direct handlers for drops from an external data transfer.
   function acceptDrag(event: DragEvent, position: 'above' | 'below' | 'inside' = 'inside') {
     event.preventDefault()
     event.stopPropagation()
@@ -260,7 +277,7 @@ export function useBlockDnD() {
     const ok = payload.action === 'add'
       ? workspace.addBlock(payload.key, {}, owner, index) !== null
       : workspace.moveBlock(payload.id, owner, index)
-    if (payload.action === 'move') endMouseDrag()
+    stopMouse?.()
     if (!ok) showToast('Déplacement impossible : destination invalide ou imbrication circulaire.', 'error')
   }
   function dropBeside(event: DragEvent, block: Block) {
@@ -272,14 +289,14 @@ export function useBlockDnD() {
     drop(event, block.parentId, index + (position === 'below' ? 1 : 0))
   }
   function startTouchPaletteDrag(event: PointerEvent, key: BlockKey, onStart?: () => void) {
-    beginTouch(event, event.currentTarget as HTMLElement, { key }, onStart)
+    beginTouch(event, event.currentTarget as HTMLElement, { action: 'add', key }, onStart)
   }
   function startTouchBlockDrag(event: PointerEvent, id: string) {
-    beginTouch(event, (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-block-id]')!, { blockId:id })
+    beginTouch(event, (event.currentTarget as HTMLElement).closest<HTMLElement>('[data-block-id]')!, { action: 'move', id })
   }
   function consumeTouchClick() {
-    if (!suppressTouchClick) return false
-    suppressTouchClick = false
+    if (Date.now() >= suppressTouchClickUntil) return false
+    suppressTouchClickUntil = 0
     return true
   }
   return { hover, startPaletteDrag, startBlockDrag, startTouchPaletteDrag, startTouchBlockDrag, consumeTouchClick, acceptDrag, drop, dropBeside }

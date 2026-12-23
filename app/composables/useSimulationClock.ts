@@ -44,7 +44,7 @@ export function useSimulationClock() {
     if (blocks.length || functionScope) stack.push({blocks, position: 0, functionScope})
   }
   function enterFunction(block: Block): boolean {
-    const fn = workspace.functions.find(item => item.id === String(block.fields.functionId))
+    const fn = workspace.activeBlocks.find(item => item.id === String(block.fields.functionId))
     if (!fn || callDepth >= 16) return false
     const args: Record<string, number> = {}
     for (const param of workspace.functionParameters(fn.id)) {
@@ -265,7 +265,7 @@ export function useSimulationClock() {
       } else if (block.key === 'function_return') {
         return 'return'
       } else if (block.key === 'function_call') {
-        const fn = workspace.functions.find(item => item.id === String(block.fields.functionId))
+        const fn = workspace.activeBlocks.find(item => item.id === String(block.fields.functionId))
         if (!fn || depth >= 16) continue
         const args: Record<string, number> = {}
         for (const param of workspace.functionParameters(fn.id)) {
@@ -291,9 +291,9 @@ export function useSimulationClock() {
     stop()
     if (debugMode) debuggerStore.begin()
     phase = 'setup'
-    const setup = workspace.blocks.filter(b => b.key === 'setup').flatMap(b => b.children)
-    loopBlocks = [...workspace.blocks.filter(b => b.key === 'loop').flatMap(b => b.children),
-      ...workspace.blocks.filter(b => b.key !== 'setup' && b.key !== 'loop' && b.key !== 'function_def')]
+    const setup = workspace.activeBlocks.filter(b => b.key === 'setup').flatMap(b => b.children)
+    loopBlocks = [...workspace.activeBlocks.filter(b => b.key === 'loop').flatMap(b => b.children),
+      ...workspace.activeBlocks.filter(b => b.key !== 'setup' && b.key !== 'loop' && b.key !== 'function_def')]
     stack = []
     if (debugMode) {
       stack = [{ blocks: setup, position: 0 }]

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { blockDefinitions } from '#shared/data/blocks'
+import { builtinType } from '~/services/builtins'
 import { fieldCaption } from '~/services/fieldCaptions'
 import { isFieldBuiltin, isFieldFunctionCall, isFieldOperation, isFieldParameterReference, isFieldReference } from '#shared/types/blocks'
 import { useWorkspaceStore } from '~/stores/workspace'
@@ -67,7 +68,8 @@ function onParameter(event: Event) {
 }
 const names = computed(() => reference.value
   ? store.matchingSymbolsForField(reference.value.symbol, props.blockId, props.fieldName, props.path) : [])
-const valueEditor = computed(() => editorForType(store.inputValueType(props.blockId, props.fieldName, props.path)))
+const valueType = computed(() => store.inputValueType(props.blockId, props.fieldName, props.path))
+const valueEditor = computed(() => editorForType(valueType.value))
 const tokenPath = computed(() => props.path.join('.'))
 const referenceLabel = computed(() => props.path.length ? `Référence ${props.path.at(-1)}` : `Référence ${props.fieldName}`)
 
@@ -128,14 +130,14 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
     </span>
     <span v-else-if="functionCall" :class="$style.operation" data-function-expression>
       <span :class="$style.operator">ƒ</span>
-      <span :class="[$style.argument, functionParameters.length ? $style.stackedArgument : '']">
+      <span :class="[$style.argument, functionParameters.length ? $style.labeledArgument : '']">
         <span v-if="functionParameters.length" :class="$style.inputCaption" data-input-caption="functionId">Fonction</span>
         <select aria-label="Fonction utilisée en valeur" :value="functionCall.functionId"
           @change="changeFunction" @click.stop @mousedown.stop @pointerdown.stop>
           <option v-for="fn in compatibleFunctions" :key="fn.id" :value="fn.id">{{ fn.fields.name || fn.id }}</option>
         </select>
       </span>
-      <span v-for="arg in functionParameters" :key="arg.id" :class="[$style.argument, $style.stackedArgument]">
+      <span v-for="arg in functionParameters" :key="arg.id" :class="[$style.argument, $style.labeledArgument]">
         <span :class="$style.inputCaption" :data-input-caption="`arg_${arg.id}`">{{ arg.name }}</span>
         <ExpressionValue :block-id="blockId" :field-name="fieldName"
           :path="argumentPath(arg.id)" :value="functionCall.args[`arg_${arg.id}`] ?? 0" />
@@ -146,7 +148,7 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
     <span v-else-if="builtin" :class="$style.operation" data-builtin-expression>
       <span :class="$style.operator">{{ builtin.key === 'for_counter' ? 'Compteur for' : blockDefinitions[builtin.key].title }}</span>
       <span v-for="field in builtinFields" v-show="showBuiltinField(field)" :key="field.name"
-        :class="[$style.argument, hasMultipleBuiltinFields ? $style.stackedArgument : '']">
+        :class="[$style.argument, hasMultipleBuiltinFields ? $style.labeledArgument : '']">
         <span :class="hasMultipleBuiltinFields ? $style.inputCaption : ''"
           :data-input-caption="hasMultipleBuiltinFields ? field.name : undefined">{{ fieldCaption(field.name) }}</span>
         <span :class="$style.valueWithUnit">
@@ -164,17 +166,18 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
           <span v-if="field.unit" :class="$style.unitSuffix" :data-field-unit="field.name" aria-hidden="true">{{ field.unit }}</span>
         </span>
       </span>
+      <span>· {{ builtinType(builtin) }}</span>
       <button type="button" :class="$style.clear" :aria-label="`Retirer l'expression ${fieldName}`"
         @click.stop="reset">×</button>
     </span>
     <span v-else-if="operation" :class="$style.operation" data-arithmetic-expression>
-      <span :class="[$style.argument, $style.stackedArgument]">
+      <span :class="[$style.argument, $style.labeledArgument]">
         <span :class="$style.inputCaption" data-input-caption="left">Entrée gauche</span>
         <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('left')"
           :value="operation.left" />
       </span>
       <span :class="$style.operator" :aria-label="`Opérateur ${operation.operator}`">{{ operation.operator }}</span>
-      <span :class="[$style.argument, $style.stackedArgument]">
+      <span :class="[$style.argument, $style.labeledArgument]">
         <span :class="$style.inputCaption" data-input-caption="right">Entrée droite</span>
         <ExpressionValue :block-id="blockId" :field-name="fieldName" :path="sidePath('right')"
           :value="operation.right" />
@@ -197,36 +200,33 @@ function argumentPath(parameterId: string): ExpressionSide[] { return sidePath(`
 </template>
 
 <style module>
-.expression { display:inline-flex; align-items:center; max-width:100%; min-height:24px; vertical-align:middle; }
-.expression:has(> .operation) { max-width:100%; }
-.operation { display:inline-flex; align-items:center; gap:4px; max-width:100%; flex-wrap:wrap; border:1px solid #22d3ee; background:#083344; color:#cffafe; border-radius:5px; padding:3px 5px; font-size:11px; }
-.argument { display:inline-flex;align-items:center;gap:4px; }
-.stackedArgument { flex-direction:column; align-items:flex-start; gap:3px; }
-.inputCaption { display:block; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; letter-spacing:.01em; white-space:nowrap; }
-.valueWithUnit { display:inline-flex; align-items:center; gap:4px; max-width:100%; min-width:0; }
-.unitSuffix { flex-shrink:0; font-size:10px; line-height:1.3; font-weight:600; color:#cbd5e1; white-space:nowrap; }
-.operation select { background:#0f172a;color:#cffafe;border:1px solid #0891b2;border-radius:3px;padding:3px;max-width:145px; }
-.operator { font-weight:700; font-size:14px; color:#67e8f9; padding:0 2px; }
-.reference { display:inline-flex; gap:4px; align-items:center; background:#0f3b3a; color:#99f6e4; border:1px solid #14b8a6; border-radius:5px; padding:3px; font-size:10px; }
-.reference select { width:88px; background:#0f172a; color:#fff; border:1px solid #115e59; padding:2px; border-radius:3px; font-size:10px; }
-.switchInput { width:15px; height:15px; margin-inline:5px; accent-color:var(--color-brand-500); cursor:pointer; }
-.number { width:55px; min-width:42px; font-size:11px; padding:3px; color:#cffafe; border:1px solid #0891b2; border-radius:3px; background:#0f172a; }
-.clear, .reference button { color:#fda4af; font-size:13px; font-weight:bold; padding:0 3px; cursor:pointer; }
-@media (pointer: coarse) { .number, .reference select { touch-action:auto; } }
-
-/* Nested expressions follow the same phone-only compact density. */
-@media (max-width: 600px) {
-  .expression { min-height: 26px; min-width: 0; }
-  .operation { gap: 3px; padding: 2px 4px; font-size: 10px; border-radius: 4px; }
-  .argument { gap: 3px; min-width: 0; }
-  .stackedArgument { gap: 2px; }
-  .inputCaption { font-size: 9px; }
-  .operation select { max-width: 110px; min-height: 28px; padding: 3px 4px; }
-  .operator { font-size: 12px; }
-  .reference { gap: 3px; padding: 2px 3px; font-size: 9px; }
-  .reference select { width: 74px; min-height: 28px; }
-  .number { width: 50px; min-height: 28px; padding: 3px 4px; }
-  .unitSuffix { font-size: 9px; }
-  .valueWithUnit { gap: 3px; }
+.expression, .operation, .argument, .reference, .valueWithUnit {
+  display:inline-flex; align-items:center; flex-wrap:wrap; gap:4px; min-width:0; max-width:100%;
+  font-size:11px; line-height:14px; vertical-align:middle;
+}
+.operation, .reference { border-radius:6px; color:white; }
+.operation { gap:6px; }
+.reference { background:#15803d; padding:2px 6px; }
+.reference[data-parameter-reference], .operation[data-function-expression] { background:#0f766e; padding:2px 6px; }
+.operation[data-builtin-expression] { background:#0d9488; padding:2px 6px; }
+.argument { padding:2px 5px; background:#0003; border:1px dashed #ffffffd9; border-radius:5px; }
+.labeledArgument:has(.argument) { border-style:solid; }
+.inputCaption::after { content:" :"; }
+.unitSuffix { white-space:nowrap; }
+.operator { font-weight:700; }
+.expression select, .expression input:not([type="checkbox"]) {
+  field-sizing:content; max-width:100%; min-width:2ch; border-radius:3px;
+  color:white; font:inherit; background:#0f172a40; touch-action:auto;
+}
+.expression select { cursor:pointer; }
+.expression option { background:#1e293b; color:white; }
+.expression input { user-select:text; }
+.number::-webkit-inner-spin-button { appearance:none; }
+.switchInput { width:16px; height:16px; accent-color:#0f766e; cursor:pointer; }
+.clear, .reference button { color:white; font-size:15px; width:18px; height:18px; cursor:pointer; border-radius:4px; }
+.clear:hover, .reference button:hover { background:#b91c1c; }
+@supports not (field-sizing:content) { .number { width:6ch; } }
+@media (pointer:coarse) {
+  .expression select, .number, .clear, .reference button { min-width:26px; min-height:28px; }
 }
 </style>

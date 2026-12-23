@@ -3,7 +3,7 @@ id: SPEC-05
 titre: "SPEC-05 — Édition typée des champs"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-14
+mise_a_jour: 2026-12-23
 ---
 
 # SPEC-05 — Édition typée des champs
@@ -22,7 +22,7 @@ Décrire le comportement implémenté, les règles, les échecs observables et l
 
 Chaque bloc d’instruction affiche les champs définis dans le catalogue : `<select>`, `<input type=text>`, `<input type=number>` ou grille de matrice. Les modifications mettent à jour le store et le sketch réactif.
 
-Lorsque plusieurs champs éditables sont visibles dans un bloc, chacun dispose d'un **libellé explicite juste au-dessus** de son contrôle (par exemple « Entrée gauche », « Limite (exclue) », « Fréquence », « Min. entrée », « Max. sortie »). Les blocs à champ unique conservent leur présentation compacte. Les champs conditionnels (Buzzer, logique, etc.) n'affichent pas de légende isolée quand ils sont masqués. Les noms des paramètres sont repris dans les appels de fonctions. Les expressions composées (fonctions, opérations et builtin) présentent également des libellés au-dessus de leurs entrées multiples. Les légendes sont en 10 px, avec une couleur suffisamment contrastée et un retour à la ligne des groupes de champs sur les petits écrans. Les valeurs, le drag-and-drop et le code C++ généré restent inchangés.
+Chaque champ visible affiche son libellé et sa valeur sur la même ligne, y compris « Durée » sur le bloc Attendre. Les légendes et unités mesurent 11 px. Les groupes passent à la ligne quand la largeur manque. Les paramètres des appels reprennent les noms de la signature. Un losange et un contour en pointillé signalent les entrées acceptant des expressions. Quand une expression est insérée, le contour devient plein et ses opérandes restent éditables.
 
 Les champs mesurables indiquent leur unité **juste à droite du contrôle** (10 px, même taille et contraste que les libellés) : `ms` pour les durées et références du chronomètre, `Hz` pour la fréquence du buzzer, `°` pour l'angle du servomoteur, et `bauds` pour la sélection du débit série. L'unité reste hors des valeurs stockées, de l'entrée et du code généré. Les unités ne sont pas ajoutées aux broches ni aux plages PWM sans unité physique. Les unités sont également visibles si le champ contient une expression imbriquée, et suivent la visibilité des champs conditionnels.
 

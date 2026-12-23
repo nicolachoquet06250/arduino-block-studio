@@ -30,7 +30,7 @@ describe('visible captions for blocks with multiple inputs', () => {
     ])
     const singleId = store.addBlock('delay')!
     const single = mount(BlockFields, { props: { block: store.findBlock(singleId)! } })
-    expect(single.findAll('[data-input-caption]')).toHaveLength(0)
+    expect(single.get('[data-input-caption="ms"]').text()).toBe('Durée')
     map.unmount();forBlock.unmount();single.unmount()
   })
 

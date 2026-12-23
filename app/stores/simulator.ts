@@ -215,7 +215,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
   const debounceStates = new Map<number, { raw: boolean; stable: boolean; changed: number }>()
   const simulatedMicros = (): number => (Date.now() - epoch) * 1000 >>> 0
   function getArray(name: string): number[] | undefined {
-    const declared = workspace.blocks.flatMap(function walk(block): typeof workspace.blocks {
+    const declared = workspace.activeBlocks.flatMap(function walk(block): typeof workspace.blocks {
       return [block, ...block.children.flatMap(walk)]
     }).find(block => block.key === 'array_data' && block.fields.mode === 'declare' && block.fields.name === name)
     if (!declared) return undefined
@@ -230,7 +230,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
     const previous = digitalInputs.value[pin] ?? false
     digitalInputs.value = { ...digitalInputs.value, [pin]: high }
     // Quadrature input changes count as one quarter step; no mechanical debounce is assumed.
-    const active = workspace.blocks.flatMap(function walk(b): Block[] { return [b, ...b.children.flatMap(walk)] })
+    const active = workspace.activeBlocks.flatMap(function walk(b): Block[] { return [b, ...b.children.flatMap(walk)] })
       .filter(b => b.key === 'rotary_encoder' && b.fields.mode !== 'reset')
     for (const encoder of active) {
       const a = Number(encoder.fields.pinA), b = Number(encoder.fields.pinB)
@@ -462,7 +462,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
   }
   function executeValueCall(call: FieldFunctionCall): number {
     if (evaluatingCalls >= 16) return 0
-    const fn = workspace.functions.find(f => f.id === call.functionId)
+    const fn = workspace.activeBlocks.find(f => f.id === call.functionId)
     if (!fn) return 0
     const args: Record<string, number> = {}
     // Evaluate arguments in the caller scope before pushing the callee parameters.
@@ -637,7 +637,7 @@ export const useSimulatorStore = defineStore('simulator', () => {
       case 'state_transition':
         if (f.mode === 'set') transitionMachine(readNumber(f.state))
         else if (f.mode === 'reset') {
-          const first = workspace.blocks.flatMap(function walk(b): Block[] { return [b, ...b.children.flatMap(walk)] })
+          const first = workspace.activeBlocks.flatMap(function walk(b): Block[] { return [b, ...b.children.flatMap(walk)] })
             .find(b => b.key === 'state_machine')
           transitionMachine(readNumber(first?.fields.initial))
         }

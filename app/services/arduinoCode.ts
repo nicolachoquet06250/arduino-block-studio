@@ -1,3 +1,4 @@
+import { activeProgram } from '~/services/activeProgram'
 import { lcdAdvancedHelpers, emitLcdBlock } from '~/services/lcdAdvanced'
 import { libraryHeaders, type ArduinoLibraryId } from '~/services/arduinoLibraries'
 import { matrixPatterns, normalizeGrid } from '#shared/data/matrixPatterns'
@@ -74,7 +75,8 @@ function typeOfSymbol(value: FieldValue | undefined): string {
 }
 
 /** Pure generator: creates a complete Arduino sketch from ordered statement and expression blocks. */
-export function generateArduinoCode(blocks: Block[], traceBlocks = false, libraries: readonly ArduinoLibraryId[] = []): string {
+export function generateArduinoCode(program: Block[], traceBlocks = false, libraries: readonly ArduinoLibraryId[] = []): string {
+  const blocks = activeProgram(program)
   const all = flatten(blocks)
   const functions = blocks.filter(block => block.key === 'function_def')
   const getFn = (id: string): Block | undefined => functions.find(fn => fn.id === id)

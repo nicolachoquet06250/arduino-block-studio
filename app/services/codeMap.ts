@@ -18,7 +18,7 @@ function addRootStructureRanges(blocks: Block[], result: BlockCodeMap): BlockCod
     if (start < 0) continue
     const end = lines.findIndex((line, index) => index > start && line === '}')
     if (end < 0) continue
-    for (const block of blocks.filter(item => item.key === key)) {
+    for (const block of blocks.filter(item => item.key === key && !item.disabled)) {
       result.ranges.push({ blockId: block.id, startLine: start + 1, endLine: end + 1 })
     }
   }

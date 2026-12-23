@@ -3,7 +3,7 @@ id: "TEST-U041"
 titre: "Exigence de test — filters the palette by category"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — filters the palette by category
@@ -14,7 +14,7 @@ Exigence associée au test de composants Vitest intitulé « filters the palette
 
 ## Objectifs
 
-Vérifier automatiquement le comportement : filters the palette by category.
+Vérifier que les vingt catégories des cinq familles restent accessibles et affichent chacune les blocs qui lui sont rattachés.
 
 ## Description
 
@@ -32,18 +32,7 @@ Le test **TEST-U041** doit réussir dans son contexte d’exécution **jsdom/Vit
 
 ### Assertions mesurables
 
-Les vérifications observables du test associé comprennent :
-
-```typescript
-expect(wrapper.find('[data-palette-key="matrix_custom"]').exists()).toBe(true)
-expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(false)
-expect(emissions?.[0]?.[0]).toHaveProperty('0', 1)
-expect(grid[0]).toBe(0)
-expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
-expect(wrapper.find(`[data-palette-key="${key}"]`).attributes('data-color')).toBe(color)
-expect(wrapper.find(`[data-block-id="${id}"]`).attributes('data-color')).toBe(color)
-expect(wrapper.findAll('aside')).toHaveLength(2)
-```
+Le test déplie les familles. Pour chaque catégorie, il vérifie que le bouton est visible et que son activation replie la liste. Il compare ensuite les identifiants `data-palette-key` aux définitions de la catégorie, en écartant `function_def` dont la création passe par les onglets de fonctions.
 
 ### Traçabilité
 

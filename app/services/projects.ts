@@ -60,6 +60,7 @@ function validateBlocks(value: unknown): value is Block[] {
     for (const item of items) {
       if (!record(item) || !identifier(item.id) || ids.has(item.id) ||
         typeof item.key !== 'string' || !Object.hasOwn(blockDefinitions, item.key) ||
+        (item.disabled !== undefined && typeof item.disabled !== 'boolean') ||
         item.parentId !== parentId || !record(item.fields) || !Array.isArray(item.children)) return false
       ids.add(item.id)
       count++

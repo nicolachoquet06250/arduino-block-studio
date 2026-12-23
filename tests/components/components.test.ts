@@ -54,10 +54,24 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     const pinia = createPinia()
     const wrapper = mount(App, { global: { plugins: [pinia] } })
     await wrapper.vm.$nextTick()
-    useUiStore(pinia).category = 'led'
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('[data-palette-key="matrix_custom"]').exists()).toBe(true)
-    expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(false)
+    await wrapper.get('button[aria-label="Déplier le panneau Palette"]').trigger('click')
+    const browse = wrapper.get('button[aria-controls="palette-categories"]')
+    const navigation = wrapper.get('nav[aria-label="Catégories"]')
+    for (const family of navigation.findAll('button[aria-expanded="false"]')) {
+      await family.trigger('click')
+    }
+    for (const category of categories) {
+      if (browse.attributes('aria-expanded') === 'false') await browse.trigger('click')
+      const option = navigation.findAll('button').find(button => button.text() === category.label)
+      expect(option?.isVisible(), category.label).toBe(true)
+      await option!.trigger('click')
+      expect(browse.attributes('aria-expanded')).toBe('false')
+      const expected = Object.entries(blockDefinitions)
+        .filter(([key, def]) => key !== 'function_def' && def.category === category.key)
+        .map(([key]) => key)
+      const visible = wrapper.findAll('[data-palette-key]').map(card => card.attributes('data-palette-key'))
+      expect(visible, category.label).toEqual(expected)
+    }
   })
   it('assigns each of the 75 block definitions to exactly one of 20 categories in five families', () => {
     expect(categoryFamilies).toHaveLength(5)
@@ -80,6 +94,19 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     const ui = useUiStore(pinia)
     ui.category = 'led'
     const search = wrapper.find('input[aria-label="Rechercher un bloc"]')
+    await search.setValue('LED')
+    expect(wrapper.get('[data-palette-key="pin_mode"]').text()).toBe('Configurer Broche — 13 · OUTPUT')
+    expect(wrapper.get('[data-palette-key="digital_write"]').text()).toBe('Écrire — broche 13 · HIGH')
+    await search.setValue('1000 attendre')
+    expect(wrapper.get('[data-palette-key="delay"]').text()).toBe('Attendre — 1000 ms')
+    await search.setValue('operateur gauche')
+    expect(wrapper.get('[data-palette-key="if"]').text()).toBe('Si — entrée gauche / opérateur / entrée droite')
+    await wrapper.findAll('nav[aria-label="Catégories"] button').find(button => button.text() === 'Logique')!.trigger('click')
+    expect(ui.paletteSearch).toBe('')
+    expect(ui.category).toBe('conditions')
+    expect(wrapper.find('[data-palette-key="else_if"]').exists()).toBe(true)
+    expect(wrapper.find('[data-palette-key="op_add"]').exists()).toBe(false)
+    ui.category = 'led'
     await search.setValue('PWM')
     expect(wrapper.find('[data-palette-key="analog_write"]').exists()).toBe(true)
     expect(wrapper.find('[data-palette-key="matrix_draw"]').exists()).toBe(false)
@@ -117,9 +144,9 @@ describe('Vue components with @vue/test-utils and jsdom', () => {
     expect(favorite.exists()).toBe(true)
     await favorite.trigger('click')
     expect(ui.favorites).toContain('delay')
-    ui.category = 'favorites'
-    await wrapper.vm.$nextTick()
-    expect(wrapper.find('[data-palette-key="delay"]').exists()).toBe(true)
+    await wrapper.findAll('nav[aria-label="Catégories"] button').find(button => button.text() === 'Favoris')!.trigger('click')
+    expect(ui.category).toBe('favorites')
+    expect(wrapper.find('[data-palette-key="delay"]').isVisible()).toBe(true)
     expect(wrapper.find('[data-palette-key="servo_write"]').exists()).toBe(false)
     expect(JSON.parse(localStorage.getItem('arduino-block-studio:palette-favorites:v1') ?? '[]')).toContain('delay')
     expect(JSON.parse(localStorage.getItem('arduino-block-studio:palette-families:v1') ?? '[]')).toContain('hardware')
