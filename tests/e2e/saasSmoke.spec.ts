@@ -1195,6 +1195,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
 // propre classe et session inactive conservés ; projets créés en
 // session dans le cloud de la classe, plafond de session inchangé.
 test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus propre classe et session inactive', async ({ page, browser }) => {
+  test.setTimeout(60000)
   const suffix = Date.now()
   const className = `Classe tous plans ${suffix}`
   const register = async (name: string, email: string) => {
@@ -1259,6 +1260,9 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
   expect(proProject.scope).toBe('classe')
   const proClassName = `Classe du pro ${suffix}`
   const proClass = (await (await pro.page.request.post('api/me/classes', { data: { name: proClassName } })).json()).class
+  // Le créateur participe lui-même à une autre classe. Son propre suffixe
+  // reste celui de son salon, sans héritage en cascade.
+  expect((await pro.page.request.patch('api/me/profile', { data: { titleSuffix: 'ICARE' } })).ok()).toBeTruthy()
   const proSession = await (await pro.page.request.post(`api/me/classes/${proClass.id}/session`, { data: { durationHours: 2 } })).json()
   const proOwnRefusal = await pro.page.request.post('api/me/class-session/join', { data: { code: proSession.code } })
   expect(proOwnRefusal.status()).toBe(409)
@@ -1269,7 +1273,6 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
   await joinViaUi(page, proSession.code, proClassName)
   const ownerProject = await (await page.request.post('api/me/projects', { data: { name: `Propriétaire en session ${suffix}` } })).json()
   expect(ownerProject.scope).toBe('classe')
-  expect((await page.request.delete('api/me/class-session')).ok()).toBeTruthy()
 
   // Découverte (compte frais) : jonction serveur toujours ouverte.
   const eleve = await register('Élève Tous Plans', `eleve-tous-plans-${suffix}@exemple.fr`)
@@ -1280,6 +1283,39 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
   const eleveProject = await (await eleve.page.request.post('api/me/projects', { data: { name: `Découverte en session ${suffix}` } })).json()
   expect(eleveProject.scope).toBe('classe')
   await eleve.page.request.delete('api/me/class-session')
+  await eleve.page.reload()
+  await joinViaUi(eleve.page, proSession.code, proClassName)
+  // Les quatre profils coexistent dans le salon ICARE. Le compte invité
+  // Classe & Pro possède sa propre marque, qui doit rester dans son profil.
+  const guest = await register('Pro invité', `pro-invite-${suffix}@exemple.fr`)
+  expect((await guest.page.request.post('api/me/billing/checkout', {
+    data: { acceptCgv: true, planCode: 'classe_pro', period: 'mensuel' },
+  })).ok()).toBeTruthy()
+  expect((await guest.page.request.patch('api/me/profile', { data: { titleSuffix: 'Personnel' } })).ok()).toBeTruthy()
+  for (const member of [marie, guest.page]) {
+    expect((await member.request.post('api/me/class-session/join', { data: { code: proSession.code } })).ok()).toBeTruthy()
+    await member.reload()
+  }
+  for (const [member, kind] of [[eleve.page, 'decouverte'], [marie, 'maker'], [guest.page, 'classe_pro'], [page, 'proprietaire']] as const) {
+    const session = await (await member.request.get('api/auth/session')).json()
+    expect(session.editor.kind).toBe(kind)
+    expect(session.classBrand.titleSuffix).toBe('ICARE')
+    await expect(member.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
+    await expect(member.locator('footer [data-footer-title]')).toHaveText('Arduino Block ICARE Studio')
+  }
+  expect((await page.request.delete('api/me/class-session')).ok()).toBeTruthy()
+  await guest.page.getByRole('button', { name: 'Quitter la session' }).click()
+  await expect(guest.page.locator('header [data-brand-title]')).toHaveText('Arduino Block - Personnel')
+  await guest.context.close()
+  const title = eleve.page.locator('header [data-brand-title]')
+  const student = await (await eleve.page.request.get('api/auth/session')).json()
+  expect(student.user.titleSuffix).toBeNull()
+  expect(student.classBrand.titleSuffix).toBe('ICARE')
+  expect((await eleve.page.request.patch('api/me/profile', { data: { titleSuffix: 'École' } })).status()).toBe(403)
+  const html = await (await eleve.page.request.get('dashboard/vue-ensemble')).text()
+  expect(html).toContain('Arduino Block - ICARE')
+  await eleve.page.getByRole('button', { name: 'Quitter la session' }).click()
+  await expect(title).toHaveText('Arduino Block')
   await eleve.context.close()
 
   // Session désactivée : jonction refusée quel que soit le plan.
@@ -1288,6 +1324,9 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
   const deactivated = await page.request.post(
     `api/me/classes/${teacherClass.id}/session/${teacherClass.session.id}/deactivate`, { data: {} })
   expect(deactivated.ok()).toBeTruthy()
+  await pro.page.reload()
+  await expect(pro.page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
+  expect((await (await pro.page.request.get('api/auth/session')).json()).classBrand).toBeNull()
   await marie.request.delete('api/me/class-session')
   const inactiveRefusal = await marie.request.post('api/me/class-session/join', { data: { code } })
   expect(inactiveRefusal.status()).toBe(409)

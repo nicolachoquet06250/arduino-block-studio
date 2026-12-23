@@ -3,12 +3,13 @@
 import QRCode from 'qrcode'
 import { effectivePlan, sameId } from '#shared/saas/plans'
 import { editorRightsFor } from '#shared/saas/editorRights'
+import { isClassSessionActive } from '#shared/saas/classSession'
 import { effectiveTitleSuffix } from '#shared/saas/titleSuffix'
 import { trialState } from '#shared/saas/trial'
 import { AuthError, authChangePassword, authConfirm, authDeleteUser, authForgot, authGlobalSignOut, authLogin, authMfa, authRegister, authResend, authReset, authTotpDisable, authTotpEnroll, authTotpVerify } from '../../utils/cognito'
 import { saasConfig, cognitoConfigured } from '../../utils/saasConfig'
 import { clearSessionCookies, provisionVerifiedSession, requireSession, setSessionCookies } from '../../utils/session'
-import { getSubscription, listPlans, storeMode, updateUser } from '../../utils/store'
+import { getAdmin, getParticipationContext, getUserById, isOwnerAdminRow, isOwnerEmail, getSubscription, listPlans, storeMode, updateUser } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -19,12 +20,31 @@ export default defineEventHandler(async (event) => {
       return { cognitoConfigured: cognitoConfigured(c), region: c.cognitoRegion, storeMode: storeMode(c), devMode: c.authDevMode }
     if (action === 'session' && method === 'GET') {
       const ctx = await requireSession(event)
-      const [plans, sub] = await Promise.all([listPlans(c), getSubscription(c, ctx.user.id)])
+      const [plans, sub, participation] = await Promise.all([
+        listPlans(c), getSubscription(c, ctx.user.id), getParticipationContext(c, ctx.user.id),
+      ])
       // Même override propriétaire que /api/me : le sous-titre dashboard
       // (session.plan.name) ne doit jamais afficher Découverte pour le
       // propriétaire, même si l'abonnement brut n'est pas encore basculé.
       const plan = effectivePlan(plans, sub, ctx.isOwner)
+      // La marque du salon est indépendante des préférences et droits du participant.
+      let classBrand = null
+      if (participation && isClassSessionActive({ status: participation.sessionStatus, expiresAt: participation.expiresAt })) {
+        const id = participation.creatorId
+        const [creator, subscription, admin] = await Promise.all([
+          getUserById(c, id), getSubscription(c, id), getAdmin(c, id),
+        ])
+        if (creator) {
+          const owner = isOwnerAdminRow(admin) || isOwnerEmail(c, creator.email)
+          const creatorPlan = effectivePlan(plans, subscription, owner)
+          classBrand = {
+            titleSuffix: effectiveTitleSuffix(creator.titleSuffix, creatorPlan.code, owner),
+            expiresAt: participation.expiresAt,
+          }
+        }
+      }
       return {
+        classBrand,
         user: { id: ctx.user.id, email: ctx.user.email, displayName: ctx.user.displayName, themePreference: ctx.user.themePreference,
           // Suffixe du titre (SPEC-91) : uniquement si le plan réel y
           // donne droit (Classe & Pro / propriétaire), sinon null —

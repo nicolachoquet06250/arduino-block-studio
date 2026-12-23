@@ -3,7 +3,7 @@ id: "ADR-0045"
 titre: "Marque unique BrandMark, suffixe du titre en base réservé Classe & Pro, dashboard SSR via useRequestFetch"
 type: "adr"
 statut: "adopté"
-mise_a_jour: "2026-12-22"
+mise_a_jour: "2026-12-23"
 ---
 
 # Marque unique, suffixe du titre et dashboard SSR
@@ -53,9 +53,13 @@ rempli sans fuite de données entre utilisateurs.
   navigation client ultérieure rechargée. Redirections
   (canonique, déconnecté, onglet classe non éligible) côté serveur.
 
+### Marque du salon actif
+
+La session expose une marque temporaire distincte du profil. Le serveur lit la participation non quittée, contrôle son statut et son échéance et applique les droits du créateur identifié par `class_sessions.created_by_user_id`. Il utilise le profil propre de ce créateur, même si celui-ci participe à une autre classe. Cette résolution évite les héritages en cascade et les écritures à annuler au départ. Seuls le suffixe et l’échéance sont partagés.
+
 ### Conséquences
 
-- Le HTML initial de chaque onglet contient son contenu, le suffixe
+- Le HTML initial de chaque onglet contient son contenu, le suffixe applicable
   et le thème du compte : aucun chargement ni flash visible.
 - Coût : le rendu serveur du dashboard appelle l'API interne
   (session, overview, projets, factures, abonnement, classes,

@@ -3,7 +3,7 @@ id: "SPEC-81"
 titre: "Sessions de classe à plusieurs : code enseignant, projets de classe, préférences et aide"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-18"
+mise_a_jour: "2026-12-23"
 ---
 
 # Sessions de classe à plusieurs : code enseignant, projets de classe, préférences et aide
@@ -41,6 +41,10 @@ indispensable : **jamais de cartes imbriquées**. Décisions :
   supplémentaires sur les élèves.
 
 ## Description
+
+### Identité du salon
+
+Tous les participants voient le suffixe du créateur de la session active, quel que soit leur abonnement. Quitter le canal vocal ne quitte pas le salon. À la sortie, à la désactivation ou à l’expiration, chacun retrouve sa marque personnelle selon [SPEC-91](91-marque-unique-suffixe-titre-dashboard-ssr.md).
 
 ### Parcours enseignant
 

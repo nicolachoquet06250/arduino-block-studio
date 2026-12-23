@@ -11,6 +11,7 @@ import { clearBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // 2026-12-20) : même taille de logo/titre sur toutes les pages,
 // « - ICARE » header / « ICARE » footer en Classe & Pro, aucun tiret
 // sans suffixe.
+
 describe('marque unique et suffixe du titre', () => {
   afterEach(() => { clearBrandTitleSuffix(); vi.unstubAllGlobals() })
 
@@ -47,6 +48,31 @@ describe('marque unique et suffixe du titre', () => {
     await flushPromises()
     expect(anonymous.get('[data-brand-title]').text()).toBe('Arduino Block')
     expect(anonymous.attributes('aria-label')).toBe('Arduino Block Studio')
+    anonymous.unmount()
+
+    vi.useFakeTimers()
+    try {
+      const user = { titleSuffix: 'Personnel' }
+      const expiresAt = new Date(Date.now() + 20000).toISOString()
+      const fetch = vi.fn()
+        .mockResolvedValueOnce({ user, classBrand: { titleSuffix: 'ICARE', expiresAt } })
+        .mockResolvedValueOnce({ user, classBrand: { titleSuffix: null, expiresAt } })
+        .mockResolvedValue({ user })
+      vi.stubGlobal('$fetch', fetch)
+      const header = mount(BrandMark)
+      const footer = mount(AppFooter)
+      await flushPromises()
+      expect(header.attributes('aria-label')).toBe('Arduino Block - ICARE Studio')
+      expect(footer.get('[data-footer-title]').text()).toBe('Arduino Block ICARE Studio')
+      expect(fetch).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(15000)
+      expect(header.attributes('aria-label')).toBe('Arduino Block Studio')
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(header.attributes('aria-label')).toBe('Arduino Block - Personnel Studio')
+      header.unmount()
+      footer.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally { vi.useRealTimers() }
   })
 
   it('COMP-SAAS-SUFFIXE-04: marque publique et marque de l’éditeur, suffixe et titre de documentation', () => {
