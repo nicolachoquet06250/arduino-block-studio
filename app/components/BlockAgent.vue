@@ -3,7 +3,6 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useAgentDictation } from '~/composables/useAgentDictation'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useProjectsStore } from '~/stores/projects'
-import { useUiStore } from '~/stores/ui'
 import { useSimulatorStore } from '~/stores/simulator'
 import { useEditorAccessStore } from '~/stores/editorAccess'
 import { appendProposal, runBlockAgent } from '~/services/blockAgent'
@@ -15,11 +14,12 @@ const workspace = useWorkspaceStore()
 const projects = useProjectsStore()
 const access = useEditorAccessStore()
 const simulator = useSimulatorStore()
-const ui = useUiStore()
+const props = defineProps<{ open: boolean }>()
+const emit = defineEmits<{ applied: [] }>()
 const turns = ref<(AgentTurn & { engine?: string })[]>([])
 const prompt = ref('')
 const { available, listening, status, toggleDictation, cancelDictation } = useAgentDictation(prompt)
-watch(() => [ui.rightTab, ui.rightDrawerOpen], () => cancelDictation())
+watch(() => props.open, visible => { if (!visible) cancelDictation() })
 const draft = ref('')
 const cloud = ref(false)
 const includeProgram = ref(false)
@@ -122,7 +122,7 @@ function apply(append: boolean) {
   workspace.blocks = blocks
   proposal.value = undefined
   feedback.value = 'Blocs appliqués. Tu peux annuler avec l’historique.'
-  ui.rightDrawerOpen = false
+  emit('applied')
   void scroll()
 }
 </script>
@@ -130,8 +130,9 @@ function apply(append: boolean) {
 <template>
   <section :class="$style.panel" aria-label="Agent de création de blocs">
     <header :class="$style.top">
-      <strong><i class="fa-solid fa-wand-magic-sparkles" /> Agent de blocs</strong>
+      <strong><i class="fa-solid fa-robot" /> Agent IA</strong>
       <button v-if="turns.length" type="button" @click="reset">Nouvelle discussion</button>
+      <slot />
     </header>
     <div ref="log" :class="$style.thread">
       <div v-if="!turns.length" :class="$style.intro">
@@ -192,12 +193,13 @@ function apply(append: boolean) {
 <style module>
 .panel {
   --dash-soft:var(--color-slate-950);
-  display:flex; flex:1; min-height:0; flex-direction:column;
+  display:flex; flex:1; min-width:0; min-height:0; flex-direction:column;
   font-size:13px; line-height:1.55; color:var(--color-slate-200);
 }
 .top,.composer,.actions,.form label,.intro button { display:flex; gap:9px; align-items:center; }
 .top,.intro button { justify-content:space-between; }
 .panel > .top,.form { padding:14px 16px; }
+.panel > .top strong { margin-right:auto; }
 .panel > .top { border-bottom:1px solid var(--color-slate-800); }
 .top i,.response strong,.panel button { color:var(--color-brand-400); }
 .top i { margin-right:6px; }

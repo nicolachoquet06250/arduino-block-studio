@@ -10,11 +10,11 @@ mise_a_jour: "2026-12-23"
 
 ## Contexte
 
-L’agent propose des blocs dans le panneau de droite de l’éditeur.
+L’agent propose des blocs dans la fenêtre flottante de l’éditeur.
 
 ## Objectifs
 
-Vérifier le refus initial, la transcription en français, la correction avant envoi, l’arrêt au changement d’onglet et la saisie manuelle après refus du micro.
+Vérifier le refus initial, la transcription en français, la correction avant envoi, l’arrêt à la fermeture du chat et la saisie manuelle après refus du micro.
 
 ## Description
 

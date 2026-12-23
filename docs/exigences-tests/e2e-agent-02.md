@@ -10,7 +10,7 @@ mise_a_jour: "2026-12-23"
 
 ## Contexte
 
-L’agent propose des blocs dans le panneau de droite de l’éditeur.
+L’agent propose des blocs dans la fenêtre flottante de l’éditeur.
 
 ## Objectifs
 

@@ -11,8 +11,7 @@ async function login(page: Page) {
 
 async function openAgent(page: Page) {
   await page.locator('#app-loading').waitFor({ state: 'hidden' })
-  await openInspector(page)
-  await page.locator('#tab-btn-agent').click()
+  await page.getByLabel('Ouvrir l’agent IA').click()
 }
 
 async function ask(page: Page, question: string) {
@@ -37,7 +36,7 @@ test('E2E-AGENT-01: dialogue local, aperçu, ajout et annulation', async ({ page
   await page.locator('#app-loading').waitFor({ state: 'hidden' })
   await openInspector(page)
   await expect(page.locator('#tab-btn-sim')).toBeVisible()
-  await expect(page.locator('#tab-btn-agent')).toHaveCount(0)
+  await expect(page.getByLabel('Ouvrir l’agent IA')).toHaveCount(0)
   await expect(page.getByLabel('Message à l’agent')).toHaveCount(0)
 
   await login(page)
@@ -124,12 +123,60 @@ test('E2E-AGENT-03: dictée facultative, modification et fermeture du micro', as
   await expect(input).toHaveValue('Allume la LED sur D9')
   await input.fill('Allume la LED sur D8')
   await mic.click()
-  await page.locator('#tab-btn-code').click()
+  await page.getByLabel('Fermer l’agent IA').click()
   await expect(page.locator('body')).toHaveAttribute('data-aborted', 'true')
-  await page.locator('#tab-btn-agent').click()
+  await page.getByLabel('Ouvrir l’agent IA').click()
   await page.evaluate(() => { document.body.dataset.refuse = 'true' })
   await mic.click()
   await expect(page.getByText(/Accès au micro refusé/)).toBeVisible()
   await expect(input).toHaveValue('Allume la LED sur D8')
   await expect(page.getByLabel('Envoyer à l’agent')).toBeEnabled()
+})
+
+test('E2E-AGENT-04: robot déplaçable et conversation flottante ou plein écran', async ({ page, hasTouch }) => {
+  await login(page)
+  await page.goto('editor/')
+  const robot = page.getByLabel('Ouvrir l’agent IA')
+  await page.locator('#app-loading').waitFor({ state: 'hidden' })
+  await robot.click({ trial: true })
+  await expect(robot).toBeVisible()
+  const { width, height } = page.viewportSize()!
+  const start = (await robot.boundingBox())!
+  expect(start.x).toBeGreaterThan(width - 100)
+  expect(start.y).toBeGreaterThan(height - 100)
+  const x = start.x + 28
+  const y = start.y + 28
+  if (hasTouch) {
+    const client = await page.context().newCDPSession(page)
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 4, y: 4 }] })
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await client.detach()
+  } else {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(4, 4, { steps: 8 })
+    await page.mouse.up()
+  }
+  await expect(robot).toBeVisible()
+  const end = (await robot.boundingBox())!
+  expect(end.x).toBeGreaterThanOrEqual(0)
+  expect(end.x).toBeLessThan(30)
+  expect(end.y).toBeLessThan(30)
+  await robot.click()
+  const chat = page.getByRole('dialog', { name: 'Agent IA' })
+  await expect(chat).toBeVisible()
+  const field = page.getByLabel('Message à l’agent')
+  await field.fill('Allume D9')
+  if (width <= 1024) {
+    expect(await chat.boundingBox()).toEqual({ x: 0, y: 0, width, height })
+    await page.getByLabel('Fermer l’agent IA').click()
+  } else {
+    await page.getByLabel('Masquer l’agent IA').click()
+  }
+  await expect(chat).toBeHidden()
+  await robot.click()
+  await expect(field).toHaveValue('Allume D9')
+  await page.keyboard.press('Escape')
+  await expect(robot).toBeFocused()
 })
