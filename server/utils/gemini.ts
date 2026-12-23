@@ -12,6 +12,7 @@
 // pipeline depuis le secret GitHub du même nom (staging/production) :
 // jamais dans l'URL, jamais journalisée, jamais renvoyée au client.
 // store:false : aucune interaction conservée côté Google.
+import { agentInput, agentInstruction, type AgentRequest } from '#shared/saas/blockAgent'
 import {
   buildAiMessages,
   parseAiAnswer,
@@ -152,10 +153,28 @@ interface GeminiOptions {
   timeoutMs?: number
 }
 
-async function postInteraction(options: GeminiOptions, stream: boolean) {
+function postInteraction(options: GeminiOptions, stream: boolean) {
+  if (!options.candidates.length) throw new GeminiError('invalid_response', 'Aucun extrait à fournir au modèle.')
+  return sendInteraction(options, buildGeminiRequestBody(options.useCase, options.query, options.candidates, stream), stream)
+}
+
+export async function callGeminiAgent(apiKey: string, request: AgentRequest, fetchFn?: GeminiFetch) {
+  const { response, timer } = await sendInteraction({ apiKey, fetchFn }, {
+    model: GEMINI_MODEL, store: false, system_instruction: agentInstruction, input: agentInput(request),
+    generation_config: { max_output_tokens: 2400 },
+    response_format: {
+      type: 'text', mime_type: 'application/json',
+      schema: { type: 'object', properties: { answer: { type: 'string' }, sketch: { type: 'string' } }, required: ['answer', 'sketch'] },
+    },
+  }, false)
+  try {
+    return extractInteractionText(await response.json())
+  } finally { clearTimeout(timer) }
+}
+
+async function sendInteraction(options: Pick<GeminiOptions, 'apiKey' | 'fetchFn' | 'timeoutMs'>, body: object, stream: boolean) {
   const apiKey = options.apiKey.trim()
   if (!apiKey) throw new GeminiError('not_configured', 'Gemini non configuré : NUXT_GEMINI_API_KEY absent.')
-  if (!options.candidates.length) throw new GeminiError('invalid_response', 'Aucun extrait à fournir au modèle.')
   const fetchFn = options.fetchFn ?? (globalThis.fetch as unknown as GeminiFetch)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 60_000)
@@ -169,7 +188,7 @@ async function postInteraction(options: GeminiOptions, stream: boolean) {
           'x-goog-api-key': apiKey,
           'Api-Revision': GEMINI_API_REVISION,
         },
-        body: JSON.stringify(buildGeminiRequestBody(options.useCase, options.query, options.candidates, stream)),
+        body: JSON.stringify(body),
         signal: controller.signal,
       },
     )

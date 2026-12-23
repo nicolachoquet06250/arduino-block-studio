@@ -1,0 +1,37 @@
+---
+id: "SPEC-92"
+titre: "Agent conversationnel de création de blocs"
+type: "specification"
+statut: "implémenté"
+mise_a_jour: "2026-12-23"
+---
+
+# Agent conversationnel de création de blocs
+
+## Contexte
+
+Dans le panneau de droite de l’éditeur, l’onglet Agent IA permet de décrire un montage puis de préciser le comportement souhaité.
+
+## Objectifs
+
+Produire de vrais blocs modifiables, préserver le travail en cours et permettre une annulation en une seule opération.
+
+## Description
+
+1. Décrire le programme ou partir d’un exemple. Entrée envoie la demande, Maj + Entrée ajoute une ligne.
+2. Le modèle local est prioritaire s’il est prêt. En mode connecté, autoriser Gemini pour prendre le relais en cas d’indisponibilité ou d’échec. En mode démo, l’onglet et le panneau de conversation sont absents, même si le modèle local est prêt.
+3. Chaque tour utilise les six messages précédents et la dernière proposition. « Inclure mon programme » fournit à la place le programme actif généré depuis les blocs. Si Gemini intervient, Google reçoit ce contexte.
+4. L’agent répond à une question ou propose un aperçu. Une nouvelle demande permet d’ajuster la proposition. Ajouter fusionne les instructions dans Setup et Loop lorsque la structure et les broches le permettent. Remplacer change tout le programme. Ignorer écarte la proposition.
+5. Les changements passent par l’historique de l’éditeur. Un changement de projet ou une nouvelle discussion efface la conversation en mémoire.
+
+## Contraintes et limites
+
+L’utilisateur doit arrêter la simulation avant application. Après une modification du programme, une nouvelle proposition est nécessaire. Le modèle ne compile pas et ne téléverse rien. Les limites de conversion de l’importateur Arduino s’appliquent. Le câblage reste inchangé.
+
+## Validation
+
+Les tests UNIT-AGENT-01 à 04 et E2E-AGENT-01 à 02 couvrent la validation, la reprise, les deux moteurs, le dialogue et l’annulation.
+
+## Références
+
+[Décision de conception](../adr/0047-agent-blocs.md) · [Panneau](../../app/components/BlockAgent.vue)
