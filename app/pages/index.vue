@@ -38,8 +38,8 @@ const benefits = [
         <small v-if="!connected">Sans compte · Sans installation</small>
         <figure :class="$style.heroVisual">
           <img :class="$style.blocksShot" src="/landing/editor-screenshot.png"
-            alt="Capture de l’éditeur ArduinoBlock Studio : blocs Setup et Loop à gauche, code C++ généré à droite"
-            width="1440" height="900" fetchpriority="high" />
+            alt="Capture de l’éditeur ArduinoBlock Studio : palette à gauche, blocs Setup et Loop au centre, code C++ généré à droite"
+            width="1600" height="1000" fetchpriority="high" />
           <img :class="$style.hardware" src="/figma-public/uno-hero.png" alt="" width="614" height="410" />
         </figure>
       </section>
@@ -60,7 +60,7 @@ const benefits = [
         <p>Reliez vos composants et repérez les broches avant de passer au montage.</p>
         <NuxtLink :class="$style.wiringVisual" to="/editor/?demo=1&mode=wiring" aria-label="Ouvrir l’éditeur de câblage">
           <img src="/landing/wiring-screenshot.png" alt="Capture de l’éditeur de câblage : composants et fils reliés à une Arduino Uno R3, avec l’inspecteur à droite"
-            width="1440" height="900" loading="lazy" decoding="async" />
+            width="1600" height="1000" loading="lazy" decoding="async" />
           <span :class="[$style.button, $style.wiringLabel]">Ouvrir l’éditeur de câblage <span aria-hidden="true">→</span></span>
         </NuxtLink>
       </section>
