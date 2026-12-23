@@ -24,13 +24,17 @@ Produire de vrais blocs modifiables, préserver le travail en cours et permettre
 4. L’agent répond à une question ou propose un aperçu. Une nouvelle demande permet d’ajuster la proposition. Ajouter fusionne les instructions dans Setup et Loop lorsque la structure et les broches le permettent. Remplacer change tout le programme. Ignorer écarte la proposition.
 5. Les changements passent par l’historique de l’éditeur. Un changement de projet ou une nouvelle discussion efface la conversation en mémoire.
 
+### Dictée facultative
+
+Sur navigateur compatible, le micro lance une dictée en français après confirmation. Le navigateur peut traiter la voix à distance, indépendamment du choix de Gemini. L’application ne stocke aucun audio. À la fin de la dictée, le texte est ajouté au brouillon modifiable sans envoi automatique. Fermer le panneau ou changer d’onglet annule l’écoute. La saisie au clavier reste disponible.
+
 ## Contraintes et limites
 
 L’utilisateur doit arrêter la simulation avant application. Après une modification du programme, une nouvelle proposition est nécessaire. Le modèle ne compile pas et ne téléverse rien. Les limites de conversion de l’importateur Arduino s’appliquent. Le câblage reste inchangé.
 
 ## Validation
 
-Les tests UNIT-AGENT-01 à 04 et E2E-AGENT-01 à 02 couvrent la validation, la reprise, les deux moteurs, le dialogue et l’annulation.
+Les tests UNIT-AGENT-01 à 04 et E2E-AGENT-01 à 03 couvrent la validation, la reprise, les deux moteurs, le dialogue et l’annulation.
 
 ## Références
 

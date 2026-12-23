@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { useAgentDictation } from '~/composables/useAgentDictation'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useProjectsStore } from '~/stores/projects'
 import { useUiStore } from '~/stores/ui'
@@ -17,6 +18,8 @@ const simulator = useSimulatorStore()
 const ui = useUiStore()
 const turns = ref<(AgentTurn & { engine?: string })[]>([])
 const prompt = ref('')
+const { available, listening, status, toggleDictation, cancelDictation } = useAgentDictation(prompt)
+watch(() => [ui.rightTab, ui.rightDrawerOpen], () => cancelDictation())
 const draft = ref('')
 const cloud = ref(false)
 const includeProgram = ref(false)
@@ -41,6 +44,7 @@ function cancel() {
   busy.value = ''
 }
 function reset() {
+  cancelDictation()
   cancel()
   turns.value = []
   prompt.value = draft.value = error.value = feedback.value = baseline.value = ''
@@ -62,7 +66,7 @@ function suggest(text: string) {
 }
 async function send() {
   const text = prompt.value.trim()
-  if (!text || busy.value) return
+  if (!text || busy.value || listening.value) return
   const current = new AbortController()
   controller = current
   const snapshot = JSON.stringify(workspace.blocks)
@@ -168,12 +172,18 @@ function apply(append: boolean) {
         <label><input v-model="includeProgram" type="checkbox" :disabled="!!busy" />Inclure mon programme</label>
         <small v-if="cloud">En cas de repli, Google reçoit les derniers échanges et le programme inclus ou proposé.</small>
       </template>
+      <small v-if="status" role="status" :class="$style.voiceStatus">{{ status }}</small>
       <div :class="$style.composer">
         <textarea ref="field" v-model="prompt" rows="2" maxlength="1000" aria-label="Message à l’agent"
           :placeholder="turns.length ? 'Précise ta demande…' : 'Décris ton programme…'"
           @keydown.enter.exact="onEnter" />
+        <button v-if="available && !busy" type="button" :class="$style.microphone" :aria-pressed="listening"
+          :aria-label="listening ? 'Arrêter la dictée' : 'Dicter un message'"
+          :title="listening ? 'Arrêter la dictée' : 'Dicter un message en français'" @click="toggleDictation">
+          <i class="fa-solid" :class="listening ? 'fa-stop' : 'fa-microphone'" aria-hidden="true" />
+        </button>
         <button v-if="busy" type="button" :class="$style.primary" aria-label="Arrêter la génération" @click="cancel"><i class="fa-solid fa-stop" /></button>
-        <button v-else type="submit" :class="$style.primary" :disabled="!prompt.trim()" aria-label="Envoyer à l’agent"><i class="fa-solid fa-arrow-up" /></button>
+        <button v-else type="submit" :class="$style.primary" :disabled="listening || !prompt.trim()" aria-label="Envoyer à l’agent"><i class="fa-solid fa-arrow-up" /></button>
       </div>
     </form>
   </section>
@@ -213,5 +223,8 @@ function apply(append: boolean) {
 .composer:focus-within { border-color:var(--color-brand-400); }
 .composer textarea { flex:1; resize:none; background:none; outline:none; min-width:0; font-size:14px; }
 .composer button { width:36px; height:36px; }
+.composer .microphone { font-size:16px; border-radius:50%; background:var(--color-slate-800); }
+.composer .microphone[aria-pressed="true"] { color:white; background:#be123c; }
+.voiceStatus { overflow-wrap:anywhere; max-height:5em; overflow:auto; }
 .composer button:disabled { opacity:.45; cursor:default; }
 </style>

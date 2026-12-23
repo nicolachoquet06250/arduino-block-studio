@@ -85,3 +85,51 @@ test('E2E-AGENT-02: modèle en téléchargement, relais Gemini explicite et remp
   await page.getByRole('button', { name: /Remplacer le programme|Insérer les blocs/ }).click()
   await expect(page.locator('#workspace [data-key="delay"]')).toHaveCount(1)
 })
+
+test('E2E-AGENT-03: dictée facultative, modification et fermeture du micro', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'SpeechRecognition', { value: class {
+      lang = ''
+      onstart!: () => void
+      onresult!: (event: unknown) => void
+      onend!: () => void
+      onerror!: (event: unknown) => void
+      start() {
+        if (this.lang !== 'fr-FR') throw new Error('Langue incorrecte')
+        if (document.body.dataset.refuse) return this.onerror({ error: 'not-allowed' })
+        this.onstart()
+        this.onresult({ results: [[{ transcript: 'sur D9' }]] })
+      }
+      stop() { this.onend() }
+      abort() {
+        document.body.dataset.aborted = 'true'
+        this.onend()
+      }
+    } })
+  })
+  await login(page)
+  await page.goto('editor/')
+  await openAgent(page)
+  const input = page.getByLabel('Message à l’agent')
+  const mic = page.getByLabel('Dicter un message')
+  await input.fill('Allume la LED')
+  page.once('dialog', dialog => dialog.dismiss())
+  await mic.click()
+  await expect(mic).toBeVisible()
+  page.once('dialog', dialog => dialog.accept())
+  await mic.click()
+  await expect(page.getByText('Dictée en cours… sur D9')).toBeVisible()
+  await expect(page.getByLabel('Envoyer à l’agent')).toBeDisabled()
+  await page.getByLabel('Arrêter la dictée').click()
+  await expect(input).toHaveValue('Allume la LED sur D9')
+  await input.fill('Allume la LED sur D8')
+  await mic.click()
+  await page.locator('#tab-btn-code').click()
+  await expect(page.locator('body')).toHaveAttribute('data-aborted', 'true')
+  await page.locator('#tab-btn-agent').click()
+  await page.evaluate(() => { document.body.dataset.refuse = 'true' })
+  await mic.click()
+  await expect(page.getByText(/Accès au micro refusé/)).toBeVisible()
+  await expect(input).toHaveValue('Allume la LED sur D8')
+  await expect(page.getByLabel('Envoyer à l’agent')).toBeEnabled()
+})
