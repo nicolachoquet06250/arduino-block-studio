@@ -2,15 +2,15 @@
 id: "ADR-0011"
 titre: "ADR-0011 — Publier les builds Vite validés sur gh-pages"
 type: "adr"
-statut: "adopté"
-mise_a_jour: "2026-10-14"
+statut: "remplacé"
+mise_a_jour: "2026-12-23"
 ---
 
 # ADR-0011 — Publier les builds Vite validés sur gh-pages
 
 ## Contexte
 
-L'application est une SPA statique Vue 3/Vite et son code source reste sur `main`. GitHub Pages peut consommer des fichiers déjà compilés depuis une branche dédiée. Un échec des tests ou du build ne doit jamais actualiser les fichiers destinés au site.
+**Décision historique remplacée pour le SaaS.** L’application Vue/Vite était distribuée sous forme de fichiers statiques. La migration vers [Nuxt 4](0024-nuxt4-full-stack-saas.md) a introduit un serveur Node. Le SaaS suit désormais [ADR-0028](0028-deploiement-alwaysdata-output-racine.md) et [ADR-0034](0034-deploiement-staging-tag-production-sans-tag.md).
 
 ## Objectifs
 
@@ -18,7 +18,7 @@ Conserver une branche de sortie indépendante, publier uniquement le build véri
 
 ## Description
 
-### Décision constatée
+### Fonctionnement de la distribution statique
 
 Le workflow [coverage.yml](../../.github/workflows/coverage.yml) garde le job de vérification `coverage`, qui exécute contrôles des agents, TypeScript, Vitest avec V8 et build. Sur un push vers `main`, il archive `dist/` dans `site-dist` **après la réussite du build**. Le job `publish-build` dépend de `coverage` et se limite aux pushes sur `main`.
 
@@ -37,12 +37,12 @@ Publication directe de `dist/` dans `main` : écartée pour ne pas versionner le
 
 ## Contraintes et limites
 
-Cette décision suppose que les réglages du dépôt autorisent `GITHUB_TOKEN` à écrire sur `gh-pages` et qu'aucune protection de branche n'interdit le push. Le chemin de base doit être mis à jour en cas de renommage du dépôt ou de passage à un domaine personnalisé. Le build est une application statique (pas de serveur SSR). Les résultats CI doivent être vérifiés sur le commit effectif.
+GitHub Pages ne peut exécuter ni le rendu serveur Nuxt ni les routes Nitro. La présence d’un workflow statique ne prouve pas qu’une version SaaS est déployée.
 
 ## Validation
 
-Sur un push `main` validé, vérifier dans GitHub Actions : `coverage` réussi, `publish-build` réussi, branche `gh-pages` créée et présence de `index.html` et `assets/` à sa racine. Sur pull request, vérifier que la publication n'est pas exécutée. Confirmer le bon préfixe des URLs d'assets dans `index.html`.
+Pour le SaaS, vérifier le build `.output/` et le résultat du workflow de l’environnement visé, puis contrôler la réponse de `/api/health`.
 
 ## Références
 
-[Workflow](../../.github/workflows/coverage.yml) · [Configuration Vite](../../vite.config.ts) · [Exploitation](../technique/exploitation.md) · [README](../../README.md)
+[Ancien workflow statique](../../.github/workflows/coverage.yml) · [Configuration Nuxt](../../nuxt.config.ts) · [Staging](../../.github/workflows/deploy-staging.yml) · [Production](../../.github/workflows/deploy-production.yml)

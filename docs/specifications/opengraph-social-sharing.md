@@ -3,36 +3,33 @@ id: "SPEC-SOCIAL-OPEN-GRAPH-01"
 titre: "Métadonnées Open Graph et cartes de partage"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-18
+mise_a_jour: "2026-12-23"
 ---
 
 # Métadonnées Open Graph et cartes de partage
 
 ## Contexte
 
-Le portail Arduino Block Studio est publié sur GitHub Pages. Les aperçus Facebook, LinkedIn, WhatsApp, Discord et X/Twitter inspectent les balises présentes dans le HTML HTTP ; le chargement du composant Vue ne doit pas être nécessaire pour les obtenir. Chaque fichier de documentation dispose de sa propre URL statique.
+Les plateformes de partage lisent souvent la réponse HTTP sans exécuter JavaScript. Le mode de rendu de chaque route détermine quelles métadonnées elles peuvent consulter.
 
 ## Objectifs
 
-Fournir des aperçus cohérents et documentés pour la racine de l’éditeur et chaque page `/docs/*`, avec le logo officiel de l’application, les titres/URL canoniques propres à chaque document et une description pertinente.
+Identifier le titre, la description et le pictogramme fournis par le site et distinguer les métadonnées du serveur des adaptations dans le navigateur.
 
 ## Description
 
-- `index.html` fournit les métadonnées initiales de l’éditeur : description et URL canonique, `og:type`, `og:site_name`, `og:locale`, `og:title`, `og:description`, `og:url`, ainsi que `og:image` et ses extensions `secure_url`, `type`, `width`, `height` et `alt`. Les cartes X incluent `twitter:card`, `twitter:title`, `twitter:description`, `twitter:image` et `twitter:image:alt`.
-- L’image est **le PNG officiel du logo de l’application** (`public/icons/icon-512.png`, 512 × 512 pixels), avec des URLs absolues HTTPS afin que les robots sociaux puissent la télécharger. Le type de carte `summary` respecte le format carré de cette ressource.
-- `shared/services/socialMetadata.ts` centralise les chemins, la construction des descriptions à partir du Markdown (frontmatter `description`, sinon premier paragraphe de `## Description` ou `## Contexte`), l’échappement HTML, et le rendu des balises.
-- `vite.config.ts` génère une version spécifique du HTML pour chaque fichier sous `docs/`. L’URL correspond aux routes existantes, y compris les `README.md`. Les fiches ajoutent `og:type=article`, `article:section` et `article:modified_time` lorsqu’une date `mise_a_jour` valide est disponible.
-- Le fichier `dist/404.html` annonce une page introuvable, avec `robots=noindex, follow` et sans URL canonique.
-- La mise en place n’ajoute aucun script de suivi, cookie, pixel publicitaire ou identification de réseau social.
+- La configuration Nuxt définit les valeurs Open Graph communes, dont le type `website`, la langue `fr_FR` et le pictogramme `/icons/icon-512.png`.
+- Sur `/`, la page rendue côté serveur applique le titre et la description de l’accueil avec `useSeoMeta`. Elle demande une carte X `summary_large_image`.
+- Sur `/docs/**`, la page Nuxt détermine le titre à partir de la fiche dans le navigateur. L’ancien générateur HTML statique de Vite ne fait plus partie du build Nuxt.
 
 ## Contraintes et limites
 
-Les propriétés réservées aux médias non présents (vidéo, audio, catalogue produit), aux comptes ou aux applications tiers (identifiant Facebook, compte Twitter) et aux traductions qui n’existent pas ne sont pas inventées. La carte carrée `summary` est adaptée au logo carré existant. Les plateformes sociales peuvent mettre en cache les prévisualisations ; leur actualisation ne dépend pas de Vue.
+Un robot sans JavaScript peut recevoir les métadonnées génériques sur une fiche. Le titre individuel et une URL canonique par document ne sont pas garantis dans la réponse HTTP. L’image est déclarée par un chemin relatif à la racine du site.
 
 ## Validation
 
-Tester la génération des chemins et descriptions, l’échappement des attributs, les tags OG/Twitter, la différenciation éditeur/documentation et la version `404`. Vérifier via Playwright le HTML reçu sans exécuter JavaScript, puis vérifier le contenu de `dist/` et la CI.
+Comparer le HTML reçu pour `/` et une fiche de documentation, puis inspecter le titre et `og:title` après chargement de la fiche. Les tests du module de métadonnées vérifient ses fonctions indépendamment du choix de rendu de Nuxt.
 
 ## Références
 
-[`index.html`](../../index.html) · [`vite.config.ts`](../../vite.config.ts) · [`shared/services/socialMetadata.ts`](../../shared/services/socialMetadata.ts) · [`public/icons/icon-512.png`](../../public/icons/icon-512.png) · [`tests/unit/socialMetadata.test.ts`](../../tests/unit/socialMetadata.test.ts) · [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
+[Accueil](../../app/pages/index.vue) · [Documentation](../../app/pages/docs/[[...slug]].vue) · [Nuxt](../../nuxt.config.ts) · [`shared/services/socialMetadata.ts`](../../shared/services/socialMetadata.ts) · [`public/icons/icon-512.png`](../../public/icons/icon-512.png) · [`tests/unit/socialMetadata.test.ts`](../../tests/unit/socialMetadata.test.ts) · [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)

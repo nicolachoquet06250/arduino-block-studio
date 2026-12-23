@@ -3,7 +3,7 @@ id: "SPEC-54"
 titre: "SPEC-54 — Consultation de la documentation sur le site"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-22
+mise_a_jour: "2026-12-23"
 ---
 
 # SPEC-54 — Consultation de la documentation sur le site
@@ -57,4 +57,4 @@ Contrôler le catalogue, les liens des guides et des familles, la sécurité du 
 
 ## Références
 
-[`docs/README.md`](../README.md) · [`app/app.vue`](../../app/app.vue) · [`vite.config.ts`](../../vite.config.ts)
+[`docs/README.md`](../README.md) · [`app/app.vue`](../../app/app.vue) · [`nuxt.config.ts`](../../nuxt.config.ts)

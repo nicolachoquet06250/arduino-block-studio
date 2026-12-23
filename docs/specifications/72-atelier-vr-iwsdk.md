@@ -3,14 +3,14 @@ id: "SPEC-72"
 titre: "Atelier immersif ArduinoBlock Studio avec Meta IWSDK"
 type: "specification"
 statut: "prototype"
-mise_a_jour: "2026-10-20"
+mise_a_jour: "2026-12-23"
 ---
 
 # Atelier immersif ArduinoBlock Studio avec Meta IWSDK
 
 ## Contexte
 
-L'application 2D de référence repose sur Vue 3, Pinia et Vite 6. La version immersive conserve le modèle `Block`, la bibliothèque locale `StudioProject`, les règles de câblage et le générateur C++ grâce à la réutilisation de services existants. La branche de développement n'est pas fusionnée sur `main`.
+L'application 2D de référence repose sur Nuxt 4, Vue 3 et Pinia. La version immersive conserve le modèle `Block`, la bibliothèque locale `StudioProject`, les règles de câblage et le générateur C++ grâce à la réutilisation de services existants.
 
 ## Objectifs
 
@@ -20,7 +20,7 @@ Permettre la sélection des projets, l'affichage d'une carte Arduino 3D, l'édit
 
 ### Comportement
 
-1. `vr/app/app.vue` charge `home.iwsdk.scene.json` et propose les projets de `useProjectsStore`.
+1. `vr/src/main.ts` charge `home.iwsdk.scene.json` et propose les projets de `useProjectsStore`.
 2. La sélection d'un projet lance `world.loadLevel` avec `workshop.iwsdk.scene.json`, affiche une carte Arduino et les blocs issus de `useWorkspaceStore`.
 3. La palette propose des types de blocs, en conservant les contraintes d'insertion et d'imbrication imposées par les méthodes du store.
 4. Le panneau de propriétés permet l'ajustement des valeurs numériques et listes, avec clavier virtuel rudimentaire pour certains textes, sélection, suppression et réordonnancement des blocs par commandes ou geste de saisie.
@@ -40,7 +40,9 @@ Le modèle FBX d'origine est un prérequis strict des builds : `vr/scripts/check
 
 Le stockage `localStorage` est réutilisé lorsque le client VR et l'éditeur 2D sont servis depuis la même origine. Les types de blocs, valeurs, contraintes et champs conservent leurs définitions dans `shared/data/blocks.ts` et `shared/types/blocks.ts`. Les projections spatiales n'altèrent pas les sources.
 
-### Déploiement conjoint sur GitHub Pages
+### Distribution VR et ancien assemblage GitHub Pages
+
+Le [build Vite de la VR](../../vr/vite.config.ts) est indépendant de `npm run build` pour Nuxt. Le scénario ci-dessous décrit le [workflow statique](../../.github/workflows/coverage.yml). Le déploiement SaaS suit [ADR-0034](../adr/0034-deploiement-staging-tag-production-sans-tag.md) et ne garantit pas la disponibilité de cet assemblage.
 
 Le build VR est produit séparément dans `dist-vr/` afin d'isoler ses dépendances IWSDK. Le pipeline rassemble la distribution principale `dist/` et les ressources VR à l'emplacement `dist/vr/` au sein d'un artefact GitHub Pages unifié. La configuration Vite VR utilise la base de production `/arduino-block-studio/vr/` et conserve une base relative en développement ; tous les fichiers référencés par l'index VR sont vérifiés avant publication.
 
@@ -64,4 +66,4 @@ Exécuter `npm run test:unit`, `npm run test:requirements:check`, `npm run agent
 
 ## Références
 
-[Guide VR](../../vr/README.md) · [Projection](../../vr/app/projection.ts) · [Scènes](../../vr/public/scenes/) · [Tests](../../tests/unit/vrProjection.test.ts) · [Meta IWSDK](https://developers.meta.com/vr/documentation/iwsdk/)
+[Guide VR](../../vr/README.md) · [Projection](../../vr/src/projection.ts) · [Scènes](../../vr/public/scenes/) · [Tests](../../tests/unit/vrProjection.test.ts) · [Meta IWSDK](https://developers.meta.com/vr/documentation/iwsdk/)
