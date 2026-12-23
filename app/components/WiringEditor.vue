@@ -86,6 +86,10 @@ const blueprintWarnings = computed(() => analyzePinResources(workspace.activeBlo
 const alertCount = computed(() => issues.value.length + blueprintWarnings.value.length + importErrors.value.length + Number(!!error.value))
 const digitalContacts = DIGITAL_PINS.map(name => ({name, point: boardPinPoint(name)!}))
 const analogContacts = ANALOG_PINS.map(name => ({name, point: boardPinPoint(name)!}))
+const lightWireColors = {
+  ground: '#475569', power: '#dc2626', analog: '#b45309',
+  sda: '#7e22ce', scl: '#7e22ce', digital: '#0369a1',
+}
 const wires = computed(() => devices.value.flatMap(node =>
   wiringDefinition(node.type).connectors.flatMap((connector, index) => {
     const pin = node.pins[connector.name]
@@ -97,9 +101,14 @@ const wires = computed(() => devices.value.flatMap(node =>
     return [{
       id: node.id + '-' + connector.name, name: connector.name, pin, toX, toY,
       path: 'M' + from.x + ',' + from.y + ' C' + bend + ',' + from.y + ' ' + bend + ',' + toY + ' ' + toX + ',' + toY,
-      color: wiringWireColor(connector.kind),
+      color: diagramColor(lightWireColors[connector.kind], wiringWireColor(connector.kind)),
     }]
   })))
+// Les attributs SVG suivent le color-scheme de l’éditeur, y compris en mode système.
+function diagramColor(light: string, dark: string) {
+  return `light-dark(${light}, ${dark})`
+}
+
 function choose(id: string) { selectedId.value = id; error.value = '' }
 function addDevice(type: WiringType) {
   panel.value = null
@@ -179,6 +188,15 @@ function exportDiagram() {
   if (!canvas.value) return
   const diagram = canvas.value.cloneNode(true) as SVGSVGElement
   diagram.setAttribute('viewBox', `0 0 ${WIRING_CANVAS.width} ${WIRING_CANVAS.height}`)
+  // Un lecteur SVG externe ne connaît ni le thème du compte ni les styles de la page.
+  const themed = '[fill^="light-dark"], [stroke^="light-dark"]'
+  const originals = canvas.value.querySelectorAll(themed)
+  diagram.querySelectorAll(themed).forEach((element, index) => {
+    const style = getComputedStyle(originals[index]!)
+    for (const attr of ['fill', 'stroke'] as const) {
+      if (element.getAttribute(attr)?.startsWith('light-dark')) element.setAttribute(attr, style[attr])
+    }
+  })
   const markup = new XMLSerializer().serializeToString(diagram)
   const url = URL.createObjectURL(new Blob([markup], {type:'image/svg+xml;charset=utf-8'}))
   const link = document.createElement('a')
@@ -246,10 +264,10 @@ function exportDiagram() {
             @pointerdown="beginPan" @pointermove="duringDrag" @pointerup="endDrag" @pointercancel="endDrag">
             <defs>
               <pattern id="wiring-grid" :width="WIRING_CANVAS.gridSize" :height="WIRING_CANVAS.gridSize" patternUnits="userSpaceOnUse">
-                <circle cx="1" cy="1" r=".85" :fill="WIRING_CANVAS.gridDot" />
+                <circle cx="1" cy="1" r=".85" :fill="diagramColor('#94a3b8', WIRING_CANVAS.gridDot)" />
               </pattern>
             </defs>
-            <rect x="0" y="0" :width="WIRING_CANVAS.width" :height="WIRING_CANVAS.height" :fill="WIRING_CANVAS.background" />
+            <rect x="0" y="0" :width="WIRING_CANVAS.width" :height="WIRING_CANVAS.height" :fill="diagramColor('#f6f8fb', WIRING_CANVAS.background)" />
             <rect x="0" y="0" :width="WIRING_CANVAS.width" :height="WIRING_CANVAS.height" fill="url(#wiring-grid)" />
             <g aria-label="Carte Arduino Uno R3">
               <rect :x="WIRING_BOARD.x" :y="WIRING_BOARD.y" :width="WIRING_BOARD.width" :height="WIRING_BOARD.height" :rx="WIRING_BOARD.rx" :fill="WIRING_BOARD.fill" :stroke="WIRING_BOARD.stroke" :stroke-width="WIRING_BOARD.strokeWidth" />
@@ -271,9 +289,9 @@ function exportDiagram() {
               </g>
               <g>
                 <circle :cx="WIRING_BOARD.powerPin.cx" :cy="WIRING_BOARD.powerPin.cy" :r="WIRING_BOARD.powerPin.r" :fill="WIRING_BOARD.powerPin.fill" :stroke="WIRING_BOARD.powerPin.stroke" />
-                <text :x="WIRING_BOARD.powerPin.cx" :y="WIRING_BOARD.powerPin.labelY" text-anchor="middle" :fill="WIRING_BOARD.powerPin.labelFill" font-size="10">5V</text>
+                <text :x="WIRING_BOARD.powerPin.cx" :y="WIRING_BOARD.powerPin.labelY" text-anchor="middle" :fill="diagramColor('#be123c', WIRING_BOARD.powerPin.labelFill)" font-size="10">5V</text>
                 <circle :cx="WIRING_BOARD.groundPin.cx" :cy="WIRING_BOARD.groundPin.cy" :r="WIRING_BOARD.groundPin.r" :fill="WIRING_BOARD.groundPin.fill" :stroke="WIRING_BOARD.groundPin.stroke" />
-                <text :x="WIRING_BOARD.groundPin.cx" :y="WIRING_BOARD.groundPin.labelY" text-anchor="middle" :fill="WIRING_BOARD.groundPin.labelFill" font-size="10">GND</text>
+                <text :x="WIRING_BOARD.groundPin.cx" :y="WIRING_BOARD.groundPin.labelY" text-anchor="middle" :fill="diagramColor('#334155', WIRING_BOARD.groundPin.labelFill)" font-size="10">GND</text>
               </g>
             </g>
             <g aria-label="Fils du schéma">
@@ -285,18 +303,18 @@ function exportDiagram() {
             <g v-for="node in devices" :key="node.id" :data-wiring-node="node.id"
               :transform="'translate(' + node.x + ',' + node.y + ')'"
               :class="$style.draggable" @pointerdown.stop="beginDrag($event, node)" @click="choose(node.id)">
-              <rect :width="WIRING_DEVICE_BOX.width" :height="WIRING_DEVICE_BOX.height" :rx="WIRING_DEVICE_BOX.rx" :fill="WIRING_DEVICE_BOX.fill" :stroke="selectedId === node.id ? WIRING_DEVICE_BOX.selectedStroke : WIRING_DEVICE_BOX.stroke"
+              <rect :width="WIRING_DEVICE_BOX.width" :height="WIRING_DEVICE_BOX.height" :rx="WIRING_DEVICE_BOX.rx" :fill="diagramColor('#ffffff', WIRING_DEVICE_BOX.fill)" :stroke="selectedId === node.id ? WIRING_DEVICE_BOX.selectedStroke : WIRING_DEVICE_BOX.stroke"
                 :stroke-width="selectedId === node.id ? WIRING_DEVICE_BOX.selectedStrokeWidth : WIRING_DEVICE_BOX.strokeWidth" />
               <rect :width="WIRING_DEVICE_BOX.accentWidth" :height="WIRING_DEVICE_BOX.height" rx="2" :fill="selectedId === node.id ? WIRING_DEVICE_BOX.selectedAccent : WIRING_DEVICE_BOX.accent" />
-              <text :x="WIRING_DEVICE_BOX.label.x" :y="WIRING_DEVICE_BOX.label.y" :fill="WIRING_DEVICE_BOX.label.fill" :font-size="WIRING_DEVICE_BOX.label.fontSize" :font-weight="WIRING_DEVICE_BOX.label.fontWeight">{{ node.label.slice(0, WIRING_DEVICE_BOX.label.maxLength) }}</text>
-              <text :x="WIRING_DEVICE_BOX.title.x" :y="WIRING_DEVICE_BOX.title.y" :fill="WIRING_DEVICE_BOX.title.fill" :font-size="WIRING_DEVICE_BOX.title.fontSize">{{ wiringDefinition(node.type).title.slice(0, WIRING_DEVICE_BOX.title.maxLength) }}</text>
+              <text :x="WIRING_DEVICE_BOX.label.x" :y="WIRING_DEVICE_BOX.label.y" :fill="diagramColor('#0f172a', WIRING_DEVICE_BOX.label.fill)" :font-size="WIRING_DEVICE_BOX.label.fontSize" :font-weight="WIRING_DEVICE_BOX.label.fontWeight">{{ node.label.slice(0, WIRING_DEVICE_BOX.label.maxLength) }}</text>
+              <text :x="WIRING_DEVICE_BOX.title.x" :y="WIRING_DEVICE_BOX.title.y" :fill="diagramColor('#475569', WIRING_DEVICE_BOX.title.fill)" :font-size="WIRING_DEVICE_BOX.title.fontSize">{{ wiringDefinition(node.type).title.slice(0, WIRING_DEVICE_BOX.title.maxLength) }}</text>
               <g v-for="(connector, index) in wiringDefinition(node.type).connectors" :key="connector.name">
                 <circle :cx="node.x < 350 ? WIRING_DEVICE_BOX.width : 0" :cy="WIRING_DEVICE_BOX.connector.firstY + index * WIRING_DEVICE_BOX.connector.stepY" :r="WIRING_DEVICE_BOX.connector.r"
                   :fill="wiringConnectorColor(connector.kind)" />
-                <text :x="WIRING_DEVICE_BOX.connectorText.x" :y="WIRING_DEVICE_BOX.connectorText.firstY + index * WIRING_DEVICE_BOX.connectorText.stepY" :fill="WIRING_DEVICE_BOX.connectorText.fill" :font-size="WIRING_DEVICE_BOX.connectorText.fontSize" v-if="index < WIRING_DEVICE_BOX.connectorText.maxLines">{{ connector.name }} : {{ node.pins[connector.name] }}</text>
+                <text :x="WIRING_DEVICE_BOX.connectorText.x" :y="WIRING_DEVICE_BOX.connectorText.firstY + index * WIRING_DEVICE_BOX.connectorText.stepY" :fill="diagramColor('#334155', WIRING_DEVICE_BOX.connectorText.fill)" :font-size="WIRING_DEVICE_BOX.connectorText.fontSize" v-if="index < WIRING_DEVICE_BOX.connectorText.maxLines">{{ connector.name }} : {{ node.pins[connector.name] }}</text>
               </g>
             </g>
-            <text v-if="!devices.length" x="420" y="447" text-anchor="middle" fill="#94a3b8" font-size="14">
+            <text v-if="!devices.length" x="420" y="447" text-anchor="middle" :fill="diagramColor('#475569', '#94a3b8')" font-size="14">
               Ajoute un périphérique ou récupère les composants depuis les blocs.
             </text>
           </svg>
@@ -376,7 +394,7 @@ function exportDiagram() {
 .secondary { display:inline-flex; gap:7px; align-items:center; padding:8px 10px; border:1px solid var(--color-slate-700); border-radius:var(--radius-md); background:var(--color-slate-800); color:var(--color-slate-100); font-size:11px; }
 .secondary:hover { background:var(--color-slate-700); }
 .layout { display:grid; position:relative; grid-template-columns:minmax(165px,20%) minmax(0,1fr) 228px; grid-template-rows:minmax(0,1fr) auto; gap:12px; overflow:hidden; min-height:0; flex:1; }
-.diagramViewport { min-height:0; overflow:hidden; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:#0b1220; }
+.diagramViewport { min-height:0; overflow:hidden; border:1px solid var(--color-slate-800); border-radius:var(--radius-md); background:light-dark(#f6f8fb, #0b1220); }
 .diagramViewport svg { display:block; width:100%; height:100%; min-height:0; touch-action:none; user-select:none; }
 .draggable { cursor:grab; }
 .draggable:active { cursor:grabbing; }
@@ -398,7 +416,7 @@ function exportDiagram() {
   .dialog { position:relative; padding:0; gap:0; }
   .header,.actions .help { display:none; }
   .layout { display:block; position:static; }
-  .diagramViewport { height:100%; border:0; border-radius:0; background-color:#0b1220; }
+  .diagramViewport { height:100%; border:0; border-radius:0; }
   .actions,.controls,.zoom { position:absolute; z-index:2; gap:6px; }
   .actions { left:10px; bottom:60px; flex-direction:column; }
   .actions button { width:38px; height:38px; justify-content:center; font-size:0; gap:0; padding:0; }

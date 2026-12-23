@@ -254,7 +254,7 @@ function trashDrop(event: DragEvent) {
   min-height:37px; padding:8px 12px; border-radius:var(--radius-md);
   color:var(--color-slate-200); font-size:12px; text-decoration:none;
 }
-.menuItem:hover, .exampleItem:hover { color:var(--color-white); background:var(--color-slate-800); }
+.menuItem:hover, .exampleItem:hover { color:light-dark(#0f172a, white); background:var(--color-slate-800); }
 .menuItem > i:first-child, .exampleItem > i:first-child { width:17px; text-align:center; flex-shrink:0; }
 .menuItem > span, .exampleItem > span { flex:1; }
 .trailingIcon { margin-left:auto; font-size:11px; color:var(--color-slate-400); }

@@ -95,7 +95,7 @@ const { copyCode, downloadCode } = useCodeExport()
 <style module>
 .preview, .preview * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .locked { background: var(--color-slate-900); color: var(--color-slate-200); padding: 10px 12px; font-size: 13px; }
-.locked a { color: #5eead4; font-weight: 700; }
+.locked a { color: light-dark(#00777c, #5eead4); font-weight: 700; }
 .codePanel {
 display: flex;
 flex: 1;
