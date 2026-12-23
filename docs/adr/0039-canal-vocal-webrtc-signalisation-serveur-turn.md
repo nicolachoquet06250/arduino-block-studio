@@ -3,7 +3,7 @@ id: "ADR-0039"
 titre: "Canal vocal de classe : WebRTC maillage, signalisation SSE/POST par le serveur, TURN configurable, strictement optionnel"
 type: adr
 statut: adopté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-23
 ---
 
 # Canal vocal de classe : WebRTC maillage, signalisation SSE/POST par le serveur, TURN configurable, strictement optionnel
@@ -54,10 +54,11 @@ le relais complet.
 - **Strictement optionnel** : bouton explicite, fenêtre séparée,
   micro demandé uniquement au clic « Rejoindre le canal vocal »,
   écoute seule si refus, quitter le vocal ne quitte pas la session.
-- **Couleur** déterministe par session + utilisateur dans la palette
-  exacte des blocs (aléatoire en apparence, stable pendant la
-  session, identique sur tous les écrans), **parole** détectée
-  localement (RMS + hystérésis) et diffusée en présence.
+- **Présentation** — La maquette du canal vocal définit quatre teintes
+  par position, en clair et sombre. La couleur historique du pair reste
+  dans le protocole. Les initiales, le nom et le rôle identifient la personne.
+  La détection locale de parole (RMS et hystérésis) pilote le contour blanc
+  de 4 px et les ondes sur chaque écran.
 
 ### Ce qui marche sans TURN, et ce qu'il faudra héberger
 

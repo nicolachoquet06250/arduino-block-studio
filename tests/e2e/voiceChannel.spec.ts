@@ -1,7 +1,7 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 
 // SPEC-82 (demandes Nicolas 2026-12-18) : canal vocal de classe en
-// fenêtre séparée, carrés initiales/couleurs des blocs, contour blanc
+// fenêtre séparée, vignettes avec initiales et rôles, contour blanc
 // gras quand on parle. Strictement optionnel : rejoindre la session
 // ne demande jamais le micro, aucun getUserMedia sans clic explicite,
 // quitter le vocal ne quitte pas la session. Médias simulés : un
@@ -41,12 +41,12 @@ async function login(page: Page, email: string, password: string, totp = false) 
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
 }
 
-test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiales, parole entourée, refus hors session, fermeture à la désactivation', async ({ page, browser }) => {
+test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, vignettes avec initiales, parole entourée, refus hors session, fermeture à la désactivation', async ({ page, browser }) => {
   const suffix = Date.now()
   const className = `Classe Vocal ${suffix}`
   await fakeMicrophone(page.context(), 0.5) // enseignant : « parle »
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
-  await page.getByRole('button', { name: 'Ma classe' }).click()
+  await page.getByRole('link', { name: 'Ma classe' }).click()
   await page.getByPlaceholder('Nom de la classe').fill(className)
   await page.getByRole('button', { name: 'Créer la classe' }).click()
   await expect(page.getByRole('heading', { name: className })).toBeVisible()
@@ -62,6 +62,8 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   const outsider = await outsiderContext.newPage()
   await outsider.goto('./')
   await outsider.request.post('api/auth/login', { data: { email: 'marie@exemple.fr', password: devPassword('Maker') } })
+  const preview = await outsider.request.get('api/me/class-session/voice/info', { params: { sessionId } })
+  expect(preview.status()).toBe(403)
   const refused = await outsider.request.post('api/me/class-session/voice/join', { data: { sessionId } })
   expect(refused.status()).toBe(403)
   expect((await refused.json()).data?.code).toBe('VOICE_NOT_PARTICIPANT')
@@ -98,11 +100,12 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   ])
   await studentVoice.waitForLoadState()
   await expect(studentVoice.getByRole('heading', { name: /Canal vocal/ })).toBeVisible()
-  await expect(studentVoice.getByText(/strictement optionnel/)).toBeVisible()
-  await expect(studentVoice.getByText(/aucun enregistrement audio/)).toBeVisible()
+  await expect(studentVoice.getByText(className, { exact: true })).toBeVisible()
+  await expect(studentVoice.getByText(/participation est facultative/)).toBeVisible()
+  await expect(studentVoice.getByText(/Aucun enregistrement audio/)).toBeVisible()
   expect(await gumCalls(studentVoice)).toBe(0)
   await studentVoice.getByRole('button', { name: 'Rejoindre le canal vocal' }).click()
-  await expect(studentVoice.getByText('Connecté au canal vocal.')).toBeVisible()
+  await expect(studentVoice.getByText('Connecté')).toBeVisible()
   expect(await gumCalls(studentVoice)).toBe(1) // uniquement après le clic explicite
   await expect(studentVoice.locator('[data-voice-peer]')).toHaveCount(1)
   await expect(studentVoice.locator('[data-voice-peer]').first()).toContainText('ÉV')
@@ -116,8 +119,8 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   await teacherVoice.waitForLoadState()
   expect(await gumCalls(teacherVoice)).toBe(0)
   await teacherVoice.getByRole('button', { name: 'Rejoindre le canal vocal' }).click()
-  await expect(teacherVoice.getByText('Connecté au canal vocal.')).toBeVisible()
-  // Présence synchronisée des deux côtés, carrés + initiales + rôle.
+  await expect(teacherVoice.getByText('Connecté')).toBeVisible()
+  // Présence synchronisée des deux côtés, vignettes + initiales + rôle.
   await expect(studentVoice.locator('[data-voice-peer]')).toHaveCount(2)
   await expect(teacherVoice.locator('[data-voice-peer]')).toHaveCount(2)
   await expect(studentVoice.getByText('Enseignant')).toBeVisible()
@@ -125,6 +128,7 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   // Parole détectée localement chez l'enseignant, contour sur l'écran élève.
   const teacherTileOnStudent = studentVoice.locator('[data-voice-peer]').filter({ hasText: 'Enseignant' })
   await expect(teacherTileOnStudent).toHaveAttribute('data-speaking', 'true', { timeout: 15_000 })
+  await expect(teacherTileOnStudent).toHaveCSS('outline', 'rgb(255, 255, 255) solid 4px')
   const studentTile = studentVoice.locator('[data-voice-peer]').filter({ hasText: 'Élève Vocal' })
   await expect(studentTile).toHaveAttribute('data-speaking', 'false')
   await studentVoice.screenshot({ path: 'test-results/canal-vocal-classe.png' })
@@ -135,7 +139,7 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   await teacherVoice.getByRole('button', { name: 'Rétablir mon micro' }).click()
   await expect(teacherTileOnStudent).toHaveAttribute('data-speaking', 'true', { timeout: 15_000 })
 
-  // Quitter le vocal ne quitte pas la session : projet de classe toujours possible.
+  // Le canal vocal est indépendant : projet de classe toujours possible.
   await studentVoice.getByRole('button', { name: 'Quitter le canal vocal' }).click()
   await expect(teacherVoice.locator('[data-voice-peer]')).toHaveCount(1)
   await student.reload()
@@ -151,10 +155,10 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   ])
   await studentVoice2.waitForLoadState()
   await studentVoice2.getByRole('button', { name: 'Rejoindre le canal vocal' }).click()
-  await expect(studentVoice2.getByText('Connecté au canal vocal.')).toBeVisible()
+  await expect(studentVoice2.getByText('Connecté')).toBeVisible()
   await page.bringToFront()
   await page.reload()
-  await page.getByRole('button', { name: 'Ma classe' }).click()
+  await page.getByRole('link', { name: 'Ma classe' }).click()
   const teacherCard = page.locator('article').filter({ hasText: className })
   await teacherCard.getByRole('button', { name: 'Désactiver la session' }).click()
   await expect(teacherCard.getByText(/Session désactivée/)).toBeVisible()

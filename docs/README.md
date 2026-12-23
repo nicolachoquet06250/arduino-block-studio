@@ -326,7 +326,7 @@ Les fiches suivantes couvrent les comptes, les offres, les espaces client et adm
 - [SPEC-79 — Éditeur branché au cloud : projets synchronisés, limites de plan, import local](specifications/79-editeur-cloud-synchronisation.md)
 - [SPEC-80 — Pages légales brouillon et parcours de vente vérifié de bout en bout](specifications/80-pages-legales-parcours-vente.md)
 - [SPEC-81 — Sessions de classe à plusieurs : code enseignant, projets de classe, préférences et aide](specifications/81-sessions-classe-plusieurs.md)
-- [SPEC-82 — Canal vocal de classe optionnel : fenêtre séparée, carrés initiales couleurs des blocs, parole entourée en blanc](specifications/82-canal-vocal-classe.md)
+- [SPEC-82 — Canal vocal de classe optionnel : fenêtre séparée, vignettes avec initiales et rôles, parole entourée en blanc](specifications/82-canal-vocal-classe.md)
 - [SPEC-83 — Recherche par IA locale Chrome LanguageModel : téléchargement du modèle et toggle en Préférences, RAG Aide/Support, recherche paramètres et documentation](specifications/83-recherche-ia-locale-languagemodel.md)
 - [SPEC-84 — Pages légales éditables en markdown WYSIWYG, propriétaire uniquement, aperçu interprété côte à côte](specifications/84-pages-legales-editables-markdown.md)
 - [SPEC-85 — IA Gemini côté serveur : API Interactions, modèle gemini-3.5-flash-lite, streaming, RAG aide, paramètres, documentation et blocs](specifications/85-ia-gemini-serveur-interactions-streaming.md)
