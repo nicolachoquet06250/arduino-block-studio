@@ -18,7 +18,7 @@ Détecter tout bloc sans fond ou dont la forme ne correspond plus à sa structur
 
 ## Description
 
-Comparer les clés avec le catalogue, ouvrir chaque export et contrôler les dimensions de sa famille et le statut des conteneurs.
+Comparer les clés avec le catalogue, ouvrir chaque export et contrôler les dimensions de sa famille et le statut des conteneurs. Vérifier que les 34 expressions réutilisent toutes un fond de pièce à encoche haute et tenon inférieur, commun avec les instructions.
 
 - Fichier de test : [`tests/unit/blockPieces.test.ts`](../../tests/unit/blockPieces.test.ts)
 - Nom / identification : `UNIT-PIECES-01: toutes les pièces du catalogue ont un fond SVG et une forme cohérente`

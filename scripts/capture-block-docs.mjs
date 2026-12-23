@@ -42,10 +42,9 @@ const screenshot = async (locator, filePath) => {
   await locator.scrollIntoViewIfNeeded()
   if (await locator.getAttribute('data-block-id')) {
     // The puzzle connector is painted below the DOM box by a pseudo-element.
-    const extra = await locator.getAttribute('data-piece') === 'expression' ? 1 : 11
     const box = await locator.boundingBox()
     if (!box) throw new Error('Missing block for ' + filePath)
-    await locator.page().screenshot({ path: filePath, clip: { ...box, height: box.height + extra }, ...pauseAnimations })
+    await locator.page().screenshot({ path: filePath, clip: { ...box, height: box.height + 11 }, ...pauseAnimations })
   } else {
     await locator.screenshot({ path: filePath, ...pauseAnimations })
   }

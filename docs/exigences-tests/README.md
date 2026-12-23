@@ -18,6 +18,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 
 ## Description
 
+- [E2E-PIECES-01 — une pièce expression s’emboîte et reste utilisable comme valeur](e2e-pieces-01.md) — [`tests/e2e/dropMagnet.spec.ts`](../../tests/e2e/dropMagnet.spec.ts)
 - [UNIT-PIECES-01 — toutes les pièces du catalogue ont un fond SVG et une forme cohérente](unit-pieces-01.md) — [`tests/unit/blockPieces.test.ts`](../../tests/unit/blockPieces.test.ts)
 - [UNIT-PIECES-02 — désactiver une instruction suspend son exécution et préserve le projet](unit-pieces-02.md) — [`tests/unit/blockPieces.test.ts`](../../tests/unit/blockPieces.test.ts)
 - [UNIT-PIECES-03 — suspendre une condition masque les branches associées sans supprimer les enfants](unit-pieces-03.md) — [`tests/unit/blockPieces.test.ts`](../../tests/unit/blockPieces.test.ts)

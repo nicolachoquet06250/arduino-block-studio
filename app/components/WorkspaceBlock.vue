@@ -129,7 +129,7 @@ function overCard(event: DragEvent) {
   font-optical-sizing:none;
   color:white;
   font:600 13px/16px 'Inter Variable', Inter, sans-serif;
-  --edge:none;
+  --edge:initial;
 }
 .blockCard[data-selected="true"] { --edge:drop-shadow(0 0 2px #00d9bf) drop-shadow(0 0 1px #00d9bf); }
 .debugCurrent[data-piece] { --edge:drop-shadow(0 0 3px #fbbf24) drop-shadow(0 0 2px #fbbf24); }
@@ -156,12 +156,12 @@ function overCard(event: DragEvent) {
   z-index:-1;
   inset:0 0 -11px;
   border-image:var(--piece) 16 8 18 98 fill / 16px 8px 18px 98px stretch;
-  filter:var(--edge);
+  filter:var(--edge, none);
 }
-.blockCard[data-piece="expression"] > .blockHeader { padding-left:30px; }
-.blockCard[data-piece="expression"] > .blockHeader::before {
-  bottom:-1px;
-  border-image:var(--piece) 14 8 14 26 fill / 14px 8px 14px 26px stretch;
+/* La famille Opérations partage le puzzle E/S. La teinte transforme
+   uniquement le fond #0d9488 en #0e7490 et garde le trait noir. */
+.blockCard[data-color="operation"] > .blockHeader::before {
+  filter:brightness(.8134) hue-rotate(20.61deg) saturate(1.0945) var(--edge,);
 }
 /* Conteneurs en C : en-tête et cavité grandissent indépendamment. */
 .blockCard:has(> .childrenDropZone) > .blockHeader { padding-bottom:10px; min-height:44px; }

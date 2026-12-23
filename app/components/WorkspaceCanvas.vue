@@ -285,7 +285,7 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 /* Phone-only: give more horizontal space to nested block cards. */
 @media (max-width: 600px) {
   .workspaceViewport { padding-inline: 5px; }
-  .blockList { gap: 7px; padding: 4px; }
+  .blockList { padding: 4px; }
 }
 /* Keep a full tap-sized breakpoint gutter even on phone-sized compact cards. */
 @media (max-width: 1024px) {

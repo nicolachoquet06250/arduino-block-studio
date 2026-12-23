@@ -26,7 +26,7 @@ Les éditeurs de champs et d'expressions restent fonctionnels, avec des dimensio
 
 ### Données et règles métier
 
-Le changement est exclusivement CSS. L'arbre de blocs, les identifiants, les types, les valeurs, le DnD tactile et la génération C++ ne changent pas. Les 28 fonds SVG conservent leurs couleurs et leurs encoches.
+Le changement est exclusivement CSS. L'arbre de blocs, les identifiants, les types, les valeurs, le DnD tactile et la génération C++ ne changent pas. Toutes les pièces, y compris les expressions, conservent leurs couleurs et leurs encoches en mode compact.
 
 ### Erreurs et cas limites
 

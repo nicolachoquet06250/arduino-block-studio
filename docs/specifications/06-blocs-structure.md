@@ -22,7 +22,7 @@ Décrire le comportement implémenté, les règles, les échecs observables et l
 
 « Initialisation (Setup) » et « Boucle Infinie (Loop) » sont les deux chapeaux du programme. Avec les autres conteneurs en C, ils affichent récursivement leurs enfants et proposent une action d’ajout interne. La cavité s’allonge au fur et à mesure des imbrications. Les champs et les boutons restent des contrôles HTML.
 
-Le registre `blockPieces` associe les 75 clés des 20 catégories à cinq formes et 28 fonds SVG exportés de Figma. Les tenons et les encoches gardent leurs proportions quelle que soit la largeur. La zone de montage adopte le thème du compte ou le choix local en mode démo. Les couleurs de famille restent stables. Un contour turquoise signale la sélection, une pastille rouge indique un point d’arrêt et les conflits de broches affichent un diagnostic sur le bloc concerné.
+Le registre `blockPieces` associe les 75 clés des 20 catégories à cinq rôles et 17 fonds SVG exportés de Figma. Les 34 expressions emploient désormais les mêmes pièces de puzzle que les instructions. Elles gardent leur libellé et peuvent toujours être déposées dans un champ compatible. Les tenons et les encoches gardent leurs proportions quelle que soit la largeur. La zone de montage adopte le thème du compte ou le choix local en mode démo. Les couleurs de famille restent stables. Un contour turquoise signale la sélection, une pastille rouge indique un point d’arrêt et les conflits de broches affichent un diagnostic sur le bloc concerné.
 
 ### Données et règles métier
 

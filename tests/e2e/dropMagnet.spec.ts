@@ -101,3 +101,33 @@ test('E2E-DND-MAGNET-03: aimantation tactile à proximité d’un champ', async 
   await target.afterRelease()
   await expect(cards(page)).toHaveCount(2)
 })
+
+test('E2E-PIECES-01: une pièce expression s’emboîte et reste utilisable comme valeur', async ({ page, hasTouch }) => {
+  await openEmptyEditor(page)
+  await addBlock(page, 'analog_read')
+  await addBlock(page, 'delay')
+  const expression = cards(page).first()
+  await expect(expression).toHaveAttribute('data-piece', 'expression')
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    const pieces = await cards(page).evaluateAll(blocks => blocks.map(block => {
+      const header = block.firstElementChild!
+      const shape = getComputedStyle(header, '::before')
+      return {
+        padding: getComputedStyle(header).paddingLeft,
+        tenon: shape.bottom,
+        slices: shape.borderImageSlice,
+      }
+    }))
+    expect(pieces[0]).toEqual(pieces[1])
+    expect(pieces[0]?.tenon).toBe('-11px')
+    await expect(page.locator('#workspace-blocks')).toHaveCSS('row-gap', '2px')
+  }
+  const title = expression.getByText('Lire entrée analogique', { exact: true })
+  const field = page.locator('[data-expression-field="ms"]').first()
+  if (hasTouch) await touchDrag(page, title, field)
+  else await title.dragTo(field)
+  await expect(field.locator('[data-builtin-expression]')).toContainText('Lire entrée analogique')
+  await expect(field.locator('select')).toHaveValue('A0')
+  await expect(cards(page)).toHaveCount(2)
+})

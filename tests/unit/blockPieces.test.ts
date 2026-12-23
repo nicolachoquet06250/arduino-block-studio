@@ -16,14 +16,18 @@ describe('Pièces du programme', () => {
   it('UNIT-PIECES-01: toutes les pièces du catalogue ont un fond SVG et une forme cohérente', () => {
     expect(Object.keys(blockPieces).sort()).toEqual(Object.keys(blockDefinitions).sort())
     expect(Object.keys(blockPieces)).toHaveLength(75)
+    const puzzles = new Set(Object.values(blockPieces)
+      .filter(([shape]) => shape === 'instruction' || shape === 'dual').map(([, asset]) => asset))
+    const expressions = Object.values(blockPieces).filter(([shape]) => shape === 'expression')
+    expect(expressions).toHaveLength(34)
+    for (const [, asset] of expressions) expect(puzzles.has(asset)).toBe(true)
     for (const [key, [shape, asset]] of Object.entries(blockPieces)) {
       const isContainer = blockDefinitions[key as keyof typeof blockPieces].type === 'container'
       expect(['hat', 'container'].includes(shape), key).toBe(isContainer)
       const svg = readFileSync(`public/figma-blocks/${asset}.svg`, 'utf8')
       expect(svg).toContain('<svg')
       expect(svg).not.toContain('<script')
-      expect(svg).toMatch(isContainer ? /height="(137|169)"/
-        : shape === 'expression' ? /height="(81|113)"/ : /height="(91|123)"/)
+      expect(svg, key).toMatch(isContainer ? /height="(137|169)"/ : /height="(91|123)"/)
     }
   })
 
