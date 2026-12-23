@@ -141,7 +141,26 @@ onUnmounted(() => {
 
 .appShell[data-theme="light"] { color-scheme:light; }
 .appShell[data-theme="dark"] { color-scheme:dark; }
-.appShell { color-scheme:light dark; display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
+.appShell {
+  /* Palette limitée à l’éditeur, y compris les panneaux et menus. */
+  --color-slate-100: light-dark(#0f172a, oklch(96.8% 0.007 247.896));
+  --color-slate-200: light-dark(#1e293b, oklch(92.9% 0.013 255.508));
+  --color-slate-300: light-dark(#334155, oklch(86.9% 0.022 252.894));
+  --color-slate-400: light-dark(#475569, oklch(70.4% 0.04 256.788));
+  --color-slate-500: light-dark(#53657c, oklch(55.4% 0.046 257.417));
+  --color-slate-600: light-dark(#94a3b8, oklch(44.6% 0.043 257.281));
+  --color-slate-700: light-dark(#cbd5e1, oklch(37.2% 0.044 257.287));
+  --color-slate-800: light-dark(#e2e8f0, oklch(27.9% 0.041 260.031));
+  --color-slate-900: light-dark(#fff, oklch(20.8% 0.042 265.755));
+  --color-slate-950: light-dark(#f6f8fb, oklch(12.9% 0.042 264.695));
+  --color-brand-400: light-dark(#00777c, #2dd4bf);
+  --color-emerald-400: light-dark(#047857, oklch(76.5% 0.177 163.223));
+  --color-amber-400: light-dark(#92400e, oklch(82.8% 0.189 84.429));
+  --color-red-400: light-dark(#be123c, oklch(70.4% 0.191 22.216));
+  display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden;
+  background-color:var(--color-slate-950); color:var(--color-slate-100);
+}
+.appShell[data-theme="system"] { color-scheme:light dark; }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
 .workspaceRegion { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }

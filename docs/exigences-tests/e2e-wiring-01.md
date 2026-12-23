@@ -18,6 +18,8 @@ Vérifier l'ouverture du schéma, l'ajout d'une LED, les quatre câbles SVG des 
 
 ## Description
 
+Sur un système sombre, choisir le thème clair et vérifier les couleurs de l’en-tête, du pied de page, du fond du schéma et de la grille.
+
 En démo, modifier le montage et vérifier que l’export SVG est désactivé. Le rechargement retrouve le circuit initial sans écriture locale.
 
 ### Exigence vérifiable

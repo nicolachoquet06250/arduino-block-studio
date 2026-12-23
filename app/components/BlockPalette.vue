@@ -202,23 +202,22 @@ watch(() => [ui.category, ui.paletteSearch], () => {
 
 <style module>
 .palettePanel {
-  --panel-line: #334155;
-  --panel-muted: #9fb0c3;
+  --panel-line: light-dark(#cbd5e1, #334155);
+  --panel-muted: light-dark(#475569, #9fb0c3);
   --accent: var(--color-brand-400);
   z-index: 10;
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 18px;
-  border: 1px solid #263449;
+  border: 1px solid light-dark(#e2e8f0, #263449);
   border-radius: 16px;
   width: var(--desktop-palette-width, 340px);
   flex-shrink: 0;
   min-height: 0;
-  background: #111a2e;
-  color: #e8eef7;
+  background: light-dark(#fff, #111a2e);
+  color: light-dark(#0f172a, #e8eef7);
   font: 400 12px/1.45 'Inter Variable', Inter, sans-serif;
-  color-scheme: dark;
 }
 .palettePanel button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .paletteHeader, .summary {
@@ -247,7 +246,7 @@ watch(() => [ui.category, ui.paletteSearch], () => {
   border: 1px solid var(--panel-line);
   border-radius: 10px;
   color: var(--panel-muted);
-  background: #0f172a;
+  background: light-dark(#f6f8fb, #0f172a);
   font-size: 16px;
   font-weight: 600;
 }
@@ -257,7 +256,7 @@ watch(() => [ui.category, ui.paletteSearch], () => {
   flex: 1;
   outline: none;
   background: transparent;
-  color: #e8eef7;
+  color: light-dark(#0f172a, #e8eef7);
   font-size: 13.5px;
   font-weight: 400;
 }
@@ -281,7 +280,7 @@ watch(() => [ui.category, ui.paletteSearch], () => {
   font-weight: 600;
 }
 .shortcuts button:hover { border-color: var(--accent); }
-.shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #042f2e; }
+.shortcuts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: light-dark(#fff, #042f2e); }
 .families, .paletteContainer, .favoritesList {
   min-width: 0;
   overflow-y: auto;
@@ -302,8 +301,8 @@ watch(() => [ui.category, ui.paletteSearch], () => {
 .families span, .favoriteOption span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .familyButton { font-weight: 600; font-size: 13px; }
 .familyCategories { padding-left: 18px; }
-.familyButton:hover, .categoryButton:hover, .favoriteOption:hover { background: #1b2740; }
-.categoryButton[aria-pressed="true"], .favoriteOption[aria-pressed="true"] { color: var(--accent); background: #134e4a; }
+.familyButton:hover, .categoryButton:hover, .favoriteOption:hover { background: light-dark(#eef4f6, #1b2740); }
+.categoryButton[aria-pressed="true"], .favoriteOption[aria-pressed="true"] { color: var(--accent); background: light-dark(#d8f4f0, #134e4a); }
 .paletteContainer {
   display: flex;
   flex-direction: column;
@@ -325,7 +324,7 @@ watch(() => [ui.category, ui.paletteSearch], () => {
   user-select: none;
   touch-action: auto;
 }
-.palettePanel .paletteBlock { background-color: #134e4a; }
+.palettePanel .paletteBlock { background-color: light-dark(#d8f4f0, #134e4a); }
 .paletteBlock:hover, .paletteBlock:focus-visible { border-left-width: 4px; padding-left: 8px; }
 .paletteBlock:active { cursor: grabbing; }
 .blockLabel {

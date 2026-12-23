@@ -26,10 +26,10 @@ const access = useEditorAccessStore()
 </template>
 
 <style module>
-.demoBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#3b2f0b; color:#fde68a; border-bottom:1px solid #92600e; font-size:13px; }
+.demoBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:light-dark(#fff7df, #3b2f0b); color:light-dark(#854d0e, #fde68a); border-bottom:1px solid light-dark(#f5d490, #92600e); font-size:13px; }
 .demoBanner strong { text-transform:uppercase; letter-spacing:.04em; }
-.demoBanner a { color:#5eead4; font-weight:700; }
-.classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#042f2e; color:#99f6e4; border-bottom:1px solid #115e59; font-size:13px; }
+.demoBanner a { color:light-dark(#00696d, #5eead4); font-weight:700; }
+.classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:light-dark(#e6faf6, #042f2e); color:light-dark(#134e4a, #99f6e4); border-bottom:1px solid light-dark(#99f6e4, #115e59); font-size:13px; }
 .classBanner strong { text-transform:uppercase; letter-spacing:.04em; }
-.classBanner a { color:#5eead4; font-weight:700; }
+.classBanner a { color:light-dark(#00696d, #5eead4); font-weight:700; }
 </style>

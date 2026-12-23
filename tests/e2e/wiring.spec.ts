@@ -1,13 +1,20 @@
 import { test, expect } from '@playwright/test'
 
 test('E2E-WIRING-01: édition du circuit Arduino Uno sur les formats desktop, tablette et mobile', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.addInitScript(() => localStorage.setItem('arduino-block-studio.landing-theme', 'light'))
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await expect(page.locator('header').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(page.locator('footer').last()).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(page.locator('#editor-mode-switch')).not.toBeChecked()
   await page.locator('label').filter({ has: page.locator('#editor-mode-switch') }).click()
   await expect(page.locator('#editor-mode-switch')).toBeChecked()
   await expect(page.locator('#wiring-editor')).toBeVisible()
   await expect(page.locator('#wiring-canvas')).toBeVisible()
+  const background = page.locator('#wiring-canvas > rect').first()
+  await expect(background).toHaveCSS('fill', 'rgb(246, 248, 251)')
+  await expect(page.locator('#wiring-grid circle')).toHaveCSS('fill', 'rgb(148, 163, 184)')
   const compact = (page.viewportSize()?.width ?? 0) <= 1024
   if (compact) {
     const canvas = await page.locator('#wiring-canvas').boundingBox()
