@@ -30,7 +30,7 @@ puis les onglets apparaissaient après l'affichage).
 ## Objectifs
 
 - Dimensions de la marque vérifiées pour chaque page et chaque format d’écran.
-- Suffixe du titre réservé au plan Classe & Pro et au propriétaire,
+- Paramétrage du suffixe personnel réservé au plan Classe & Pro et au propriétaire,
   défini dans le dashboard, persisté, droits vérifiés serveur.
 - Header « Arduino Block - ICARE », footer « Arduino Block ICARE
   Studio » avec suffixe ; sans suffixe, aucun tiret dans le header
@@ -80,7 +80,7 @@ puis les onglets apparaissaient après l'affichage).
 - Droits serveur : `PATCH /api/me/profile` refuse en 403
   (`PLAN_TITLE_SUFFIX`) toute définition de suffixe en Découverte /
   Maker ; l'effacer reste autorisé pour tout compte. La session
-  (`GET /api/auth/session`) n'expose le suffixe que si le plan réel
+  (`GET /api/auth/session`) n'expose le suffixe personnel que si le plan réel
   y donne droit : un compte redescendu en Découverte / Maker ne le
   voit plus (valeur conservée en base, réaffichée en cas de retour
   en Classe & Pro). Déconnecté : aucun suffixe, jamais de tiret.
@@ -89,8 +89,13 @@ puis les onglets apparaissaient après l'affichage).
   de l'éditeur, de la documentation (header et pied d'article) et
   des pages publiques/légales. Le dashboard, en SSR, reçoit le
   suffixe en prop : présent dès le HTML initial. Les autres pages
-  le lisent via la session partagée (`useBrandTitleSuffix`, un seul
-  appel, état effacé à la déconnexion).
+  le lisent via la session partagée (`useBrandTitleSuffix`, état effacé à la déconnexion).
+
+### Suffixe temporaire des participants
+
+Pour une [session de classe](81-sessions-classe-plusieurs.md) active, `GET /api/auth/session` renvoie séparément `classBrand` et `user.titleSuffix`. Le premier détermine l’affichage du header et du footer, y compris si le créateur n’a défini aucun suffixe. Le formulaire de préférences conserve la valeur personnelle. Aucun droit, thème ou abonnement n’est transféré.
+
+Le dashboard applique la marque dès le rendu serveur et la recalcule après une entrée ou une sortie. Les pages ouvertes vérifient la session au retour au premier plan et toutes les 15 secondes pendant la participation. À l’échéance, le navigateur rétablit le suffixe personnel sans attendre le réseau. La fermeture anticipée et les changements du créateur se propagent à la prochaine vérification réussie.
 
 ### Dashboard SSR
 

@@ -3,7 +3,7 @@ id: "COMP-SAAS-SUFFIXE-03"
 titre: "Exigence de test — suffixe lu depuis la session connectée, absent déconnecté"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-20"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — suffixe lu depuis la session connectée, absent déconnecté
@@ -27,6 +27,8 @@ Valider automatiquement : suffixe lu depuis la session connectée, absent décon
   test associé (même taille de logo/titre partout, suffixe réservé
   Classe & Pro / propriétaire, aucun tiret sans suffixe, onglets du
   dashboard présents dans le HTML initial SSR).
+
+En salon, le header et le footer partagent un seul chargement. Un suffixe de salon vide masque le suffixe personnel. À expiration, celui-ci réapparaît.
 
 ## Contraintes et limites
 

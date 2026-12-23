@@ -513,7 +513,7 @@ export async function leaveClassSession(c: SaasConfig, userId: number): Promise<
 }
 /** Participation courante (non quittée), même si la session est
  * désactivée/expirée : l'élève doit voir l'état et pouvoir fermer. */
-export async function getCurrentParticipation(c: SaasConfig, userId: number): Promise<Row | null> {
+export async function getParticipationContext(c: SaasConfig, userId: number): Promise<Row | null> {
   const m = mem(c)
   if (m) {
     const row = m.classParticipants.filter(x => sameId(x.userId, userId) && !x.leftAt).sort((a, b) => b.id - a.id)[0]
@@ -524,7 +524,7 @@ export async function getCurrentParticipation(c: SaasConfig, userId: number): Pr
     return clean({ ...row, className: cl.name, classOwnerUserId: cl.ownerUserId,
       teacherDisplayName: m.users.find(u => sameId(u.id, cl.ownerUserId))?.displayName ?? '',
       sessionStatus: session.status, expiresAt: session.expiresAt, codeLast4: session.codeLast4,
-      projectCount: m.projects.filter(p => sameId(p.classSessionId, row.sessionId) && sameId(p.ownerUserId, userId) && !p.deletedAt).length })
+      creatorId: session.createdByUserId })
   }
   const d = getDb(c)
   const rows = await d.select({ participant: t.classSessionParticipants, session: t.classSessions, className: t.classes.name, classOwnerUserId: t.classes.ownerUserId, teacherDisplayName: t.users.displayName })
@@ -536,11 +536,15 @@ export async function getCurrentParticipation(c: SaasConfig, userId: number): Pr
     .orderBy(desc(t.classSessionParticipants.id)).limit(1)
   if (!rows[0]) return null
   const r = rows[0]
-  const projects = await d.select().from(t.projects)
-    .where(and(eq(t.projects.classSessionId, r.participant.sessionId), eq(t.projects.ownerUserId, userId), isNull(t.projects.deletedAt)))
   return clean({ ...r.participant, className: r.className, classOwnerUserId: r.classOwnerUserId,
     teacherDisplayName: r.teacherDisplayName, sessionStatus: r.session.status,
-    expiresAt: r.session.expiresAt, codeLast4: r.session.codeLast4, projectCount: projects.length })
+    expiresAt: r.session.expiresAt, codeLast4: r.session.codeLast4, creatorId: r.session.createdByUserId })
+}
+
+export async function getCurrentParticipation(c: SaasConfig, userId: number): Promise<Row | null> {
+  const participation = await getParticipationContext(c, userId)
+  if (!participation) return null
+  return { ...participation, projectCount: await countSessionProjects(c, participation.sessionId, userId) }
 }
 export async function countSessionProjects(c: SaasConfig, sessionId: number, userId: number): Promise<number> {
   const m = mem(c)

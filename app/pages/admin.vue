@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 import { computed, nextTick, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
 import { canAdmin, isReadonlyAdmin, ROLE_LABELS, type AssignableAdminRole, type Capability } from '#shared/saas/permissions'
@@ -9,6 +10,7 @@ import ui from '~/assets/css/dashboard.module.css'
 useSeoMeta({ title: 'Administration — ArduinoBlock Studio', robots: 'noindex' })
 const route = useRoute()
 const session = ref<any>(null)
+const brandSuffix = useBrandTitleSuffix(session)
 const ready = ref(false)
 const sampleData = ref(false)
 provide('adminSampleData', sampleData)
@@ -177,10 +179,10 @@ function retryAbby() {
 </script>
 
 <template>
-  <SaasShell admin title="Administration de la plateforme" :title-suffix="session?.user?.titleSuffix ?? null"
+  <SaasShell admin title="Administration de la plateforme" :title-suffix="brandSuffix"
     :initial-theme="session?.user ? interfaceThemeFor(session.user.themePreference) : undefined">
     <template #dashboard="{ logout }">
-      <AdminFrame :user="session?.user" :role="role" :tab="tab ?? ''" :groups="groups"
+      <AdminFrame :user="session?.user && { ...session.user, titleSuffix: brandSuffix }" :role="role" :tab="tab ?? ''" :groups="groups"
         :aria-busy="!!pendingLabel" :inert="!!pendingLabel || undefined" @logout="logout" @navigate="navigate">
         <p v-if="error" role="alert" :class="ui.error">{{ error }}</p>
         <p v-if="info" role="status" :class="ui.info">{{ info }}</p>

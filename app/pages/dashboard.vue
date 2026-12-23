@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 import ui from '~/assets/css/dashboard.module.css'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { planAllowsClasses } from '#shared/saas/plans'
@@ -7,7 +8,6 @@ import { dashboardTabKeyFromLegacyOnglet, dashboardTabKeyFromSlug, dashboardTabL
 import { interfaceThemeFor, normalizeThemePreference, THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
 import { profileFormValues } from '#shared/saas/profile'
 import { brandFooterTitle, brandHeaderLine, normalizeTitleSuffix, planAllowsTitleSuffix, validateTitleSuffix, TITLE_SUFFIX_MAX_LENGTH } from '#shared/saas/titleSuffix'
-import { setBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 const route = useRoute()
 // Chaque onglet est une page distincte (SPEC-89, demande Nicolas
 // 2026-12-19) : /dashboard/vue-ensemble, /dashboard/projets,
@@ -25,6 +25,7 @@ const tab = ref<string>(
 useSeoMeta({ title: () => `${dashboardTabLabel(tab.value)} — Mon espace — ArduinoBlock Studio` })
 const preselectedPlan = ref(String(route.query.plan ?? ''))
 const session = ref<any>(null); const overview = ref<any>(null); const projects = ref<any[]>([])
+const brandSuffix = useBrandTitleSuffix(session)
 const invoices = ref<any[]>([]); const subInfo = ref<any>(null); const classes = ref<any[]>([])
 const classSession = ref<any>(null); const classSessionError = ref('')
 const generatedCodes = ref<Record<number, string>>({})
@@ -199,7 +200,6 @@ async function load() {
   try {
     applyDashboardData(await fetchDashboardData($fetch))
     applyThemePreference(profile.value.themePreference)
-    setBrandTitleSuffix(session.value?.user?.titleSuffix)
     if (!planAllowsClasses(subInfo.value.plan) && (tab.value === 'classes' || tab.value === 'classProjects')) {
       info.value = 'Ma classe et Projets par classe sont inclus dans le plan Classe & Pro.'
       await goTab('subscription', true)
@@ -243,12 +243,7 @@ if (!canonicalRedirect) {
   }
 }
 onMounted(() => {
-  // Synchronisations purement navigateur (localStorage, état partagé
-  // du suffixe pour les autres pages) : le contenu, lui, est déjà là.
-  if (session.value) {
-    applyThemePreference(profile.value.themePreference)
-    setBrandTitleSuffix(session.value?.user?.titleSuffix)
-  }
+  if (session.value) applyThemePreference(profile.value.themePreference)
 })
 const projectBusy = ref(false)
 function dismissNewProject() {
@@ -544,10 +539,10 @@ watch([tab, menuOpen], () => {
 }, { flush: 'post' })
 </script>
 <template>
-  <SaasShell title="Mon espace client" :title-suffix="session?.user?.titleSuffix ?? null" :initial-theme="interfaceThemeFor(profile.themePreference)">
+  <SaasShell title="Mon espace client" :title-suffix="brandSuffix" :initial-theme="interfaceThemeFor(profile.themePreference)">
     <template #dashboard="{ logout }">
       <DashboardHeader :name="session?.user.displayName" :email="session?.user.email" :initials="initials"
-        :title-suffix="session?.user.titleSuffix ?? null" :plan="session?.plan?.name" :expanded="menuOpen"
+        :title-suffix="brandSuffix" :plan="session?.plan?.name" :expanded="menuOpen"
         @toggle="toggleMenu" @logout="logout" />
       <div :class="$style.layout">
         <nav id="dashboard-nav" ref="navigation" :class="[$style.side, menuOpen && $style.expanded]"

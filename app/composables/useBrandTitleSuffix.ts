@@ -1,47 +1,87 @@
-import { onMounted, ref, type Ref } from 'vue'
+import { computed, inject, provide, onMounted, onScopeDispose, ref, watch, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 import { normalizeTitleSuffix } from '#shared/saas/titleSuffix'
 
-// Suffixe du titre produit du compte connecté (SPEC-91), partagé par
-// tous les headers/footers de la page : un seul appel
-// /api/auth/session, état module (jamais muté côté serveur : le
-// remplissage se fait en onMounted, donc aucun risque de fuite entre
-// utilisateurs en SSR). Le serveur ne renvoie le suffixe que si le
-// plan y donne droit (Classe & Pro / propriétaire) ; déconnecté ou
-// plan inférieur = null, header sans tiret. Le dashboard, rendu en
-// SSR, passe le suffixe en prop (déjà présent dans le HTML initial)
-// et met cet état à jour après enregistrement dans les Préférences.
+interface BrandSession {
+  user?: { titleSuffix?: string | null }
+  classBrand?: { titleSuffix: string | null, expiresAt: string } | null
+}
+
+// Un salon sans suffixe masque également le suffixe personnel.
+function displayedSuffix(session?: BrandSession | null) {
+  return normalizeTitleSuffix((session?.classBrand ?? session?.user)?.titleSuffix)
+}
+
+// État partagé uniquement dans le navigateur. Les requêtes SSR lisent leur propre session.
+const brandKey: InjectionKey<ComputedRef<string | null>> = Symbol('brandSuffix')
 const titleSuffix = ref<string | null>(null)
-let loaded = false
-let inFlight: Promise<void> | null = null
+let consumers = 0
+let generation = 0
+let inFlight = false
+let timer: ReturnType<typeof setTimeout> | undefined
+let expiry: ReturnType<typeof setTimeout> | undefined
+let current: BrandSession | null = null
 
-export function setBrandTitleSuffix(value: string | null | undefined): void {
-  titleSuffix.value = normalizeTitleSuffix(value)
-  loaded = true
+function applySession(session: BrandSession | null) {
+  generation++
+  inFlight = false
+  clearTimeout(timer)
+  clearTimeout(expiry)
+  current = session && { user: { titleSuffix: session.user?.titleSuffix }, classBrand: session.classBrand }
+  titleSuffix.value = displayedSuffix(session)
+  if (!session?.classBrand || !consumers) return
+
+  // Réagir à la fermeture ou au changement de marque même dans un éditeur déjà ouvert.
+  const remaining = Date.parse(session.classBrand.expiresAt) - Date.now()
+  if (!(remaining > 0)) {
+    titleSuffix.value = normalizeTitleSuffix(session.user?.titleSuffix)
+    return
+  }
+  expiry = setTimeout(() => {
+    applySession({ user: current?.user })
+    void refresh()
+  }, remaining)
+  if (remaining > 15000) timer = setTimeout(refresh, 15000)
 }
 
-export function clearBrandTitleSuffix(): void {
-  titleSuffix.value = null
-  loaded = false
-  inFlight = null
+export function clearBrandTitleSuffix() {
+  applySession(null)
 }
 
-export async function refreshBrandTitleSuffix(force = false): Promise<void> {
-  if (loaded && !force) return
-  inFlight ??= (async () => {
-    try {
-      const session: any = await $fetch('/api/auth/session')
-      titleSuffix.value = normalizeTitleSuffix(session?.user?.titleSuffix)
-    } catch {
-      titleSuffix.value = null
-    } finally {
-      loaded = true
-      inFlight = null
+async function refresh() {
+  if (inFlight) return
+  inFlight = true
+  const request = generation
+  try {
+    const session = await $fetch<BrandSession>('/api/auth/session')
+    if (request === generation) applySession(session)
+  } catch (error: any) {
+    if (request !== generation) return
+    if (error?.response?.status === 401) clearBrandTitleSuffix()
+    else applySession(current)
+  }
+}
+
+export function useBrandTitleSuffix(session?: Ref<BrandSession | null>) {
+  const parent = inject(brandKey, null)
+  if (parent) return parent
+  const mounted = ref(false)
+  const suffix = computed(() => mounted.value ? titleSuffix.value : displayedSuffix(session?.value))
+  if (session) provide(brandKey, suffix)
+  onMounted(() => {
+    mounted.value = true
+    if (++consumers === 1) {
+      window.addEventListener('focus', refresh)
+      if (!session?.value) void refresh()
     }
-  })()
-  return inFlight
-}
-
-export function useBrandTitleSuffix(): Ref<string | null> {
-  onMounted(() => { void refreshBrandTitleSuffix() })
-  return titleSuffix
+    if (session?.value) applySession(session.value)
+  })
+  if (session) watch(session, value => {
+    if (mounted.value) applySession(value)
+  })
+  onScopeDispose(() => {
+    if (!mounted.value || --consumers) return
+    window.removeEventListener('focus', refresh)
+    clearBrandTitleSuffix()
+  })
+  return suffix
 }
