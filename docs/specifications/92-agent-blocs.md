@@ -19,7 +19,7 @@ Produire de vrais blocs modifiables, préserver le travail en cours et permettre
 ## Description
 
 1. Décrire le programme ou partir d’un exemple. Entrée envoie la demande, Maj + Entrée ajoute une ligne.
-2. Le modèle local est prioritaire s’il est prêt. En mode connecté, autoriser Gemini pour prendre le relais en cas d’indisponibilité ou d’échec. La démo fonctionne uniquement en local.
+2. Le modèle local est prioritaire s’il est prêt. En mode connecté, autoriser Gemini pour prendre le relais en cas d’indisponibilité ou d’échec. En mode démo, l’onglet et le panneau de conversation sont absents, même si le modèle local est prêt.
 3. Chaque tour utilise les six messages précédents et la dernière proposition. « Inclure mon programme » fournit à la place le programme actif généré depuis les blocs. Si Gemini intervient, Google reçoit ce contexte.
 4. L’agent répond à une question ou propose un aperçu. Une nouvelle demande permet d’ajuster la proposition. Ajouter fusionne les instructions dans Setup et Loop lorsque la structure et les broches le permettent. Remplacer change tout le programme. Ignorer écarte la proposition.
 5. Les changements passent par l’historique de l’éditeur. Un changement de projet ou une nouvelle discussion efface la conversation en mémoire.

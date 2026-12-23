@@ -90,7 +90,7 @@ async function send() {
   } catch (reason) {
     if (current.signal.aborted) return
     error.value = reason instanceof Error ? reason.message : 'La génération a échoué.'
-    if (!allowGemini) error.value += access.demo ? ' Connecte-toi pour utiliser Gemini.' : ' Tu peux autoriser Gemini ci-dessous.'
+    if (!allowGemini) error.value += ' Tu peux autoriser Gemini ci-dessous.'
   } finally {
     if (controller === current) {
       controller = undefined
@@ -168,7 +168,6 @@ function apply(append: boolean) {
         <label><input v-model="includeProgram" type="checkbox" :disabled="!!busy" />Inclure mon programme</label>
         <small v-if="cloud">En cas de repli, Google reçoit les derniers échanges et le programme inclus ou proposé.</small>
       </template>
-      <small v-else>Démo · IA locale uniquement. Connecte-toi pour utiliser Gemini.</small>
       <div :class="$style.composer">
         <textarea ref="field" v-model="prompt" rows="2" maxlength="1000" aria-label="Message à l’agent"
           :placeholder="turns.length ? 'Précise ta demande…' : 'Décris ton programme…'"

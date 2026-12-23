@@ -14,7 +14,7 @@ L’agent propose des blocs dans le panneau de droite de l’éditeur.
 
 ## Objectifs
 
-Faire passer la LED de D9 à D8 par dialogue. Vérifier l’aperçu puis ajouter les blocs et restaurer le programme par Ctrl + Z.
+Vérifier que la démo ne charge ni l’onglet ni la conversation, puis se connecter. Faire passer la LED de D9 à D8 par dialogue. Vérifier l’aperçu puis ajouter les blocs et restaurer le programme par Ctrl + Z.
 
 ## Description
 

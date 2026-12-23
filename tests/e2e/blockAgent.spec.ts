@@ -1,6 +1,14 @@
 import { test, expect, type Page } from '@playwright/test'
 import { openInspector } from './helpers'
 
+async function login(page: Page) {
+  await page.goto('connexion')
+  await page.getByLabel('Adresse e-mail').fill('marie@exemple.fr')
+  await page.getByLabel('Mot de passe').fill('Maker!' + 2026)
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await page.waitForURL(/dashboard/)
+}
+
 async function openAgent(page: Page) {
   await page.locator('#app-loading').waitFor({ state: 'hidden' })
   await openInspector(page)
@@ -26,6 +34,14 @@ test('E2E-AGENT-01: dialogue local, aperçu, ajout et annulation', async ({ page
     } })
   })
   await page.goto('editor/?demo=1')
+  await page.locator('#app-loading').waitFor({ state: 'hidden' })
+  await openInspector(page)
+  await expect(page.locator('#tab-btn-sim')).toBeVisible()
+  await expect(page.locator('#tab-btn-agent')).toHaveCount(0)
+  await expect(page.getByLabel('Message à l’agent')).toHaveCount(0)
+
+  await login(page)
+  await page.goto('editor/')
   await openAgent(page)
   const blocks = page.locator('#workspace [data-block-id]')
   const count = await blocks.count()
@@ -50,11 +66,7 @@ test('E2E-AGENT-02: modèle en téléchargement, relais Gemini explicite et remp
       availability: async () => 'downloading', create: () => new Promise(() => {}),
     } })
   })
-  await page.goto('connexion')
-  await page.getByLabel('Adresse e-mail').fill('marie@exemple.fr')
-  await page.getByLabel('Mot de passe').fill('Maker!' + 2026)
-  await page.getByRole('button', { name: 'Se connecter' }).click()
-  await page.waitForURL(/dashboard/)
+  await login(page)
   let calls = 0
   await page.route('**/api/ai/blocks', route => {
     calls++

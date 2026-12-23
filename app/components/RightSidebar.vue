@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { watchEffect } from 'vue'
 import { useEditorAccessStore } from '~/stores/editorAccess'
 import { useUiStore } from '~/stores/ui'
 import BlockAgent from './BlockAgent.vue'
@@ -9,14 +10,16 @@ import SerialPlot from './SerialPlot.vue'
 import DebuggerPanel from './DebuggerPanel.vue'
 const access = useEditorAccessStore()
 const ui = useUiStore()
-if (access.demo && (ui.rightTab === 'serial' || ui.rightTab === 'plot')) ui.rightTab = 'code'
+watchEffect(() => {
+  if (access.demo && ['agent', 'serial', 'plot'].includes(ui.rightTab)) ui.rightTab = 'code'
+})
 </script>
 <template>
   <aside  :class="$style.inspectorPanel">
     <div  :class="$style.inspectorTabs">
       <button id="tab-btn-code"  :class="[$style.codeTab, ui.rightTab === 'code' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'code'"><i class="fa-solid fa-code" /><span>Code C++ (.ino)</span></button>
       <button id="tab-btn-sim"  :class="[$style.simulatorTab, ui.rightTab === 'sim' ? $style.state3 : $style.state4]" @click="ui.rightTab = 'sim'"><i class="fa-solid fa-vr-cardboard" /><span>Simulateur Arduino</span></button>
-      <button id="tab-btn-agent" :class="[$style.codeTab, ui.rightTab === 'agent' ? $style.state1 : $style.state2]"
+      <button v-if="!access.demo" id="tab-btn-agent" :class="[$style.codeTab, ui.rightTab === 'agent' ? $style.state1 : $style.state2]"
         :aria-pressed="ui.rightTab === 'agent'" @click="ui.rightTab = 'agent'">
         <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true" />Agent IA
       </button>
@@ -24,7 +27,7 @@ if (access.demo && (ui.rightTab === 'serial' || ui.rightTab === 'plot')) ui.righ
       <button v-if="!access.demo" id="tab-btn-plot" :class="[$style.codeTab, ui.rightTab === 'plot' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'plot'"><i class="fa-solid fa-chart-line" /><span>Graphique</span></button>
       <button id="tab-btn-debug" :class="[$style.codeTab, ui.rightTab === 'debug' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'debug'"><i class="fa-solid fa-bug" /><span>Débogage</span></button>
     </div>
-    <BlockAgent v-show="ui.rightTab === 'agent'" />
+    <BlockAgent v-if="!access.demo" v-show="ui.rightTab === 'agent'" />
     <ArduinoSimulator v-show="ui.rightTab === 'sim'" />
     <CodePanel v-show="ui.rightTab === 'code'" />
     <SerialMonitor v-if="!access.demo" v-show="ui.rightTab === 'serial'" />
