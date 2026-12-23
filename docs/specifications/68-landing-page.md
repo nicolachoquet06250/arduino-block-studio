@@ -33,7 +33,7 @@ Donner aux utilisateurs connectés un accès direct à leurs projets et à la ge
 ### Parcours selon la session
 
 - Sans session, le bouton « Essayer gratuitement » de l’en-tête mène à `/connexion`. Celui de l’introduction ouvre `/editor/?demo=1`. Le message « Sans compte · Sans installation » accompagne l’introduction sur mobile dans les deux thèmes et sur ordinateur en thème sombre.
-- La démo permet de manipuler les blocs et le câblage. La compilation, le téléversement et la synchronisation cloud sont désactivés ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)).
+- La démo permet de manipuler les blocs et le câblage, de simuler et de déboguer. La sauvegarde, la copie du code, les exports, la compilation et le téléversement sont désactivés ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)).
 - Après connexion, la vignette du profil remplace les actions de connexion. Le pseudo pointe vers `/dashboard/profil` et la déconnexion reste accessible. La vignette s’adapte à la place disponible jusqu’à 280 px. Un pseudo long est tronqué visuellement avec le texte entier dans l’attribut `title`.
 - « Créer un projet » ouvre le formulaire de création via `/dashboard/projets#nouveau-projet`. Le lien « Voir le câblage » et la mention « Sans compte · Sans installation » disparaissent. La capture de câblage reste cliquable. Les droits de l’éditeur dépendent du plan réel.
 

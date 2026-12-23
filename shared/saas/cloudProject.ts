@@ -90,7 +90,7 @@ export function planLocalImport<T>(items: T[], currentCount: number, max: number
 
 export type CloudSyncState = 'demo' | 'chargement' | 'enregistre' | 'en-cours' | 'erreur' | 'hors-ligne'
 export const CLOUD_SYNC_LABELS: Record<CloudSyncState, string> = {
-  demo: 'Mode démo — projets dans ce navigateur',
+  demo: 'Démo · sans sauvegarde',
   chargement: 'Connexion au cloud…',
   enregistre: 'Enregistré dans le cloud',
   'en-cours': 'Enregistrement cloud…',

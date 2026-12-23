@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useProjectsStore } from '~/stores/projects'
 import { useUiStore } from '~/stores/ui'
@@ -13,6 +14,7 @@ import { WIRING_BOARD, WIRING_CANVAS, WIRING_DEVICE_BOX, WIRING_WIRE,
 
 defineEmits<{ simulator: [] }>()
 type Panel = 'components' | 'inspector' | 'alerts'
+const access = useEditorAccessStore()
 const panel = ref<Panel | null>(null)
 function togglePanel(name: Panel) {
   panel.value = panel.value === name ? null : name
@@ -173,6 +175,7 @@ onMounted(fitCircuit)
 watch([() => projects.activeProject?.id, () => devices.value.length], fitCircuit, { flush: 'post' })
 
 function exportDiagram() {
+  if (access.demo) return
   if (!canvas.value) return
   const diagram = canvas.value.cloneNode(true) as SVGSVGElement
   diagram.setAttribute('viewBox', `0 0 ${WIRING_CANVAS.width} ${WIRING_CANVAS.height}`)
@@ -201,7 +204,7 @@ function exportDiagram() {
         <button id="wiring-sync" type="button" :class="$style.secondary" @click="syncBlocks">
           <i class="fa-solid fa-arrows-rotate" aria-hidden="true" /> Récupérer depuis les blocs
         </button>
-        <button id="wiring-export" type="button" :class="$style.secondary" @click="exportDiagram">
+        <button id="wiring-export" :disabled="access.demo" :title="access.demo ? 'Créez un compte pour exporter le câblage' : undefined" type="button" :class="$style.secondary" @click="exportDiagram">
           <i class="fa-solid fa-file-export" aria-hidden="true" /> Exporter SVG
         </button>
         <span :class="$style.help">Glisse le fond pour naviguer (appui long au toucher), ou glisse un composant pour le déplacer.</span>

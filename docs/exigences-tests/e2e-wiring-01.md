@@ -18,6 +18,8 @@ Vérifier l'ouverture du schéma, l'ajout d'une LED, les quatre câbles SVG des 
 
 ## Description
 
+En démo, modifier le montage et vérifier que l’export SVG est désactivé. Le rechargement retrouve le circuit initial sans écriture locale.
+
 ### Exigence vérifiable
 
 **E2E-WIRING-01** : comportement interactif disponible sans adaptation manuelle sur desktop, tablette et mobile.

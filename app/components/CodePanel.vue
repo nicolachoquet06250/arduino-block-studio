@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { useEditorAccessStore } from '~/stores/editorAccess'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { useProjectsStore } from '~/stores/projects'
 import { useCodeExport } from '~/composables/useCodeExport'
@@ -7,6 +8,7 @@ import { generateBlockCodeMap, blockAtCodeLine, codeRangeForBlock } from '~/serv
 import { useCodeNavigationStore } from '~/stores/codeNavigation'
 import { useUiStore } from '~/stores/ui'
 import { blockDefinitions } from '#shared/data/blocks'
+const access = useEditorAccessStore()
 const workspace = useWorkspaceStore()
 const projects = useProjectsStore()
 const nav = useCodeNavigationStore()
@@ -47,15 +49,43 @@ watch([() => nav.selectedBlockId, () => ui.rightTab, () => ui.rightDrawerOpen], 
     if (el) scrollBox.value.scrollTop = Math.max(0, el.offsetTop - scrollBox.value.offsetTop - scrollBox.value.clientHeight / 3)
   }
 })
+// Une sélection peut commencer hors du panneau (Ctrl+A, sélection traversante).
+function preventCodeCopy(event: Event) {
+  if (!access.demo || !scrollBox.value) return
+  const selection = document.getSelection()
+  if (!selection || selection.isCollapsed) return
+  for (let i = 0; i < selection.rangeCount; i++) {
+    if (selection.getRangeAt(i).intersectsNode(scrollBox.value)) {
+      event.preventDefault()
+      return
+    }
+  }
+}
+onMounted(() => {
+  document.addEventListener('copy', preventCodeCopy)
+  document.addEventListener('cut', preventCodeCopy)
+})
+onUnmounted(() => {
+  document.removeEventListener('copy', preventCodeCopy)
+  document.removeEventListener('cut', preventCodeCopy)
+})
+function preventInDemo(event: Event) {
+  if (access.demo) event.preventDefault()
+}
 const { copyCode, downloadCode } = useCodeExport()
 </script>
 <template>
-  <div id="tab-code"  :class="$style.codePanel">
-    <div  :class="$style.codeActions">
-      <button  @click="copyCode(code)" :class="$style.button2"><i class="fa-solid fa-copy" /><span>Copier</span></button>
-      <button  @click="downloadCode(code)" :class="$style.button1"><i class="fa-solid fa-download" /><span>Télécharger .ino</span></button>
+  <div id="tab-code" :class="$style.codePanel">
+    <div v-if="access.demo" :class="$style.locked">
+      <NuxtLink to="/inscription">Créer un compte</NuxtLink> pour copier ou télécharger le code.
     </div>
-    <pre ref="scrollBox" :class="$style.pre1"><code id="code-output"><span v-for="(line, index) in lines" :key="index"
+    <div v-else :class="$style.codeActions">
+      <button @click="copyCode(code)" :class="$style.button2"><i class="fa-solid fa-copy" aria-hidden="true" /><span>Copier</span></button>
+      <button @click="downloadCode(code)" :class="$style.button1"><i class="fa-solid fa-download" aria-hidden="true" /><span>Télécharger .ino</span></button>
+    </div>
+    <pre ref="scrollBox" :class="[$style.pre1, access.demo && $style.preview]"
+      @contextmenu="preventInDemo" @selectstart="preventInDemo" @dragstart="preventInDemo"
+      @copy="preventInDemo" @cut="preventInDemo"><code id="code-output"><span v-for="(line, index) in lines" :key="index"
       :data-code-line="index + 1"
       :class="[selectedLine(index + 1) && $style.highlightedLine, $style.codeLine]"
       @click="clickCodeLine(index + 1)">{{ line }}{{ index < lines.length - 1 ? '\n' : '' }}</span></code></pre>
@@ -63,6 +93,9 @@ const { copyCode, downloadCode } = useCodeExport()
 </template>
 
 <style module>
+.preview, .preview * { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.locked { background: var(--color-slate-900); color: var(--color-slate-200); padding: 10px 12px; font-size: 13px; }
+.locked a { color: #5eead4; font-weight: 700; }
 .codePanel {
 display: flex;
 flex: 1;

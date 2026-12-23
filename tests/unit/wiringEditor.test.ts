@@ -1,3 +1,4 @@
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createAvailableWiringDevice, createWiringDevice, wiringCatalog, type WiringDevice, normalizeWiring, boardPinPoint, wiringIssues, wiringDevicesFromBlocks, planWiringImport, connectorPins } from '~/services/wiringEditor'
@@ -5,7 +6,7 @@ import { useProjectsStore } from '~/stores/projects'
 import { useWorkspaceStore } from '~/stores/workspace'
 import { parseProjectFile } from '~/services/projects'
 
-beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
+beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()); useEditorAccessStore().setConnected('decouverte', false) })
 describe('SPEC-64: modèle de câblage Arduino Uno', () => {
   it('valide les ports matériels, l’alimentation et les connexions importées', () => {
     expect(boardPinPoint('D13')?.y).toBeGreaterThan(boardPinPoint('D0')!.y)

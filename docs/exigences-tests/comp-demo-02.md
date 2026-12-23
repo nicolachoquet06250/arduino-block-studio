@@ -22,6 +22,8 @@ Gardes stores compilation et téléversement en démo.
 
 ## Description
 
+Vérifier également le refus direct de l’export JSON et .ino, de la copie et du choix du port USB. Préserver la bibliothèque locale préexistante et vider les essais en quittant l’éditeur.
+
 ### Scénario associé
 
 - Fichier de test : [`tests/components/editorDemo.test.ts`](../../tests/components/editorDemo.test.ts)

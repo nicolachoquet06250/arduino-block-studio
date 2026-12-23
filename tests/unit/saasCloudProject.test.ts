@@ -42,7 +42,7 @@ describe('contenu cloud des projets éditeur', () => {
     expect(CLOUD_SYNC_LABELS.enregistre).toMatch(/cloud/i)
     expect(CLOUD_SYNC_LABELS['hors-ligne']).toMatch(/locale/i)
     expect(CLOUD_SYNC_LABELS.demo).toMatch(/démo/i)
-    expect(CLOUD_SYNC_LABELS.demo).toMatch(/navigateur/i)
+    expect(CLOUD_SYNC_LABELS.demo).toMatch(/sans sauvegarde/i)
     expect(Object.keys(CLOUD_SYNC_LABELS)).toHaveLength(6)
   })
 })

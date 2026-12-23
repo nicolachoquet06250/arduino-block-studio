@@ -1,25 +1,28 @@
 <script setup lang="ts">
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { useUiStore } from '~/stores/ui'
 import ArduinoSimulator from './ArduinoSimulator.vue'
 import CodePanel from './CodePanel.vue'
 import SerialMonitor from './SerialMonitor.vue'
 import SerialPlot from './SerialPlot.vue'
 import DebuggerPanel from './DebuggerPanel.vue'
+const access = useEditorAccessStore()
 const ui = useUiStore()
+if (access.demo && (ui.rightTab === 'serial' || ui.rightTab === 'plot')) ui.rightTab = 'code'
 </script>
 <template>
   <aside  :class="$style.inspectorPanel">
     <div  :class="$style.inspectorTabs">
       <button id="tab-btn-code"  :class="[$style.codeTab, ui.rightTab === 'code' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'code'"><i class="fa-solid fa-code" /><span>Code C++ (.ino)</span></button>
       <button id="tab-btn-sim"  :class="[$style.simulatorTab, ui.rightTab === 'sim' ? $style.state3 : $style.state4]" @click="ui.rightTab = 'sim'"><i class="fa-solid fa-vr-cardboard" /><span>Simulateur Arduino</span></button>
-      <button id="tab-btn-serial" :class="[$style.codeTab, ui.rightTab === 'serial' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'serial'"><i class="fa-solid fa-terminal" /><span>Série USB</span></button>
-      <button id="tab-btn-plot" :class="[$style.codeTab, ui.rightTab === 'plot' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'plot'"><i class="fa-solid fa-chart-line" /><span>Graphique</span></button>
+      <button v-if="!access.demo" id="tab-btn-serial" :class="[$style.codeTab, ui.rightTab === 'serial' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'serial'"><i class="fa-solid fa-terminal" /><span>Série USB</span></button>
+      <button v-if="!access.demo" id="tab-btn-plot" :class="[$style.codeTab, ui.rightTab === 'plot' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'plot'"><i class="fa-solid fa-chart-line" /><span>Graphique</span></button>
       <button id="tab-btn-debug" :class="[$style.codeTab, ui.rightTab === 'debug' ? $style.state1 : $style.state2]" @click="ui.rightTab = 'debug'"><i class="fa-solid fa-bug" /><span>Débogage</span></button>
     </div>
     <ArduinoSimulator v-show="ui.rightTab === 'sim'" />
     <CodePanel v-show="ui.rightTab === 'code'" />
-    <SerialMonitor v-show="ui.rightTab === 'serial'" />
-    <SerialPlot v-show="ui.rightTab === 'plot'" />
+    <SerialMonitor v-if="!access.demo" v-show="ui.rightTab === 'serial'" />
+    <SerialPlot v-if="!access.demo" v-show="ui.rightTab === 'plot'" />
     <DebuggerPanel v-show="ui.rightTab === 'debug'" />
   </aside>
 </template>

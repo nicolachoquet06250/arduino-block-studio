@@ -22,7 +22,7 @@ Contrôler la destination des liens d’accueil et les limites de l’éditeur s
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-22: accueil déconnecté, connexion, ancre câblage et accès direct à la démo`
-- Résultat attendu : L’en-tête mène à la connexion, le bouton principal à la démo et « Voir le câblage » à `#cablage`. La capture ouvre la démo en mode câblage. La compilation et le téléversement sont désactivés et le cloud reste en mode démo.
+- Résultat attendu : L’en-tête mène à la connexion, le bouton principal à la démo et « Voir le câblage » à `#cablage`. La capture ouvre la démo en mode câblage. La compilation et le téléversement sont désactivés et le cloud reste en mode démo. Le visiteur peut simuler et avancer pas à pas. L’aperçu C++ bloque la sélection, la copie et le menu contextuel. Les exports .ino et JSON et la série USB sont absents. Aucune collection de projets n’est écrite.
 
 ## Contraintes et limites
 

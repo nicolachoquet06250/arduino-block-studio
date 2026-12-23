@@ -35,7 +35,10 @@ test('E2E-WIRING-01: édition du circuit Arduino Uno sur les formats desktop, ta
     await page.keyboard.press('Escape')
     await expect(page.locator('#wiring-alerts')).toBeHidden()
   }
-  await expect(page.locator('#wiring-export')).toBeVisible()
+  await expect(page.locator('#wiring-export')).toBeDisabled()
+  expect(await page.evaluate(() => localStorage.getItem('arduino-block-studio:projects:v1'))).toBeNull()
   await page.locator('label').filter({ has: page.locator('#editor-mode-switch') }).click()
   await expect(page.locator('#wiring-editor')).toBeHidden()
+  await page.goto('editor/?mode=wiring&demo=1')
+  await expect(page.locator('[data-wiring-node]')).toHaveCount(1)
 })

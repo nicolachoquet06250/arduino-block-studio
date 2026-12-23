@@ -20,7 +20,9 @@ Décrire le comportement implémenté, les règles, les échecs observables et l
 
 ### Comportement
 
-L’onglet Code propose « Copier » et « Télécharger .ino ». Le composable `useCodeExport()` écrit le code généré au presse-papier ou construit un Blob puis déclenche un téléchargement local nommé `sketch_arduino.ino`.
+En démo, le code reste visible et les lignes renvoient aux blocs. Les boutons de copie et de téléchargement sont absents. La sélection, le menu contextuel, la copie, la coupe et le glisser-déposer du texte sont bloqués dans cet aperçu. Le composable refuse aussi les appels directs.
+
+Avec un compte, l’onglet Code propose « Copier » et « Télécharger .ino ». Le composable `useCodeExport()` écrit le code généré au presse-papier ou construit un Blob puis déclenche un téléchargement local nommé `sketch_arduino.ino`.
 
 ### Données et règles métier
 

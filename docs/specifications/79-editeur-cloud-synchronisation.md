@@ -23,14 +23,14 @@ Décision d'architecture : [ADR-0030](../adr/0030-synchronisation-cloud-local-fi
 - Indicateur de synchronisation visible : enregistré, en cours, erreur,
   hors-ligne, invité.
 - Limites de plan appliquées côté serveur, propriétaire illimité.
-- Déconnecté en démo locale ; à la première connexion, proposition d'import des projets
+- Déconnecté en démo temporaire sans sauvegarde ; à la première connexion, proposition d'import des projets
   locaux sans aucune perte.
 
 ## Description
 
 ### Comportement
 
-- **Local-first** : chaque modification est d'abord écrite dans le navigateur
+- **Compte connecté, local-first** : chaque modification est d'abord écrite dans le navigateur
   (comportement historique), puis synchronisée en différé (débounce 1,2 s)
   vers `PATCH /api/me/projects/:id` si le projet actif est mappé au cloud.
 - **Indicateur** dans la barre de mode de l'éditeur (`data-cloud-state`) et
@@ -70,7 +70,7 @@ Décision d'architecture : [ADR-0030](../adr/0030-synchronisation-cloud-local-fi
 
 ### Erreurs et cas limites
 
-- Session absente (401) : mode démo systématique (état `demo`), projets locaux navigateur, compilation/téléversement/cloud/import désactivés avec bandeau explicite ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)). Connecté, `/api/auth/session` renvoie les droits d'éditeur du plan réel.
+- Session absente (401) : mode démo systématique (état `demo`), projets en mémoire uniquement, sans restauration locale, copie du code, export, compilation, téléversement, cloud ni import de sketch avec bandeau explicite ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)). Connecté, `/api/auth/session` renvoie les droits d'éditeur du plan réel.
 - Limite atteinte à la création : projet local conservé, erreur visible avec
   lien vers les plans, aucun blocage de l'édition locale.
 - Conflit multi-appareils : dernier enregistrement gagnant (pas de fusion) —

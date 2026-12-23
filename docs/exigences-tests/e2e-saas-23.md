@@ -18,6 +18,8 @@ Vérifier la destination des liens de l’accueil et les fonctions disponibles p
 
 ## Description
 
+En Découverte, vérifier également la disponibilité des boutons de copie du C++ et de téléchargement du fichier .ino.
+
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)

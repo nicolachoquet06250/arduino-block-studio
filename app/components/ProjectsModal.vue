@@ -159,14 +159,15 @@ function exportProject() {
       <div :class="$style.header">
         <h3 id="projects-title" :class="$style.title">
           <i class="fa-solid fa-folder-open" aria-hidden="true" />
-          Mes projets
+          {{ access.demo ? 'Projets temporaires' : 'Mes projets' }}
         </h3>
         <button type="button" aria-label="Fermer les projets" :class="$style.close" @click="projects.close">
           <i class="fa-solid fa-xmark" aria-hidden="true" />
         </button>
       </div>
 
-      <p :class="$style.hint">Projets sauvegardés dans ce navigateur. Les modifications sont enregistrées automatiquement.</p>
+      <p v-if="access.demo" :class="$style.hint">Ces essais disparaissent quand vous quittez ou rechargez l’éditeur.</p>
+      <p v-else :class="$style.hint">Projets sauvegardés dans ce navigateur. Les modifications sont enregistrées automatiquement.</p>
 
       <!-- Éditeur cloud (SPEC-79) -->
       <div :class="$style.cloudBox" aria-label="Projets cloud">
@@ -200,7 +201,7 @@ function exportProject() {
           </div>
           <p v-else :class="$style.hint">Aucun projet cloud pour le moment : créez-en un ou envoyez un projet local ci-dessous.</p>
         </template>
-        <p v-else :class="$style.hint">Mode démo : aucun accès cloud, aucune sauvegarde serveur. Connectez-vous pour retrouver vos projets sur tous vos appareils. <NuxtLink to="/connexion">Se connecter</NuxtLink> · <NuxtLink to="/inscription">Créer un compte</NuxtLink></p>
+        <p v-else :class="$style.hint">Créez un compte pour sauvegarder et exporter vos prochains projets. <NuxtLink to="/connexion">Se connecter</NuxtLink> · <NuxtLink to="/inscription">Créer un compte</NuxtLink></p>
       </div>
       <p v-if="projects.error" role="alert" :class="$style.warning">{{ projects.error }}</p>
       <p v-if="message" role="status" :class="$style.notice">{{ message }}</p>
@@ -258,7 +259,7 @@ function exportProject() {
         </div>
       </div>
 
-      <div :class="$style.list" aria-label="Projets enregistrés">
+      <div :class="$style.list" :aria-label="access.demo ? 'Projets temporaires' : 'Projets enregistrés'">
         <div v-for="project in projects.projects" :key="project.id"
           :class="[$style.projectRow, project.id === projects.activeProjectId && $style.active]">
           <div :class="$style.projectMeta">
@@ -294,7 +295,7 @@ function exportProject() {
         <button type="button" id="project-import" :class="$style.secondary" @click="inputFile?.click()">
           <i class="fa-solid fa-file-import" aria-hidden="true" /> Importer JSON
         </button>
-        <button type="button" id="project-export" :class="$style.secondary" @click="exportProject">
+        <button type="button" v-if="!access.demo" id="project-export" :class="$style.secondary" @click="exportProject">
           <i class="fa-solid fa-file-export" aria-hidden="true" /> Exporter JSON
         </button>
         <button type="button" :class="$style.primary" @click="projects.close">Fermer</button>
