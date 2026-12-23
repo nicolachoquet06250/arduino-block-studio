@@ -6,7 +6,7 @@ import ClassSessionCard from '~/components/saas/ClassSessionCard.vue'
 import TeacherClassesPanel from '~/components/saas/TeacherClassesPanel.vue'
 import { BLOCK_COLOR_PALETTE } from '#shared/saas/voiceChannel'
 
-// SPEC-82 : fenêtre vocale, carrés initiales/couleurs des blocs,
+// SPEC-82 : fenêtre vocale, vignettes avec initiales et rôles,
 // contour blanc gras quand on parle, strictement optionnel.
 const participants = [
   { peerId: 'p1', userId: 1, displayName: 'Mme Martin', initials: 'MM', color: BLOCK_COLOR_PALETTE[6], role: 'enseignant' as const, muted: false, speaking: false, listenOnly: false },
@@ -15,12 +15,12 @@ const participants = [
 ]
 
 describe('canal vocal de classe', () => {
-  it('COMP-SAAS-VOCAL-01: grille de carrés, initiales, couleurs de la palette des blocs', () => {
+  it('COMP-SAAS-VOCAL-01: grille de participants, initiales et rôles', () => {
     const wrapper = mount(VoiceChannelPanel, { props: {
       state: 'connected', participants, selfPeerId: 'p2', className: '6e B', turnConfigured: true,
     } })
-    expect(wrapper.text()).toContain('Canal vocal — 6e B')
-    expect(wrapper.text()).toContain('3 présent(s) dans le canal')
+    expect(wrapper.text()).toContain('Classe 6e B')
+    expect(wrapper.text()).toContain('3 participants')
     const tiles = wrapper.findAll('[data-voice-peer]')
     expect(tiles).toHaveLength(3)
     expect(tiles[0]!.text()).toContain('MM')
@@ -28,9 +28,8 @@ describe('canal vocal de classe', () => {
     expect(tiles[0]!.text()).toContain('Enseignant')
     expect(tiles[1]!.text()).toContain('ÉT')
     expect(tiles[1]!.text()).toContain('Élève Test (vous)')
-    // Couleurs exactes des blocs, portées par chaque carré.
-    expect(tiles[0]!.attributes('style')).toContain('background-color: rgb(219, 39, 119)') // matrix #db2777
-    expect(tiles[1]!.attributes('style')).toContain('background-color: rgb(13, 148, 136)') // io #0d9488
+    expect(tiles[1]!.text()).toContain('Élève · Parle')
+    expect(wrapper.text()).not.toContain('Sans relais TURN')
     expect(tiles[2]!.text()).toContain('Micro coupé')
   })
 
@@ -55,14 +54,18 @@ describe('canal vocal de classe', () => {
     const wrapper = mount(VoiceChannelPanel, { props: {
       state: 'connected', participants, selfPeerId: 'p2', muted: false, turnConfigured: false,
     } })
-    expect(wrapper.find('[data-voice-state]').text()).toContain('Connecté au canal vocal')
-    expect(wrapper.text()).toContain('Relais vocal (TURN) non configuré')
+    expect(wrapper.find('[data-voice-state]').text()).toContain('Connecté')
+    expect(wrapper.text()).toContain('Sans relais TURN')
     await wrapper.findAll('button').find(b => b.text() === 'Couper mon micro')!.trigger('click')
     expect(wrapper.emitted('toggleMute')).toHaveLength(1)
     await wrapper.setProps({ muted: true })
     expect(wrapper.findAll('button').some(b => b.text() === 'Rétablir mon micro')).toBe(true)
     await wrapper.findAll('button').find(b => b.text() === 'Quitter le canal vocal')!.trigger('click')
     expect(wrapper.emitted('leave')).toHaveLength(1)
+    await wrapper.setProps({ state: 'listen-only', participants: [{ ...participants[1]!, listenOnly: true }] })
+    expect(wrapper.find('[data-voice-peer]').attributes('data-speaking')).toBe('false')
+    expect(wrapper.find('[data-voice-peer]').text()).toContain('Écoute seule')
+    expect(wrapper.findAll('button').map(button => button.text())).toEqual(['Quitter le canal vocal'])
     await wrapper.setProps({ state: 'closed', notice: 'La session de classe est terminée : le canal vocal est fermé.' })
     expect(wrapper.find('[data-voice-state]').text()).toContain('Canal vocal fermé')
     expect(wrapper.text()).toContain('le canal vocal est fermé')
@@ -73,9 +76,9 @@ describe('canal vocal de classe', () => {
     vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } })
     // Fenêtre vocale ouverte : rien avant le clic explicite de jonction.
     const panel = mount(VoiceChannelPanel, { props: { state: 'idle', participants: [] } })
-    expect(panel.text()).toContain('strictement optionnel')
-    expect(panel.text()).toContain('aucun enregistrement audio')
-    expect(panel.text()).toContain('Quitter le vocal ne quitte pas la session')
+    expect(panel.text()).toContain('participation est facultative')
+    expect(panel.text()).toContain('Aucun enregistrement audio')
+    expect(panel.text()).toContain('Le canal vocal est indépendant')
     expect(getUserMedia).not.toHaveBeenCalled()
     await panel.findAll('button').find(b => b.text() === 'Rejoindre le canal vocal')!.trigger('click')
     expect(panel.emitted('start')).toHaveLength(1)

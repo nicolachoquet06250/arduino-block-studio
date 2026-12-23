@@ -571,6 +571,11 @@ export default defineEventHandler(async (event) => {
       className: ownClass?.name ?? participation?.className ?? 'Classe',
     }
   }
+  const iceConfig = { stunUrls: c.voiceStunUrls || undefined, turnUrls: c.voiceTurnUrls, turnUsername: c.voiceTurnUsername, turnCredential: c.voiceTurnCredential }
+  if (path === 'class-session/voice/info' && method === 'GET') {
+    const access = await resolveVoiceAccess(getQuery(event).sessionId)
+    return { className: access.className, turnConfigured: voiceTurnConfigured(iceConfig) }
+  }
   if (path === 'class-session/voice/join' && method === 'POST') {
     const access = await resolveVoiceAccess(body.sessionId)
     const joined = joinVoiceRoom({
@@ -581,7 +586,6 @@ export default defineEventHandler(async (event) => {
     if (!joined.ok)
       throw createError({ statusCode: 409, statusMessage: 'Canal vocal complet pour cette session : réessayez quand un participant l’aura quitté. La session de classe reste ouverte.', data: { code: joined.reason } })
     await audit(c, ctx.user.id, actorRole, 'class.voice.join', 'class_session', String(access.sessionId), { classId: access.classId, role: access.role, listenOnly: !!body.listenOnly })
-    const iceConfig = { stunUrls: c.voiceStunUrls || undefined, turnUrls: c.voiceTurnUrls, turnUsername: c.voiceTurnUsername, turnCredential: c.voiceTurnCredential }
     return {
       peer: publicVoicePeer(joined.peer), participants: voiceRoster(access.sessionId),
       sessionId: access.sessionId, classId: access.classId, className: access.className,

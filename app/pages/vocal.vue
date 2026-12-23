@@ -5,15 +5,27 @@
 // pas le micro ; seul le clic « Rejoindre le canal vocal » le fait.
 // Fermer la fenêtre ou quitter le vocal ne quitte pas la session.
 import { onBeforeUnmount, onMounted } from 'vue'
+import { usePublicTheme } from '~/composables/usePublicTheme'
 import { useVoiceChannel } from '~/composables/useVoiceChannel'
 
 useSeoMeta({ title: 'Canal vocal de la classe — ArduinoBlock Studio' })
+const { theme } = usePublicTheme()
 const route = useRoute()
 const sessionId = Number(route.query.session) || null
 const voice = useVoiceChannel(sessionId)
 
 function onBeforeUnload() { void voice.leave() }
-onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
+onMounted(async () => {
+  window.addEventListener('beforeunload', onBeforeUnload)
+  // Cet aperçu facultatif ne crée aucun pair et ne demande pas le micro.
+  const info = await $fetch<{ className: string, turnConfigured: boolean }>('/api/me/class-session/voice/info', {
+    query: { sessionId: sessionId ?? undefined },
+  }).catch(() => null)
+  if (info && voice.state.value === 'idle') {
+    voice.className.value = info.className
+    voice.turnConfigured.value = info.turnConfigured
+  }
+})
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
 async function leaveAndClose() {
   await voice.leave()
@@ -21,7 +33,7 @@ async function leaveAndClose() {
 }
 </script>
 <template>
-  <div :class="$style.page">
+  <div class="figmaPublic" :data-theme="theme">
     <VoiceChannelPanel
       :state="voice.state.value" :participants="voice.participants.value"
       :self-peer-id="voice.selfPeerId.value" :class-name="voice.className.value"
@@ -30,11 +42,3 @@ async function leaveAndClose() {
       @start="voice.start" @toggle-mute="voice.toggleMute" @leave="leaveAndClose" />
   </div>
 </template>
-<style module>
-.page {
-  --saas-bg: #0a0f1e; --saas-fg: #f1f5f9; --saas-muted: #94a3b8;
-  --saas-label: #cbd5e1; --saas-link: #5eead4;
-  min-height: 100svh; background: var(--saas-bg); color: var(--saas-fg);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
-</style>

@@ -1,12 +1,12 @@
 ---
 id: "SPEC-82"
-titre: "Canal vocal de classe optionnel : fenêtre séparée, carrés initiales couleurs des blocs, parole entourée en blanc"
+titre: "Canal vocal de classe optionnel : fenêtre séparée, vignettes avec initiales et rôles, parole entourée en blanc"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-18"
+mise_a_jour: "2026-12-23"
 ---
 
-# Canal vocal de classe optionnel : fenêtre séparée, carrés initiales couleurs des blocs, parole entourée en blanc
+# Canal vocal de classe optionnel : fenêtre séparée, vignettes avec initiales et rôles, parole entourée en blanc
 
 ## Contexte
 
@@ -31,9 +31,8 @@ Décisions d'architecture : [ADR-0039](../adr/0039-canal-vocal-webrtc-signalisat
   le micro, aucun `getUserMedia` sans clic explicite d'ouverture du
   vocal, quitter le vocal ne quitte pas la session, et l'absence du
   vocal n'empêche aucune fonction de classe.
-- Fenêtre séparée, un carré par présent, initiale(s), couleur
-  aléatoire de la palette exacte des blocs stable pendant la
-  session, contour blanc gras quand la personne parle.
+- Fenêtre séparée en thème clair ou sombre. Chaque vignette affiche
+  les initiales, le nom et le rôle. Un contour blanc épais indique la parole.
 - Aucun enregistrement audio, nulle part.
 
 ## Description
@@ -44,20 +43,18 @@ Décisions d'architecture : [ADR-0039](../adr/0039-canal-vocal-webrtc-signalisat
   (session active) : bouton « Ouvrir le canal vocal (optionnel) »,
   qui ouvre la fenêtre séparée `/vocal` (`window.open`, repli clair
   si le navigateur bloque les pop-up).
-- La fenêtre explique le caractère optionnel et l'absence
-  d'enregistrement, puis un seul bouton « Rejoindre le canal vocal » :
-  c'est ce clic, et lui seul, qui demande le micro au navigateur.
-  Micro refusé ou absent = écoute seule, jamais bloquant.
-- Grille de carrés (un par présent, présence synchronisée) :
-  initiale(s) du nom affiché, nom, badge Enseignant / Micro coupé /
-  Écoute seule, couleur tirée de la palette des blocs
-  (`app/assets/css/blockColors.module.css`, 11 couleurs) de façon
-  déterministe par session + utilisateur, attribuée par le serveur
-  pour que tous les écrans voient la même, stable à la reconnexion.
-- Parole : détection d'activité vocale locale (AnalyserNode, RMS,
-  hystérésis), état diffusé par le serveur ; le carré de la personne
-  qui parle est entouré en blanc gras (contour 5 px). Micro coupé =
-  jamais « parlant ».
+- Avant la connexion, `GET /api/me/class-session/voice/info` vérifie
+  les droits et fournit le nom de classe et la disponibilité du relais TURN
+  sans créer de pair ni transmettre les identifiants du relais.
+- « Rester dans la classe » ferme la fenêtre. Seul « Rejoindre le canal vocal »
+  demande le micro. Un refus permet de participer en écoute seule.
+- Grille de vignettes synchronisées avec avatar, nom et rôle (Enseignant
+  ou Élève). Les quatre teintes de la maquette alternent par position.
+  Un participant seul occupe toute la largeur. Le micro coupé et l’écoute
+  seule sont signalés par une icône et un libellé.
+- La détection locale de parole (AnalyserNode, RMS, hystérésis) est diffusée
+  par le serveur. Un contour blanc intérieur de 4 px, des ondes et la mention
+  « Parle » marquent la vignette active, sauf en écoute seule ou micro coupé.
 - Contrôles : couper/rétablir son micro, quitter le canal (ferme la
   fenêtre, la session continue), état de connexion et nombre de
   présents. Rouvrir le vocal remplace l'ancien pair du même compte.
@@ -144,7 +141,7 @@ Unitaires `UNIT-SAAS-VOCAL-01..07` (palette exacte contre le CSS des
 blocs, initiales, parole/hystérésis, accès refusé, salle/relais
 isolé/fermeture/capacité, signalisation et ICE STUN/TURN,
 optionnel sans micro), composants `COMP-SAAS-VOCAL-01..04`
-(grille/couleurs, contour blanc gras, contrôles, aucun micro au
+(grille/rôles, contour blanc gras, contrôles, aucun micro au
 montage ni à la jonction de session), e2e `E2E-SAAS-30` (médias
 simulés : oscillateur = parole détectée, comptage `getUserMedia`,
 fenêtre séparée enseignant + élève, refus non-participant et hors

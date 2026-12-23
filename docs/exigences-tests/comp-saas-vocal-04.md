@@ -3,14 +3,14 @@ id: "COMP-SAAS-VOCAL-04"
 titre: "Exigence de test — optionnel, aucun micro au montage ni à la jonction de session"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-23
 ---
 
 # Exigence de test — optionnel, aucun micro au montage ni à la jonction de session
 
 ## Contexte
 
-SPEC-82 : canal vocal de classe strictement optionnel, fenêtre séparée, carrés initiales aux couleurs des blocs, contour blanc gras quand on parle, aucun enregistrement.
+SPEC-82 : canal vocal de classe strictement optionnel, fenêtre séparée, vignettes avec initiales et rôles, contour blanc gras quand on parle, aucun enregistrement.
 
 ## Objectifs
 
@@ -26,7 +26,7 @@ Vérifier le comportement décrit par le cas de test associé, y compris les ref
 
 ## Contraintes et limites
 
-Mode dev documenté (doubles Cognito/Stripe/Abby locaux), médias simulés en e2e (oscillateur WebAudio), aucune donnée réelle, aucun enregistrement audio.
+Mode dev documenté (doubles Cognito/Stripe/Abby locaux), médias simulés en e2e (oscillateur WebAudio), aucune donnée réelle, Aucun enregistrement audio.
 
 ## Validation
 
