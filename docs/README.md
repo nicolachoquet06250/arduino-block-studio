@@ -3,7 +3,7 @@ id: GUIDE-DOCS
 titre: "Documentation ArduinoBlock Studio"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-12-16
+mise_a_jour: 2026-12-23
 ---
 
 # Documentation ArduinoBlock Studio
@@ -338,3 +338,4 @@ lots ultérieurs, marqués « proposé / à implémenter » dans chaque document
 - [ADR-0043 — Synchronisation rôle/groupe Cognito par API admin SigV4 sans SDK, Cognito d'abord](adr/0043-synchronisation-roles-groupes-cognito-sigv4.md)
 - [ADR-0044 — Génération SVG/Mermaid et réponses blocs uniquement dans la recherche Aide / Support, autres recherches IA bridées, rendu sanitisé strict](adr/0044-ia-aide-svg-mermaid-perimetre-bride.md)
 - [ADR-0045 — Marque unique BrandMark, suffixe du titre en base réservé Classe & Pro, dashboard SSR via useRequestFetch](adr/0045-marque-unique-suffixe-titre-dashboard-ssr.md)
+- [ADR-0046 — Modèle relationnel MySQL d’ArduinoBlock Studio](adr/0046-structure-donnees-projet.md)
