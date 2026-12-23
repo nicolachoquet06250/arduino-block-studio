@@ -20,6 +20,8 @@ Valider automatiquement : inscription, confirmation email et connexion.
 
 ### Scénario associé
 
+Vérifier le lien entre les deux formulaires, la persistance du thème sombre puis clair, le lien de récupération et les consignes accessibles du mot de passe.
+
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-04: inscription puis confirmation puis connexion`
 - Résultat attendu : inscription, confirmation email et connexion : parcours vérifié de bout en bout dans le navigateur.

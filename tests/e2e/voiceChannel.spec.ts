@@ -31,7 +31,7 @@ const gumCalls = (page: Page) => page.evaluate(() => (window as any).__gumCalls 
 
 async function login(page: Page, email: string, password: string, totp = false) {
   await page.goto('connexion')
-  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Adresse e-mail').fill(email)
   await page.getByLabel('Mot de passe').fill(password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
   if (totp) {
@@ -74,7 +74,7 @@ test('E2E-SAAS-30: canal vocal optionnel en fenêtre séparée, carrés initiale
   const email = `eleve-vocal-${suffix}@exemple.fr`
   await student.goto('inscription')
   await student.getByLabel('Nom affiché').fill('Élève Vocal')
-  await student.getByLabel('Email').fill(email)
+  await student.getByLabel('Adresse e-mail').fill(email)
   await student.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await student.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(student.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()

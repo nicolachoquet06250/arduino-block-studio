@@ -20,28 +20,28 @@ async function submit() {
   finally { busy.value = false }
 }
 </script>
+
 <template>
-  <SaasShell public title="Créer un compte" subtitle="Gratuit pour commencer, sans carte bancaire.">
-    <div :class="$style.wrap"><SaasCard title="Vos informations">
-      <form :class="$style.form" @submit.prevent="submit">
-        <label>Nom affiché<input v-model="name" autocomplete="name" /></label>
-        <label>Email<input v-model="email" type="email" required autocomplete="email" /></label>
-        <label>Mot de passe<input v-model="password" type="password" required autocomplete="new-password" />
-          <small>8 caractères minimum, majuscule, minuscule et chiffre.</small></label>
-        <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
-        <button :class="$style.primary" :disabled="busy">{{ busy ? 'Création…' : 'Créer mon compte' }}</button>
-      </form>
-      <p :class="$style.links">Déjà inscrit ? <NuxtLink :to="connexionHref">Se connecter</NuxtLink></p>
-    </SaasCard></div>
-  </SaasShell>
+  <AuthLayout registration title="Créer un compte" subtitle="Gratuit, sans carte bancaire.">
+    <form @submit.prevent="submit">
+      <div>
+        <label for="name">Nom affiché</label>
+        <small id="optional">Facultatif</small>
+        <input id="name" v-model="name" autocomplete="name" placeholder="Camille" aria-describedby="optional" />
+      </div>
+      <div>
+        <label for="email">Adresse e-mail</label>
+        <input id="email" v-model="email" type="email" required autocomplete="email" placeholder="vous@exemple.fr" />
+      </div>
+      <div>
+        <label for="password">Mot de passe</label>
+        <input id="password" v-model="password" type="password" required autocomplete="new-password"
+          placeholder="••••••••••" aria-describedby="requirements" />
+        <small id="requirements">8 caractères minimum, dont une majuscule, une minuscule et un chiffre.</small>
+      </div>
+      <p v-if="error" role="alert">{{ error }}</p>
+      <button :disabled="busy">{{ busy ? 'Création…' : 'Créer mon compte' }}</button>
+    </form>
+    <p>Déjà inscrit ? <NuxtLink :to="connexionHref">Se connecter</NuxtLink></p>
+  </AuthLayout>
 </template>
-<style module>
-.wrap { max-width: 460px; margin: 40px auto 0; }
-.form { display: grid; gap: 16px; }
-.form label { display: grid; gap: 6px; font-weight: 600; color: var(--saas-label); }
-.form small { color: var(--saas-muted); font-weight: 400; }
-.form input { background: var(--saas-input); border: 1px solid var(--saas-input-line); border-radius: 10px; padding: 12px 14px; color: var(--saas-fg); min-height: 48px; }
-.primary { background: var(--saas-primary); color: var(--saas-on-primary); font-weight: 800; border-radius: 10px; padding: 13px; min-height: 50px; }
-.error { color: var(--saas-error); }
-.links { margin-top: 18px; color: var(--saas-muted); } .links a { color: var(--saas-link); }
-</style>

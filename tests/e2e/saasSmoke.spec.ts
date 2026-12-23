@@ -54,7 +54,7 @@ async function login(page: any, email: string, password: string, totp = false) {
   await page.goto('connexion')
   // Vue doit avoir lié les champs du formulaire SSR à son modèle.
   await page.waitForFunction(() => !!document.querySelector('#__nuxt')?.hasOwnProperty('__vue_app__'))
-  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Adresse e-mail').fill(email)
   await page.getByLabel('Mot de passe').fill(password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
   if (totp) {
@@ -77,8 +77,20 @@ async function openMakerInvoice(page: import('@playwright/test').Page) {
 test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page }) => {
   const email = `eleve-${Date.now()}@exemple.fr`
   await page.goto('inscription')
+  await expect(page.getByRole('heading', { name: 'Créer un compte' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await expect(page.getByLabel('Mot de passe')).toHaveAccessibleDescription(/8 caractères minimum/)
+  await page.getByRole('radio', { name: 'Sombre' }).check()
+  await expect(page.locator('main')).toHaveCSS('color-scheme', 'dark')
+  await page.getByRole('link', { name: 'Se connecter' }).click()
+  await expect(page.getByRole('heading', { name: 'Bon retour !' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Sombre' })).toBeChecked()
+  await expect(page.getByRole('link', { name: 'Mot de passe oublié ?' })).toHaveAttribute('href', '/mot-de-passe-oublie')
+  await page.getByRole('radio', { name: 'Clair' }).check()
+  await page.getByRole('link', { name: 'Créer un compte' }).click()
+  await expect(page.locator('main')).toHaveCSS('color-scheme', 'light')
   await page.getByLabel('Nom affiché').fill('Élève Test')
-  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Adresse e-mail').fill(email)
   await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -228,7 +240,7 @@ test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ pa
   const email = `upgrade-${Date.now()}@exemple.fr`
   await page.goto('inscription')
   await page.getByLabel('Nom affiché').fill('Upgrade Test')
-  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Adresse e-mail').fill(email)
   await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -424,7 +436,7 @@ test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', a
   await page.locator('header').getByRole('link', { name: 'Nicolas Choquet' }).click()
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
   await logoutFromDashboard(page)
-  await expect(page.getByRole('heading', { name: /Connexion|Se connecter/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bon retour !' })).toBeVisible()
   // Cliente Maker : aucun lien Administration.
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0)
@@ -458,7 +470,7 @@ test('E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône'
   await chip.click()
   await expect(page.getByRole('heading', { name: 'Mon profil' })).toBeVisible()
   await logoutFromDashboard(page)
-  await expect(page.getByRole('heading', { name: /Connexion|Se connecter/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bon retour !' })).toBeVisible()
 })
 
 // Phase vendable (SPEC-79/80) : éditeur cloud, import local, légal, parcours complet.
@@ -488,7 +500,7 @@ test('E2E-SAAS-18: première connexion, import des projets locaux proposé sans 
   const email = `import-${Date.now()}@exemple.fr`
   await page.goto('inscription')
   await fillStable(page, 'Nom affiché', 'Import Test')
-  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Adresse e-mail', email)
   await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -528,11 +540,11 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   // Attendre l'hydratation : remplir avant réinitialise les champs Vue.
   await page.waitForLoadState('networkidle')
   await fillStable(page, 'Nom affiché', 'Vente Test')
-  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Adresse e-mail', email)
   await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   await submitUntil(page, 'Créer mon compte', 'Confirmez votre email', async () => {
     await fillStable(page, 'Nom affiché', 'Vente Test')
-    await fillStable(page, 'Email', email)
+    await fillStable(page, 'Adresse e-mail', email)
     await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   })
   await page.getByLabel('Code', { exact: true }).fill('123456')
@@ -540,7 +552,7 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   // Connexion avec plan présélectionné : atterrissage direct sur Mon abonnement.
   await page.waitForLoadState('networkidle')
   await submitUntil(page, 'Se connecter', 'Mon abonnement', async () => {
-    await fillStable(page, 'Email', email)
+    await fillStable(page, 'Adresse e-mail', email)
     await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   })
   await expect(page.getByText(/paiement simulé/)).toBeVisible()
@@ -642,7 +654,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
         const freshEmail = `prix-essai-${Date.now()}@exemple.fr`
         await p3.goto('inscription')
         await fillStable(p3, 'Nom affiché', 'Prix Essai')
-        await fillStable(p3, 'Email', freshEmail)
+        await fillStable(p3, 'Adresse e-mail', freshEmail)
         await fillStable(p3, 'Mot de passe', devPassword('Eleve'))
         await p3.getByRole('button', { name: 'Créer mon compte' }).click()
         await expect(p3.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -700,7 +712,7 @@ test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais imp
   const email = `demo-plan-${Date.now()}@exemple.fr`
   await page.goto('inscription')
   await fillStable(page, 'Nom affiché', 'Plan Test')
-  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Adresse e-mail', email)
   await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -754,7 +766,7 @@ test('E2E-SAAS-24: page protégée déconnecté, destination préservée après 
   // routeur client normalise ensuite l'URL affichée ; la destination
   // préservée est la même dans les deux formes.
   await expect(page).toHaveURL(/\/connexion\?redirect=(%2F|\/)dashboard(%2F|\/)profil$/)
-  await fillStable(page, 'Email', 'marie@exemple.fr')
+  await fillStable(page, 'Adresse e-mail', 'marie@exemple.fr')
   await fillStable(page, 'Mot de passe', devPassword('Maker'))
   await page.getByRole('button', { name: 'Se connecter' }).click()
   await expect(page).toHaveURL(/\/dashboard\/profil$/)
@@ -762,7 +774,7 @@ test('E2E-SAAS-24: page protégée déconnecté, destination préservée après 
   // Destination externe rejetée : repli dashboard, jamais hors du site.
   await page.context().clearCookies()
   await page.goto('connexion?redirect=https%3A%2F%2Fevil.example%2Fphishing')
-  await fillStable(page, 'Email', 'marie@exemple.fr')
+  await fillStable(page, 'Adresse e-mail', 'marie@exemple.fr')
   await fillStable(page, 'Mot de passe', devPassword('Maker'))
   await page.getByRole('button', { name: 'Se connecter' }).click()
   await expect(page).toHaveURL(/\/dashboard\/vue-ensemble$/)
@@ -773,7 +785,7 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   const email = `essai-unique-${Date.now()}@exemple.fr`
   await page.goto('inscription')
   await fillStable(page, 'Nom affiché', 'Essai Unique')
-  await fillStable(page, 'Email', email)
+  await fillStable(page, 'Adresse e-mail', email)
   await fillStable(page, 'Mot de passe', devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -923,7 +935,7 @@ test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Proje
   const email = `eleve-session-${suffix}@exemple.fr`
   await student.goto('inscription')
   await student.getByLabel('Nom affiché').fill('Élève Session')
-  await student.getByLabel('Email').fill(email)
+  await student.getByLabel('Adresse e-mail').fill(email)
   await student.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await student.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(student.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -994,7 +1006,7 @@ test('E2E-SAAS-28: préférences thèmes appliqués et persistés, aide aérée 
   const email = `theme-${Date.now()}@exemple.fr`
   await page.goto('inscription')
   await page.getByLabel('Nom affiché').fill('Thème Test')
-  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Adresse e-mail').fill(email)
   await page.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -1068,7 +1080,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   const email = `promo-${suffix}@exemple.fr`
   await buyer.goto('inscription')
   await buyer.getByLabel('Nom affiché').fill('Promo Test')
-  await buyer.getByLabel('Email').fill(email)
+  await buyer.getByLabel('Adresse e-mail').fill(email)
   await buyer.getByLabel('Mot de passe').fill(devPassword('Eleve'))
   await buyer.getByRole('button', { name: 'Créer mon compte' }).click()
   await buyer.getByLabel('Code', { exact: true }).fill('123456')
@@ -1140,7 +1152,7 @@ test('E2E-SAAS-31: rejoindre une session par code quel que soit le plan, refus p
     const p = await context.newPage()
     await p.goto('inscription')
     await p.getByLabel('Nom affiché').fill(name)
-    await p.getByLabel('Email').fill(email)
+    await p.getByLabel('Adresse e-mail').fill(email)
     await p.getByLabel('Mot de passe').fill(devPassword('Eleve'))
     await p.getByRole('button', { name: 'Créer mon compte' }).click()
     await expect(p.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -1889,7 +1901,7 @@ test('E2E-SAAS-38: modération avancée, suspension motivée à durée, historiq
   const email = `modere-${Date.now()}@exemple.fr`
   await page.goto('inscription')
   await page.getByLabel('Nom affiché').fill('Compte À Modérer')
-  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Adresse e-mail').fill(email)
   await page.getByLabel('Mot de passe').fill(devPassword('Modere'))
   await page.getByRole('button', { name: 'Créer mon compte' }).click()
   await expect(page.getByRole('heading', { name: 'Confirmez votre email' })).toBeVisible()
@@ -2158,11 +2170,11 @@ test('E2E-SAAS-41: historique immuable des versions légales, restauration en br
     await client.goto('inscription')
     await client.waitForLoadState('networkidle')
     await fillStable(client, 'Nom affiché', 'Acceptation CGV')
-    await fillStable(client, 'Email', email)
+    await fillStable(client, 'Adresse e-mail', email)
     await fillStable(client, 'Mot de passe', devPassword('Eleve'))
     await submitUntil(client, 'Créer mon compte', 'Confirmez votre email', async () => {
       await fillStable(client, 'Nom affiché', 'Acceptation CGV')
-      await fillStable(client, 'Email', email)
+      await fillStable(client, 'Adresse e-mail', email)
       await fillStable(client, 'Mot de passe', devPassword('Eleve'))
     })
     await client.getByLabel('Code', { exact: true }).fill('123456')
@@ -2405,17 +2417,17 @@ test('E2E-SAAS-50: connexion et inscription déjà connecté redirigent selon l�
   // page précédente) : home, pas de formulaire.
   const direct = await context.newPage()
   await direct.goto('connexion')
-  await expect(direct).toHaveURL(/127\.0\.0\.1:4173\/$/)
+  await expect(direct).toHaveURL(new URL('/', page.url()).href)
   await expect(direct.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
   await testInfo.attach('connexion-connecte-home.png', { body: await direct.screenshot(), contentType: 'image/png' })
   // Même logique pour l’inscription.
   const directInscription = await context.newPage()
   await directInscription.goto('inscription')
-  await expect(directInscription).toHaveURL(/127\.0\.0\.1:4173\/$/)
+  await expect(directInscription).toHaveURL(new URL('/', page.url()).href)
   // Destination externe rejetée : home, jamais hors du site.
   const external = await context.newPage()
   await external.goto('connexion?redirect=https%3A%2F%2Fevil.example%2Fphishing')
-  await expect(external).toHaveURL(/127\.0\.0\.1:4173\/$/)
+  await expect(external).toHaveURL(new URL('/', page.url()).href)
   await direct.close(); await directInscription.close(); await external.close()
   // Arrivée depuis une page interne (vrai lien) : retour à cette page.
   await page.goto('abonnements')
@@ -2610,7 +2622,8 @@ test('E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker'
   }
   await checkBrand('./', true)
   await checkBrand('abonnements', true)
-  await checkBrand('connexion')
+  await checkBrand('connexion', true)
+  await checkBrand('inscription', true)
   await checkBrand('editor/')
   await page.goto('docs/')
   const docs = page.locator('header [data-docs-brand]')

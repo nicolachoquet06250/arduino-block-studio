@@ -7,7 +7,7 @@ import BrandMark from '../BrandMark.vue'
 import { clearBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // Coquille des espaces connectés (dashboard client / super admin), thème
 // produit : fond nuit bleuté, cartes teal très foncé, accent menthe.
-// Mode `public` (connexion, inscription, confirmation, mot de passe oublié,
+// Mode `public` (confirmation, mot de passe oublié,
 // retour paiement) : même barre de navigation que la home réelle — vrai
 // en-tête landing (logo deux lignes, Fonctionnalités, Documentation,
 // Se connecter, sélecteur de thème, CTA) et même thème persisté. Jamais de
