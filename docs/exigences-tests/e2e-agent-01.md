@@ -10,11 +10,11 @@ mise_a_jour: "2026-12-23"
 
 ## Contexte
 
-L’agent propose des blocs dans le panneau de droite de l’éditeur.
+L’agent propose des blocs dans la fenêtre flottante de l’éditeur.
 
 ## Objectifs
 
-Vérifier que la démo ne charge ni l’onglet ni la conversation, puis se connecter. Faire passer la LED de D9 à D8 par dialogue. Vérifier l’aperçu puis ajouter les blocs et restaurer le programme par Ctrl + Z.
+Vérifier que la démo ne charge ni le robot ni la conversation, puis se connecter. Faire passer la LED de D9 à D8 par dialogue. Vérifier l’aperçu puis ajouter les blocs et restaurer le programme par Ctrl + Z.
 
 ## Description
 

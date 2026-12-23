@@ -42,7 +42,7 @@ export const useUiStore = defineStore('ui', () => {
   ))
   const historyOpen = ref(false)
   const rightDrawerOpen = ref(false)
-  const rightTab = ref<'sim' | 'code' | 'serial' | 'plot' | 'debug' | 'agent'>('code')
+  const rightTab = ref<'sim' | 'code' | 'serial' | 'plot' | 'debug'>('code')
   const childModalParent = ref<string | null>(null)
   const pinDiagnosticsOpen = ref(false)
   const librariesOpen = ref(false)

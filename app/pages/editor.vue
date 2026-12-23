@@ -133,6 +133,7 @@ onUnmounted(() => {
       <RightSidebar id="mobile-inspector" :class="[$style.rightDrawer, ui.rightDrawerOpen ? $style.drawerVisible : '']" />
     </div>
     <AppFooter />
+    <FloatingAgent v-if="access.connected && !access.demo" />
     <AddChildModal /><CompilationModal /><ProjectsModal /><PinDiagnostics /><LibrariesModal /><ToastArea />
   </div>
 </template>
