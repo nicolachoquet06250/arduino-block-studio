@@ -481,9 +481,13 @@ test('E2E-SAAS-17: éditeur connecté, projets cloud retrouvés et ouverts, indi
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
-  // Indicateur cloud dans la barre de mode, état enregistré (compte Maker).
-  await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
-  await page.locator('[data-cloud-state]').click()
+  // Une liste cloud accessible ne signifie pas que le projet initial est synchronisé.
+  const local = page.locator('[data-cloud-state="local"]')
+  await expect(local).toHaveAccessibleName('Sur cet appareil uniquement')
+  await local.click()
+  await expect(page.locator('#cloud-import-confirm')).toBeVisible()
+  await page.locator('#cloud-import-dismiss').click()
+  await expect(local).toBeVisible()
   await expect(page.getByRole('dialog', { name: /Mes projets/ })).toBeVisible()
   // Les projets cloud du compte sont listés dans l'éditeur.
   await expect(page.getByLabel('Projets cloud du compte').getByText('Feu tricolore')).toBeVisible()
@@ -576,6 +580,11 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   // Le plan synchronisé débloque le cloud illimité dans l'éditeur.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await page.locator('[data-cloud-state="local"]').click()
+  await page.locator('#cloud-import-confirm').click()
+  await expect(page.getByLabel('Projets cloud du compte').getByText('Mon projet', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
+  await page.reload()
   await expect(page.locator('[data-cloud-state="enregistre"]')).toBeVisible()
 })
 

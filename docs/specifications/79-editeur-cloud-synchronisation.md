@@ -43,6 +43,7 @@ Décision d'architecture : [ADR-0030](../adr/0030-synchronisation-cloud-local-fi
 - **Création connectée** : tout nouveau projet local créé connecté (création,
   import `.ino`/`.hex`/JSON) reçoit immédiatement sa copie cloud ; renommage
   et suppression sont répercutés. Envoi manuel possible par projet local.
+- **Navigateur vierge** — « Mon projet » reste sur cet appareil jusqu’à confirmation de l’import dans la modale. Reporter cet import ne consomme aucune place dans le cloud. L’indicateur affiche « Enregistré dans le cloud » uniquement si le projet actif est associé à une copie distante. Les projets créés ensuite se synchronisent même si la proposition reste ouverte.
 - **Première connexion** : si des projets locaux non mappés existent, la modale
   propose « Importer dans le cloud » (`POST /api/me/projects/import`, en masse,
   anti-doublon par `localId` embarqué) ou « Plus tard » (refus mémorisé par

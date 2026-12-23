@@ -125,7 +125,6 @@ export const useProjectsStore = defineStore('projects', () => {
     return { added: added.length, errors }
   }
   let restoring = false
-  let hadLocalProjects = false
 
   function persist(): boolean {
     if (!collection.value) return false
@@ -163,7 +162,6 @@ export const useProjectsStore = defineStore('projects', () => {
     if (initialized.value) return true
     try {
       const saved = access.demo ? null : readProjectCollection()
-      hadLocalProjects = !!saved
       if (saved) {
         collection.value = saved
         restore(saved.projects.find(p => p.id === saved.activeProjectId)!)
@@ -329,8 +327,11 @@ export const useProjectsStore = defineStore('projects', () => {
   const cloudMap = ref<Record<string, number>>({})
   const cloudError = ref('')
   const importProposal = ref(false)
-  const cloudLabel = computed(() => CLOUD_SYNC_LABELS[cloudState.value])
   const activeCloudId = computed(() => activeProjectId.value ? cloudMap.value[activeProjectId.value] ?? null : null)
+  // Le chargement de la liste cloud ne garantit pas que le projet actif y figure.
+  const activeSyncState = computed<CloudSyncState>(() =>
+    cloudState.value === 'enregistre' && !activeCloudId.value ? 'local' : cloudState.value)
+  const cloudLabel = computed(() => CLOUD_SYNC_LABELS[activeSyncState.value])
   const unmappedLocalProjects = computed(() => projects.value.filter(p => !cloudMap.value[p.id]))
   let pendingSave: string | undefined
   let saveTimer: ReturnType<typeof setTimeout> | null = null
@@ -425,12 +426,12 @@ export const useProjectsStore = defineStore('projects', () => {
       cloudError.value = ''
       // Première connexion : proposer l'import des projets locaux non
       // mappés, sans rien déplacer ni supprimer (refus mémorisé par compte).
-      importProposal.value = hadLocalProjects && unmappedLocalProjects.value.length > 0 && !importDismissed(session.user.id)
+      importProposal.value = unmappedLocalProjects.value.length > 0 && !importDismissed(session.user.id)
       if (typeof window !== 'undefined')
         window.addEventListener('online', onOnline)
       // Nouveau projet local créé connecté -> copie cloud immédiate.
       stopWatchingProjects = watch(() => projects.value.map(p => p.id), (ids) => {
-        for (const id of ids) if (!knownLocalIds.has(id)) { knownLocalIds.add(id); void pushLocalToCloud(id, true) }
+        for (const id of ids) if (!knownLocalIds.has(id)) { knownLocalIds.add(id); void pushLocalToCloud(id) }
       })
     } catch (cause) {
       if (current !== generation) return
@@ -445,12 +446,10 @@ export const useProjectsStore = defineStore('projects', () => {
       initialize()
     }
   }
-  async function pushLocalToCloud(localId: string, automatic = false): Promise<boolean> {
+  async function pushLocalToCloud(localId: string): Promise<boolean> {
     const current = generation
     const project = projects.value.find(p => p.id === localId)
     if (!cloudUser.value || !project || cloudMap.value[localId]) return false
-    // Les projets préexistants attendent le choix d'import de l'utilisateur.
-    if (automatic && importProposal.value) return false
     saveCurrent()
     cloudState.value = 'en-cours'
     try {
@@ -618,7 +617,7 @@ export const useProjectsStore = defineStore('projects', () => {
     wiringDevices, wiringDiagnostics, wiringErrors, loadExampleWiring, addWiringDevice, removeWiringDevice, renameWiringDevice, moveWiringDevice, setWiringPin, syncWiringFromBlocks,
     initialize, createProject, selectProject, renameProject, deleteProject,
     importProject, createProjectFromIno, createProjectFromHex, exportCurrent, saveCurrent, close,
-    cloudState, cloudUser, cloudPlanName, cloudMax, cloudProjects, cloudMap, cloudError, cloudLabel, classSession, classConsultation,
+    cloudState: activeSyncState, cloudUser, cloudPlanName, cloudMax, cloudProjects, cloudMap, cloudError, cloudLabel, classSession, classConsultation,
     activeCloudId, importProposal, unmappedLocalProjects,
     initCloud, leaveEditor, refreshCloud, openCloudProject, openClassProjectCopy, importLocalProjects, dismissImportProposal,
     pushLocalToCloud, retryCloudSync,

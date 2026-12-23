@@ -179,7 +179,7 @@ function exportProject() {
         <p v-if="projects.classSession?.status === 'active'" role="status">Session à plusieurs active ({{ projects.classSession.className }}) : tout nouveau projet sera enregistré dans cette classe et visible par votre enseignant.</p>
         <p v-if="projects.cloudError" role="alert" :class="$style.warning">{{ projects.cloudError }} <NuxtLink to="/abonnements">Voir les plans</NuxtLink></p>
         <template v-if="projects.cloudUser">
-          <div v-if="projects.importProposal" :class="$style.importProposal" role="region" aria-label="Importer vos projets locaux">
+          <div v-if="projects.importProposal && projects.unmappedLocalProjects.length" :class="$style.importProposal" role="region" aria-label="Importer vos projets locaux">
             <p>{{ projects.unmappedLocalProjects.length }} projet(s) de ce navigateur ne sont pas encore dans votre cloud. Les importer sans rien supprimer localement ?</p>
             <div :class="$style.previewActions">
               <button type="button" id="cloud-import-confirm" :class="$style.primary" @click="importLocals">Importer dans le cloud</button>

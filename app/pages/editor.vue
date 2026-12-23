@@ -120,8 +120,8 @@ onUnmounted(() => {
             </label>
           </div>
           <button type="button" :class="$style.cloudIndicator" :data-cloud-state="projects.cloudState"
-            :title="projects.cloudError || projects.cloudLabel" @click="projects.open = true">
-            <i class="fa-solid" :class="projects.cloudState === 'enregistre' ? 'fa-cloud' : projects.cloudState === 'en-cours' || projects.cloudState === 'chargement' ? 'fa-cloud-arrow-up' : projects.cloudState === 'demo' ? 'fa-clock' : 'fa-triangle-exclamation'" aria-hidden="true" />
+            :aria-label="projects.cloudLabel" :title="projects.cloudError || projects.cloudLabel" @click="projects.open = true">
+            <i class="fa-solid" :class="projects.cloudState === 'enregistre' ? 'fa-cloud' : projects.cloudState === 'en-cours' || projects.cloudState === 'chargement' ? 'fa-cloud-arrow-up' : projects.cloudState === 'demo' ? 'fa-clock' : projects.cloudState === 'local' ? 'fa-hard-drive' : 'fa-triangle-exclamation'" aria-hidden="true" />
             <span role="status">{{ projects.cloudLabel }}</span>
           </button>
         </div>
