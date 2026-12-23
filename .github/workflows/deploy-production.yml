@@ -35,6 +35,7 @@ name: Déployer production
 
 on:
   workflow_dispatch:
+    branche-ignore: [main]
 
 permissions:
   contents: read
@@ -201,11 +202,7 @@ jobs:
       # Secret runtime absent = variable omise et dégradation propre,
       # déploiement non bloqué. Aucun Price ID Stripe en secret (prix
       # sélectionnés en administration et persistés en base, ADR-0033),
-      # NUXT_AWS_* (SPEC-86) : identifiants IAM admin Cognito limités
-      # aux groupes du pool (CreateGroup/AdminAddUserToGroup/
-      # AdminRemoveUserFromGroup), synchronisation rôle <-> groupe.
-      # Absents = désignation/révocation refusées proprement (503),
-      # déploiement non bloqué.
+      # aucun NUXT_AWS_* (aucun code ne l'utilise).
       - name: Générer .env depuis les secrets de l'environnement production
         if: steps.gate.outputs.enabled == 'true'
         env:
