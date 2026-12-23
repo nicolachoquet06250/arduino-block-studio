@@ -2,52 +2,29 @@
 id: "SPEC-73"
 titre: "SaaS ArduinoBlock Studio — vue d'ensemble, plans et cœur gratuit"
 type: "specification"
-statut: "proposé"
-mise_a_jour: "2026-12-17"
+statut: "implémenté"
+mise_a_jour: "2026-12-23"
 ---
 
 # SaaS ArduinoBlock Studio — vue d'ensemble, plans et cœur gratuit
 
 ## Contexte
 
-ArduinoBlock Studio est aujourd'hui une application 100 % front-end (Vue 3 + Vite,
-déployée en statique sur GitHub Pages, voir [SPEC-68](68-landing-page.md) et
-[ADR-0023](../adr/0023-landing-page-accueil-editor.md)). Nicolas a décidé le
-2026-12-16 de la monétiser en SaaS par abonnement. Le travail se fait sur la branche
-parallèle `feat/saas-nuxt4` ; `main` est gelée pendant ce chantier et rien n'est
-publié sur `gh-pages` depuis cette branche.
-
-Le lot 1 comprend uniquement : la branche, les présentes spécifications et ADR
-(SPEC-73 à SPEC-78, ADR-0024 à ADR-0029) et le squelette Nuxt 4. Tout le reste —
-comptes Cognito réels, base MySQL, Stripe, Abby, déploiement Alwaysdata — est
-**proposé / à implémenter dans des lots ultérieurs** et n'existe pas encore.
-
-La home réellement en ligne (hero « Vos idées prennent vie sur Arduino. », sélecteur
-de thème, navigation Fonctionnalités/Documentation, bandeau « Éditeur gratuit /
-Offres à venir ») est la source de vérité visuelle. Toute maquette ou page SaaS
-réutilise les visuels exacts du produit (logo réel, rendu réel des blocs, captures
-réelles) ; aucun visuel générique de type SaaS n'est admis.
+ArduinoBlock Studio associe un éditeur dans le navigateur à une application Nuxt 4 avec API Nitro. Le visiteur peut essayer l’éditeur sans inscription. Le compte gratuit active les fonctions qui nécessitent une session.
 
 ## Objectifs
 
-- Définir le périmètre du SaaS : ce qui reste gratuit, ce qui devient payant.
-- Fixer les plans proposés dans les maquettes et leurs limites, à valider avant
-  toute mise en vente réelle.
-- Donner l'architecture cible commune aux specs SPEC-74 à SPEC-78 et aux ADR
-  ADR-0024 à ADR-0029, pour que chaque lot ultérieur s'y rattache sans réinterpréter
-  les décisions de Nicolas du 2026-12-16.
+- Distinguer les droits de la démo, des abonnés et du propriétaire.
+- Relier les offres affichées aux plafonds applicables et aux contrôles du serveur.
 
 ## Description
 
 ### Comportement
 
-- **Cœur gratuit, sans compte requis** : l'éditeur de blocs, la génération du sketch
-  C++, la compilation AVR en WebAssembly dans le navigateur et le téléversement
-  Web Serial vers la carte restent gratuits. Ce cœur s'exécute côté navigateur
-  (client-only), comme aujourd'hui.
-- **Payant** : les services qui exigent un serveur et un compte — sauvegarde cloud
-  des projets, historique des versions, partage, classes (espace enseignant/élèves),
-  support prioritaire.
+- **Démo sans compte**. Les blocs, le câblage, la simulation et le débogage pas à pas fonctionnent en mémoire. Le C++ reste consultable avec la correspondance des blocs. L’interface désactive la sélection et la copie du code, les exports de projet et de câblage, le téléchargement du sketch et les échanges avec une carte réelle. Ces contrôles ne garantissent pas la confidentialité du code affiché.
+- **Compte gratuit Découverte**. La session active la sauvegarde locale, un quota cloud, l’export du sketch, la compilation AVR dans le navigateur et les fonctions USB dans un navigateur compatible.
+- **Offres payantes**. Maker ajoute notamment l’import de sketches et le partage. Classe & Pro ajoute la gestion des classes.
+
 - La home publique présente les offres et renvoie vers l'inscription et l'éditeur ;
   elle ne lie **jamais** vers l'administration super admin (voir
   [SPEC-76](76-administration-super-admin.md) et
@@ -97,13 +74,13 @@ référence (toggle Mensuel/Annuel, trois cartes d'offres avec Classe & Pro
 mise en avant « Plan actuel — propriétaire », note et lien), sans bouton
 payer ni portail Stripe.
 
-### Architecture cible (proposée, lots ultérieurs)
+### Architecture du service
 
 ```mermaid
 flowchart TB
     subgraph Navigateur
         HOME["Home publique<br/>(visuels exacts du produit)"]
-        EDITOR["Éditeur de blocs client-only<br/>compilation WASM + Web Serial"]
+        EDITOR["Éditeur de blocs client-only<br/>WASM et Web Serial avec compte"]
         DASH["Dashboard client<br/>(ses propres données)"]
         ADMIN["Administration super admin<br/>(jamais liée depuis la home)"]
     end
@@ -129,7 +106,7 @@ flowchart TB
 
 ### Données et règles métier
 
-Plans des maquettes (proposés, aucun paiement réel au lot 1) :
+Tarifs TTC de secours avant application des réglages du propriétaire.
 
 | Plan | Mensuel | Annuel (−20 %) | Public visé |
 |---|---|---|---|
@@ -137,23 +114,19 @@ Plans des maquettes (proposés, aucun paiement réel au lot 1) :
 | Maker | 9 €/mois | 7,20 €/mois facturé annuellement | Maker régulier |
 | Classe & Pro | 19 €/mois | 15,20 €/mois facturé annuellement | Enseignants, classes, pros |
 
-- Un essai gratuit de 14 jours des plans payants est **envisagé** (à confirmer
-  avant implémentation, notamment carte requise ou non à l'inscription à l'essai).
-- Répartition gratuit/payant proposée, à valider par Nicolas avant le lot
-  abonnements :
+| Capacité | Démo | Découverte | Maker | Classe & Pro |
+|---|---|---|---|---|
+| Blocs, câblage, simulation, débogage | Oui | Oui | Oui | Oui |
+| Sauvegarde locale et export du sketch | Non | Oui | Oui | Oui |
+| Compilation, téléversement, série USB et graphique | Non | Oui | Oui | Oui |
+| Projets cloud par défaut | Aucun | 3 | Illimités | Illimités |
+| Plafond de versions prévu par le plan | Aucun | 5 | Illimité | Illimité |
+| Import de fichiers .ino et .hex, partage | Non | Non | Oui | Oui |
+| Classes | Non | Non | Non | Oui |
+| Support prioritaire | Non | Non | Oui | Oui |
 
-| Capacité | Découverte | Maker | Classe & Pro |
-|---|---|---|---|
-| Éditeur, compilation WASM, téléversement Web Serial | Oui | Oui | Oui |
-| Projets cloud | Limité (plafond à fixer) | Étendu | Étendu |
-| Historique des versions | Non ou très limité | Oui | Oui |
-| Partage de projets | Non ou lecture seule | Oui | Oui |
-| Ma classe (élèves, devoirs) | Non | Non | Oui |
-| Support | Communautaire | Prioritaire | Prioritaire |
+Le plafond de versions décrit le plan. La synchronisation de l’éditeur conserve la dernière copie et ne crée pas de versions restaurables ([ADR-0030](../adr/0030-synchronisation-cloud-local-first.md)).
 
-  Les plafonds chiffrés (nombre de projets, profondeur d'historique, taille des
-  classes) ne sont pas encore arrêtés : ils seront fixés dans le lot abonnements et
-  reportés ici ; aucun chiffre des maquettes n'est contractuel.
 - Le plan effectif d'un utilisateur est déterminé côté serveur à partir de son
   abonnement en base (voir le modèle de données complet dans
   [ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md)), jamais à partir d'une
@@ -164,19 +137,8 @@ Plans des maquettes (proposés, aucun paiement réel au lot 1) :
 
 ### Erreurs et cas limites
 
-- Un visiteur déconnecté ouvre systématiquement l'éditeur en mode démo
-  (blocs, câblage, simulateur ; compilation, téléversement, cloud et import
-  .ino/.hex désactivés, demande Nicolas 2026-12-17, [ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)).
-  Connecté, les droits suivent le plan réel : Découverte compile/téléverse
-  avec cloud limité, Maker ajoute cloud illimité, import .ino/.hex et
-  partage, Classe & Pro ajoute les classes, propriétaire illimité.
-- Si un service payant (Cognito, MySQL, Stripe, Abby) est indisponible, la home et
-  l'éditeur démo doivent rester utilisables ; seuls les écrans de compte sont
-  dégradés, avec un message explicite. Session injoignable : démo fermée par
-  défaut jusqu'à preuve de connexion.
-- Les prix affichés tant que Stripe est en mode test ne déclenchent aucun paiement
-  réel et doivent être présentés comme des offres à venir, comme le bandeau actuel
-  « Éditeur gratuit / Offres à venir ».
+- L’accès direct à `/editor/` applique les mêmes droits que le lien de démonstration. La session détermine les droits, indépendamment de `demo=1` ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)).
+- Si la session initiale ne peut pas être vérifiée, la démo laisse les projets enregistrés sur l’appareil intacts. Une panne de synchronisation après connexion conserve la copie locale ([SPEC-79](79-editeur-cloud-synchronisation.md)).
 
 ### Prix TTC et essai paramétrés par le propriétaire (2026-12-17, ADR-0031)
 
@@ -203,24 +165,11 @@ par `/api/pricing` (Découverte : 3 projets cloud, historique
 
 ## Contraintes et limites
 
-- Lot 1 = branche `feat/saas-nuxt4` + specs/ADR + squelette Nuxt 4. **Adaptation complète réalisée ensuite (2026-12-16)** : code migré en structure Nuxt 4 idiomatique (`app/` pages/composants/stores/composables/services/assets, `shared/` types+données, `server/` API), ancien socle Vite (`src/`, `index.html`, `vite.config.ts`) supprimé, landing/éditeur/docs en pages Nuxt natives. Limite connue : éditeur et docs client-only, donc métadonnées Open Graph par page posées côté client (`useSeoMeta`) et non dans le HTML serveur — portage serveur à prévoir.
-  Cognito, Stripe, Abby, base de données et déploiement réels sont des lots
-  ultérieurs ; rien dans cette spec ne doit être lu comme déjà implémenté.
-- `main` est gelée pendant le chantier ; la branche SaaS ne publie rien sur
-  `gh-pages`.
-- Conversion cible : Nuxt 4 + Pinia + Vitest + Playwright
-  ([ADR-0024](../adr/0024-nuxt4-full-stack-saas.md)).
-- Le domaine public du SaaS (site Alwaysdata dédié) est **à choisir** ; tout nom de
-  domaine cité dans les maquettes ou exemples n'est qu'un exemple.
+L’API contrôle les opérations cloud. Web Serial requiert un navigateur compatible et l’autorisation d’accéder au port. L’activation des services externes dépend de la configuration de l’environnement.
 
 ## Validation
 
-Au lot 1, validation documentaire : cohérence croisée SPEC-73 à SPEC-78 et
-ADR-0024 à ADR-0029, frontmatter et sections conformes à
-[../TEMPLATE.md](../TEMPLATE.md), index [../README.md](../README.md) à jour.
-Aux lots ultérieurs : tests Vitest et Playwright couvrant le cœur gratuit sans
-compte, les plafonds par plan et la retombée Découverte après annulation, avant
-toute annonce de disponibilité.
+Comparer les droits de chaque plan dans [les tests unitaires](../../tests/unit/editorRights.test.ts) et vérifier les restrictions de [l’éditeur en démo](../../tests/components/editorDemo.test.ts). Contrôler que les prix de l’accueil et du dashboard correspondent à `/api/pricing` pour la même configuration.
 
 ## Références
 
@@ -232,21 +181,5 @@ toute annonce de disponibilité.
 [SPEC-78 — Déploiement Alwaysdata](78-deploiement-alwaysdata.md) ·
 [ADR-0024 — Nuxt 4 full-stack](../adr/0024-nuxt4-full-stack-saas.md) ·
 [ADR-0026 — MySQL Alwaysdata + Drizzle (modèle de données)](../adr/0026-mysql-alwaysdata-drizzle.md) ·
-[ADR-0029 — Séparation dashboard client / super admin](../adr/0029-separation-dashboard-client-super-admin.md)
-
-
-### Maquettes implémentées (2026-12-17)
-
-À la demande de Nicolas (« maintenant implémente toutes les maquettes à
-l'identique »), les quatre onglets de la maquette SaaS sont implémentés sur la
-branche : home avec section prix et bascule mensuel/annuel −20 %
-(`app/components/landing/PricingSection.vue`, partagée avec la page
-`/abonnements`), FAQ prix (comparatif fusionné dans les cartes le 2026-12-18, ADR-0035), plan présélectionné à
-travers inscription/confirmation/connexion jusqu'à « Mon abonnement » du
-dashboard client, dashboard et administration super admin alignés sur la
-maquette (sidebar groupée 228 px, palette slate, cartes radius 12) branchés
-sur les vraies données. Le redesign des blocs n'est **pas implémenté** : il
-reste en attente du choix de Nicolas entre A (Studio Pro), B (Puzzle) et
-C (Circuit PCB), et l'éditeur de code graphique conserve son rendu d'origine
-jusqu'à cette décision. Les données d'exemple de la maquette ne sont jamais
-affichées : seuls les chiffres réels de l'API le sont.
+[ADR-0029 — Séparation dashboard client / super admin](../adr/0029-separation-dashboard-client-super-admin.md) ·
+[Droits de l’éditeur](../../shared/saas/editorRights.ts) · [Plans](../../shared/saas/plans.ts)

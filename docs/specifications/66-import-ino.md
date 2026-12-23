@@ -2,15 +2,15 @@
 id: SPEC-66
 titre: "SPEC-66 — Import d'un sketch `.ino` vers les blocs"
 type: specification
-statut: en cours
-mise_a_jour: 2026-12-18
+statut: "implémenté"
+mise_a_jour: "2026-12-23"
 ---
 
 # SPEC-66 — Import d'un sketch `.ino` vers les blocs
 
 ## Contexte
 
-ArduinoBlock Studio génère un sketch C++ à partir d'un arbre de blocs (`app/services/arduinoCode.ts`, voir [SPEC-17](17-generation-arduino.md)), et l'exporte en `.ino` ([SPEC-18](18-export-ino.md)). Le chemin inverse n'existe pas : un sketch écrit à la main ou dans l'IDE Arduino ne peut pas être repris dans l'éditeur visuel. Cette spécification définit l'import d'un fichier `.ino` vers des blocs, avec un sous-ensemble C++ explicite, un rapport d'import sans perte silencieuse, et un aller-retour vérifiable par régénération.
+ArduinoBlock Studio génère un sketch C++ à partir d'un arbre de blocs (`app/services/arduinoCode.ts`, voir [SPEC-17](17-generation-arduino.md)), et l'exporte en `.ino` ([SPEC-18](18-export-ino.md)). Cette spécification définit l'import d'un fichier `.ino` vers des blocs, avec un sous-ensemble C++ explicite, un rapport d'import sans perte silencieuse, et un aller-retour vérifiable par régénération.
 
 Le flux d'entrée est contraint par [ADR-0022](../adr/0022-import-creation-projet-uniquement.md) : l'import n'a lieu qu'à la création d'un nouveau projet. Le parser retenu est décrit par [ADR-0021](../adr/0021-choix-parser-import-ino.md).
 
@@ -26,24 +26,18 @@ Le flux d'entrée est contraint par [ADR-0022](../adr/0022-import-creation-proje
 
 ### Comportement
 
-#### Point d'entrée unique : la création de projet
+#### Création depuis l’éditeur ou le dashboard
 
-L'import est proposé uniquement dans la modale « Mes projets » (`app/components/ProjectsModal.vue`), dans la zone de création, à côté de « projet vide » et des exemples : un seul bouton « Importer .ino/.hex » et un seul champ fichier acceptant les deux extensions (demande Nicolas 2026-12-18 ; le `.hex` est défini par [SPEC-67](67-import-hex.md)). Le comportement suit l'extension du fichier choisi : `.ino` → import sketch (cette spec), `.hex` → import firmware, toute autre extension → erreur claire nommant l'extension refusée, sans aperçu ni projet créé. Le sélecteur de fichier local accepte un seul fichier, 2 Mo maximum comme l'import JSON de [SPEC-56](56-gestion-projets.md). L'import reste réservé aux plans Maker et Classe & Pro : bouton désactivé et garde dans le handler en démo et en Découverte.
+L’import est réservé aux comptes Maker, Classe & Pro et propriétaire. La démo et Découverte ne permettent pas cette opération. Chaque import crée un nouveau projet et préserve le projet ouvert.
 
-Le déroulement est le suivant :
+1. Dans [Mes projets](../../app/components/ProjectsModal.vue), un sélecteur commun accepte un fichier `.ino` ou `.hex` de 2 Mo maximum. L’éditeur présente le résultat avant confirmation, puis ouvre le nouveau projet.
+2. Le [dashboard](../../app/components/saas/ImportSketchModal.vue) reconstruit le fichier dans le navigateur avec [reconstructSketchImport](../../app/services/sketchImport.ts). Après validation, il envoie le nom et le contenu du projet à `POST /api/me/projects` avec `importSketch: true`. Le [serveur](../../server/api/me/[...path].ts) contrôle les droits avant la création.
 
-1. Lecture du fichier en local (`File.text()`), sans envoi réseau.
-2. Analyse par le service d'import (voir « Pipeline d'import ») : reconstruction des blocs et production du rapport d'import.
-3. Écran de prévisualisation dans la modale : nombre de blocs reconstruits, liste des lignes traduites par catégorie, rapport des lignes non traduisibles et des avertissements.
-4. Confirmation (« Créer le projet ») : un projet neuf est créé via `app/stores/projects.ts` (nouvel identifiant, nom dérivé du nom de fichier sans extension, tronqué à 80 caractères comme `createProject`), pré-rempli avec les blocs reconstruits, puis ouvert. « Annuler » abandonne l'import sans créer de projet.
-
-Le rapport d'import est affiché dans la modale et résumé par une notification ; il n'est pas persisté après fermeture de la modale, conformément à l'état non persistant hors projets ([ADR-0009](../adr/0009-etat-en-memoire.md)). Un sketch dont aucune ligne n'est traduisible peut tout de même donner lieu à un projet (setup et loop vides), uniquement après confirmation explicite de l'utilisateur face au rapport.
-
-Il n'existe aucun bouton d'import dans l'éditeur, le panneau de code, l'en-tête ou le simulateur d'un projet déjà ouvert. Un projet existant n'est jamais modifié, fusionné ni écrasé par un import.
+Dans l’éditeur, le rapport permet de confirmer une traduction partielle. Le dashboard refuse toute ligne non traduite ou une reconstruction vide. Il affiche au plus cinq lignes en erreur. Les simples avertissements restent compatibles avec la création.
 
 #### Pipeline d'import
 
-Le service à créer `app/services/inoImport.ts` expose une fonction pure `parseIno(source: string): InoImportResult` (nom de travail ; l'agent d'implémentation confirme le nom dans le code) :
+Le service `app/services/inoImport.ts` expose `parseIno(source: string): InoImportResult`.
 
 1. **Tokenisation** : suppression des commentaires (ils ne sont pas représentés dans le modèle de blocs et ne sont pas repris), reconnaissance des littéraux (nombres, chaînes, caractères), des identifiants, des mots-clés et des opérateurs. Les directives de préprocesseur (`#include`, `#define`, `#ifdef`) sont traitées séparément, jamais comme du code.
 2. **Analyse syntaxique** : parser récursif-descent du sous-ensemble (voir [ADR-0021](../adr/0021-choix-parser-import-ino.md)), produisant un arbre syntaxique intermédiaire avec la position (ligne) de chaque nœud, nécessaire au rapport.
@@ -51,7 +45,7 @@ Le service à créer `app/services/inoImport.ts` expose une fonction pure `parse
 4. **Validation** : application des invariants du store (`app/stores/workspace.ts`) et des règles de types ([SPEC-46](46-validation-stricte-types-valeurs.md)). Toute violation bloque le bloc concerné et reclasse sa ligne en « non traduisible » avec motif, au lieu d'être corrigée silencieusement.
 5. **Rapport** : production de `InoImportResult` : `{ blocks, translatedCount, untranslated: [{ line, source, reason }], warnings: [{ line, message }], libraries: string[] }` (forme de travail).
 
-L'import échoue globalement (aucun projet créé) uniquement en cas d'erreur bloquante : fichier illisible, taille dépassée, erreur de syntaxe empêchant toute analyse, ou absence de `setup()` et de `loop()`. Un sketch sans `setup()` ni `loop()` n'est pas un sketch Arduino valide pour cet import.
+Dans l’éditeur, l’import échoue globalement (aucun projet créé) uniquement en cas d'erreur bloquante : fichier illisible, taille dépassée, erreur de syntaxe empêchant toute analyse, ou absence de `setup()` et de `loop()`. Un sketch sans `setup()` ni `loop()` n'est pas un sketch Arduino valide pour cet import.
 
 #### Table de correspondance C++ → `BlockKey`
 
@@ -150,7 +144,7 @@ Le rapport distingue trois niveaux, sans perte silencieuse :
 - Les identifiants de blocs sont régénérés à l'import ; les identifiants d'origine du sketch (noms de variables, de fonctions) sont conservés comme noms de symboles, après retrait des préfixes `ab_*`.
 - L'ordre des déclarations globales est préservé : les blocs `variable` / `constant` globaux sont placés avant `setup` dans l'arbre, dans l'ordre du fichier.
 - Les fonctions utilisateur sont reconstruites comme onglets de fonctions (`function_def` racines, voir [SPEC-39](39-onglets-fonctions.md)) ; un appel vers une fonction définie après son point d'appel reste valide (résolution en deux passes).
-- Les broches et débits hors des options proposées par les définitions de blocs (`shared/data/blocks.ts`) sont conservés dans le champ du bloc et signalés par un avertissement ; l'éditeur n'en proposera qu'un sous-ensemble lors d'une ré-édition manuelle. (Point ouvert pour l'agent d'implémentation : confirmer que le store accepte ces valeurs hors options ; sinon la ligne devient non traduisible.)
+- Les broches et débits hors des options proposées par les définitions de blocs (`shared/data/blocks.ts`) sont conservés dans le champ du bloc et signalés par un avertissement ; l'éditeur n'en proposera qu'un sous-ensemble lors d'une ré-édition manuelle.
 - L'import ne modifie jamais le fichier source et ne déclenche ni compilation ni simulation ni téléversement.
 
 ### Erreurs et cas limites
@@ -174,26 +168,26 @@ Le sketch `distributeur_croquettes.ino` (projet Arduino réel : Uno + NEMA 17 + 
 
 - **Traduisible** : la douzaine de constantes de broches et de réglages (`const int PIN_STEP = 3;`, `const int DOSE_MIN = 50;`, `const float SEUIL_RESTANT_G = 5.0;`), les variables d'état (`int doseCible`, `bool modeReglage`, `unsigned long dernierAffichage`), `pinMode` / `digitalWrite` de `setup()`, `delay(2000)`, `delay(400)`, `Serial.begin(9600)`, les `if` / `else` de `loop()`, la boucle `for (int i = 0; i < 2; i++)`, `constrain(doseCible, DOSE_MIN, DOSE_MAX)`, `millis() - dernierClicEncodeur > 300`, `EEPROM.get` / `EEPROM.put` (avec avertissement), les fonctions `bip(int nb, int dureeMs = 120)` — le paramètre par défaut n'a pas d'équivalent dans le modèle et rend la déclaration non traduisible en l'état —, `tournerVis(int nbPas)` et `distribuer()` (corps partiellement traduisible).
 - **Non traduisible** : les objets de bibliothèques tierces (`RTC_DS3231`, `LiquidCrystal_I2C`, `HX711`) et tous leurs appels (`rtc.now()`, `lcd.setCursor(...)`, `balance.get_units(...)`), `String messageStatut`, les tableaux de chaînes et `snprintf`, le type `DateTime`, `attachInterrupt(..., isrEncodeur, FALLING)` (la fonction ISR elle-même est traduisible, pas sa liaison d'interruption), `delayMicroseconds(800)`, `while (true)` à corps d'attente dans `setup()` (`while (1);` après l'erreur RTC), `volatile int encodeurDelta`.
-- Ce cas montre que l'import partiel avec rapport est le comportement normal pour du code réel : le projet créé contient la structure traduisible, le reste est listé et rien n'est perdu silencieusement.
+- Dans l’éditeur, ce cas montre que l’import partiel avec rapport est le comportement normal pour du code réel : le projet créé contient la structure traduisible, le reste est listé et rien n'est perdu silencieusement.
 
 ## Contraintes et limites
 
-- **Import uniquement à la création d'un projet** ([ADR-0022](../adr/0022-import-creation-projet-uniquement.md)). Aucune action d'import n'existe dans un projet déjà ouvert ou contenant des blocs : pas de bouton dans l'éditeur, le panneau de code, l'en-tête ou le simulateur. La modale de nouveau projet est le seul point d'entrée.
+- Les deux parcours appliquent [ADR-0022](../adr/0022-import-creation-projet-uniquement.md). Aucun import ne fusionne les blocs avec un projet existant.
 - L'import ne couvre que le sous-ensemble C++ de la table de correspondance. Il n'est pas un parseur C++ général : pas de classes, pas de templates, pas de pointeurs, pas de références, pas de `struct`, pas de `String`, pas de préprocesseur conditionnel.
 - Le sous-ensemble est volontairement asymétrique avec la génération : le générateur émet des constructions (helpers `ab_*`, colles de temporisation) que l'import reconnaît sans les exposer comme blocs.
-- L'import est 100 % front-end, sans serveur : le fichier est lu localement et n'est jamais téléversé.
+- Le fichier source reste dans le navigateur. La création cloud transmet le projet reconstruit.
 - Les commentaires du sketch d'origine sont abandonnés (non représentés dans le modèle de blocs).
-- La limite de 50 projets locaux et de 2 Mo par fichier importé ([SPEC-56](56-gestion-projets.md)) s'applique aussi à l'import `.ino`.
+- Le plafond de 50 projets locaux concerne l’éditeur ([SPEC-56](56-gestion-projets.md)). Le dashboard applique les limites du compte. Les deux parcours limitent le fichier à 2 Mo.
 - Le simulateur reste pédagogique ([ADR-0007](../adr/0007-simulation-pedagogique.md)) : un programme importé n'est pas plus simulé matériellement qu'un programme construit à la main.
 
 ## Validation
 
-- Tests unitaires à créer dans `tests/unit/inoImport.test.ts` (voir `docs/exigences-tests/spec66-u01.md` à `spec66-u08.md`) : aller-retour Blink et sketch généré par le Studio, correspondance broches/série, types exacts des variables/constantes/fonctions, lignes non traduisibles listées, retrait des préfixes `ab_*` et exclusion des helpers, boucles et chaînes conditionnelles, rejet des incompatibilités de type, refus des fichiers de plus de 2 Mo.
-- Tests de composant à créer dans `tests/components/projectsImport.test.ts` (voir `docs/exigences-tests/spec66-c01.md` et `spec66-c02.md`) : choix d'import dans la modale de création, prévisualisation du rapport avant création.
-- Test E2E à créer dans `tests/e2e/import.spec.ts` (voir `docs/exigences-tests/spec66-e01.md`) : création d'un projet depuis un fichier `.ino` et ouverture du workspace reconstruit.
+- Tests unitaires dans `tests/unit/inoImport.test.ts` (voir `docs/exigences-tests/spec66-u01.md` à `spec66-u08.md`) : aller-retour Blink et sketch généré par le Studio, correspondance broches/série, types exacts des variables/constantes/fonctions, lignes non traduisibles listées, retrait des préfixes `ab_*` et exclusion des helpers, boucles et chaînes conditionnelles, rejet des incompatibilités de type, refus des fichiers de plus de 2 Mo.
+- Tests de composant dans `tests/components/projectsImport.test.ts` (voir `docs/exigences-tests/spec66-c01.md` et `spec66-c02.md`) : choix d'import dans la modale de création, prévisualisation du rapport avant création.
+- Test E2E dans `tests/e2e/import.spec.ts` (voir `docs/exigences-tests/spec66-e01.md`) : création d'un projet depuis un fichier `.ino` et ouverture du workspace reconstruit.
 - Validation par aller-retour : pour tout sketch généré par le Studio (export `.ino` de [SPEC-18](18-export-ino.md)), importer puis régénérer avec `generateArduinoCode(blocks)` doit produire un code identique au sketch d'origine à l'exception des espaces, des commentaires et des marqueurs `ABS-MAP`. Pour un sketch externe, l'aller-retour ne porte que sur les lignes traduites.
 - Cas de référence : importer `distributeur_croquettes.ino` et vérifier que les lignes listées en « Traduisible » ci-dessus produisent des blocs et que les lignes « Non traduisible » figurent toutes dans le rapport.
-- Les tests ci-dessus n'existent pas encore au moment de la rédaction de cette spécification : aucun succès de test n'est affirmé ici. Exécuter `npm run typecheck`, `npm run test:unit`, `npm run test:components`, `npm run test:requirements:check`, `npm run build` et `npm run test:e2e` après implémentation.
+- Vérifier les refus et les reconstructions du dashboard dans [sketchImport.test.ts](../../tests/unit/sketchImport.test.ts).
 
 ## Références
 

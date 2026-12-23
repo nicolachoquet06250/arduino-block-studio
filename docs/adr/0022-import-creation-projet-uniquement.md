@@ -3,7 +3,7 @@ id: ADR-0022
 titre: "ADR-0022 — Import `.ino` et `.hex` uniquement à la création de projet"
 type: adr
 statut: adopté
-mise_a_jour: 2026-12-10
+mise_a_jour: "2026-12-23"
 ---
 
 # ADR-0022 — Import `.ino` et `.hex` uniquement à la création de projet
@@ -20,7 +20,7 @@ Consigner la contrainte « import uniquement à la création de projet », ses r
 
 ### Décision constatée
 
-Le choix d'importer un fichier `.ino` ou `.hex` se présente uniquement dans le flux de création de projet (modale « Mes projets », `app/components/ProjectsModal.vue`, à côté de « projet vide » et des exemples). L'import crée un projet neuf pré-rempli avec les blocs reconstruits. Il n'existe aucune action d'import dans un projet déjà ouvert ou contenant des blocs : pas de bouton dans l'éditeur, le panneau de code, l'en-tête ou le simulateur.
+Un import `.ino` ou `.hex` crée toujours un nouveau projet. Il ne remplace ni ne fusionne les blocs du projet ouvert. L’import est réservé aux comptes Maker, Classe & Pro et propriétaire. La démo et Découverte ne permettent pas cette opération.
 
 ### Justification
 
@@ -32,9 +32,9 @@ Le choix d'importer un fichier `.ino` ou `.hex` se présente uniquement dans le 
 
 ### Conséquences
 
-- **Interface** : un seul point d'entrée, dans la modale de nouveau projet. Les choix « Importer un fichier `.ino` » et « Importer un fichier `.hex` » y sont présentés au même niveau que « projet vide » et les exemples, avec une prévisualisation (blocs reconstruits + rapport d'import) avant confirmation.
+- [Mes projets](../../app/components/ProjectsModal.vue) affiche une prévisualisation et attend la confirmation. Le [dashboard](../../app/components/saas/ImportSketchModal.vue) reconstruit le fichier dans le navigateur avec [reconstructSketchImport](../../app/services/sketchImport.ts). Après validation, il envoie le nom et le contenu du projet à `POST /api/me/projects` avec `importSketch: true`. Le [serveur](../../server/api/me/[...path].ts) contrôle les droits avant la création.
 - **Flux utilisateur** : pour reprendre un sketch dans un projet existant, l'utilisateur crée un projet importé puis y recopie manuellement ce qui lui manque, ou repart du projet importé. Cette friction est assumée : elle est le prix de l'absence de perte de données.
-- **Implémentation** : le store des projets expose une création à partir d'un import (`createProjectFromIno` / `createProjectFromHex`, noms de travail) ; aucune méthode de fusion ou de remplacement n'est ajoutée au store du workspace (`app/stores/workspace.ts`).
+- Dans l’éditeur, `createProjectFromIno` et `createProjectFromHex` créent le projet local. Le dashboard refuse les traductions partielles avant tout appel de création.
 - **Tests** : les tests d'import portent sur la création (modale, store des projets) et jamais sur la mutation d'un workspace existant.
 
 ### Autres options
@@ -45,11 +45,11 @@ Le choix d'importer un fichier `.ino` ou `.hex` se présente uniquement dans le 
 
 ## Contraintes et limites
 
-Cette ADR consigne une décision prise avant implémentation : l'interface décrite n'existe pas encore au moment de la rédaction. La décision ne préjuge pas d'une éventuelle fusion assistée dans une version future ; si elle était envisagée, elle ferait l'objet d'une nouvelle ADR et d'une spécification dédiée.
+Les deux interfaces partagent la règle de création. Seul l’éditeur permet de confirmer une traduction partielle du C++ après lecture du rapport.
 
 ## Validation
 
-Tests de composant dans `tests/components/projectsImport.test.ts` (voir `docs/exigences-tests/spec66-c01.md` et `spec67-c01.md`) : la modale de création propose l'import, et aucun contrôle d'import n'apparaît dans l'éditeur d'un projet ouvert. Les tests n'existent pas encore : aucun succès n'est affirmé ici.
+Vérifier la prévisualisation dans [projectsImport](../../tests/components/projectsImport.test.ts), le refus des reconstructions incomplètes dans [sketchImport](../../tests/unit/sketchImport.test.ts) et la conservation du projet initial après import.
 
 ## Références
 

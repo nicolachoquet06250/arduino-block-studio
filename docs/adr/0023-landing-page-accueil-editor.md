@@ -3,12 +3,16 @@ id: "ADR-0023"
 titre: "ADR-0023 — Landing page en racine, éditeur sur /editor, routage par pathname"
 type: "adr"
 statut: "adopté"
-mise_a_jour: "2026-12-11"
+mise_a_jour: "2026-12-23"
 ---
 
 # ADR-0023 — Landing page en racine, éditeur sur /editor, routage par pathname
 
 ## Contexte
+
+**Portée actuelle.** La séparation des URL reste en vigueur. [ADR-0024](0024-nuxt4-full-stack-saas.md) remplace le routage manuel par les pages Nuxt. L’[accueil](../../app/pages/index.vue) est rendu côté serveur. L’[éditeur](../../app/pages/editor.vue) et la [documentation](../../app/pages/docs/[[...slug]].vue) fonctionnent côté client.
+
+### Contexte historique de la version statique
 
 La racine du site servait directement l'éditeur. Pour présenter et commercialiser
 ArduinoBlock Studio, la page d'accueil doit devenir une landing page, et l'éditeur doit
@@ -23,9 +27,9 @@ racine et l'éditeur sur `/editor`, en gardant le site 100 % statique.
 
 ## Description
 
-### Décision constatée
+### Décision initiale sous Vite
 
-- Routage par `pathname` dans `app/app.vue`, en suivant le pattern `/docs` déjà en place,
+- Routage par `pathname` dans l’ancien point d’entrée, en suivant le pattern `/docs` déjà en place,
   sans vue-router :
   - racine (base seule, avec ou sans slash final) → `LandingPage.vue` en lazy ;
   - `base + 'editor'` et `base + 'editor/'` → l'éditeur actuel (`App`) ;
@@ -72,19 +76,12 @@ racine et l'éditeur sur `/editor`, en gardant le site 100 % statique.
 
 ## Contraintes et limites
 
-Cette décision suppose que le build émet bien `dist/editor/index.html` (vérifié par
-`verify-pages-bundle.mjs` et le workflow) et que GitHub Pages sert les `index.html`
-des sous-dossiers. La capture de l'éditeur affichée sur la landing est un actif
-statique à maintenir à jour. Les tarifs de la landing sont des propositions, sans
-système de paiement derrière.
+Le mécanisme de génération des pages statiques décrit ci-dessus concernait GitHub Pages. Nuxt résout les routes à partir de `app/pages/`.
 
 ## Validation
 
-`npm run test:requirements:check`, `npm run typecheck`, `npm run test:components`,
-`npm run test:coverage`, `npm run build`, tests E2E (dont `landing.spec.ts` et
-`docs.spec.ts`), et vérification des fichiers `dist/index.html` et
-`dist/editor/index.html` après build.
+Ouvrir directement puis actualiser `/`, `/editor/` et `/docs/`. Vérifier que chaque adresse conserve la page attendue et que le titre de l’éditeur mène à l’accueil.
 
 ## Références
 
-[SPEC-68](../specifications/68-landing-page.md) · [`main.ts`](../../app/app.vue) · [`vite.config.ts`](../../vite.config.ts) · [`socialMetadata.ts`](../../shared/services/socialMetadata.ts) · [`verify-pages-bundle.mjs`](../../scripts/verify-pages-bundle.mjs) · [Workflow](../../.github/workflows/coverage.yml) · [ADR-0011](0011-branche-build-github-pages.md)
+[SPEC-68](../specifications/68-landing-page.md) · [Configuration Nuxt](../../nuxt.config.ts) · [ADR-0011](0011-branche-build-github-pages.md)

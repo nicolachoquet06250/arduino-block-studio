@@ -2,42 +2,32 @@
 id: ADR-0009
 titre: "ADR-0009 — État temporaire sans persistance"
 type: adr
-statut: adopté
-mise_a_jour: 2026-10-14
+statut: "remplacé"
+mise_a_jour: "2026-12-23"
 ---
 
 # ADR-0009 — État temporaire sans persistance
 
 ## Contexte
 
-Aucune couche de sauvegarde ou import de projet n’existe dans le code courant.
+L’éditeur initial ne possédait aucune couche de sauvegarde. Cette décision a été remplacée pour les comptes connectés par [SPEC-56](../specifications/56-gestion-projets.md) et [ADR-0030](0030-synchronisation-cloud-local-first.md).
 
 ## Objectifs
 
-Consigner une décision architecturale déjà observable dans le code et ses compromis.
+Conserver la trace du fonctionnement initial et délimiter le cas où l’état reste temporaire.
 
 ## Description
 
-### Décision constatée
-
-Conserver les blocs, les notifications, les tabs et les périphériques dans des refs Pinia en mémoire ; charger Blink par défaut à l’ouverture si vide.
-
-### Conséquences
-
-Complexité de stockage et de migration nulle pour l’instant ; rechargement de page = perte du programme modifié.
-
-### Autres options
-
-Ce constat décrit la version actuelle, et non un refus définitif de persistance dans les versions futures.
+Les blocs, onglets, notifications et périphériques résidaient en mémoire dans Pinia. L’éditeur chargeait Blink à l’ouverture si le programme était vide. Un rechargement perdait les modifications et aucune migration de stockage n’était nécessaire.
 
 ## Contraintes et limites
 
-Cette ADR documente la version actuelle : elle ne prouve pas qu’une discussion historique entre les alternatives a eu lieu.
+Seule la démo conserve les projets en mémoire sans lire ni écrire la bibliothèque locale ([ADR-0032](0032-editeur-demo-deconnecte-droits-plan.md)). Après vérification du compte, le [store des projets](../../app/stores/projects.ts) restaure la bibliothèque et distingue les projets locaux des copies synchronisées.
 
 ## Validation
 
-Rechercher l’absence de stockage dans `app/` et valider la condition de démarrage dans `App.vue`.
+Modifier un projet de démonstration et recharger la page. Vérifier que les modifications disparaissent et que la reconnexion retrouve les projets enregistrés auparavant.
 
 ## Références
 
-[App.vue](../../app/pages/editor.vue) · [Store](../../app/stores/workspace.ts)
+[Éditeur](../../app/pages/editor.vue) · [Store](../../app/stores/workspace.ts)

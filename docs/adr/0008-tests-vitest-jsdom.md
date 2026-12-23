@@ -3,7 +3,7 @@ id: ADR-0008
 titre: "ADR-0008 — Vitest, jsdom et Vue Test Utils"
 type: adr
 statut: adopté
-mise_a_jour: 2026-10-14
+mise_a_jour: "2026-12-23"
 ---
 
 # ADR-0008 — Vitest, jsdom et Vue Test Utils
@@ -40,4 +40,4 @@ Exécuter `npm run test:unit`, `npm run test:components`, `npm test`, `npm run t
 
 ## Références
 
-[vite.config.ts](../../vite.config.ts) · [Tests](../../tests/)
+[vitest.config.ts](../../vitest.config.ts) · [Tests](../../tests/)
