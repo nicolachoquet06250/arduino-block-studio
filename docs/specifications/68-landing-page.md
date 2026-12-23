@@ -3,7 +3,7 @@ id: "SPEC-68"
 titre: "Landing page commerciale, page d'accueil du site"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-22"
+mise_a_jour: "2026-12-23"
 ---
 
 # Landing page commerciale, page d'accueil du site
@@ -40,7 +40,7 @@ Donner aux utilisateurs connectés un accès direct à leurs projets et à la ge
 ### Tarifs et FAQ
 
 - Le composant `app/components/landing/PricingSection.vue` affiche les offres Découverte, Maker et Classe & Pro. Maker porte le badge « Le plus choisi ». Le comparatif détaillé indique notamment les quotas de projets et d’historique.
-- Le sélecteur Mensuel / Annuel met à jour le prix mensuel, le montant facturé et la période présélectionnée dans les liens. Le récapitulatif annuel utilise les prix de `/api/pricing`. La remise commune est affichée quand elle s’applique aux deux offres payantes.
+- Le sélecteur Mensuel / Annuel met à jour le prix mensuel, le montant facturé et la période présélectionnée dans les liens. Les cartes utilisent les prix de `/api/pricing` pour les deux périodes, sans récapitulatif supplémentaire en annuel. La remise commune est affichée quand elle s’applique aux deux offres payantes.
 - Les liens mènent à l’inscription ou à la gestion de l’abonnement selon la session. Le bouton du plan et de la période en cours est désactivé. L’éligibilité à l’essai dépend du compte.
 - L’accueil déconnecté présente quatre réponses ouvertes et repliables indépendamment. Les abonnés payants voient aussi les modalités du changement de plan et du prorata. Sur `/abonnements`, les cinq questions forment un accordéon exclusif.
 
@@ -52,10 +52,12 @@ Par défaut, « Système » suit les changements de `prefers-color-scheme` sans 
 
 En sombre, l’en-tête, l’introduction et les tarifs reprennent le fond de page `#0a0f1e`. La section « Des blocs au circuit » affiche trois étapes numérotées sur le même fond `#0b1220` que la période de facturation sélectionnée. Le bouton principal affiche du texte blanc sur `#00979d`.
 
-- Au-delà de 800 px, « prennent vie » apparaît en `#14b8a6` dans le titre blanc. Le bandeau « Éditeur gratuit » précède les tarifs.
+- Au-delà de 800 px, « prennent vie » apparaît en `#14b8a6` dans le titre blanc.
 - Jusqu’à 800 px, le titre reste entièrement blanc. Le lien de câblage affiche « Ouvrir l’éditeur de câblage → » sous la capture.
 
-En clair, l’introduction conserve son fond `#eef7f5`. Le bandeau et le libellé sous la capture restent masqués à toutes les largeurs.
+En clair, l’introduction conserve son fond `#eef7f5`. Le libellé sous la capture reste masqué à toutes les largeurs.
+
+Dans les deux thèmes, une ligne turquoise avec un losange central sépare le câblage des tarifs, sans texte ni bouton.
 
 ## Contraintes et limites
 

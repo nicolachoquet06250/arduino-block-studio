@@ -3,7 +3,7 @@ id: "COMP-TARIFS-06"
 titre: "Exigence de test — connecté Maker mensuel, bascule annuelle proposée avec prorata"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-22
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — connecté Maker mensuel, bascule annuelle proposée avec prorata
@@ -25,7 +25,7 @@ connecté Maker mensuel, bascule annuelle proposée avec prorata.
 
 - Fichier de test : [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - Nom / identification : `COMP-TARIFS-06: connecté Maker mensuel, bascule annuelle proposée avec prorata`
-- Résultat attendu : la vue annuelle et les cartes affichent le montant mensuel équivalent et le total TTC annuel. Le changement de période ouvre la gestion de l’abonnement existant. Revenir au mois rétablit le bouton désactivé du plan actuel.
+- Résultat attendu : en annuel, seules les cartes affichent le montant mensuel équivalent et le total TTC annuel. Le changement de période ouvre la gestion de l’abonnement existant. Revenir au mois rétablit le bouton désactivé du plan actuel.
 
 ## Contraintes et limites
 
