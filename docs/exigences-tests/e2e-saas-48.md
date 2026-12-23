@@ -3,7 +3,7 @@ id: "E2E-SAAS-48"
 titre: "Exigence de test — E2E-SAAS-48: ajout de rôle lent affiche le loader plein écran libellé, bloque la page, puis disparaît"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — E2E-SAAS-48: ajout de rôle lent affiche le loader plein écran libellé, bloque la page, puis disparaît
@@ -27,6 +27,8 @@ Valider automatiquement : E2E-SAAS-48: ajout de rôle lent affiche le loader ple
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-48: ajout de rôle lent affiche le loader plein écran libellé, bloque la page, puis disparaît`
 - Résultat attendu : Désignation retardée de 6 s : overlay couvrant tout le viewport avec « Ajout du rôle en cours… », `aria-busy=true`, capture jointe, clic sur un autre onglet sans effet, puis loader disparu et note de synchronisation Cognito affichée ; rôle de test révoqué en nettoyage.
+
+Après « Désigner », vérifier le compte ciblé dans le dialogue puis confirmer. Le délai et le blocage des interactions commencent à la confirmation.
 
 ## Contraintes et limites
 

@@ -1,9 +1,9 @@
 ---
 id: "SPEC-91"
-titre: "Marque unique même taille partout, suffixe du titre Classe & Pro, dashboard chargé en SSR"
+titre: "Marque et suffixe du titre Classe & Pro, dashboard chargé en SSR"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-20"
+mise_a_jour: "2026-12-23"
 ---
 
 # Marque unique, suffixe du titre et dashboard SSR
@@ -29,7 +29,7 @@ puis les onglets apparaissaient après l'affichage).
 
 ## Objectifs
 
-- Même taille de logo et de titre sur toutes les pages, mesurée.
+- Dimensions de la marque vérifiées pour chaque page et chaque format d’écran.
 - Suffixe du titre réservé au plan Classe & Pro et au propriétaire,
   défini dans le dashboard, persisté, droits vérifiés serveur.
 - Header « Arduino Block - ICARE », footer « Arduino Block ICARE
@@ -40,19 +40,24 @@ puis les onglets apparaissaient après l'affichage).
 
 ## Description
 
-### Marque unique
+### Marque et variantes par écran
 
-- `app/components/BrandMark.vue` est la seule définition de la
-  marque (pictogramme `/brand/pictogramme.webp` + titre deux lignes
-  « Arduino Block [- suffixe] » / « Studio » ou « Doc »), utilisée
-  par tous les headers : home, `/abonnements` et pages publiques
-  (`LandingHeader`), dashboard et administration (`SaasShell`),
-  éditeur (`AppHeader`), documentation. Aucun header ne redéfinit
-  sa taille.
-- Dimensions fixes, identiques partout à largeur d'écran égale :
-  logo 44×44 px et titre 17 px en desktop, 36×36 px et 14 px en
-  mobile (≤ 800 px). Le texte reste visible en très petit écran
-  (ellipsis si le suffixe est long), il ne disparaît plus.
+- Par défaut, `app/components/BrandMark.vue` affiche le pictogramme et le titre sur deux lignes, « Arduino Block [- suffixe] » puis « Studio ».
+- Sur l’accueil et `/abonnements`, `LandingHeader` utilise la variante `public-design`. La première ligne s’écrit « ArduinoBlock [- suffixe] ». Le pictogramme de 44 × 44 px et les deux lignes en 17 px gardent les mêmes dimensions sur mobile.
+- `app/pages/docs/[[...slug]].vue` utilise `BrandMark` avec `public-design` pour afficher le pictogramme de l’accueil en 44 × 44 px sur tous les écrans. La page fournit au composant son propre texte à droite du pictogramme via le slot par défaut. Le titre « Arduino Block [- suffixe] Studio » en 16 px gras surmonte le sous-titre « Documentation et référence des blocs » en 12 px. L’ensemble renvoie vers l’accueil.
+  Si le suffixe est tronqué, le lien garde son nom accessible complet. Les actions passent à la ligne quand la largeur disponible ne permet plus de les afficher à côté du titre.
+- Dans les espaces client et administration, [DashboardHeader.vue](../../app/components/saas/DashboardHeader.vue)
+  utilise la variante `dashboard` de [BrandMark.vue](../../app/components/BrandMark.vue).
+  Au-delà de 800 px, le navigateur affiche le logo complet
+  `/figma-dashboard/logo.png` en 52 × 45 px. Le titre « Arduino Block [- suffixe] Studio »
+  en 18 px surmonte la mention « Mon espace client » ou « Administration de la plateforme » en 12 px.
+  Jusqu’à 800 px inclus, l’élément `picture` sélectionne
+  `/figma-public/pictogramme.png` en 28 × 28 px et le titre passe à 15 px.
+  Le sous-titre reste accessible aux lecteurs d’écran.
+- Sur la page de connexion et dans l’éditeur, le logo
+  mesure 44 × 44 px et le titre est en 17 px. Jusqu’à 800 px de large, ces
+  dimensions passent à 36 × 36 px et 14 px. Un suffixe long est tronqué
+  visuellement.
 - Les écrans de chargement statiques (éditeur, VR) n'affichent plus
   le suffixe codé en dur : « Arduino Block » / « Studio ».
 
@@ -126,10 +131,11 @@ Unitaires `tests/unit/saasTitleSuffix.test.ts`
 `04`), e2e `E2E-SAAS-52` (HTML initial de chaque onglet sans
 « Chargement… », redirection déconnecté, suffixe ICARE défini en
 Préférences, header/footer home/éditeur/docs/dashboard, effacement)
-et `E2E-SAAS-53` (logo/titre mesurés identiques home, abonnements,
-connexion, documentation, éditeur, dashboard, admin ; champ
-verrouillé et refus 403 en Maker). Validations complètes et CI de
-la PR #112.
+et [E2E-SAAS-53](../exigences-tests/e2e-saas-53.md) (dimensions de la marque
+sur l’accueil, les abonnements, la connexion, la documentation, l’éditeur,
+le dashboard et l’administration, champ verrouillé et refus 403 en Maker).
+Dans les préférences du dashboard, le test vérifie aussi le chemin de
+l’image sélectionnée par le navigateur via `currentSrc` après son décodage.
 
 ## Références
 

@@ -328,9 +328,6 @@ pre { white-space:pre; }
   }
 }
 
-/* Only visible while an actual touch/pen drag is active. */
-[data-touch-target] { outline:2px dashed var(--color-brand-500) !important; outline-offset:2px; }
-
 /* Pages légales éditables (SPEC-84) : rendu markdown client, aperçu et
    mode visuel de l'éditeur partagent exactement ce thème. Conteneur plat,
    jamais de carte imbriquée. */

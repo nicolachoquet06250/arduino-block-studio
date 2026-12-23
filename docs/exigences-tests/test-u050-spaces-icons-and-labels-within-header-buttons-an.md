@@ -28,7 +28,7 @@ Le test **TEST-U050** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Nom / identification : `spaces icons and labels within header buttons, and the two brand blocks`
 - Classification : test de composants (Vitest + Vue Test Utils)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
-- Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
+- Résultat attendu : le pictogramme et le nom sont séparés par 10 px dans l’éditeur et 12 px dans la variante publique. Les boutons conservent leurs espacements.
 
 Le nouveau pictogramme et son mot-symbole conservent un espacement de **8 px** dans `.brandLogo`. La séparation des actions d'en-tête reste de 12 px ; les boutons conservent leurs propres espacements.
 

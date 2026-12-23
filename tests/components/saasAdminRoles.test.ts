@@ -6,8 +6,8 @@ import AdminPage from '~/pages/admin.vue'
 
 // SPEC-86 : onglet « Super admins & rôles » — groupe Cognito du même
 // nom affiché, note serveur de synchronisation affichée telle quelle
-// (succès comme avertissement partiel), règle expliquée, pas de carte
-// imbriquée (section plate).
+// (succès comme avertissement partiel), règle expliquée et confirmation
+// obligatoire avant toute écriture.
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 function mountAdmins(postResult: any) {
@@ -36,13 +36,16 @@ function mountAdmins(postResult: any) {
     return null
   })
   vi.stubGlobal('$fetch', fetchMock)
+  vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('useSeoMeta', vi.fn())
   vi.stubGlobal('useRoute', () => ({ query: { tab: 'admins' }, fullPath: '/admin?tab=admins' }))
   vi.stubGlobal('navigateTo', vi.fn())
   const wrapper = mount(AdminPage, {
     global: {
-      stubs: { SaasShell: { template: '<main><slot /></main>' } },
-      // $fetch des gestionnaires inline du template (propriété Nuxt).
+      stubs: {
+        SaasShell: { template: '<div><slot name="dashboard" /></div>' },
+        AdminFrame: { template: '<div><slot /></div>' },
+      },
       config: { globalProperties: { $fetch: fetchMock } },
     },
   })
@@ -59,6 +62,10 @@ describe('administration rôles et groupes Cognito (SPEC-86)', () => {
     expect(wrapper.text()).toContain('attribuer un rôle ajoute la personne au groupe Cognito du même nom')
     expect(wrapper.text()).toContain('effet à sa prochaine connexion')
     expect(wrapper.text()).not.toContain('Pensez au groupe Cognito')
+    const owner = wrapper.findAll('li').find(row => row.text().includes('nicolas@exemple.fr'))
+    expect(owner).toBeDefined()
+    expect(owner!.find('button').exists()).toBe(false)
+    expect(wrapper.get('table[aria-label="Permissions par rôle"]').text()).toContain('Propriétaire seul')
   })
 
   it('COMP-SAAS-ROLES-02: désignation affiche la note serveur de synchronisation groupe', async () => {
@@ -72,6 +79,8 @@ describe('administration rôles et groupes Cognito (SPEC-86)', () => {
     await selects[0]!.setValue(7)
     await selects[1]!.setValue('support')
     await wrapper.get('form').trigger('submit')
+    expect(calls.some(x => x.options.method === 'POST')).toBe(false)
+    await wrapper.get('[data-admin-confirm]').trigger('click')
     await flushPromises(); await nextTick()
     const post = calls.find(x => x.url === '/api/admin/admins' && x.options.method === 'POST')
     expect(post!.options.body).toEqual({ userId: 7, role: 'support' })
@@ -84,6 +93,14 @@ describe('administration rôles et groupes Cognito (SPEC-86)', () => {
     const revoke = wrapper.findAll('button').find(b => b.text() === 'Révoquer')
     expect(revoke).toBeTruthy()
     await revoke!.trigger('click')
+    const dialog = wrapper.get('[role="dialog"]')
+    expect(dialog.text()).toContain('rita@exemple.fr')
+    await dialog.trigger('keydown', { key: 'Escape' })
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(wrapper.find('[data-admin-loader]').exists()).toBe(false)
+    await revoke!.trigger('click')
+    expect(calls.some(x => x.options.method === 'DELETE')).toBe(false)
+    await wrapper.get('[data-admin-confirm]').trigger('click')
     await flushPromises(); await nextTick()
     expect(calls.some(x => x.url === '/api/admin/admins/8' && x.options.method === 'DELETE')).toBe(true)
     expect(wrapper.text()).toContain('retiré du groupe Cognito « super-admin-readonly »')

@@ -1,10 +1,26 @@
 <script setup lang="ts">
 // Gestion enseignant des classes et codes de session (SPEC-81).
-// Le code en clair n'existe que dans `generatedCodes` (réponse unique
-// du serveur) : après rechargement, seul son suffixe est connu et la
-// rotation génère un nouveau code.
 import { reactive, ref } from 'vue'
-const props = defineProps<{ classes: any[], generatedCodes?: Record<number, string> }>()
+import { CLASS_SESSION_DURATIONS_HOURS, classSessionDurationHours } from '#shared/saas/classSession'
+import { dashboardTabPath } from '#shared/saas/dashboardTabs'
+import { voiceInitials } from '#shared/saas/voiceChannel'
+import ui from '~/assets/css/dashboard.module.css'
+
+interface Participant {
+  id: number
+  displayName: string
+  joinedAt?: string
+  leftAt?: string | null
+  projectCount: number
+}
+interface TeacherClass {
+  id: number
+  name: string
+  projectCount?: number
+  participants?: Participant[]
+  session?: { id: number, status: string, expiresAt: string, codeLast4: string } | null
+}
+const props = defineProps<{ classes: TeacherClass[], generatedCodes?: Record<number, string> }>()
 const emit = defineEmits<{
   create: [name: string]
   rename: [classId: number, name: string]
@@ -16,94 +32,144 @@ const emit = defineEmits<{
 const newClass = ref('')
 const durations = reactive<Record<number, number>>({})
 const renames = reactive<Record<number, string>>({})
+const duration = (id: number) => classSessionDurationHours(durations[id])
 const copied = ref<number | null>(null)
-async function copyCode(classId: number) {
-  const code = props.generatedCodes?.[classId]
-  if (!code) return
-  try { await navigator.clipboard.writeText(code); copied.value = classId } catch { copied.value = null }
+const copyError = ref<number | null>(null)
+async function copyCode(cl: TeacherClass) {
+  const code = props.generatedCodes?.[cl.id]
+  if (!code || !cl.session) return
+  copied.value = null; copyError.value = null
+  try { await navigator.clipboard.writeText(code); copied.value = cl.session.id }
+  catch { copyError.value = cl.session.id }
 }
-const expiry = (value: string) => new Date(value).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
-const statusLabel = (session: any) => !session ? 'Aucune session'
-  : session.status === 'active' ? `Session active jusqu'au ${expiry(session.expiresAt)}`
+const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' })
+const statusLabel = (session: TeacherClass['session']) => !session ? 'Aucune session'
+  : session.status === 'active' ? `Session active jusqu’au ${date.format(new Date(session.expiresAt))} (Paris)`
   : session.status === 'expired' ? 'Session expirée' : 'Session désactivée'
+const presentCount = (participants: Participant[]) => participants.filter(p => !p.leftAt).length
+const projectsLabel = (count = 0) => `${count} projet${count > 1 ? 's' : ''}`
 </script>
+
 <template>
-  <div :class="$style.wrap">
-    <form :class="$style.inline" @submit.prevent="emit('create', newClass); newClass = ''">
-      <input v-model="newClass" placeholder="Nom de la classe" required aria-label="Nom de la classe" />
-      <button :class="$style.primary">Créer la classe</button>
-    </form>
-    <p v-if="!classes.length">Aucune classe pour le moment : créez-en une, puis générez un code de session à fournir à vos élèves.</p>
-    <article v-for="cl in classes" :key="cl.id" :class="$style.classCard">
-      <div :class="$style.head">
-        <h3>{{ cl.name }}</h3>
-        <span :class="$style.badge">{{ cl.projectCount ?? 0 }} projet(s) de classe</span>
-      </div>
-      <p :class="$style.status" role="status">{{ statusLabel(cl.session) }}<span v-if="cl.session"> · code se terminant par {{ cl.session.codeLast4 }}</span></p>
-      <div v-if="generatedCodes?.[cl.id]" :class="$style.codeBox">
-        <span>Code à fournir à vos élèves :</span>
-        <strong :class="$style.code">{{ generatedCodes[cl.id] }}</strong>
-        <button type="button" @click="copyCode(cl.id)">{{ copied === cl.id ? 'Copié' : 'Copier le code' }}</button>
-        <small>Notez-le : pour des raisons de sécurité, il ne sera plus affiché après rechargement. En cas de perte, régénérez un code.</small>
-      </div>
-      <div :class="$style.inline">
-        <label>Durée
-          <select v-model.number="durations[cl.id]" :aria-label="`Durée de session pour ${cl.name}`">
-            <option :value="undefined">8 heures</option>
-            <option :value="2">2 heures</option>
-            <option :value="8">8 heures</option>
-            <option :value="24">24 heures</option>
-          </select>
-        </label>
-        <button type="button" :class="$style.primary" @click="emit('generate', cl.id, durations[cl.id] ?? 8)">
-          {{ cl.session ? 'Régénérer un code' : 'Générer un code de session' }}
-        </button>
-        <button v-if="cl.session?.status === 'active'" type="button"
-          @click="emit('toggle', cl.id, cl.session.id, false, durations[cl.id] ?? 8)">Désactiver la session</button>
-        <button v-else-if="cl.session" type="button"
-          @click="emit('toggle', cl.id, cl.session.id, true, durations[cl.id] ?? 8)">Activer la session</button>
-        <button v-if="cl.session?.status === 'active'" type="button"
-          @click="emit('openVoice', cl.id, cl.session.id)">Ouvrir le canal vocal (optionnel)</button>
-      </div>
-      <p v-if="cl.session?.status === 'active'">Canal vocal de la session : fenêtre séparée, <strong>strictement optionnel</strong> pour vous et vos élèves, micro demandé uniquement au clic de jonction, aucun enregistrement. Désactiver la session ferme le canal pour tout le monde.</p>
+  <div :class="ui.stack">
+    <article v-for="cl in classes" :key="cl.id" :class="ui.panel">
       <div>
-        <h4>Participants{{ cl.session ? ' de la session' : '' }}</h4>
-        <ul v-if="cl.participants?.length" :class="$style.list">
+        <h3 :class="ui.title">{{ cl.name }}</h3>
+        <p :class="ui.muted" role="status">
+          {{ statusLabel(cl.session) }}<span v-if="cl.session"> · Code se terminant par {{ cl.session.codeLast4 }}</span>
+          · <NuxtLink :class="ui.link" :to="dashboardTabPath('classProjects', '#classe-' + cl.id)">{{ projectsLabel(cl.projectCount) }} de classe</NuxtLink>
+        </p>
+      </div>
+      <div v-if="generatedCodes?.[cl.id]" :class="$style.codeBox">
+        <span>Code à fournir à vos élèves</span>
+        <div :class="ui.actions">
+          <strong :class="$style.code">{{ generatedCodes[cl.id] }}</strong>
+          <button type="button" :class="ui.primary" @click="copyCode(cl)">
+            {{ copied === cl.session?.id ? 'Copié' : 'Copier le code' }}
+          </button>
+        </div>
+        <p v-if="copyError === cl.session?.id" role="alert" :class="ui.error">Sélectionnez le code pour le copier manuellement.</p>
+        <p :class="ui.muted">Notez le code, il ne sera plus affiché après rechargement. En cas de perte, régénérez un code.</p>
+      </div>
+      <div v-if="cl.session" :class="$style.participants">
+        <div :class="ui.row">
+          <h4>Participants de la session</h4>
+          <span v-if="cl.session.status === 'active' && cl.participants?.length" :class="ui.muted">
+            {{ presentCount(cl.participants) }} / {{ cl.participants.length }} en session
+          </span>
+        </div>
+        <div v-if="cl.session.status === 'active' && cl.participants?.length" :class="$style.track" aria-hidden="true">
+          <div :style="{ width: presentCount(cl.participants) / cl.participants.length * 100 + '%' }" />
+        </div>
+        <ul v-if="cl.participants?.length" :class="[ui.list, $style.people]">
           <li v-for="p in cl.participants" :key="p.id">
+            <span :class="$style.avatar" aria-hidden="true">{{ voiceInitials(p.displayName) }}</span>
             <strong>{{ p.displayName }}</strong>
-            <span>{{ p.leftAt ? 'a quitté la session' : 'dans la session' }} · {{ p.projectCount }} projet(s)</span>
+            <p :class="ui.muted">{{ projectsLabel(p.projectCount) }}<span v-if="p.joinedAt"> · Session rejointe le {{ date.format(new Date(p.joinedAt)) }} (Paris)</span></p>
+            <span v-if="p.leftAt" :class="ui.badge">A quitté la session</span>
+            <span v-else-if="cl.session.status === 'active'" :class="ui.success">Dans la session</span>
+            <span v-else :class="ui.badge">Session terminée</span>
           </li>
         </ul>
-        <p v-else>Aucun élève n'a encore rejoint cette session.</p>
+        <p v-else :class="ui.muted">Aucun élève n’a encore rejoint cette session.</p>
       </div>
-      <details>
-        <summary>Gérer la classe</summary>
-        <form :class="$style.inline" @submit.prevent="emit('rename', cl.id, renames[cl.id] ?? cl.name)">
-          <input v-model="renames[cl.id]" :placeholder="cl.name" :aria-label="`Renommer ${cl.name}`" />
-          <button type="submit">Renommer</button>
+      <div :class="[ui.actions, $style.session]">
+        <label :class="ui.field">Durée
+          <select :aria-label="`Durée de session pour ${cl.name}`"
+            @change="durations[cl.id] = Number(($event.target as HTMLSelectElement).value)">
+            <option v-for="hours in CLASS_SESSION_DURATIONS_HOURS" :key="hours" :value="hours" :selected="hours === duration(cl.id)">{{ hours }} heures</option>
+          </select>
+        </label>
+        <button type="button" :class="ui.primary" @click="emit('generate', cl.id, duration(cl.id))">
+          {{ cl.session ? 'Régénérer un code' : 'Générer un code de session' }}
+        </button>
+        <button v-if="cl.session" type="button" :class="ui.secondary"
+          @click="emit('toggle', cl.id, cl.session.id, cl.session.status !== 'active', duration(cl.id))">
+          {{ cl.session.status === 'active' ? 'Désactiver la session' : 'Activer la session' }}
+        </button>
+        <button v-if="cl.session?.status === 'active'" type="button" :class="ui.secondary"
+          @click="emit('openVoice', cl.id, cl.session.id)">Ouvrir le canal vocal (optionnel)</button>
+      </div>
+      <p v-if="cl.session?.status === 'active'" :class="ui.muted">
+        Le canal vocal est <strong>strictement optionnel</strong>. Il s’ouvre dans une fenêtre séparée et demande le micro uniquement à la jonction.
+        Aucun enregistrement. Désactiver la session ou régénérer le code ferme le canal pour tout le monde.
+      </p>
+      <details :class="$style.manage">
+        <summary :class="ui.link">Gérer la classe</summary>
+        <form :class="[ui.actions, $style.edit]" @submit.prevent="emit('rename', cl.id, renames[cl.id] ?? cl.name)">
+          <label :class="ui.field">Nouveau nom
+            <input v-model="renames[cl.id]" :placeholder="cl.name" :aria-label="`Renommer ${cl.name}`" required minlength="2" maxlength="120" />
+          </label>
+          <button type="submit" :class="ui.secondary">Renommer</button>
+          <button type="button" :class="[ui.secondary, $style.danger]" @click="emit('remove', cl.id)">Supprimer la classe</button>
         </form>
-        <button type="button" :class="$style.danger" @click="emit('remove', cl.id)">Supprimer la classe</button>
-        <small>La suppression désactive la session ; les projets des élèves restent sur leurs comptes.</small>
+        <p :class="ui.muted">La suppression désactive la session. Les projets des élèves restent sur leurs comptes.</p>
       </details>
     </article>
+    <section :class="ui.panel">
+      <div>
+        <h3 :class="ui.title">Nouvelle classe</h3>
+        <p v-if="!classes.length" :class="ui.muted">Créez une classe, puis générez un code de session à fournir à vos élèves.</p>
+      </div>
+      <form :class="[ui.actions, $style.edit]" @submit.prevent="emit('create', newClass); newClass = ''">
+        <label :class="ui.field">Nom de la classe
+          <input v-model="newClass" placeholder="Nom de la classe" minlength="2" maxlength="120" required />
+        </label>
+        <button :class="ui.primary">Créer la classe</button>
+      </form>
+    </section>
   </div>
 </template>
+
 <style module>
-.wrap { display: grid; gap: 16px; }
-.inline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.inline input, .inline select { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 11px 14px; color: var(--saas-fg, #e6f4f1); min-height: 46px; }
-.inline input { flex: 1; min-width: 200px; }
-.primary { background: #00979d; color: #fff; font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; border: 0; cursor: pointer; }
-.inline button:not(.primary), .codeBox button { border: 1px solid #334155; border-radius: 10px; padding: 11px 16px; min-height: 46px; color: var(--saas-label, #cbd5e1); background: transparent; cursor: pointer; }
-.classCard { border: 1px solid var(--saas-line, #1e293b); border-radius: 12px; background: var(--saas-card, #111a2e); padding: 16px; display: grid; gap: 12px; }
-.head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
-.badge { color: var(--saas-link, #5eead4); border: 1px solid #1d5a55; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
-.status { color: var(--saas-muted, #94a3b8); }
-.codeBox { border-left: 3px solid #2dd4bf; background: rgba(20, 184, 166, .1); padding: 12px 14px; display: grid; gap: 8px; justify-items: start; }
-.code { font-size: 26px; letter-spacing: .12em; color: var(--saas-link, #5eead4); }
-.list { display: grid; gap: 8px; list-style: none; margin-top: 8px; padding: 0; }
-.list li { display: flex; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--saas-line, #1e293b); padding: 10px 2px; }
-.list span { color: var(--saas-muted, #94a3b8); }
-.danger { color: #fca5a5; border: 1px solid #7f1d1d; border-radius: 10px; padding: 10px 14px; background: transparent; cursor: pointer; margin-top: 10px; }
-details { display: grid; gap: 10px; }
+.codeBox, .participants { display: grid; gap: 8px; }
+.code { color: var(--saas-link); font-size: clamp(18px, 4vw, 24px); letter-spacing: .1em; user-select: all; }
+.participants h4 { font-size: 13px; font-weight: 600; }
+.track { border-radius: 999px; background: var(--dash-divider); }
+.track > div { height: 8px; border-radius: inherit; background: #14b8a6; }
+ul.people > li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 2px 14px; padding: 28px 0; }
+.people > li:first-child { padding-top: 20px; }
+.people > li:last-child { padding-bottom: 12px; }
+.people strong { font-weight: 600; }
+.avatar { grid-row: span 2; border-radius: 999px; background: #14b8a6; color: white; text-align: center; font-weight: 700; }
+.people p { grid-column: 2; }
+.people li > span:last-child { grid-column: 3; grid-row: 1 / 3; }
+form.edit, div.session { align-items: end; }
+.edit label { flex: 1 1 220px; }
+.manage { padding-top: 16px; border-top: 1px solid var(--dash-divider); }
+.manage summary { cursor: pointer; }
+.manage .edit { margin-block: 12px; }
+.manage .danger { color: var(--saas-error); }
+@media (max-width: 800px) {
+  .participants { gap: 6px; }
+  .track > div { background: var(--dash-accent); }
+  .people { margin-top: 6px; border-top: 1px solid var(--dash-divider); }
+  ul.people > li, .people > li:first-child { grid-template-columns: 38px minmax(0, 1fr); gap: 6px 10px; padding: 12px 0; }
+  .people > li:last-child { padding-bottom: 0; }
+  .people p, .people li > span:last-child { grid-column: 1 / -1; grid-row: auto; }
+  .avatar { grid-row: auto; font-size: 12px; background: var(--dash-soft); color: var(--saas-link); }
+  .session > * { flex: 1 1 140px; }
+  .edit label { flex-basis: 100%; }
+  .edit button { flex-grow: 1; }
+}
 </style>

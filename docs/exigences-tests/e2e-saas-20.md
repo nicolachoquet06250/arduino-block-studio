@@ -3,7 +3,7 @@ id: "E2E-SAAS-20"
 titre: "Exigence de test — parcours vente complet en doubles dev"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — parcours vente complet en doubles dev
@@ -22,7 +22,7 @@ Parcours complet depuis /abonnements jusqu’à la facture PDF et l’éditeur c
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan présélectionné vers facture`
-- Résultat attendu : plan Maker actif, facture 9,00 € PDF, éditeur cloud enregistré.
+- Vérifier le plan Maker actif puis attendre l’URL `/dashboard/factures` et le titre « Mes factures ». La ligne de la facture numérotée doit contenir le montant exact de 9,00 € et son lien PDF. L’éditeur indique que le projet est enregistré dans le cloud.
 
 ## Contraintes et limites
 

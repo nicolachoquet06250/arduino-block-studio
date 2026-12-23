@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useUsbUploaderStore } from '~/stores/usbUploader'
+import { usePublicTheme } from '~/composables/usePublicTheme'
+import { interfaceThemeFor } from '#shared/saas/themePreference'
 import { useProjectsStore } from '~/stores/projects'
 import { useHistoryStore } from '~/stores/history'
 import { useUiStore } from '~/stores/ui'
@@ -11,6 +13,7 @@ import type { EditorMode } from '~/services/editorMode'
 
 const usb = useUsbUploaderStore()
 const projects = useProjectsStore()
+const { theme } = usePublicTheme()
 const history = useHistoryStore()
 const ui = useUiStore()
 const access = useEditorAccessStore()
@@ -47,7 +50,9 @@ onMounted(() => {
   // (SPEC-81), après résolution de la session serveur.
   void projects.initCloud().then(() => {
     const classProjectId = Number(route.query.projetClasse)
+    const projectId = Number(route.query.projet)
     if (Number.isInteger(classProjectId) && classProjectId > 0) void projects.openClassProjectCopy(classProjectId)
+    else if (Number.isSafeInteger(projectId) && projectId > 0) void projects.openCloudProject(projectId)
   })
   history.reset()
   window.addEventListener('keydown', onKeydown)
@@ -60,7 +65,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div :class="$style.appShell" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
+  <div :class="$style.appShell" :data-theme="projects.cloudUser ? interfaceThemeFor(projects.cloudUser.themePreference) : theme" :data-editor-access="access.resolved ? access.rights.kind : 'verification'">
     <AppHeader />
     <div v-if="access.resolved && access.demo" :class="$style.demoBanner" role="status">
       <strong>Mode démo</strong>
@@ -149,7 +154,9 @@ onUnmounted(() => {
 .classBanner { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 16px; background:#042f2e; color:#99f6e4; border-bottom:1px solid #115e59; font-size:13px; }
 .classBanner strong { text-transform:uppercase; letter-spacing:.04em; }
 .classBanner a { color:#5eead4; font-weight:700; }
-.appShell { display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
+.appShell[data-theme="light"] { color-scheme:light; }
+.appShell[data-theme="dark"] { color-scheme:dark; }
+.appShell { color-scheme:light dark; display:flex; height:100vh; height:100dvh; flex-direction:column; overflow:hidden; background-color:var(--color-slate-950); color:var(--color-slate-100); }
 .mainLayout { display:flex; flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; }
 .drawerControls, .drawerBackdrop, .desktopPaletteToggle { display:none; }
 .workspaceRegion { display:flex; flex:1; min-width:0; min-height:0; flex-direction:column; }
@@ -173,7 +180,7 @@ onUnmounted(() => {
 @media (min-width: 1025px) {
   /* The palette slides on its own composited layer; the editor reclaims its space. */
   .mainLayout {
-    --desktop-palette-width: calc(var(--spacing) * 112);
+    --desktop-palette-width: 340px;
     padding-left: var(--desktop-palette-width);
     transition: padding-left .28s cubic-bezier(.2, .8, .2, 1);
   }
@@ -235,7 +242,7 @@ onUnmounted(() => {
   .drawerToggle[aria-expanded="true"] { color:var(--color-brand-400); border-color:var(--color-brand-500); }
   .drawerBackdrop { display:block; position:absolute; inset:0; z-index:27; background:rgba(2,6,23,.5); }
   .leftDrawer, .rightDrawer { position:absolute !important; top:0; bottom:0; height:100%; overflow:hidden; z-index:28 !important; padding-top:44px; transition:transform .18s ease; }
-  .leftDrawer { left:0; width:min(448px, calc(100vw - 30px)) !important; transform:translateX(-102%); visibility:hidden; }
+  .leftDrawer { left:0; width:min(358px, calc(100vw - 32px)) !important; transform:translateX(-102%); visibility:hidden; }
   .rightDrawer { right:0; width:min(384px, calc(100vw - 30px)) !important; transform:translateX(102%); visibility:hidden; }
   .drawerVisible { transform:translateX(0); visibility:visible; }
 }

@@ -3,7 +3,7 @@ id: "TEST-PALETTE-02"
 titre: "Exigence de test — searches globally by title, keyword, accent and category irrespective of current selection"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-17"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — searches globally by title, keyword, accent and category irrespective of current selection
@@ -14,7 +14,7 @@ Nouvelle navigation hiérarchique de la palette d'ArduinoBlock Studio.
 
 ## Objectifs
 
-Vérifier recherche PWM, I²C, moteur, absence de résultat et retour à la catégorie.
+Vérifier les recherches « LED », « PWM », « I²C » et « moteur », les libellés interpolés et la recherche avec plusieurs mots dans le désordre. S’assurer que le raccourci « Logique » efface la recherche et affiche les conditions. Contrôler le message d’absence de résultat puis le retour à la catégorie après effacement.
 
 ## Description
 

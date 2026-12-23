@@ -315,7 +315,7 @@ export const useProjectsStore = defineStore('projects', () => {
   // listés/ouverts ici, autosauvegarde débouncée du projet actif mappé,
   // copie locale toujours écrite d'abord (hors-ligne sans perte).
   const cloudState = ref<CloudSyncState>('demo')
-  const cloudUser = ref<{ id: number, displayName: string } | null>(null)
+  const cloudUser = ref<{ id: number, themePreference?: string, displayName: string } | null>(null)
   const cloudPlanName = ref('')
   const cloudMax = ref<number | null>(null)
   const cloudProjects = ref<CloudProjectRow[]>([])
@@ -359,7 +359,7 @@ export const useProjectsStore = defineStore('projects', () => {
     cloudState.value = 'chargement'
     try {
       const session = await cloudSession()
-      cloudUser.value = { id: session.user.id, displayName: session.user.displayName }
+      cloudUser.value = { id: session.user.id, themePreference: session.user.themePreference, displayName: session.user.displayName }
       useEditorAccessStore().setConnected(session.plan?.code ?? null, !!session.isOwner, session.user.displayName, session.editor ?? null)
       cloudPlanName.value = session.plan?.name ?? ''
       cloudMap.value = readCloudMap(session.user.id)

@@ -49,6 +49,8 @@ async function submitUntil(page: any, buttonName: string, headingName: string, r
 }
 async function login(page: any, email: string, password: string, totp = false) {
   await page.goto('connexion')
+  // Vue doit avoir lié les champs du formulaire SSR à son modèle.
+  await page.waitForFunction(() => !!document.querySelector('#__nuxt')?.hasOwnProperty('__vue_app__'))
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Mot de passe').fill(password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
@@ -57,6 +59,16 @@ async function login(page: any, email: string, password: string, totp = false) {
     await page.getByRole('button', { name: 'Se connecter' }).click()
   }
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
+}
+
+async function openMakerInvoice(page: import('@playwright/test').Page) {
+  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
+  await expect(page).toHaveURL(/\/dashboard\/factures$/)
+  await expect(page.getByRole('heading', { name: 'Mes factures', exact: true })).toBeVisible()
+  // Le plan et l’activité de la vue d’ensemble affichent aussi ce montant.
+  const invoice = page.getByRole('main').getByRole('listitem').filter({ hasText: /Facture #\d+/ })
+  await expect(invoice.getByText('9,00 €', { exact: true })).toBeVisible()
+  return invoice
 }
 
 test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page }) => {
@@ -86,12 +98,12 @@ test('E2E-SAAS-04: inscription puis confirmation puis connexion', async ({ page 
 test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async ({ page }) => {
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  // Vue d'ensemble (demande Nicolas 2026-12-18) : boutons « Éditeur de
-  // câblage » et « Ouvrir l'éditeur » retirés, import et nouveau projet
-  // conservés ; navigation du dashboard sans lien « Éditeur » et footer
-  // du site présent comme sur les autres pages.
-  await expect(page.getByRole('link', { name: 'Éditeur de câblage', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Ouvrir l’éditeur →', exact: true })).toHaveCount(0)
+  // L'éditeur reprend le projet courant du compte, sans session démo.
+  const mobile = (page.viewportSize()?.width ?? 0) <= 800
+  await expect(page.getByRole('link', { name: 'Éditeur de câblage', exact: true })).toHaveAttribute('href', '/editor/?mode=wiring')
+  if (mobile) await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  await expect(page.getByRole('link', { name: 'Ouvrir l’éditeur →', exact: true })).toHaveAttribute('href', '/editor/')
+  if (mobile) await page.locator('header').getByRole('button', { name: 'Fermer le menu' }).click()
   await expect(page.getByRole('button', { name: 'Importer .ino / .hex', exact: true })).toBeVisible()
   await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
   // Documentation déjà dans le footer : pas de doublon dans la navigation
@@ -103,24 +115,11 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
   await expect(footer.getByRole('link', { name: 'CGV / CGU' })).toBeVisible()
   await expect(footer.getByRole('link', { name: 'Confidentialité' })).toBeVisible()
   await expect(footer.getByRole('link', { name: /Documentation/ })).toBeVisible()
-  // Liens légaux du côté de Documentation (à droite) : même ligne, à
-  // droite des liens sociaux.
+  // Le groupe des liens légaux revient à la ligne sur mobile et sur tablette étroite.
   const mentionsBox = await footer.getByRole('link', { name: 'Mentions légales' }).boundingBox()
-  const docBox = await footer.getByRole('link', { name: /Documentation/ }).boundingBox()
   const githubBox = await footer.getByRole('link', { name: 'Dépôt GitHub du projet' }).boundingBox()
-  expect(mentionsBox).not.toBeNull(); expect(docBox).not.toBeNull(); expect(githubBox).not.toBeNull()
-  expect(mentionsBox!.x).toBeGreaterThan(githubBox!.x + 200)
-  if ((page.viewportSize()?.width ?? 0) >= 768) {
-    // Desktop/tablette : groupe légal + Documentation sur une ligne.
-    expect(Math.abs(mentionsBox!.y - docBox!.y)).toBeLessThan(4)
-  } else {
-    // Mobile : le groupe retourne à la ligne mais reste à droite
-    // (demande Nicolas 2026-12-19, géométrie détaillée E2E-SAAS-33).
-    const footerBox = await footer.boundingBox()
-    expect(footerBox).not.toBeNull()
-    expect(docBox!.y).toBeGreaterThan(mentionsBox!.y)
-    expect(Math.abs((docBox!.x + docBox!.width) - (footerBox!.x + footerBox!.width - 12))).toBeLessThan(2)
-  }
+  if ((page.viewportSize()?.width ?? 0) <= 834) expect(mentionsBox!.y).toBeGreaterThanOrEqual(githubBox!.y + githubBox!.height)
+  else expect(mentionsBox!.x).toBeGreaterThan(githubBox!.x + 200)
   // Maker illimité : aucune barre de progression (projets et historique).
   await expect(page.getByRole('progressbar')).toHaveCount(0)
   await expect(page.getByText(/Historique de versions : illimité/)).toBeVisible()
@@ -129,6 +128,12 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
   await page.getByRole('button', { name: 'Importer .ino / .hex', exact: true }).click()
   const importModal = page.getByRole('dialog', { name: 'Importer .ino / .hex' })
   await expect(importModal).toBeVisible()
+  await expect(importModal.getByRole('button', { name: 'Fermer l’import' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(importModal).toHaveCount(0)
+  const importButton = page.getByRole('button', { name: 'Importer .ino / .hex', exact: true })
+  await expect(importButton).toBeFocused()
+  await importButton.click()
   await expect(importModal.locator('input[accept=".ino,.hex"]')).toHaveCount(1)
   await importModal.locator('input[accept=".ino,.hex"]').setInputFiles({
     name: 'firmware-sans-modele.hex', mimeType: 'text/plain',
@@ -146,12 +151,42 @@ test('E2E-SAAS-05: dashboard client de Marie (Maker, projets, factures)', async 
   await expect(importModal).toHaveCount(0)
   await expect(page.getByText(new RegExp(`Projet « ${importedName} » importé`))).toBeVisible()
   await expect(page.getByText(importedName, { exact: true })).toBeVisible()
+  const projectList = page.getByRole('list', { name: 'Liste des projets' })
+  const projectRow = (name: string) => projectList.locator(':scope > li').filter({
+    has: page.getByRole('heading', { name, exact: true }),
+  })
+  const imported = projectRow(importedName)
+  if (!mobile) await expect(imported.getByRole('list', { name: 'Aperçu des blocs' })).toContainText('Attendre 500 ms')
+  await imported.getByRole('button', { name: 'Dupliquer' }).click()
+  await expect(page.getByLabel('Nom de la copie')).toHaveValue(`Copie de ${importedName}`)
+  await page.getByRole('button', { name: 'Créer la copie' }).click()
+  const copy = projectRow(`Copie de ${importedName}`)
+  await expect(copy).toBeVisible()
+  if (!mobile) await expect(copy.getByRole('list', { name: 'Aperçu des blocs' })).toContainText('Attendre 500 ms')
+  page.once('dialog', dialog => dialog.accept())
+  await copy.getByRole('button', { name: 'Partager', exact: true }).click()
+  await expect(copy.getByRole('button', { name: 'Arrêter le partage' })).toBeVisible()
+  await expect(imported.getByRole('button', { name: 'Partager', exact: true })).toBeVisible()
+  page.once('dialog', dialog => dialog.accept())
+  await copy.getByRole('button', { name: 'Supprimer' }).click()
+  await expect(copy).toHaveCount(0)
+  await expect(imported).toBeVisible()
   // Maker : pas d'onglet « Ma classe » (réservé Classe & Pro).
   await expect(page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true })).toHaveCount(0)
   await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mes projets', exact: true }).click()
   await expect(page.getByText('Feu tricolore')).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
-  await expect(page.getByText(/9,00 €/)).toBeVisible()
+  const search = page.getByRole('searchbox', { name: 'Rechercher dans mes projets' })
+  await search.fill('TRICOLORE')
+  await expect(projectList.locator(':scope > li')).toHaveCount(1)
+  const open = projectList.getByRole('link', { name: 'Ouvrir', exact: true })
+  await expect(open).toHaveAttribute('href', /^\/editor\/\?projet=\d+$/)
+  await open.click()
+  await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
+  await page.locator('[data-cloud-state="enregistre"]').click()
+  await expect(page.getByLabel('Projets enregistrés').locator(':scope > div').filter({ hasText: 'Feu tricolore' }))
+    .toContainText('Actif')
+  await page.goto('dashboard/projets')
+  await openMakerInvoice(page)
 })
 
 test('E2E-SAAS-06: un client ne peut pas accéder à l’administration', async ({ page, request }) => {
@@ -165,10 +200,13 @@ test('E2E-SAAS-06: un client ne peut pas accéder à l’administration', async 
 test('E2E-SAAS-07: super admin propriétaire avec TOTP voit KPI et audit', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
-  await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
+  await expect(page.locator('[data-admin-banner]')).toContainText('Super admin — accès restreint')
   // Le retrait du lien « Éditeur » ne vise que le dashboard client :
   // l'administration le conserve.
-  await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toBeVisible()
+  const menu = page.locator('header').getByRole('button', { name: 'Ouvrir le menu' })
+  if (await menu.isVisible()) await menu.click()
+  await expect(page.locator('#admin-nav').getByRole('link', { name: 'Éditeur', exact: true })).toBeVisible()
+  if (await page.getByRole('button', { name: 'Fermer le menu' }).isVisible()) await page.keyboard.press('Escape')
   await expect(page.getByText('Inscrits')).toBeVisible()
   await page.getByRole('button', { name: 'Journal d’audit' }).click()
   await expect(page.getByText('admin.designate')).toBeVisible()
@@ -205,9 +243,8 @@ test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ pa
   await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await page.goto('dashboard')
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
-  await expect(page.getByText(/9,00 €/)).toBeVisible()
-  await expect(page.getByRole('link', { name: 'PDF' })).toBeVisible()
+  const invoice = await openMakerInvoice(page)
+  await expect(invoice.getByRole('link', { name: /PDF · Facture #\d+/ })).toBeVisible()
 })
 
 test('E2E-SAAS-10: webhook Stripe non signé rejeté', async ({ request }) => {
@@ -257,14 +294,40 @@ test('E2E-SAAS-11: super admin voit paiements et revenus', async ({ page }) => {
 
 test('E2E-SAAS-12: home tarifs et page abonnements, plan présélectionné', async ({ page }) => {
   await page.goto('./')
-  await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
-  await expect(page.getByText('Recommandé', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: /Annuel/ }).click()
-  await expect(page.getByText('7,20 €').first()).toBeVisible()
-  await page.getByRole('link', { name: 'Tarifs' }).click()
-  await expect(page.getByRole('heading', { name: /Commencez gratuitement/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Essayer 14 jours gratuitement' }).first().click()
-  await expect(page).toHaveURL(/inscription\?plan=maker/)
+  if ((page.viewportSize()?.width ?? 0) <= 800)
+    await page.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  await page.locator('header').getByRole('link', { name: 'Tarifs' }).click()
+  await expect(page).toHaveURL(/\/#tarifs$/)
+  const pricing = page.locator('#tarifs')
+  const heading = pricing.getByRole('heading', { name: /Commencez gratuitement/ })
+  await expect(heading).toBeInViewport()
+  const maker = pricing.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Maker', exact: true }) })
+  await expect(maker.getByText('Le plus choisi', { exact: true })).toBeVisible()
+  const period = pricing.getByRole('group', { name: 'Période de facturation' })
+  const annual = period.getByRole('button', { name: 'Annuel −20 %' })
+  const monthly = period.getByRole('button', { name: 'Mensuel' })
+  await expect(monthly).toHaveAttribute('aria-pressed', 'true')
+  await annual.click()
+  await expect(annual).toHaveAttribute('aria-pressed', 'true')
+  await expect(pricing.getByRole('heading', { name: 'Tarifs — Annuel −20 %' })).toBeVisible()
+  await expect(maker.getByText('7,20 € / mois')).toBeVisible()
+  await expect(maker.getByText(/86,40 €.*une fois par an/)).toBeVisible()
+  const trial = maker.getByRole('link', { name: 'Essayer 14 jours gratuitement' })
+  await expect(trial).toHaveAttribute('href', '/inscription?plan=maker&periode=annuel')
+  await monthly.click()
+  await expect(annual).toHaveAttribute('aria-pressed', 'false')
+  await expect(maker.getByText('9 € / mois')).toBeVisible()
+  // Sur l'accueil, refermer une réponse laisse les trois autres visibles.
+  const questions = pricing.locator('details')
+  await expect(questions).toHaveCount(4)
+  await expect(pricing.locator('details[open]')).toHaveCount(4)
+  await questions.first().locator('summary').click()
+  await expect(questions.first()).not.toHaveAttribute('open', '')
+  await expect(pricing.locator('details[open]')).toHaveCount(3)
+  await page.goto('abonnements')
+  await expect(heading).toBeVisible()
+  await trial.click()
+  await expect(page).toHaveURL(/\/inscription\?plan=maker&periode=mensuel$/)
 })
 
 test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indépendantes', async ({ page }) => {
@@ -295,10 +358,11 @@ test('E2E-SAAS-13: FAQ prix, un seul bloc ouvert, marker aligné, hauteurs indé
 
 test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de la page', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
-  // Dashboard puis admin partagent le shell : ni header ni main ne doivent
-  // former une carte englobante (bordure, radius, marges, largeur réduite).
+  // La navigation occupe la première colonne sur ordinateur et tablette.
+  // La zone de contenu occupe toute la largeur restante, sans carte racine.
   for (const route of ['dashboard', 'admin']) {
     await page.goto(route)
+    await expect(page.locator('#dashboard-nav, #admin-nav')).toBeVisible()
     const geometry = await page.evaluate(() => {
       const header = document.querySelector('header')!
       const main = document.querySelector('main')!
@@ -314,11 +378,18 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
           marginLeft: cs.marginLeft, marginRight: cs.marginRight,
         }
       }
-      return { viewport: window.innerWidth, header: style(header), main: style(main) }
+      const nav = document.querySelector('#dashboard-nav, #admin-nav')
+      return { viewport: window.innerWidth, header: style(header), main: style(main), nav: nav && style(nav) }
     })
+    const mobile = geometry.viewport <= 800
+    const side = mobile ? 0 : geometry.viewport <= 1100 ? 215 : 264
+    expect(geometry.header.x).toBe(0)
+    expect(geometry.header.width).toBe(geometry.viewport)
+    expect(geometry.nav?.x).toBe(0)
+    expect(geometry.nav?.width).toBe(mobile ? geometry.viewport : side)
+    expect(geometry.main.x).toBe(side)
+    expect(geometry.main.width).toBe(geometry.viewport - side)
     for (const part of [geometry.header, geometry.main]) {
-      expect(part.x).toBe(0)
-      expect(part.width).toBe(geometry.viewport)
       expect(part.radius).toBe('0px')
       expect(part.marginTop).toBe('0px')
       expect(part.marginBottom).toBe('0px')
@@ -328,11 +399,17 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
       expect(part.borderLeft).toBe('0px')
       expect(part.borderRight).toBe('0px')
     }
-    // Le main n'a aucune bordure ; seul le header garde son filet bas.
     expect(geometry.main.borderBottom).toBe('0px')
-    expect(geometry.header.borderBottom).toBe('1px')
+    expect(geometry.header.borderBottom).toBe(mobile ? '1px' : '0px')
   }
 })
+
+async function logoutFromDashboard(page: import('@playwright/test').Page) {
+  const menu = page.locator('header').getByRole('button', { name: 'Ouvrir le menu' })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click()
+  await expect(page).toHaveURL(/connexion\?deconnecte=1/)
+}
 
 test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', async ({ page }) => {
   // Propriétaire : lien visible dans la sidebar du dashboard, mène à /admin ;
@@ -341,40 +418,45 @@ test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', a
   const adminLink = page.getByRole('link', { name: 'Administration', exact: true })
   await expect(adminLink).toBeVisible()
   await adminLink.click()
-  await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
+  await expect(page.locator('[data-admin-banner]')).toContainText('Super admin — accès restreint')
   await expect(page.locator('header').getByRole('link', { name: 'Mon espace' })).toHaveCount(0)
   await page.locator('header').getByRole('link', { name: 'Nicolas Choquet' }).click()
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
-  await page.getByRole('button', { name: 'Se déconnecter' }).click()
+  await logoutFromDashboard(page)
   await expect(page.getByRole('heading', { name: /Connexion|Se connecter/ })).toBeVisible()
   // Cliente Maker : aucun lien Administration.
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
   await expect(page.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Se déconnecter' }).click()
+  await logoutFromDashboard(page)
   // Rôles support et finance : aucun lien Administration non plus.
   for (const [email, label] of [['support@exemple.fr', 'Support'], ['finance@exemple.fr', 'Finance']] as const) {
     await login(page, email, devPassword(label), true)
     await expect(page.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0)
-    await page.getByRole('button', { name: 'Se déconnecter' }).click()
+    await logoutFromDashboard(page)
   }
 })
 
 test('E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône', async ({ page }) => {
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
-  // Vignette : display name visible, email absent de l'en-tête, pas de
-  // bouton déconnexion en texte.
-  const chip = page.getByRole('link', { name: 'Marie Dupont' })
+  const header = page.locator('header')
+  const chip = header.getByRole('link', { name: 'Marie Dupont' })
   await expect(chip).toBeVisible()
-  await expect(page.locator('header')).not.toContainText('marie@exemple.fr')
-  const logoutIcon = page.getByRole('button', { name: 'Se déconnecter' })
-  await expect(logoutIcon).toBeVisible()
-  await expect(logoutIcon).toHaveText('')
-  await expect(logoutIcon.locator('svg')).toBeVisible()
+  await expect(chip).toHaveAttribute('href', '/dashboard/profil')
+  const email = header.getByText('marie@exemple.fr')
+  if ((page.viewportSize()?.width ?? 0) <= 800) {
+    await expect(email).toBeHidden()
+    await expect(chip).toContainText('MD')
+  } else {
+    await expect(email).toBeVisible()
+    const logoutIcon = header.getByRole('button', { name: 'Se déconnecter' })
+    await expect(logoutIcon).toBeVisible()
+    await expect(logoutIcon).toHaveText('')
+    await expect(logoutIcon.locator('i')).toBeVisible()
+  }
   // Clic sur la vignette : redirection vers Mon profil.
   await chip.click()
   await expect(page.getByRole('heading', { name: 'Mon profil' })).toBeVisible()
-  // Clic sur l'icône : déconnexion, sans passer par le profil.
-  await page.getByRole('button', { name: 'Se déconnecter' }).click()
+  await logoutFromDashboard(page)
   await expect(page.getByRole('heading', { name: /Connexion|Se connecter/ })).toBeVisible()
 })
 
@@ -466,9 +548,8 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await page.goto('dashboard')
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
-  await expect(page.getByText(/9,00 €/)).toBeVisible()
-  await expect(page.getByRole('link', { name: 'PDF' })).toBeVisible()
+  const invoice = await openMakerInvoice(page)
+  await expect(invoice.getByRole('link', { name: /PDF · Facture #\d+/ })).toBeVisible()
   // Le plan synchronisé débloque le cloud illimité dans l'éditeur.
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
@@ -588,15 +669,20 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
 
 // Démo/droits par plan (demande Nicolas 2026-12-17) : déconnecté = démo
 // systématique, connecté = droits du plan réel.
-test('E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo', async ({ page }) => {
+test('E2E-SAAS-22: accueil déconnecté, connexion, ancre câblage et accès direct à la démo', async ({ page }) => {
   await page.goto('./')
-  await expect(page.locator('body')).not.toContainText(/sans compte/i)
-  await expect(page.locator('header').getByRole('link', { name: /Essayer gratuitement/ }))
-    .toHaveAttribute('href', /\/connexion$/)
+  const header = page.locator('header')
+  if ((page.viewportSize()?.width ?? 0) <= 800)
+    await header.getByRole('button', { name: 'Ouvrir le menu' }).click()
+  const login = header.getByRole('link', { name: 'Se connecter' })
+  await expect(login).toBeVisible()
+  await expect(login).toHaveAttribute('href', '/connexion')
+  await expect(header.getByRole('link', { name: /Essayer gratuitement/, includeHidden: true }))
+    .toHaveAttribute('href', '/connexion')
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' }))
     .toHaveAttribute('href', /\/editor\/\?demo=1$/)
   await expect(page.getByRole('link', { name: 'Voir le câblage' }))
-    .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
+    .toHaveAttribute('href', '#cablage')
   await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
     .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
   // Accès direct éditeur déconnecté : démo aussi, sans passer par la home.
@@ -636,12 +722,13 @@ test('E2E-SAAS-23: home connectée vignette profil, Découverte compile mais imp
   // câblage » absent, section branchements conservée.
   await expect(page.getByRole('main').getByRole('link', { name: 'Essayer gratuitement' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Voir le câblage' })).toHaveCount(0)
+  await expect(page.getByText('Sans compte · Sans installation', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Ouvrir l’éditeur de câblage/ }))
     .toHaveAttribute('href', /\/editor\/\?demo=1&mode=wiring$/)
   const createProject = page.getByRole('main').getByRole('link', { name: 'Créer un projet' })
-  await expect(createProject).toHaveAttribute('href', /\/dashboard\/projets$/)
+  await expect(createProject).toHaveAttribute('href', '/dashboard/projets#nouveau-projet')
   await createProject.click()
-  await expect(page).toHaveURL(/\/dashboard\/projets$/)
+  await expect(page).toHaveURL(/\/dashboard\/projets#nouveau-projet$/)
   await expect(page.getByPlaceholder('Nom du nouveau projet')).toBeVisible()
   // Éditeur connecté Découverte : compilation/téléversement actifs, pas de bandeau démo.
   await page.goto('editor/')
@@ -707,15 +794,21 @@ test('E2E-SAAS-25: nav sans Mon espace, plan actuel désactivé, essai non redon
   const same = await page.request.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })
   expect(same.status()).toBe(409)
   // Home connectée : pas de « Mon espace », Maker « Plan actuel » désactivé,
-  // aucun essai promis, comparatif fusionné (pas de tableau séparé).
+  // aucun essai promis, quotas cohérents entre cartes et comparatif.
   await page.goto('./')
   await expect(page.locator('header').getByRole('link', { name: 'Essai Unique' })).toBeVisible()
   await expect(page.locator('header').getByRole('link', { name: 'Mon espace' })).toHaveCount(0)
   const tarifs = page.locator('#tarifs')
   await expect(tarifs.getByRole('button', { name: 'Plan actuel', exact: true })).toBeDisabled()
   await expect(tarifs.getByText(/Essayer \d+ jours gratuitement/)).toHaveCount(0)
-  await expect(tarifs.getByText('Comparatif détaillé')).toHaveCount(0)
+  const comparison = tarifs.getByRole('table', { name: 'Comparatif détaillé' })
+  await expect(comparison).toBeVisible()
+  await expect(comparison.getByRole('columnheader')).toHaveText(['Comparatif détaillé', 'Découverte', 'Maker', 'Classe & Pro'])
+  const projects = comparison.getByRole('row').filter({ hasText: 'stockage cloud synchronisé' })
+  await expect(projects.getByRole('cell')).toHaveText(['3', 'Illimités', 'Illimités'])
   await expect(tarifs.getByText('3 projets cloud synchronisés')).toBeVisible()
+  const planChange = tarifs.locator('details[open]').filter({ hasText: 'Puis-je changer de plan ou de période ?' })
+  await expect(planChange.getByText(/Stripe applique un prorata/)).toBeVisible()
   await expect(tarifs.getByText(/Changement immédiat avec prorata Stripe · sans nouvel essai/).first()).toBeVisible()
   await expect(tarifs.getByRole('link', { name: 'Changer pour Classe & Pro' })).toBeVisible()
   // /abonnements : même section, même état.
@@ -868,13 +961,15 @@ test('E2E-SAAS-27: session de classe, code enseignant, projet élève dans Proje
   await page.reload()
   await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Projets par classe', exact: true }).click()
   await expect(page.getByRole('heading', { name: new RegExp(className) })).toBeVisible()
-  await expect(page.getByText(projectName)).toBeVisible()
-  await expect(page.getByText('par Élève Session')).toBeVisible()
-  await page.getByRole('button', { name: 'Consulter' }).first().click()
+  const classProjects = page.getByRole('region', { name: `Projets de ${className}`, exact: true })
+  await expect(classProjects.getByText(projectName)).toBeVisible()
+  await expect(classProjects.getByText('par Élève Session')).toBeVisible()
+  await classProjects.getByRole('button', { name: 'Consulter' }).click()
   await expect(page.getByText(/Consultation en lecture seule/)).toBeVisible()
   await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Ma classe', exact: true }).click()
   const teacherCard = page.locator('article').filter({ hasText: className })
   await expect(teacherCard.getByText('Élève Session')).toBeVisible()
+  await expect(teacherCard.getByRole('listitem').filter({ hasText: 'Élève Session' })).toHaveCSS('display', 'grid')
   await teacherCard.getByRole('button', { name: 'Désactiver la session' }).click()
   await expect(teacherCard.getByText(/Session désactivée/)).toBeVisible()
 
@@ -939,6 +1034,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
   await page.getByRole('button', { name: 'Codes promo' }).click()
+  await page.getByRole('button', { name: 'Nouveau code promo' }).click()
   await page.getByLabel('Code', { exact: true }).fill(globalCode)
   await page.getByRole('button', { name: 'Créer le code promo' }).click()
   await expect(page.getByText(globalCode)).toBeVisible()
@@ -1010,6 +1106,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await page.reload()
   await page.getByRole('button', { name: 'Feature flags' }).click()
   await expect(page.getByText(/Bloque Ma classe/)).toBeVisible()
+  await page.getByRole('button', { name: 'Nouveau flag' }).click()
   await page.getByLabel('Clé').fill(flagKey)
   await page.getByLabel('Description').fill('Flag de test e2e')
   await page.getByRole('button', { name: 'Enregistrer le flag' }).click()
@@ -1020,8 +1117,9 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await expect(page.locator('li').filter({ hasText: flagKey }).getByText('activé', { exact: true })).toBeVisible()
   await page.locator('li').filter({ hasText: flagKey }).getByRole('button', { name: 'Désactiver' }).click()
   await expect(page.locator('li').filter({ hasText: flagKey }).getByText('désactivé', { exact: true })).toBeVisible()
-  page.once('dialog', dialog => dialog.accept())
-  await page.locator('li').filter({ hasText: flagKey }).getByRole('button', { name: 'Supprimer' }).click()
+  await flagRow.getByRole('button', { name: 'Supprimer' }).click()
+  await expect(page.getByRole('dialog')).toContainText(flagKey)
+  await page.getByRole('button', { name: 'Confirmer', exact: true }).click()
   await expect(page.getByText(flagKey)).toHaveCount(0)
   const deleteAgain = await page.request.delete(`api/admin/feature-flags/${flagKey}`)
   expect(deleteAgain.status()).toBe(404)
@@ -1198,11 +1296,7 @@ test('E2E-SAAS-32: première connexion crée le profil Découverte, reconnexions
   await owner.close()
 })
 
-test('E2E-SAAS-33: footer mobile, liens légaux et Documentation restent à droite après retour à la ligne', async ({ page }) => {
-  // Demande Nicolas 2026-12-19 (capture) : en mobile, Mentions légales
-  // et CGV / CGU sont à droite, mais Confidentialité et Documentation
-  // retournés à la ligne passaient à gauche. Chaque ligne du groupe
-  // doit rester collée au bord droit du footer, à toute largeur mobile.
+test('E2E-SAAS-33: pied de page Figma partagé entre abonnements et dashboard', async ({ page }) => {
   await page.goto('abonnements')
   const footer = page.locator('footer')
   const box = async (name: string | RegExp) => {
@@ -1210,42 +1304,51 @@ test('E2E-SAAS-33: footer mobile, liens légaux et Documentation restent à droi
     expect(b).not.toBeNull()
     return b!
   }
-  for (const width of [360, 412, 430]) {
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [320, 390, 430, 1440]) {
     await page.setViewportSize({ width, height: 915 })
     await footer.scrollIntoViewIfNeeded()
-    const footerBox = await footer.boundingBox()
-    expect(footerBox).not.toBeNull()
-    const innerRight = footerBox!.x + footerBox!.width - 12
-    const group = [
-      await box('Mentions légales'), await box('CGV / CGU'),
-      await box('Confidentialité'), await box(/Documentation/),
-    ]
-    // Invariant : pour chaque ligne du groupe (même y), le lien le plus
-    // à droite touche le bord intérieur droit — aucun retour à gauche.
-    const lines = new Map<number, number>()
-    for (const b of group) {
-      const y = Math.round(b.y)
-      lines.set(y, Math.max(lines.get(y) ?? 0, b.x + b.width))
-    }
-    expect(lines.size).toBeGreaterThan(1)
-    for (const right of lines.values()) expect(Math.abs(right - innerRight)).toBeLessThan(2)
-    // Confidentialité a bien retourné à la ligne, dans la moitié droite.
-    expect(group[2]!.y).toBeGreaterThan(group[0]!.y)
-    expect(group[2]!.x).toBeGreaterThan(footerBox!.x + footerBox!.width / 2)
-    // Mentions légales reste sur la ligne des liens sociaux ; la
-    // composition exacte des lignes wrappées dépend des métriques de
-    // police (CI vs local), seul l'alignement à droite est invariant.
     const social = await box('Profil GitHub de nicolachoquet06250')
-    expect(Math.abs(group[0]!.y - social.y)).toBeLessThan(4)
+    const mentions = await box('Mentions légales')
+    const privacy = await box('Confidentialité')
+    const documentation = await box(/Documentation/)
+    if (width === 1440) {
+      expect((await footer.boundingBox())!.height).toBeCloseTo(113, 0)
+      expect(Math.abs(mentions.y - social.y)).toBeLessThan(3)
+      expect(Math.abs(documentation.y - social.y)).toBeLessThan(3)
+    } else {
+      expect(mentions.x).toBeCloseTo(24, 0)
+      expect(mentions.y).toBeGreaterThan(social.y + social.height)
+      expect(documentation.y).toBeGreaterThan(mentions.y)
+      if (width === 390) {
+        expect((await footer.boundingBox())!.height).toBeCloseTo(188, 0)
+        expect(privacy.y).toBeCloseTo(mentions.y, 0)
+        expect(documentation.x).toBeCloseTo(24, 0)
+      }
+    }
+    for (const link of [mentions, privacy, documentation]) expect(link.x + link.width).toBeLessThanOrEqual(width)
   }
-  // Desktop inchangé : une seule ligne, groupe à droite.
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await footer.scrollIntoViewIfNeeded()
-  const desktopFooter = await footer.boundingBox()
-  const desktopMentions = await box('Mentions légales')
-  const desktopDoc = await box(/Documentation/)
-  expect(Math.abs(desktopMentions.y - desktopDoc.y)).toBeLessThan(4)
-  expect(Math.abs((desktopDoc.x + desktopDoc.width) - (desktopFooter!.x + desktopFooter!.width - 12))).toBeLessThan(2)
+
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  for (const width of [320, 390, 412, 430, 1440]) {
+    await page.setViewportSize({ width, height: 915 })
+    await footer.scrollIntoViewIfNeeded()
+    const social = await box('Profil GitHub de nicolachoquet06250')
+    const mentions = await box('Mentions légales')
+    const documentation = await box(/Documentation/)
+    if (width < 800) {
+      expect(mentions.x).toBeCloseTo(24, 0)
+      expect(mentions.y).toBeGreaterThan(social.y + social.height)
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      const nav = await page.locator('#dashboard-nav').boundingBox()
+      const doc = await box(/Documentation/)
+      expect(doc.y + doc.height).toBeLessThanOrEqual(nav!.y)
+    } else {
+      expect(Math.abs(mentions.y - social.y)).toBeLessThan(3)
+      expect(Math.abs(documentation.y - social.y)).toBeLessThan(3)
+      expect((await footer.boundingBox())!.height).toBeCloseTo(113, 0)
+    }
+  }
 })
 
 test('E2E-SAAS-34: profil, TVA et champs nullable vides si null, jamais « null »', async ({ page, browser }) => {
@@ -1286,6 +1389,47 @@ test('E2E-SAAS-34: profil, TVA et champs nullable vides si null, jamais « null 
   await page.reload()
   await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Mon profil', exact: true }).click()
   await expect(page.getByLabel(/TVA intracommunautaire/)).toHaveValue('')
+})
+
+test('E2E-SAAS-54: isolation des préférences, export et changement de mot de passe', async ({ page }) => {
+  const email = `securite-${Date.now()}@exemple.fr`
+  const previous = devPassword('Eleve')
+  const proposed = devPassword('Nouveau')
+  expect((await page.request.post('api/auth/register', { data: { email, password: previous, name: 'Sécurité' } })).ok()).toBeTruthy()
+  expect((await page.request.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
+  await login(page, email, previous)
+  const nav = page.getByRole('navigation', { name: 'Sections de mon espace' })
+  await nav.getByRole('link', { name: 'Préférences' }).click()
+  await page.locator('label[data-theme-option="sombre"]').click()
+  await nav.getByRole('link', { name: 'Factures' }).click()
+  await page.getByLabel('Nom / établissement').fill('Collège')
+  const patch = page.waitForRequest(req => req.method() === 'PATCH' && req.url().endsWith('/api/me/profile'))
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  expect((await patch).postDataJSON()).toEqual({ billingName: 'Collège', billingAddress: '', billingVatNumber: '' })
+  await expect(page.getByText('Profil enregistré.')).toBeVisible()
+  await nav.getByRole('link', { name: 'Préférences' }).click()
+  await expect(page.getByRole('radio', { name: /Système/ })).toBeChecked()
+  await nav.getByRole('link', { name: 'Sécurité' }).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Exporter mes données' }).click()
+  expect((await download).suggestedFilename()).toBe('mes-donnees.json')
+  const passwordForm = page.getByRole('form', { name: 'Mot de passe' })
+  let submissions = 0
+  page.on('request', req => { if (req.url().endsWith('/api/auth/password')) submissions++ })
+  await passwordForm.getByLabel('Mot de passe actuel').fill(previous)
+  await passwordForm.getByLabel('Nouveau mot de passe').fill(proposed)
+  await passwordForm.getByLabel('Confirmer').fill(previous)
+  await passwordForm.getByRole('button').click()
+  await expect(passwordForm.getByRole('alert')).toContainText('ne correspondent pas')
+  expect(submissions).toBe(0)
+  await passwordForm.getByLabel('Confirmer').fill(proposed)
+  await passwordForm.getByRole('button').click()
+  await expect(passwordForm.getByRole('status')).toHaveText('Mot de passe modifié.')
+  expect(submissions).toBe(1)
+  for (const field of await passwordForm.locator('input').all()) await expect(field).toHaveValue('')
+  await page.getByRole('button', { name: 'Se déconnecter de tous les appareils' }).click()
+  await expect(page).toHaveURL(/\/connexion\?deconnecte=1/)
+  await login(page, email, proposed)
 })
 
 // Recherche par IA locale (SPEC-83, Nicolas 2026-12-19) : API Chrome
@@ -1641,15 +1785,19 @@ test('E2E-SAAS-46: sidebar documentation bornée au viewport, résultat IA long 
     }
   }, longAnswer)
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('docs/')
   await expect(page.locator('#docs-navigation')).toBeAttached()
   const menu = page.getByRole('button', { name: 'Afficher le sommaire' })
   if (await menu.isVisible()) await menu.click()
   await page.getByRole('searchbox', { name: 'Rechercher dans la documentation' }).fill('architecture')
-  await page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true }).click()
+  const searchButton = page.getByRole('button', { name: 'Rechercher avec l’IA locale', exact: true })
+  await expect(searchButton).toHaveCSS('background-color', 'rgb(45, 212, 191)')
+  await searchButton.click()
   const result = page.locator('[data-local-ai-result]')
   await expect(result).toBeVisible()
   await expect(result).toContainText('Ligne 1')
+  await expect(result.getByText('Ligne 1', { exact: false })).toHaveCSS('color', 'rgb(232, 238, 247)')
   // Géométrie stabilisée (chargement des polices) avant mesure.
   await expect.poll(async () => page.evaluate(() =>
     document.body.scrollHeight <= window.innerHeight + 1), { timeout: 10_000 }).toBe(true)
@@ -1690,6 +1838,7 @@ test('E2E-SAAS-46: sidebar documentation bornée au viewport, résultat IA long 
   await expect.poll(async () => result.evaluate(el => el.scrollTop)).toBeGreaterThan(200)
   const sourceLink = result.getByRole('link').first()
   await expect(sourceLink).toBeVisible()
+  await expect(sourceLink).toHaveCSS('color', 'rgb(94, 234, 212)')
   const sourceBox = await sourceLink.boundingBox()
   expect(sourceBox).not.toBeNull()
   expect(sourceBox!.y + sourceBox!.height).toBeLessThanOrEqual(geometry.innerHeight + 1)
@@ -1940,11 +2089,12 @@ test('E2E-SAAS-40: Super admin Readonly — dashboard complet en lecture, écrit
     expect((await run()).status(), label).toBe(403)
   // UI écriture absente : promo, flags, modération, désignation.
   await page.getByRole('button', { name: 'Codes promo' }).click()
-  await expect(page.getByRole('button', { name: 'Créer le code promo' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Nouveau code promo|Créer le code promo/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Feature flags' }).click()
-  await expect(page.getByRole('button', { name: 'Enregistrer le flag' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Nouveau flag|Enregistrer le flag/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Super admins & rôles' }).click()
-  await expect(page.getByText('Super admin Readonly : tout le dashboard en lecture seule')).toBeVisible()
+  await expect(page.getByText(/Le rôle Super admin Readonly donne accès à tout le dashboard en lecture seule/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Désigner' })).toHaveCount(0)
   // Le propriétaire peut assigner le rôle (idempotent sur le compte dev).
   const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
   const owner = await ctx.newPage()
@@ -2119,6 +2269,8 @@ test('E2E-SAAS-48: ajout de rôle lent affiche le loader plein écran libellé, 
   await page.locator('select').first().selectOption(String(target.id))
   await page.locator('select').nth(1).selectOption('support')
   await page.getByRole('button', { name: 'Désigner' }).click()
+  await expect(page.getByRole('dialog')).toContainText(target.email)
+  await page.getByRole('button', { name: 'Confirmer', exact: true }).click()
   const loader = page.locator('[data-admin-loader]')
   await expect(loader).toBeVisible()
   await expect(loader).toContainText('Ajout du rôle en cours…')
@@ -2160,6 +2312,18 @@ test('E2E-SAAS-48: ajout de rôle lent affiche le loader plein écran libellé, 
 // ?onglet= migrées vers la page canonique.
 test('E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et avant/arrière cohérents', async ({ page }, testInfo) => {
   test.setTimeout(180_000)
+  const checkThemes = async () => {
+    const shell = page.locator('[data-dashboard]')
+    for (const scheme of ['dark', 'light'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await expect(shell).toHaveCSS('background-color', scheme === 'dark' ? 'rgb(10, 15, 30)' : 'rgb(246, 248, 251)')
+      const overflow = await page.evaluate(async () => {
+        await document.fonts.ready
+        return document.documentElement.scrollWidth - window.innerWidth
+      })
+      expect(overflow, page.url()).toBeLessThanOrEqual(0)
+    }
+  }
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await expect(page).toHaveURL(/\/dashboard\/vue-ensemble$/)
   const tabs: Array<[string, string, string]> = [
@@ -2181,11 +2345,22 @@ test('E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et
     await expect(page).toHaveURL(new RegExp(`/dashboard/${slug}$`))
     await expect(page.getByRole('heading', { name: heading, exact: false }).first()).toBeVisible()
     await expect(link).toHaveAttribute('aria-current', 'page')
+    if (slug === 'securite') await expect(page.getByRole('switch', { name: 'Double authentification' })).toBeDisabled()
+    await checkThemes()
     // Rafraîchir retombe sur le même onglet.
     await page.reload()
     await expect(page).toHaveURL(new RegExp(`/dashboard/${slug}$`))
     await expect(page.getByRole('heading', { name: heading, exact: false }).first()).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'page')
+    if ((page.viewportSize()?.width ?? 0) <= 800) await expect(link).toBeInViewport({ ratio: 0.95 })
+  }
+  if ((page.viewportSize()?.width ?? 0) <= 800) {
+    const menu = page.locator('header [aria-controls="dashboard-nav"]')
+    await menu.click()
+    await expect(page.locator('#dashboard-nav [aria-current]')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeFocused()
+    await expect(menu).toHaveAttribute('aria-expanded', 'false')
   }
   await testInfo.attach('dashboard-aide.png', { body: await page.screenshot(), contentType: 'image/png' })
   // Avant/arrière : on retraverse les onglets visités.
@@ -2199,6 +2374,7 @@ test('E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et
   // Anciennes URL et entrées connues migrées proprement.
   await page.goto('dashboard?onglet=projets')
   await expect(page).toHaveURL(/\/dashboard\/projets$/)
+  await page.getByRole('button', { name: '+ Nouveau projet' }).click()
   await expect(page.getByPlaceholder('Nom du nouveau projet')).toBeVisible()
   await page.goto('dashboard?onglet=abonnement&plan=maker&periode=annuel')
   await expect(page).toHaveURL(/\/dashboard\/abonnement\?plan=maker&periode=annuel$/)
@@ -2206,6 +2382,14 @@ test('E2E-SAAS-49: chaque onglet du dashboard est une page distincte, refresh et
   await expect(page).toHaveURL(/\/dashboard\/vue-ensemble$/)
   await page.goto('dashboard/onglet-inconnu')
   await expect(page).toHaveURL(/\/dashboard\/vue-ensemble$/)
+  await logoutFromDashboard(page)
+  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  await page.goto('dashboard/abonnement?plan=classe_pro&periode=annuel')
+  await expect(page.getByRole('heading', { name: 'Résumé de la commande' })).toBeVisible()
+  await expect(page.getByLabel('Rechercher un réglage')).toHaveCount(0)
+  await expect(page.getByRole('radio', { name: /Classe & Pro/ })).toBeChecked()
+  await expect(page.getByRole('button', { name: /Annuel/ })).toHaveAttribute('aria-pressed', 'true')
+  await checkThemes()
 })
 
 // Connexion / inscription déjà connecté (SPEC-89) : ouverture directe
@@ -2323,12 +2507,13 @@ test('E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lie
   await page.screenshot({ path: 'test-results/docs-header-deconnecte.png' })
   // Brand → home.
   await page.locator('header [data-docs-brand]').click()
-  await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
+  await expect(page).toHaveURL(new URL('/', page.url()).href)
+  await expect(page.getByRole('heading', { level: 1, name: 'Vos idées prennent vie sur Arduino.' })).toBeVisible()
 })
 
 // Marque unique, suffixe du titre Classe & Pro et dashboard SSR
-// (SPEC-91, demandes Nicolas 2026-12-20) : même taille de logo/titre
-// sur toutes les pages ; champ suffixe en Préférences, « - ICARE »
+// (SPEC-91) : déclinaisons de la marque par page,
+// champ suffixe en Préférences, « - ICARE »
 // header / « ICARE » footer, aucun tiret sans suffixe, refus serveur
 // Maker ; onglets du dashboard présents dans le HTML initial (SSR),
 // aucun chargement visible après l'affichage.
@@ -2381,7 +2566,7 @@ test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis 
   expect(ssrHtml).toContain('Arduino Block ICARE Studio')
   // Même suffixe sur home, éditeur et documentation.
   await page.goto('./')
-  await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
+  await expect(page.locator('header [data-brand-title]')).toHaveText('ArduinoBlock - ICARE')
   await expect(page.locator('footer [data-footer-title]')).toHaveText('Arduino Block ICARE Studio')
   await testInfo.attach('home-suffixe-icare.png', { body: await page.screenshot(), contentType: 'image/png' })
   await page.goto('editor/')
@@ -2389,7 +2574,8 @@ test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis 
   await expect(page.locator('footer [data-footer-title]')).toHaveText('Arduino Block ICARE Studio')
   await page.goto('docs/')
   await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block - ICARE')
-  await expect(page.locator('header [data-brand-section]')).toHaveText('Doc')
+  await expect(page.locator('header [data-brand-section]')).toHaveText('Studio')
+  await expect(page.locator('header [data-docs-subtitle]')).toHaveText('Documentation et référence des blocs')
   // Effacer le suffixe : retour à l'affichage par défaut, sans tiret.
   await page.goto('dashboard/preferences')
   await page.locator('[data-title-suffix-input]').fill('')
@@ -2400,36 +2586,61 @@ test('E2E-SAAS-52: dashboard SSR tous onglets, suffixe ICARE header/footer puis 
   expect(clearedHtml).not.toContain('Arduino Block - ICARE')
 })
 
-test('E2E-SAAS-53: même taille de logo et de titre sur toutes les pages, suffixe refusé en Maker', async ({ page }, testInfo) => {
+test('E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker', async ({ page }, testInfo) => {
   test.setTimeout(180_000)
-  const measure = async () => page.evaluate(() => {
-    const logo = document.querySelector('[data-brand-logo]')!.getBoundingClientRect()
-    const title = document.querySelector('[data-brand-title]')!
-    const section = document.querySelector('[data-brand-section]')!
-    return {
-      logoWidth: Math.round(logo.width), logoHeight: Math.round(logo.height),
-      titleFont: getComputedStyle(title).fontSize,
-      sectionFont: getComputedStyle(section).fontSize,
-      titleText: title.textContent?.trim(),
-    }
-  })
-  const measures: Record<string, Awaited<ReturnType<typeof measure>>> = {}
-  for (const [name, url] of [['home', './'], ['abonnements', 'abonnements'], ['connexion', 'connexion'], ['documentation', 'docs/'], ['editeur', 'editor/']] as const) {
-    await page.goto(url)
-    await expect(page.locator('[data-brand-logo]').first()).toBeVisible()
-    measures[name] = await measure()
-    expect(measures[name]!.titleText, name).toBe('Arduino Block')
+  const mobile = (page.viewportSize()?.width ?? 0) <= 800
+  const checkLogo = async (publicDesign: boolean) => {
+    const logo = page.locator('[data-brand-mark] img[data-brand-logo]')
+    const compact = mobile && !publicDesign
+    await expect(logo).toBeVisible()
+    await expect(logo).toHaveAttribute('src', publicDesign ? '/figma-public/pictogramme.png' : '/brand/pictogramme.webp')
+    await logo.evaluate((image: HTMLImageElement) => image.decode())
+    await expect(logo).toHaveCSS('width', compact ? '36px' : '44px')
+    await expect(logo).toHaveCSS('height', compact ? '36px' : '44px')
   }
+  const checkBrand = async (url: string, publicDesign = false) => {
+    await page.goto(url)
+    await checkLogo(publicDesign)
+    const compact = mobile && !publicDesign
+    const title = page.locator('[data-brand-title]').first()
+    await expect(title).toHaveText(publicDesign ? 'ArduinoBlock' : 'Arduino Block')
+    await expect(title).toHaveCSS('font-size', compact ? '14px' : '17px')
+    await expect(page.locator('[data-brand-section]').first()).toHaveCSS('font-size', compact ? '14px' : '17px')
+  }
+  await checkBrand('./', true)
+  await checkBrand('abonnements', true)
+  await checkBrand('connexion')
+  await checkBrand('editor/')
+  await page.goto('docs/')
+  const docs = page.locator('header [data-docs-brand]')
+  await expect(docs).toBeVisible()
+  await checkLogo(true)
+  await expect(docs.locator('[data-brand-title]')).toHaveText('Arduino Block')
+  await expect(docs.locator('[data-brand-section]')).toHaveText('Studio')
+  for (const selector of ['[data-brand-title]', '[data-brand-section]']) {
+    await expect(docs.locator(selector)).toHaveCSS('font-size', '16px')
+    await expect(docs.locator(selector)).toHaveCSS('font-weight', '800')
+  }
+  const subtitle = docs.locator('[data-docs-subtitle]')
+  await expect(subtitle).toBeVisible()
+  await expect(subtitle).toHaveText('Documentation et référence des blocs')
+  await expect(subtitle).toHaveCSS('font-size', '12px')
   await login(page, 'marie@exemple.fr', devPassword('Maker'))
-  for (const [name, url] of [['dashboard', 'dashboard/preferences'], ['admin', 'admin']] as const) {
-    await page.goto(url)
-    await expect(page.locator('[data-brand-logo]').first()).toBeVisible()
-    measures[name] = await measure()
+  await page.goto('docs/guides/allumer-une-led/ecrire/')
+  await expect(page.locator('[data-docs-user-chip]')).toBeVisible()
+  await checkLogo(true)
+  for (const route of ['dashboard/preferences', 'admin']) {
+    await page.goto(route)
+    const dashboardLogo = page.locator('header [data-brand-logo]')
+    await expect(dashboardLogo).toBeVisible()
+    await dashboardLogo.evaluate((image: HTMLImageElement) => image.decode())
+    expect(await dashboardLogo.evaluate((image: HTMLImageElement) => new URL(image.currentSrc).pathname))
+      .toBe(mobile ? '/figma-public/pictogramme.png' : '/figma-dashboard/logo.png')
+    await expect(dashboardLogo).toHaveCSS('width', mobile ? '28px' : '52px')
+    await expect(dashboardLogo).toHaveCSS('height', mobile ? '28px' : '45px')
+    await expect(page.locator('header [data-brand-title]')).toHaveCSS('font-size', mobile ? '15px' : '18px')
+    await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block')
   }
-  const sizes = Object.values(measures).map(m => [m.logoWidth, m.logoHeight, m.titleFont, m.sectionFont].join('/'))
-  expect(new Set(sizes).size, JSON.stringify(measures)).toBe(1)
-  const viewportWidth = page.viewportSize()?.width ?? 0
-  expect(sizes[0]).toBe(viewportWidth > 800 ? '44/44/17px/17px' : '36/36/14px/14px')
   // Maker : champ verrouillé dans les Préférences, refus serveur 403,
   // aucun suffixe affiché.
   await page.goto('dashboard/preferences')
@@ -2441,4 +2652,88 @@ test('E2E-SAAS-53: même taille de logo et de titre sur toutes les pages, suffix
   await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block')
   await testInfo.attach('dashboard-maker-suffixe-verrouille.png', { body: await page.screenshot(), contentType: 'image/png' })
   await page.screenshot({ path: 'test-results/dashboard-maker-suffixe-verrouille.png' })
+})
+
+test('E2E-SAAS-55: douze vues admin, navigation, thèmes et annulation avant écriture', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  await page.goto('admin')
+  const nav = page.locator('#admin-nav')
+  const content = page.locator('[data-admin-content]')
+  const mobile = page.viewportSize()!.width <= 800
+  const menu = page.getByRole('button', { name: 'Ouvrir le menu' })
+  const select = async (label: string) => {
+    if (mobile) await menu.click()
+    const item = nav.getByRole('button', { name: label, exact: true })
+    await item.click()
+    await expect(item).toHaveAttribute('aria-current', 'page')
+    await expect(content.getByRole('heading', { name: label, exact: true, level: 2 })).toBeVisible()
+    if (mobile) await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  }
+  const checkWidth = async () => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  }
+  await expect(content).toBeVisible()
+  if (mobile) {
+    await menu.click()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeFocused()
+  }
+  const writes: string[] = []
+  page.on('request', request => {
+    if (request.method() !== 'GET' && request.url().includes('/api/admin/')) writes.push(request.url())
+  })
+  await expect(content.getByText('Données d’exemple')).toBeVisible()
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator('[data-admin]')).toHaveCSS('background-color',
+      colorScheme === 'dark' ? 'rgb(10, 15, 30)' : 'rgb(246, 248, 251)')
+    for (const label of ['Vue d’ensemble plateforme', 'Utilisateurs & clients', 'Abonnements & paiements',
+      'Plans & prix', 'Codes promo', 'Feature flags', 'Projets & contenu', 'Support & modération',
+      'Journal d’audit', 'Paramètres plateforme', 'Super admins & rôles']) {
+      await select(label)
+      await checkWidth()
+    }
+    const form = content.locator('form')
+    const account = form.locator('select').first()
+    const marie = await account.locator('option', { hasText: 'marie@exemple.fr' }).getAttribute('value')
+    await account.selectOption(marie!)
+    await form.getByRole('button', { name: 'Désigner' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('marie@exemple.fr')
+    await expect(dialog).toContainText('Support')
+    await checkWidth()
+    if (colorScheme === 'light') await dialog.getByRole('button', { name: 'Annuler' }).click()
+    else await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(account).toHaveValue(marie!)
+  }
+  expect(writes).toEqual([])
+
+  if (!mobile) {
+    const search = page.locator('header').getByRole('searchbox')
+    await search.fill('sans-correspondance-e2e')
+    await page.getByRole('button', { name: 'Rechercher parmi les projets' }).click()
+    await expect(content).toContainText('sans-correspondance-e2e')
+    await content.getByRole('button', { name: 'Effacer la recherche' }).click()
+    await expect(content).not.toContainText('sans-correspondance-e2e')
+    await search.fill('marie@exemple.fr')
+    await search.press('Enter')
+  } else {
+    await select('Utilisateurs & clients')
+    await content.getByRole('searchbox').fill('marie@exemple.fr')
+  }
+  await expect(content.getByRole('searchbox')).toHaveValue('marie@exemple.fr')
+  await expect(content.locator('tbody')).toHaveCount(1)
+  const download = page.waitForEvent('download')
+  await content.getByRole('button', { name: 'Exporter en CSV' }).click()
+  const csv = await download
+  expect(csv.suggestedFilename()).toBe('utilisateurs.csv')
+  const { readFile } = await import('node:fs/promises')
+  const rows = await readFile(await csv.path(), 'utf8')
+  expect(rows).toContain('marie@exemple.fr')
+  expect(rows).not.toContain('nicolas@exemple.fr')
+  await content.getByRole('button', { name: 'Modérer…' }).click()
+  await expect(page.locator('[data-moderation-search]')).toHaveValue('marie@exemple.fr')
+  await expect(page.locator('[data-moderation-user]')).toHaveCount(1)
 })

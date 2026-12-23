@@ -3,7 +3,7 @@ id: "COMP-TARIFS-07"
 titre: "Exigence de test — FAQ changement de plan immédiat avec prorata sans second abonnement"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — FAQ changement de plan immédiat avec prorata sans second abonnement
@@ -25,7 +25,7 @@ FAQ changement de plan immédiat avec prorata sans second abonnement.
 
 - Fichier de test : [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - Nom / identification : `COMP-TARIFS-07: FAQ changement de plan immédiat avec prorata sans second abonnement`
-- Résultat attendu : comportement vérifié par le cas associé.
+- Résultat attendu : la page des abonnements affiche cinq questions dans un accordéon exclusif, dont celle sur le prorata et le changement sans second abonnement.
 
 ## Contraintes et limites
 

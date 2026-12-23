@@ -44,23 +44,29 @@ function mountAdmins(action: () => Promise<any>) {
     return null
   })
   vi.stubGlobal('$fetch', fetchMock)
+  vi.stubGlobal('scrollTo', vi.fn())
   vi.stubGlobal('useSeoMeta', vi.fn())
   vi.stubGlobal('useRoute', () => ({ query: { tab: 'admins' }, fullPath: '/admin?tab=admins' }))
   vi.stubGlobal('navigateTo', vi.fn())
   const wrapper = mount(AdminPage, {
     global: {
-      stubs: { SaasShell: { template: '<main><slot /></main>' } },
+      stubs: {
+        SaasShell: { template: '<div><slot name="dashboard" /></div>' },
+        AdminFrame: { template: '<div><slot /></div>' },
+      },
       config: { globalProperties: { $fetch: fetchMock } },
     },
   })
   return { wrapper, calls }
 }
 
-async function designate(wrapper: any) {
+async function designate(wrapper: ReturnType<typeof mountAdmins>['wrapper']) {
   const selects = wrapper.findAll('select')
   await selects[0]!.setValue(7)
   await selects[1]!.setValue('support')
   await wrapper.get('form').trigger('submit')
+  expect(wrapper.find('[data-admin-loader]').exists()).toBe(false)
+  await wrapper.get('[data-admin-confirm]').trigger('click')
   await nextTick()
 }
 
@@ -86,8 +92,10 @@ describe('loader plein écran des actions administration (SPEC-88)', () => {
     const d = deferred<any>()
     const { wrapper } = mountAdmins(() => d.promise)
     await flushPromises(); await nextTick()
-    const revoke = wrapper.findAll('button').find((b: any) => b.text() === 'Révoquer')
+    const revoke = wrapper.findAll('button').find(b => b.text() === 'Révoquer')
     await revoke!.trigger('click'); await nextTick()
+    expect(wrapper.find('[data-admin-loader]').exists()).toBe(false)
+    await wrapper.get('[data-admin-confirm]').trigger('click')
     expect(wrapper.get('[data-admin-loader]').text()).toContain('Retrait du rôle en cours…')
     d.reject({ data: { statusMessage: 'Échec Cognito simulé.' } })
     await flushPromises(); await nextTick()
@@ -101,8 +109,9 @@ describe('loader plein écran des actions administration (SPEC-88)', () => {
     await flushPromises(); await nextTick()
     await designate(wrapper)
     await wrapper.get('form').trigger('submit'); await nextTick()
-    const revoke = wrapper.findAll('button').find((b: any) => b.text() === 'Révoquer')
+    const revoke = wrapper.findAll('button').find(b => b.text() === 'Révoquer')
     await revoke!.trigger('click'); await nextTick()
+    expect(wrapper.find('[data-admin-confirm]').exists()).toBe(false)
     expect(calls.filter(x => x.url === '/api/admin/admins' && x.options.method === 'POST')).toHaveLength(1)
     expect(calls.some(x => x.options.method === 'DELETE')).toBe(false)
     d.resolve({ note: 'ok' })

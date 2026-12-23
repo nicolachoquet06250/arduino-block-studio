@@ -3,30 +3,26 @@ id: "E2E-SAAS-22"
 titre: "Exigence de test — home déconnectée et éditeur direct en démo"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — home déconnectée et éditeur direct en démo
 
 ## Contexte
 
-Demande Nicolas 2026-12-17 : home sans mention « sans compte », CTA
-d'en-tête déconnecté vers la connexion et vignette profil/déconnexion
-connecté, bouton dans la page et liens câblage vers la démo, éditeur
-déconnecté systématiquement en mode démo (compilation et téléversement
-désactivés), connecté selon les droits du plan réel.
+En mode déconnecté, les actions de connexion restent accessibles sur ordinateur et dans le menu mobile. La démo fonctionne aussi en accès direct.
 
 ## Objectifs
 
-Home déconnectée et éditeur direct en démo.
+Contrôler la destination des liens d’accueil et les limites de l’éditeur sans session.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
-- Nom / identification : `E2E-SAAS-22: home déconnectée sans mention sans compte, CTA en-tête connexion, CTA page et câblage vers la démo`
-- Résultat attendu : aucune mention sans compte, hrefs exacts, accès direct éditeur déconnecté en démo désactivée.
+- Nom / identification : `E2E-SAAS-22: accueil déconnecté, connexion, ancre câblage et accès direct à la démo`
+- Résultat attendu : L’en-tête mène à la connexion, le bouton principal à la démo et « Voir le câblage » à `#cablage`. La capture ouvre la démo en mode câblage. La compilation et le téléversement sont désactivés et le cloud reste en mode démo.
 
 ## Contraintes et limites
 

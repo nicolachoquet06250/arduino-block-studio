@@ -3,7 +3,7 @@ id: "GUIDE-EXIGENCES-TESTS"
 titre: "Registre des exigences de tests"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-22"
+mise_a_jour: "2026-12-23"
 ---
 
 # Registre des exigences de tests
@@ -17,6 +17,19 @@ Traçabilité de tous les tests unitaires, intégration et E2E écrits pour Ardu
 Fournir un fichier Markdown autonome par cas de test, relié à son exigence et à son fichier source.
 
 ## Description
+
+- [E2E-PIECES-01 — une pièce expression s’emboîte et reste utilisable comme valeur](e2e-pieces-01.md) — [`tests/e2e/dropMagnet.spec.ts`](../../tests/e2e/dropMagnet.spec.ts)
+- [UNIT-PIECES-01 — toutes les pièces du catalogue ont un fond SVG et une forme cohérente](unit-pieces-01.md) — [`tests/unit/blockPieces.test.ts`](../../tests/unit/blockPieces.test.ts)
+- [UNIT-PIECES-02 — désactiver une instruction suspend son exécution et préserve le projet](unit-pieces-02.md) — [`tests/unit/blockPieces.test.ts`](../../tests/unit/blockPieces.test.ts)
+- [UNIT-PIECES-03 — suspendre une condition masque les branches associées sans supprimer les enfants](unit-pieces-03.md) — [`tests/unit/blockPieces.test.ts`](../../tests/unit/blockPieces.test.ts)
+- [UNIT-DND-MAGNET-01 — ordre et historique du dépôt entre deux blocs](unit-dnd-magnet-01.md) — [`tests/unit/dropMagnet.test.ts`](../../tests/unit/dropMagnet.test.ts)
+- [UNIT-DND-MAGNET-02 — champs compatibles et opérandes imbriqués](unit-dnd-magnet-02.md) — [`tests/unit/dropMagnet.test.ts`](../../tests/unit/dropMagnet.test.ts)
+- [UNIT-DND-MAGNET-03 — imbrication, cycles et chaînes conditionnelles](unit-dnd-magnet-03.md) — [`tests/unit/dropMagnet.test.ts`](../../tests/unit/dropMagnet.test.ts)
+- [UNIT-DND-MAGNET-04 — aperçu HTML5, dépôt unique et nettoyage](unit-dnd-magnet-04.md) — [`tests/unit/dropMagnet.test.ts`](../../tests/unit/dropMagnet.test.ts)
+- [UNIT-DND-MAGNET-05 — rayon tactile et annulation du geste](unit-dnd-magnet-05.md) — [`tests/unit/dropMagnet.test.ts`](../../tests/unit/dropMagnet.test.ts)
+- [E2E-DND-MAGNET-01 — aimantation à proximité d’un champ à la souris](e2e-dnd-magnet-01.md) — [`tests/e2e/dropMagnet.spec.ts`](../../tests/e2e/dropMagnet.spec.ts)
+- [E2E-DND-MAGNET-02 — insertion magnétique depuis la palette et annulation](e2e-dnd-magnet-02.md) — [`tests/e2e/dropMagnet.spec.ts`](../../tests/e2e/dropMagnet.spec.ts)
+- [E2E-DND-MAGNET-03 — aimantation tactile à proximité d’un champ](e2e-dnd-magnet-03.md) — [`tests/e2e/dropMagnet.spec.ts`](../../tests/e2e/dropMagnet.spec.ts)
 
 - [E2E-SAAS-01 — home Nuxt, landing réelle](e2e-saas-01.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-02 — /api/health ok](e2e-saas-02.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
@@ -38,7 +51,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [E2E-SAAS-18 — première connexion, import des projets locaux sans perte](e2e-saas-18.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-19 — pages légales brouillon et liens footer](e2e-saas-19.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-20 — parcours vente complet en doubles dev](e2e-saas-20.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
-- [COMP-LANDING-08 — FAQ prix accordéon natif avec marker](comp-landing-08.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
+- [COMP-LANDING-08 — FAQ de l’accueil ouverte par défaut](comp-landing-08.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [COMP-LANDING-09 — footer home = footer éditeur + documentation](comp-landing-09.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [COMP-LANDING-12 — toggle thème mobile dans le burger et pseudo long dans la vignette](comp-landing-12.md) — [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - [E2E-LAND-07 — thème mobile dans le burger, vignette adaptative pseudo en ellipsis](spec68-landing-e07.md) — [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
@@ -74,7 +87,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [UNIT-SAAS-AUTH-09 — connexion flux désactivé et inscription mot de passe faible via fetch factice](unit-saas-auth-09.md) — [`tests/unit/saasAuthProvisioning.test.ts`](../../tests/unit/saasAuthProvisioning.test.ts)
 - [COMP-SAAS-AUTH-01 — connexion réussie vers le dashboard, erreur affinée affichée](comp-saas-auth-01.md) — [`tests/components/saasConnexion.test.ts`](../../tests/components/saasConnexion.test.ts)
 - [E2E-SAAS-32 — première connexion crée le profil Découverte, reconnexions sans doublon, propriétaire reconnu](e2e-saas-32.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
-- [E2E-SAAS-33 — footer mobile, liens légaux et Documentation restent à droite après retour à la ligne](e2e-saas-33.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-33 — pied de page Figma partagé entre abonnements et dashboard](e2e-saas-33.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-34 — profil, TVA et champs nullable vides si null, jamais « null »](e2e-saas-34.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [UNIT-SAAS-ESSAI-01 — jamais d’essai passé, éligible](unit-saas-essai-01.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
 - [UNIT-SAAS-ESSAI-02 — essai consommé, changement sans nouvel essai](unit-saas-essai-02.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
@@ -84,7 +97,7 @@ Fournir un fichier Markdown autonome par cas de test, relié à son exigence et 
 - [UNIT-SAAS-ESSAI-06 — persistance idempotente](unit-saas-essai-06.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
 - [UNIT-SAAS-ESSAI-07 — cartes fusionnées droits réels](unit-saas-essai-07.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
 - [UNIT-SAAS-ESSAI-08 — plafonds base source unique](unit-saas-essai-08.md) — [`tests/unit/saasTrial.test.ts`](../../tests/unit/saasTrial.test.ts)
-- [COMP-TARIFS-01 — déconnecté sans comparatif séparé](comp-tarifs-01.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
+- [COMP-TARIFS-01 — déconnecté, essai proposé et droits réels dans les cartes et le comparatif](comp-tarifs-01.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - [COMP-TARIFS-02 — Maker essai consommé plan actuel](comp-tarifs-02.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - [COMP-TARIFS-03 — Découverte éligible](comp-tarifs-03.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
 - [COMP-TARIFS-04 — propriétaire plan actuel](comp-tarifs-04.md) — [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
@@ -134,7 +147,7 @@ Chaque fichier ci-dessous répertorie un seul cas, son objectif, le test associ�
 - [TEST-PALETTE-02 — recherche globale par libellé et mots-clés](test-palette-02-global-search.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
 - [TEST-PALETTE-03 — navigation pliable et favoris persistants](test-palette-03-favorites.md) — [`tests/components/components.test.ts`](../../tests/components/components.test.ts)
 
-- [E2E-D31 — category icons stay beside wrapped labels inside widened left column](e2e-d31-category-column-wrapping.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+- [E2E-D31 — category icons stay beside wrapped labels above palette results](e2e-d31-category-column-wrapping.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
 - [E2E-R13 — category text and icons fit the responsive drawer without horizontal overflow](e2e-r13-responsive-category-labels.md) — [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts)
 
 - [E2E-D01 — desktop preserves three visible original panels and hides drawer controls](e2e-d01-desktop-preserves-three-visible-original-panels-.md) — [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
@@ -501,7 +514,7 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 
 - [IO-C01 — component: simulated I/O controls present digital, serial and buzzer states](io-c01-simulator-controls-visual.md) — [`tests/components/interactions.test.ts`](../../tests/components/interactions.test.ts)
 
-- [COMP-LABEL-01 — multi-input blocks display descriptive captions above each field](comp-label-01.md) — [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
+- [COMP-LABEL-01 — chaque champ affiche une légende et sa valeur sur la même ligne](comp-label-01.md) — [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
 - [COMP-LABEL-02 — dynamic modes hide irrelevant input captions](comp-label-02.md) — [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
 - [COMP-LABEL-03 — function arguments and nested expressions show captions](comp-label-03.md) — [`tests/components/inputCaptions.test.ts`](../../tests/components/inputCaptions.test.ts)
 
@@ -652,6 +665,11 @@ Vérifier tous les fichiers par `npm run test:requirements:check`, puis lancer V
 - [COMP-SAAS-NAV-02 — inscription déjà connecté, même redirection que la connexion](comp-saas-nav-02.md) — [`tests/components/saasConnexion.test.ts`](../../tests/components/saasConnexion.test.ts)
 - [COMP-SAAS-NAV-03 — onglets dashboard en liens vers leurs pages, URL canonique](comp-saas-nav-03.md) — [`tests/components/saasDashboardCorrections.test.ts`](../../tests/components/saasDashboardCorrections.test.ts)
 - [E2E-SAAS-49 — chaque onglet du dashboard est une page distincte, refresh et avant/arrière](e2e-saas-49.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-54 — isolation des préférences, export et changement de mot de passe](e2e-saas-54.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [E2E-SAAS-55 — douze vues admin, navigation, thèmes et annulation avant écriture](e2e-saas-55.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
+- [COMP-SAAS-ADMIN-01 — encaissements mensuels nets et avoirs en heure de Paris](comp-saas-admin-01.md) — [`tests/components/saasAdminPanels.test.ts`](../../tests/components/saasAdminPanels.test.ts)
+- [COMP-SAAS-ADMIN-02 — plafonds nuls, limites illimitées et brouillons des plans](comp-saas-admin-02.md) — [`tests/components/saasAdminPanels.test.ts`](../../tests/components/saasAdminPanels.test.ts)
+- [COMP-SAAS-ADMIN-03 — durée de l’essai, désactivation et lecture seule](comp-saas-admin-03.md) — [`tests/components/saasAdminPanels.test.ts`](../../tests/components/saasAdminPanels.test.ts)
 - [E2E-SAAS-50 — connexion et inscription déjà connecté redirigent selon l’arrivée](e2e-saas-50.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [E2E-SAAS-51 — header documentation vignette profil, brand home, aide IA lien direct documentation](e2e-saas-51.md) — [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - [UNIT-SAAS-DEPLOY-10 — installation Chromium Playwright retentée trois fois avant échec](unit-saas-deploy-10.md) — [`tests/unit/saasDeployPipelines.test.ts`](../../tests/unit/saasDeployPipelines.test.ts)

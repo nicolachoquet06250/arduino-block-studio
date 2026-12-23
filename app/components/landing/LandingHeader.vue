@@ -5,7 +5,7 @@ import { clearBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 
 // En-tête de la landing (page app/pages/index.vue) : navigation, CTA et
 // sélecteur de thème. Le thème reste piloté par la page (persistance).
-withDefaults(defineProps<{ theme: 'system' | 'light' | 'dark', featuresHref?: string }>(), { featuresHref: '#fonctionnalites' })
+withDefaults(defineProps<{ theme: 'system' | 'light' | 'dark', featuresHref?: string, publicDesign?: boolean }>(), { featuresHref: '#fonctionnalites' })
 const emit = defineEmits<{ 'update:theme': [value: 'system' | 'light' | 'dark'] }>()
 const menuOpen = ref(false)
 const connected = ref(false)
@@ -32,17 +32,20 @@ function closeMenu(event: KeyboardEvent) {
 </script>
 
 <template>
-<header :class="[$style.shell, $style.header]" @keydown.esc="closeMenu">
+<header :class="[$style.shell, $style.header, publicDesign && $style.publicHeader]" @keydown.esc="closeMenu">
   <NuxtLink :class="$style.brand" to="/" aria-label="ArduinoBlock Studio — Accueil">
-    <BrandMark />
+    <BrandMark :public-design="publicDesign" />
   </NuxtLink>
   <nav id="landing-navigation" :class="$style.nav" :data-open="menuOpen" aria-label="Navigation principale">
-    <a :href="featuresHref" @click="menuOpen = false">Fonctionnalités</a>
-    <NuxtLink to="/abonnements">Tarifs</NuxtLink>
-    <NuxtLink to="/docs/">Documentation</NuxtLink>
+    <div :class="$style.navLinks">
+      <a :href="featuresHref" @click="menuOpen = false">Fonctionnalités</a>
+      <a v-if="publicDesign" href="#tarifs" @click="menuOpen = false">Tarifs</a>
+      <NuxtLink v-else to="/abonnements">Tarifs</NuxtLink>
+      <NuxtLink to="/docs/">Documentation</NuxtLink>
+    </div>
     <!-- Connecté : pas de lien « Mon espace », la vignette pseudo y mène
          déjà (demande Nicolas 2026-12-18). -->
-    <NuxtLink v-if="!connected" to="/connexion">Se connecter</NuxtLink>
+    <NuxtLink v-if="!connected" :class="$style.signIn" to="/connexion">Se connecter</NuxtLink>
     <!-- Mobile (≤ 800 px) : le toggle de thème couleur vit dans le menu
          burger (demande Nicolas 2026-12-20) pour laisser la vignette
          profil respirer dans l'en-tête. Même modèle que l'instance
@@ -51,11 +54,11 @@ function closeMenu(event: KeyboardEvent) {
          d'accessibilité et non focusable). -->
     <div :class="$style.mobileTheme">
       <span>Thème</span>
-      <LandingThemeToggle data-theme-toggle="mobile" :model-value="theme" @update:model-value="emit('update:theme', $event)" />
+      <LandingThemeToggle :public-design="publicDesign" data-theme-toggle="mobile" :model-value="theme" @update:model-value="emit('update:theme', $event)" />
     </div>
   </nav>
   <div :class="$style.headerActions">
-    <LandingThemeToggle data-theme-toggle="desktop" :class="$style.desktopTheme" :model-value="theme" @update:model-value="emit('update:theme', $event)" />
+    <LandingThemeToggle :public-design="publicDesign" data-theme-toggle="desktop" :class="$style.desktopTheme" :model-value="theme" @update:model-value="emit('update:theme', $event)" />
     <!-- Déconnecté : le CTA d'en-tête pointe vers la connexion (le bouton
          dans la page, lui, ouvre la démo). Connecté : le bouton se
          transforme en vignette profil/déconnexion, identique à
@@ -66,10 +69,11 @@ function closeMenu(event: KeyboardEvent) {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
       </button>
     </span>
-    <NuxtLink v-else :class="[$style.button, $style.navCta]" to="/connexion">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
+    <NuxtLink v-else :class="[$style.button, $style.navCta]" to="/connexion">Essayer gratuitement <span v-if="publicDesign" aria-hidden="true">→</span><i v-else class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
     <button ref="menuButton" type="button" :class="$style.menuButton" :aria-expanded="menuOpen" aria-controls="landing-navigation"
       :aria-label="menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'" @click="menuOpen = !menuOpen">
-      <i class="fa-solid" :class="menuOpen ? 'fa-xmark' : 'fa-bars'" aria-hidden="true" />
+      <span v-if="publicDesign" aria-hidden="true">{{ menuOpen ? '×' : '☰' }}</span>
+      <i v-else class="fa-solid" :class="menuOpen ? 'fa-xmark' : 'fa-bars'" aria-hidden="true" />
     </button>
   </div>
 </header>
@@ -78,8 +82,7 @@ function closeMenu(event: KeyboardEvent) {
 <style module>
 .shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
 .header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border-bottom: 1px solid var(--line); position: relative; }
-/* Marque unique BrandMark (SPEC-91) : tailles logo/titre définies
-   dans BrandMark.vue, identiques sur toutes les pages. */
+.navLinks { display: contents; }
 /* Marque non compressible (le titre avec suffixe reste entier) :
    c'est la vignette profil qui absorbe le manque de place en
    ellipsis. Sous 360 px, la marque peut rétrécir pour ne jamais
@@ -120,5 +123,37 @@ function closeMenu(event: KeyboardEvent) {
   .nav .mobileTheme { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 550; }
 }
 @media (max-width: 360px) { .brand { flex: 0 1 auto; } .headerActions { gap: 4px; } }
+
+.publicHeader {
+  width: 100%;
+  min-height: 88px;
+  gap: clamp(16px, 2.2222vw, 32px);
+  padding: 20px max(4.4444vw, (100% - 1312px) / 2);
+  background: var(--surface);
+  border: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.publicHeader .nav a { font-weight: 500; color: var(--text); white-space: nowrap; }
+.publicHeader .nav .signIn { font-weight: 600; color: var(--fg); }
+.publicHeader .button span { font-family: system-ui, sans-serif; font-weight: 700; }
+.publicHeader .button { width: 202px; flex: none; max-inline-size: none; min-height: 42px; padding: 11px 20px; font-weight: 600; border-radius: 10px; gap: 4px; white-space: nowrap; }
+@media (min-width: 801px) {
+  .publicHeader .nav { flex: 1; gap: clamp(16px, 50vw - 548px, 172px); }
+  .publicHeader .navLinks { flex: 1; display: flex; justify-content: center; gap: clamp(12px, 5vw - 44px, 28px); }
+  .publicHeader .signIn { padding: 11px 20px; border: 1px solid var(--line); border-radius: 10px; }
+  .publicHeader .headerActions { flex: 0 1 auto; gap: inherit; }
+}
+@media (max-width: 1100px) {
+  .publicHeader { padding-inline: 20px; gap: 12px; }
+}
+@media (max-width: 800px) {
+  .publicHeader { min-height: 140px; gap: 8px; }
+  .publicHeader .brand { max-width: calc(100% - 52px); }
+  .publicHeader:has(.userChip) .brand { max-width: calc(100% - 164px); }
+  .publicHeader .menuButton { border: none; justify-items: end; font-size: 22px; }
+  .publicHeader .menuButton span { font-family: system-ui, sans-serif; line-height: 1; }
+  .publicHeader .nav { inset-inline: 16px; background: var(--surface); }
+}
 @media (forced-colors: active) { .button, .menuButton { border: 1px solid ButtonText; } }
 </style>

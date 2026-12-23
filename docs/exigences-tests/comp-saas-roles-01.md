@@ -3,7 +3,7 @@ id: "COMP-SAAS-ROLES-01"
 titre: "Exigence de test — COMP-SAAS-ROLES-01: groupe Cognito du même nom affiché et règle de synchronisation expliquée"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-23
 ---
 
 # Exigence de test — COMP-SAAS-ROLES-01: groupe Cognito du même nom affiché et règle de synchronisation expliquée
@@ -25,7 +25,7 @@ Valider automatiquement : COMP-SAAS-ROLES-01: groupe Cognito du même nom affich
 
 - Fichier de test : [`tests/components/saasAdminRoles.test.ts`](../../tests/components/saasAdminRoles.test.ts)
 - Nom / identification : `COMP-SAAS-ROLES-01: groupe Cognito du même nom affiché et règle de synchronisation expliquée`
-- Résultat attendu : Onglet rôles : groupe Cognito du même nom par administrateur, propriétaire non révocable, règle de synchronisation et effet à la prochaine connexion expliqués, ancienne note manuelle absente.
+- L’onglet affiche le groupe Cognito de chaque administrateur désigné et explique la synchronisation à la prochaine connexion. La matrice indique les droits réservés au propriétaire. Sa ligne ne comporte aucune action de révocation ni de changement de rôle.
 
 ## Contraintes et limites
 

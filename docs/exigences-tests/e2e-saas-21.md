@@ -33,6 +33,8 @@ aucun appel Stripe réel.
 
 ## Validation
 
+Le scénario attend le montage de Vue avant de remplir le formulaire de connexion pour conserver les valeurs saisies pendant l’hydratation.
+
 Exécuter les tests du fichier associé (`npm run test:unit` ou build + Playwright).
 
 ## Références

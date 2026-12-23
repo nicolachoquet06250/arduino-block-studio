@@ -6,7 +6,7 @@ import { analyzePinResources } from '~/services/pinDiagnostics'
 
 const workspace = useWorkspaceStore()
 const ui = useUiStore()
-const issues = computed(() => analyzePinResources(workspace.blocks))
+const issues = computed(() => analyzePinResources(workspace.activeBlocks))
 const errors = computed(() => issues.value.filter(item => item.severity === 'error').length)
 const warnings = computed(() => issues.value.filter(item => item.severity === 'warning').length)
 async function goTo(id: string) {

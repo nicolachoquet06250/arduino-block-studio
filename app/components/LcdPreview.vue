@@ -9,7 +9,7 @@ const simulator = useSimulatorStore()
 const attached = computed(() => {
   const scan = (blocks: Block[]): boolean => blocks.some(block =>
     block.key.startsWith('lcd_') || scan(block.children))
-  return scan(workspace.blocks)
+  return scan(workspace.activeBlocks)
 })
 const address = computed(() => {
   const find = (blocks: Block[]): Block | undefined => {
@@ -19,7 +19,7 @@ const address = computed(() => {
       if (nested) return nested
     }
   }
-  const value = Number(find(workspace.blocks)?.fields.address ?? 39)
+  const value = Number(find(workspace.activeBlocks)?.fields.address ?? 39)
   return '0x' + Math.max(1, Math.min(127, value)).toString(16).toUpperCase().padStart(2, '0')
 })
 </script>

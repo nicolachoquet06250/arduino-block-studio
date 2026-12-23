@@ -3,7 +3,7 @@ id: "E2E-SAAS-51"
 titre: "Exigence de test — header documentation vignette profil, brand home, aide IA lien direct documentation"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-19"
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — header documentation vignette profil, brand home, aide IA lien direct documentation
@@ -24,9 +24,7 @@ Valider automatiquement : header documentation vignette profil, brand home, aide
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-51: header documentation vignette profil, brand home, aide IA lien direct documentation`
-- Résultat attendu : comportement décrit par le titre, vérifié par le
-  test associé (liens réels du catalogue uniquement, jamais
-  inventés ; vignette profil / déconnexion comme les autres pages).
+- Résultat attendu : Les réponses de l’aide renvoient à des liens réels du catalogue. L’en-tête de documentation montre le profil ou le lien de connexion selon la session. Un clic sur la marque ouvre `/` et affiche le titre d’accueil.
 
 ## Contraintes et limites
 
@@ -34,8 +32,7 @@ Modèles simulés, aucune donnée réelle. Jamais de cartes imbriquées.
 
 ## Validation
 
-Exécuter la suite du fichier associé, puis les suites complètes et la
-CI de la PR #112.
+Exécuter le scénario Playwright associé et `npm run test:requirements:check`.
 
 ## Références
 

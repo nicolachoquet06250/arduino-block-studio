@@ -1,61 +1,48 @@
 import { blockDefinitions } from '#shared/data/blocks'
-import { isOperationKey } from '~/services/operations'
+import { isOperationKey, newOperation } from '~/services/operations'
 import { isValueBlockKey, makeBuiltin } from '~/services/builtins'
-import type { ExpressionSide, DragPayload } from '#shared/types/blocks'
+import type { BlockKey, ExpressionSide, DragPayload, FieldValue } from '#shared/types/blocks'
 import type { useWorkspaceStore } from '~/stores/workspace'
 
 type Workspace = ReturnType<typeof useWorkspaceStore>
 
-/** A statement dropped on a value slot is copied as an immutable usage reference. */
+export function isReferenceSource(key: BlockKey, moving: boolean): boolean {
+  return key === 'variable' || key === 'constant' || key === 'param' || key === 'function_call' ||
+    (moving && key === 'for_loop') || isOperationKey(key) || isValueBlockKey(key)
+}
+
+/** Construct a copy for a value slot. A hover must never move or edit its source. */
+function referenceValue(workspace: Workspace, payload: DragPayload, targetId: string, fieldName: string, path: readonly ExpressionSide[]): FieldValue | null {
+  const source = payload.action === 'move' ? workspace.findBlock(payload.id) : undefined
+  const key = payload.action === 'add' ? payload.key : source?.key
+  if (!key) return null
+  if (key === 'param') return workspace.parameterValueForField(targetId, fieldName, path, source?.id)
+  if (key === 'for_loop' && source) return makeBuiltin('for_counter', { loopId: source.id })
+  if (isValueBlockKey(key)) return makeBuiltin(key, source?.fields)
+  if (key === 'function_call') {
+    const functionId = source ? String(source.fields.functionId ?? '')
+      : workspace.matchingFunctionsForField(targetId, fieldName, path)[0]?.id ?? ''
+    return workspace.functionValueForField(targetId, fieldName, path, functionId, source?.id)
+  }
+  if (isOperationKey(key)) return newOperation(key,
+    source?.fields.left ?? 0, source?.fields.right ?? (key === 'op_divide' || key === 'op_modulo' ? 1 : 0))
+  if (key !== 'variable' && key !== 'constant') return null
+  const choices = workspace.matchingSymbolsForField(key, targetId, fieldName, path)
+  const name = String(source?.fields.name ?? (key === 'variable' ? 'compteur' : 'limite'))
+  // A palette block is generic. An existing declaration may never be silently substituted.
+  if (!choices.length || (source && !choices.includes(name))) return null
+  return { kind: 'reference', symbol: key, mode: 'use', name: choices.includes(name) ? name : choices[0]! }
+}
+
+export function canDropReference(workspace: Workspace, payload: DragPayload, targetId: string, fieldName: string, path: readonly ExpressionSide[]): boolean {
+  const value = referenceValue(workspace, payload, targetId, fieldName, path)
+  return value !== null && workspace.canSetExpressionValue(targetId, fieldName, path, value)
+}
+
 export function applyReferenceDrop(workspace: Workspace, payload: DragPayload | null, targetId: string, fieldName: string, path: readonly ExpressionSide[] = []): boolean {
   if (!payload) return false
-  // An operation is copied as an expression, keeping the palette/workspace source intact.
-  const source = payload.action === 'move' ? workspace.findBlock(payload.id) : undefined
-  const operationKey = payload.action === 'add' ? payload.key : source?.key
-  if (payload.action === 'add' && payload.key === 'param') {
-    return workspace.setCurrentParameterReference(targetId, fieldName, path)
-  }
-  if (source?.key === 'param') {
-    return workspace.setParameterReference(targetId, fieldName, path, source.id)
-  }
-  if (operationKey === 'for_loop' && source?.key === 'for_loop') {
-    return workspace.setBuiltinField(targetId, fieldName, path,
-      makeBuiltin('for_counter', { loopId: source.id }))
-  }
-  if (operationKey && isValueBlockKey(operationKey)) {
-    return workspace.setBuiltinField(targetId, fieldName, path,
-      makeBuiltin(operationKey, source?.fields))
-  }
-  if (operationKey === 'function_call') {
-    const functionId = payload.action === 'move' && source?.key === 'function_call'
-      ? String(source.fields.functionId ?? '')
-      : workspace.matchingFunctionsForField(targetId, fieldName, path)[0]?.id ?? ''
-    return workspace.setFunctionValue(targetId, fieldName, path, functionId,
-      payload.action === 'move' ? payload.id : undefined)
-  }
-  if (operationKey && isOperationKey(operationKey)) {
-    return workspace.setOperationField(targetId, fieldName, path, operationKey,
-      source?.fields.left ?? 0, source?.fields.right ?? (operationKey === 'op_divide' || operationKey === 'op_modulo' ? 1 : 0))
-  }
-  let key: 'variable' | 'constant'
-  let name: string
-  if (payload.action === 'add') {
-    if (payload.key !== 'variable' && payload.key !== 'constant') return false
-    key = payload.key
-    name = key === 'variable' ? 'compteur' : 'limite'
-  } else {
-    const source = workspace.findBlock(payload.id)
-    if (!source || (source.key !== 'variable' && source.key !== 'constant')) return false
-    key = source.key
-    name = String(source.fields.name ?? (key === 'variable' ? 'compteur' : 'limite'))
-  }
-  // A usage expression must refer to an existing declaration of the same symbol type.
-  const choices = workspace.matchingSymbolsForField(key, targetId, fieldName, path)
-  if (!choices.length) return false
-  // A palette block is generic; a dragged declaration is not and must never be silently substituted.
-  if (payload.action === 'move' && !choices.includes(name)) return false
-  return workspace.setFieldReference(targetId, fieldName, key,
-    payload.action === 'move' ? name : (choices.includes(name) ? name : choices[0]!), path)
+  const value = referenceValue(workspace, payload, targetId, fieldName, path)
+  return value !== null && workspace.setExpressionValue(targetId, fieldName, path, value)
 }
 
 /** Decode the normal native DnD payload without trusting arbitrary JSON keys. */

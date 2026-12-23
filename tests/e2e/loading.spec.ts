@@ -30,8 +30,20 @@ test('E2E-L01: splash appears before Vue and stays while application resources l
 })
 
 test('E2E-L02: documentation pages also wait for the initial splash before rendering', async ({ page }) => {
+  // Au montage, Nuxt déplace le splash de #__nuxt vers body. Son style
+  // doit le garder hors du flux jusqu’à la fin de la transition.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const splash = document.querySelector('body > #app-loading')
+      if (!splash || !document.querySelector('#docs-main')) return
+      document.documentElement.dataset.splashPosition = getComputedStyle(splash).position
+      observer.disconnect()
+    })
+    observer.observe(document, { childList: true, subtree: true })
+  })
   await page.goto('docs/')
-  await expect(page.locator('#docs-main [data-docs-markdown] h1')).toContainText('Documentation')
+  await expect(page.locator('#docs-main [data-docs-overview] h1')).toHaveText('Documentation ArduinoBlock Studio')
+  await expect(page.locator('html')).toHaveAttribute('data-splash-position', 'fixed')
   await expect(page.locator('#app-loading')).toHaveCount(0)
   const elapsed = await page.evaluate(() => performance.now() -
     (window as Window & { __appLoadingStartedAt?: number }).__appLoadingStartedAt!)

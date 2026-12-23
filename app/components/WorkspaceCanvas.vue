@@ -9,7 +9,14 @@ import WorkspaceBlock from './WorkspaceBlock.vue'
 const workspace = useWorkspaceStore()
 const history = useHistoryStore()
 const ui = useUiStore()
-const pinDiagnostics = computed(() => analyzePinResources(workspace.blocks))
+const pinDiagnostics = computed(() => analyzePinResources(workspace.activeBlocks))
+const blockErrors = computed(() => {
+  const errors = new Map<string, string>()
+  for (const issue of pinDiagnostics.value) {
+    if (issue.severity === 'error') for (const id of issue.blockIds) errors.set(id, issue.message)
+  }
+  return errors
+})
 const { hover, acceptDrag, drop } = useBlockDnD()
 const editedId = ref<string | null>(null)
 const editedName = ref('')
@@ -90,7 +97,7 @@ function onTabClick(id: string, event: MouseEvent) {
       <div id="workspace-blocks" 
         :class="[$style.blockList, hover === 'inside' ? $style.state1 : '']"
         @dragover="acceptDrag($event)" @drop="rootDrop">
-        <WorkspaceBlock v-for="block in visibleBlocks" :key="block.id" :block="block" />
+        <WorkspaceBlock v-for="block in visibleBlocks" :key="block.id" :block="block" :errors="blockErrors" />
       </div>
     </div>
   </main>
@@ -103,8 +110,8 @@ display: flex;
 flex: 1;
 flex-direction: column;
 overflow: auto;
-background-color: var(--color-slate-950);
-background-size:20px 20px; background-image:radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1px);
+background-color:light-dark(#f6f8fb,#0a0f1e);
+min-width:0;
 }
 
 .workspaceToolbar {
@@ -165,10 +172,10 @@ color: var(--color-slate-300);
 
 .workspaceViewport {
 position: relative;
-min-height: 800px;
-min-width: 1000px;
-flex: 1;
-padding: calc(var(--spacing) * 10);
+min-height:100%;
+min-width:0;
+flex:1;
+padding:56px 10px 40px;
 
 }
 
@@ -180,7 +187,7 @@ display: flex;
 flex-direction: column;
 align-items: center;
 justify-content: center;
-color: var(--color-slate-600);
+color:light-dark(#475569,#cbd5e1);
 
 }
 
@@ -211,7 +218,7 @@ opacity: 60%;
 .blockList {
 display: flex;
 flex-direction: column;
-gap: 12px;
+gap: 2px;
 min-height: 600px;
 border-radius: var(--radius-xl);
 border-style: var(--ui-border-style);
@@ -226,13 +233,14 @@ transition-duration: var(--ui-duration, var(--default-transition-duration));
 
 }
 
+.blockList > [data-piece="hat"]:not(:first-child) { margin-top:24px; }
 .state1 {
 
 outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 }
 @media (max-width: 1024px) {
   .workspaceViewport { min-width:0; min-height:100%; padding:62px 8px 20px; }
-  .blockList { padding:8px; min-height:calc(100dvh - 160px); }
+  .blockList { padding:8px 8px 16px 21px; min-height:calc(100dvh - 160px); }
   .workspaceToolbar { top:50px; left:12px; right:12px; width:max-content; max-width:calc(100% - 24px); }
   .span1 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 }
@@ -277,7 +285,7 @@ outline:2px dashed #00979d; background-color:rgba(0,151,157,.15)!important;
 /* Phone-only: give more horizontal space to nested block cards. */
 @media (max-width: 600px) {
   .workspaceViewport { padding-inline: 5px; }
-  .blockList { gap: 7px; padding: 4px; }
+  .blockList { padding: 4px; }
 }
 /* Keep a full tap-sized breakpoint gutter even on phone-sized compact cards. */
 @media (max-width: 1024px) {

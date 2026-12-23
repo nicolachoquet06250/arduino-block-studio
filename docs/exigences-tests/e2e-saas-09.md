@@ -3,7 +3,7 @@ id: "E2E-SAAS-09"
 titre: "Exigence de test — upgrade Maker simulé puis facture Abby visible"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-17
+mise_a_jour: "2026-12-22"
 ---
 
 # Exigence de test — upgrade Maker simulé puis facture Abby visible
@@ -22,7 +22,7 @@ Valider automatiquement : upgrade Maker simulé puis facture Abby visible.
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible`
-- Résultat attendu : upgrade Maker simulé puis facture Abby visible : comportement vérifié, idempotence et refus sans configuration inclus.
+- Après le paiement simulé, vérifier le plan Maker, ouvrir `/dashboard/factures` et attendre le titre « Mes factures ». La même ligne de facture numérotée doit afficher le montant exact de 9,00 € et le lien PDF Abby.
 
 ## Contraintes et limites
 

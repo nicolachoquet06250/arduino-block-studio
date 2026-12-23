@@ -3,17 +3,16 @@ id: "COMP-TARIFS-03"
 titre: "Exigence de test — Découverte éligible"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — Découverte éligible
 
 ## Contexte
 
-Demande Nicolas 2026-12-18 : home connectée sans lien « Mon espace »
-(vignette pseudo), bouton du plan en cours désactivé, essai gratuit
-unique par compte (jamais redonné au changement de plan payant),
-comparatif fusionné dans les cartes prix sans doublon.
+La page d’accueil affiche le nom du compte connecté et désactive le
+bouton du plan en cours. L’essai gratuit reste unique par compte.
+Les cartes et le tableau comparatif reprennent les mêmes droits.
 
 ## Objectifs
 

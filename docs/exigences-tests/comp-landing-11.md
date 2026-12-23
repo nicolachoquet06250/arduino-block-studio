@@ -3,19 +3,14 @@ id: "COMP-LANDING-11"
 titre: "Exigence de test — hero home connecté Créer un projet sans Voir le câblage"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — hero home connecté Créer un projet sans Voir le câblage
 
 ## Contexte
 
-Demande Nicolas 2026-12-18 : « En mode connecté, le bouton "essayer
-gratuitement" se transforme en "Creer un projet" et le lien "Voir le
-câblage" disparaît ! », précision explicite « Mais pas en mode
-déconnecté ». Le mode déconnecté reste strictement inchangé et le
-bouton « Ouvrir l'éditeur de câblage » de la section branchements,
-non mentionné, est conservé dans les deux modes.
+Après connexion, le bouton de création remplace l’accès à la démo dans l’introduction. La capture du câblage reste cliquable.
 
 ## Objectifs
 
@@ -27,7 +22,7 @@ Hero home connecté : « Créer un projet », sans « Voir le câblage ».
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-11: connected hero becomes Créer un projet and Voir le câblage disappears`
-- Résultat attendu : session connectée, bouton hero « Créer un projet » vers /dashboard?onglet=projets, plus d'« Essayer gratuitement » dans la page ni de « Voir le câblage », vignette en-tête inchangée, « Ouvrir l'éditeur de câblage » conservé vers la démo câblage.
+- « Créer un projet » ouvre le formulaire de création via `/dashboard/projets#nouveau-projet`. L’introduction ne présente plus la mention mobile ni les liens « Essayer gratuitement » et « Voir le câblage ». La vignette de profil et l’accès à la démo par la capture de câblage restent disponibles.
 
 ## Contraintes et limites
 

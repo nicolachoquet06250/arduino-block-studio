@@ -3,7 +3,7 @@ id: "COMP-SAAS-ROLES-02"
 titre: "Exigence de test — COMP-SAAS-ROLES-02: désignation affiche la note serveur de synchronisation groupe"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-23
 ---
 
 # Exigence de test — COMP-SAAS-ROLES-02: désignation affiche la note serveur de synchronisation groupe
@@ -25,7 +25,7 @@ Valider automatiquement : COMP-SAAS-ROLES-02: désignation affiche la note serve
 
 - Fichier de test : [`tests/components/saasAdminRoles.test.ts`](../../tests/components/saasAdminRoles.test.ts)
 - Nom / identification : `COMP-SAAS-ROLES-02: désignation affiche la note serveur de synchronisation groupe`
-- Résultat attendu : Soumission du formulaire de désignation : POST /api/admin/admins {userId, role}, note serveur de synchronisation groupe affichée telle quelle.
+- Le formulaire ouvre une demande de confirmation sans envoyer de requête. La confirmation déclenche un `POST /api/admin/admins` avec le compte et le rôle choisis. La page affiche la note de synchronisation renvoyée par le serveur.
 
 ## Contraintes et limites
 

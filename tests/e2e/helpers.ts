@@ -36,7 +36,11 @@ export async function openCodeTab(page: Page) {
 }
 
 /** Chromium native touch input rather than HTML5 DnD or synthesized mouse events. */
-export async function touchDrag(page: Page, source: Locator, target: Locator, opts: { toX?: number; toY?: number } = {}) {
+export async function touchDrag(page: Page, source: Locator, target: Locator, opts: {
+  toX?: number
+  toY?: number
+  beforeRelease?: () => Promise<void>
+} = {}) {
   await source.scrollIntoViewIfNeeded()
   const s = await source.boundingBox()
   const d = await target.boundingBox()
@@ -61,6 +65,7 @@ export async function touchDrag(page: Page, source: Locator, target: Locator, op
       await page.waitForTimeout(20)
     }
     await page.waitForTimeout(50)
+    await opts.beforeRelease?.()
     await client.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] })
   } finally { await client.detach() }
 }

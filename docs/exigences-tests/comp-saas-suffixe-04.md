@@ -1,12 +1,12 @@
 ---
 id: "COMP-SAAS-SUFFIXE-04"
-titre: "Exigence de test — tailles logo/titre définies une seule fois, tous les headers utilisent BrandMark"
+titre: "Exigence de test — marque publique et marque de l’éditeur, suffixe et titre de documentation"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-20"
+mise_a_jour: "2026-12-22"
 ---
 
-# Exigence de test — tailles logo/titre définies une seule fois, tous les headers utilisent BrandMark
+# Exigence de test — marque publique et marque de l’éditeur, suffixe et titre de documentation
 
 ## Contexte
 
@@ -15,18 +15,15 @@ Marque unique, suffixe du titre Classe & Pro et dashboard SSR
 
 ## Objectifs
 
-Valider automatiquement : tailles logo/titre définies une seule fois, tous les headers utilisent BrandMark.
+Valider automatiquement : marque publique et marque de l’éditeur, suffixe et titre de documentation.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/components/brandMark.test.ts`](../../tests/components/brandMark.test.ts)
-- Nom / identification : `COMP-SAAS-SUFFIXE-04: tailles logo/titre définies une seule fois, tous les headers utilisent BrandMark`
-- Résultat attendu : comportement décrit par le titre, vérifié par le
-  test associé (même taille de logo/titre partout, suffixe réservé
-  Classe & Pro / propriétaire, aucun tiret sans suffixe, onglets du
-  dashboard présents dans le HTML initial SSR).
+- Nom / identification : `COMP-SAAS-SUFFIXE-04: marque publique et marque de l’éditeur, suffixe et titre de documentation`
+- La marque publique affiche le pictogramme Figma et ArduinoBlock avec le suffixe du compte. L’éditeur conserve ses dimensions. Dans la documentation, le lien de la marque utilise `BrandMark` et reprend le suffixe du compte via `brandHeaderLine(docsTitleSuffix)`. Les données du dashboard sont disponibles dès le rendu serveur.
 
 ## Contraintes et limites
 

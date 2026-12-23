@@ -3,7 +3,7 @@ id: "COMP-SAAS-LOADER-03"
 titre: "Exigence de test — COMP-SAAS-LOADER-03: double soumission pendant le loader ne déclenche qu’un seul appel"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-23
 ---
 
 # Exigence de test — COMP-SAAS-LOADER-03: double soumission pendant le loader ne déclenche qu’un seul appel
@@ -26,7 +26,7 @@ Valider automatiquement : COMP-SAAS-LOADER-03: double soumission pendant le load
 
 - Fichier de test : [`tests/components/saasAdminLoader.test.ts`](../../tests/components/saasAdminLoader.test.ts)
 - Nom / identification : `COMP-SAAS-LOADER-03: double soumission pendant le loader ne déclenche qu’un seul appel`
-- Résultat attendu : Second submit et clic Révoquer pendant l’action : un seul POST désignation, aucun DELETE ; loader disparu après résolution.
+- Pendant la désignation confirmée, une deuxième soumission et un clic sur « Révoquer » n’ouvrent aucune nouvelle confirmation. Le serveur reçoit un seul `POST` et aucun `DELETE`. L’indicateur disparaît une fois la requête résolue.
 
 ## Contraintes et limites
 

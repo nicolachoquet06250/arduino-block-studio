@@ -1,223 +1,202 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useSeoMeta } from '#imports'
 import { landingDescription, landingTitle } from '#shared/services/socialMetadata'
+import { usePublicTheme } from '~/composables/usePublicTheme'
 
-type Theme = 'system' | 'light' | 'dark'
-const themeKey = 'arduino-block-studio.landing-theme'
-const parseTheme = (value: string | null): Theme =>
-  value === 'light' || value === 'dark' ? value : 'system'
-function readTheme(): Theme {
-  try { return parseTheme(window.localStorage.getItem(themeKey)) }
-  catch { return 'system' }
-}
-const theme = ref<Theme>(readTheme())
-function setTheme(value: Theme) {
-  theme.value = value
-  try {
-    if (theme.value === 'system') window.localStorage.removeItem(themeKey)
-    else window.localStorage.setItem(themeKey, theme.value)
-  } catch { /* The preference still works for the current page. */ }
-}
-function syncTheme(event: StorageEvent) {
-  if (event.key === themeKey || event.key === null) theme.value = readTheme()
-}
-onMounted(() => window.addEventListener('storage', syncTheme))
-onUnmounted(() => window.removeEventListener('storage', syncTheme))
-
-const base = '/'
-// Bouton hero DANS la page : déconnecté, « Essayer gratuitement » ouvre
-// la démo de l'éditeur et « Voir le câblage » entre directement dans la
-// partie câblage de cette même démo (inchangé, demande Nicolas
-// 2026-12-18 : « Mais pas en mode déconnecté »). Connecté, le bouton
-// devient « Créer un projet » vers le formulaire de création existant
-// du dashboard (page Mes projets /dashboard/projets, même flux que « + Nouveau projet »)
-// et « Voir le câblage » disparaît. Le bouton « Ouvrir l'éditeur de
-// câblage » de la section branchements reste présent dans les deux
-// modes (non mentionné par Nicolas). Le CTA d'en-tête, lui, va à la
-// connexion en mode déconnecté (LandingHeader).
-const editor = base + 'editor/?demo=1'
-const wiring = base + 'editor/?demo=1&mode=wiring'
-const createProject = '/dashboard/projets'
-// Même source de session que l'en-tête (vignette) et les tarifs (plan
-// actuel) : /api/auth/session interrogée après montage, donc rendu SSR
-// déconnecté puis bascule client sans erreur d'hydratation.
+const { theme, setTheme } = usePublicTheme()
 const connected = ref(false)
 onMounted(async () => {
   try { await $fetch('/api/auth/session'); connected.value = true }
   catch { connected.value = false }
 })
-useSeoMeta({ title: landingTitle, description: landingDescription, ogTitle: landingTitle, ogDescription: landingDescription, ogImage: '/icons/icon-512.png', twitterCard: 'summary_large_image' })
+useSeoMeta({
+  title: landingTitle, description: landingDescription, ogTitle: landingTitle, ogDescription: landingDescription,
+  ogImage: '/icons/icon-512.png', twitterCard: 'summary_large_image',
+})
 const benefits = [
-  { icon: 'fa-link', title: 'Créez avec des blocs', text: 'Construisez votre programme simplement, bloc par bloc.' },
-  { icon: 'fa-circle-play', title: 'Testez sans matériel', text: 'Vérifiez le comportement dans le simulateur intégré.' },
-  { icon: 'fa-microchip', title: 'Passez sur votre carte', text: 'Générez le code C++ et téléversez-le sur votre Arduino Uno R3 depuis un navigateur compatible.' },
+  { title: 'Créez avec des blocs', text: 'Construisez votre programme simplement, bloc par bloc.' },
+  { title: 'Testez sans matériel', text: 'Vérifiez le comportement dans le simulateur intégré.' },
+  { title: 'Passez sur votre carte', text: 'Générez le code C++ et téléversez-le sur votre Arduino Uno R3 depuis un navigateur compatible.' },
 ] as const
 </script>
 
 <template>
-  <div :class="$style.page" :data-theme="theme">
+  <div :class="['figmaPublic', 'marketing', $style.home]" :data-theme="theme">
     <a :class="$style.skip" href="#landing-main">Aller au contenu</a>
-    <LandingHeader :theme="theme" @update:theme="setTheme" />
-
-    <main id="landing-main" :class="$style.shell">
+    <LandingHeader public-design :theme="theme" @update:theme="setTheme" />
+    <main id="landing-main">
       <section :class="$style.hero" aria-labelledby="landing-title">
-        <div :class="$style.heroCopy">
-          <h1 id="landing-title"><span>Vos idées</span> <span :class="$style.accent">prennent vie</span> <span>sur Arduino.</span></h1>
-          <p>Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.</p>
-          <div :class="$style.actions">
-            <NuxtLink v-if="connected" :class="$style.button" :to="createProject">Créer un projet <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
-            <NuxtLink v-else :class="$style.button" :to="editor">Essayer gratuitement <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
-            <NuxtLink v-if="!connected" :class="$style.link" :to="wiring">Voir le câblage</NuxtLink>
-          </div>
+        <h1 id="landing-title">Vos idées <span :class="$style.accent">prennent vie</span> sur Arduino.</h1>
+        <p>Assemblez des blocs, testez dans le simulateur et programmez votre carte Arduino.</p>
+        <div :class="$style.actions">
+          <NuxtLink :class="$style.button" :to="connected ? '/dashboard/projets#nouveau-projet' : '/editor/?demo=1'">
+            {{ connected ? 'Créer un projet' : 'Essayer gratuitement' }} <span aria-hidden="true">→</span>
+          </NuxtLink>
+          <a v-if="!connected" :class="$style.link" href="#cablage">Voir le câblage</a>
         </div>
+        <small v-if="!connected">Sans compte · Sans installation</small>
         <figure :class="$style.heroVisual">
-          <img :class="$style.blocksShot" :src="base + 'landing/editor-screenshot.png'"
+          <img :class="$style.blocksShot" src="/landing/editor-screenshot.png"
             alt="Capture de l’éditeur ArduinoBlock Studio : blocs Setup et Loop à gauche, code C++ généré à droite"
             width="1440" height="900" fetchpriority="high" />
-          <img :class="$style.hardware" :src="base + 'landing/uno-hero.webp'" alt="" width="960" height="640" />
+          <img :class="$style.hardware" src="/figma-public/uno-hero.png" alt="" width="614" height="410" />
         </figure>
       </section>
 
       <section id="fonctionnalites" :class="$style.features" aria-labelledby="landing-features-title">
         <h2 id="landing-features-title">Des blocs <span :class="$style.accent">au circuit</span></h2>
         <ul :class="$style.benefits">
-          <li v-for="benefit in benefits" :key="benefit.title">
-            <i :class="['fa-solid', benefit.icon]" aria-hidden="true" />
-            <div><h3>{{ benefit.title }}</h3><p>{{ benefit.text }}</p></div>
+          <li v-for="(benefit, index) in benefits" :key="benefit.title">
+            <span :class="$style.step" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
+            <h3>{{ benefit.title }}</h3>
+            <p>{{ benefit.text }}</p>
           </li>
         </ul>
       </section>
 
-      <section :class="$style.wiring" aria-labelledby="landing-wiring-title">
-        <div>
-          <h2 id="landing-wiring-title">Visualisez vos <span :class="$style.accent">branchements</span></h2>
-          <p>Reliez vos composants et repérez les broches avant de passer au montage.</p>
-          <NuxtLink :class="$style.link" :to="wiring">Ouvrir l’éditeur de câblage <i class="fa-solid fa-arrow-right" aria-hidden="true" /></NuxtLink>
-        </div>
-        <figure :class="$style.wiringVisual">
-          <img :src="base + 'landing/wiring-screenshot.png'" alt="Capture de l’éditeur de câblage : composants et fils reliés à une Arduino Uno R3, avec l’inspecteur à droite"
+      <section id="cablage" :class="$style.wiring" aria-labelledby="landing-wiring-title">
+        <h2 id="landing-wiring-title">Visualisez vos <span :class="$style.accent">branchements</span></h2>
+        <p>Reliez vos composants et repérez les broches avant de passer au montage.</p>
+        <NuxtLink :class="$style.wiringVisual" to="/editor/?demo=1&mode=wiring" aria-label="Ouvrir l’éditeur de câblage">
+          <img src="/landing/wiring-screenshot.png" alt="Capture de l’éditeur de câblage : composants et fils reliés à une Arduino Uno R3, avec l’inspecteur à droite"
             width="1440" height="900" loading="lazy" decoding="async" />
-        </figure>
+          <span :class="[$style.button, $style.wiringLabel]">Ouvrir l’éditeur de câblage <span aria-hidden="true">→</span></span>
+        </NuxtLink>
       </section>
 
+      <section :class="$style.offer" aria-labelledby="landing-offer-title">
+        <div>
+          <h2 id="landing-offer-title">Éditeur gratuit</h2>
+          <p>Créez, simulez et générez votre code librement.</p>
+        </div>
+        <a href="#tarifs">Abonnements</a>
+      </section>
       <PricingSection />
     </main>
-    <LandingFooter />
+    <LandingFooter public-design />
   </div>
 </template>
 
 <style module>
-.page {
-  --bg: #fbfaf6; --fg: #17212b; --muted: #35404b; --line: #d3e2df;
-  --accent: #006963; --cta: #006b64; --on-cta: #fff; --mint: #cfeee6;
-  --surface: #f3f8f6; --badge: #fff0c9; --badge-text: #744108;
-  --shadow: #163f3b4d;
-  --night-bg: #10191e; --night-fg: #f8f6ee; --night-muted: #d0dbdf;
-  --night-line: #3a4c55; --night-accent: #65e1ce; --night-cta: #54dfc9;
-  --night-on-cta: #092721; --night-mint: #15383b; --night-surface: #16252b;
-  --night-badge: #48361a; --night-badge-text: #ffe095; --night-shadow: #000a;
-  color-scheme: light;
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: Inter, system-ui, sans-serif;
-  user-select: text;
-}
-.page[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: var(--night-bg); --fg: var(--night-fg); --muted: var(--night-muted);
-  --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
-  --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
-  --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
-}
+.home[data-theme="dark"] { --dark-only: flex; }
 @media (prefers-color-scheme: dark) {
-  .page[data-theme="system"] {
-    color-scheme: dark;
-    --bg: var(--night-bg); --fg: var(--night-fg); --muted: var(--night-muted);
-    --line: var(--night-line); --accent: var(--night-accent); --cta: var(--night-cta);
-    --on-cta: var(--night-on-cta); --mint: var(--night-mint); --surface: var(--night-surface);
-    --badge: var(--night-badge); --badge-text: var(--night-badge-text); --shadow: var(--night-shadow);
-  }
+  .home[data-theme="system"] { --dark-only: flex; }
 }
-.page :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-.skip { position: absolute; z-index: 4; left: 16px; top: 16px; padding: 10px 14px; background: var(--bg); color: var(--fg); transform: translateY(-180%); }
-.skip:focus { transform: none; }
-.shell { width: min(100% - clamp(32px, 8vw, 128px), 1360px); margin-inline: auto; }
-.header { min-height: 86px; display: flex; gap: clamp(16px, 3vw, 40px); align-items: center; border-bottom: 1px solid var(--line); position: relative; }
-.brand { display: inline-flex; gap: 10px; align-items: center; font-weight: 800; color: var(--fg); text-decoration: none; line-height: 1.04; font-size: clamp(18px, 1.65vw, 25px); letter-spacing: -.05em; }
-.brand img { width: clamp(34px, 4vw, 50px); height: auto; }
-.accent, .link { color: var(--accent); }
-.nav, .headerActions, .actions { display: flex; gap: 20px; align-items: center; }
-.headerActions { margin-inline-start: auto; gap: 12px; }
-.nav a, .footer a { color: var(--fg); text-decoration: none; font-weight: 550; }
-.nav a:hover, .footer a:hover { text-decoration: underline; }
-.menuButton { display: none; }
-.button { display: inline-flex; min-height: 44px; max-inline-size: min(100%, 196px); align-items: center; justify-content: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: .875rem; background: var(--cta); color: var(--on-cta); font-weight: 700; text-decoration: none; text-align: center; }
+.skip { position: absolute; z-index: 4; left: 12px; top: 12px; padding: 12px; background: var(--surface); color: var(--fg); }
+.skip:not(:focus) { transform: translateY(-160%); }
+.accent { color: var(--accent); }
+.hero {
+  background: var(--mint);
+  padding-block: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 24px;
+}
+.hero h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 800; line-height: 1.393; }
+.hero h1, .hero p { max-width: calc(100% - 48px); }
+.hero p { width: 760px; font-size: 19px; line-height: 27px; color: var(--muted); }
+.hero small { display: var(--dark-only, none); color: var(--subtle); font-size: 13px; font-weight: 500; line-height: 18px; }
+.actions { display: flex; align-items: center; gap: 16px; }
+.button, .link { border-radius: 10px; padding: 15px 28px; font-size: 16px; line-height: 22px; font-weight: 600; text-decoration: none; }
+.button { display: flex; align-items: center; justify-content: center; gap: 4px; background: var(--cta); color: var(--on-cta); }
+@media (min-width: 801px) {
+  .button { width: 241px; flex: none; white-space: nowrap; }
+}
+.button span { font-family: system-ui, sans-serif; font-weight: 700; }
 .button:hover { filter: brightness(.92); }
-.link { font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
-.link i { margin-inline-start: .4em; }
-.hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(22px, 4vw, 68px); align-items: center; padding: clamp(30px, 5vw, 76px) 0 clamp(37px, 5vw, 76px); }
-.hero::before { content: ''; position: absolute; z-index: -1; inset: 34% -1.5% 0 5%; background: var(--mint); border-radius: 58% 40% 2% 2% / 80% 56% 2% 2%; }
-.heroCopy { min-width: 0; align-self: center; position: relative; z-index: 1; }
-.heroCopy h1 { font-size: clamp(2.6rem, 5.25vw, 5.1rem); line-height: .99; letter-spacing: -.06em; font-weight: 850; max-width: 13ch; }
-.heroCopy h1 span { display: block; }
-.heroCopy > p { font-size: clamp(1.05rem, 1.55vw, 1.35rem); line-height: 1.45; color: var(--muted); margin: 20px 0; max-width: 33ch; }
-.actions { flex-wrap: wrap; gap: 12px 20px; }
-.heroVisual { min-width: 0; position: relative; margin: 0 1.5% 0 0; padding: 0 1% 8%; }
-.blocksShot, .wiringVisual img { width: 100%; height: auto; display: block; border: 1px solid #61767d; border-radius: 12px; background: #101820; box-shadow: 0 14px 28px var(--shadow), 0 3px 4px #0005; }
-.blocksShot { transform: rotate(3deg); }
-.hardware { position: absolute; z-index: 1; width: 64%; right: -3%; bottom: -7%; height: auto; pointer-events: none; }
-.features { padding: clamp(20px, 3vw, 39px) 0; scroll-margin-top: 18px; }
-.features h2, .wiring h2 { font-size: clamp(1.7rem, 3.2vw, 3.15rem); line-height: 1.02; letter-spacing: -.052em; }
-.benefits { display: grid; list-style: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 3vw, 44px); margin-top: 18px; }
-.benefits li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; }
-.benefits i { color: var(--accent); margin-top: .2em; }
-.benefits h3 { font-size: 1rem; line-height: 1.22; }
-.benefits p, .wiring p { color: var(--muted); line-height: 1.45; }
-.benefits p { margin-top: 4px; }
-.wiring { display: grid; grid-template-columns: minmax(0, .65fr) minmax(0, 1.35fr); gap: clamp(20px, 4vw, 65px); align-items: center; padding: clamp(22px, 3vw, 46px) 0; border-top: 1px solid var(--line); }
-.wiring p { margin: 14px 0 12px; max-width: 31ch; }
-.wiringVisual { min-width: 0; }
-.wiringVisual img { transform: rotate(-3.5deg); }
-.footer { display: flex; justify-content: space-between; gap: 16px; padding: 20px 0 22px; color: var(--muted); font-size: .82rem; }
+.link { border: 1px solid var(--line); color: var(--fg); }
+.link:hover { background: var(--surface); }
+
+/* Position et taille des deux images rapportées au cadre de 1337 × 700. */
+.heroVisual { position: relative; width: min(100%, 1337px); aspect-ratio: 1337 / 700; }
+.heroVisual img { position: absolute; object-fit: cover; border-radius: 16px; }
+.blocksShot { left: 10%; top: 4.673%; width: 71.8025%; height: 85.57%; transform: rotate(3deg); }
+.hardware { left: 39.267%; top: 41.143%; width: 45.924%; height: 58.571%; }
+
+.features, .wiring, .offer {
+  --gutter: max(4.4444vw, (100% - 1312px) / 2);
+  padding: 72px var(--gutter);
+}
+.features { background: var(--band); padding-left: calc(var(--gutter) + min(6.6667vw, 96px)); }
+.features h2, .wiring h2 { font-size: 36px; line-height: 50px; font-weight: 800; }
+.features .accent { margin-left: 12px; }
+.benefits { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; margin-top: 36px; }
+.benefits li { padding-inline: min(2.2222vw, 32px); min-height: 120px; }
+.benefits li + li { border-left: 1px solid var(--divider); border-image: linear-gradient(var(--divider) 120px, transparent 120px) 1; }
+.step { display: var(--dark-only, none); font: 700 15px/21px var(--mono); color: var(--accent); margin-bottom: 12px; }
+.benefits h3 { font-size: 20px; line-height: 28px; margin-bottom: 12px; }
+.benefits p, .wiring p { color: var(--muted); font-size: 15px; line-height: 21px; }
+
+.wiring { display: flex; align-items: center; gap: min(4vw, 56px); background: var(--surface); }
+.wiring p, .wiringLabel { display: none; }
+.wiring h2 { flex: 0 0 32%; }
+.wiring .accent { display: block; }
+.wiringVisual {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  width: min(808.604px, 64%);
+  aspect-ratio: 808.604 / 513.886;
+}
+.wiringVisual img { width: 98.936%; height: auto; border-radius: 16px; transform: rotate(-1deg); }
+.offer {
+  display: var(--dark-only, none);
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding-block: 40px;
+  background: var(--cta);
+  color: var(--on-cta);
+}
+.offer h2 { font-size: 28px; font-weight: 800; line-height: 39px; }
+.offer p { margin-top: 4px; font-size: 15px; line-height: 21px; color: #e0f2f2; }
+.offer a {
+  background: #141e33;
+  color: #5eead4;
+  padding: 4px 10px;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 700;
+  border-radius: 999px;
+  text-decoration: none;
+}
+.offer a:hover { text-decoration: underline; }
 @media (max-width: 1000px) {
-  .nav { gap: 12px; font-size: .875rem; }
-  .header { gap: 16px; }
-  .hero { grid-template-columns: 1fr; gap: 32px; }
-  .heroCopy h1 { max-width: 14ch; }
-  .heroCopy > p { max-width: 44ch; }
-  .heroVisual { width: min(96%, 695px); margin-inline: auto; }
-  .blocksShot { transform: rotate(-2.2deg); }
-  .hardware { width: 61%; }
-  .wiring { grid-template-columns: 1fr; }
-  .wiringVisual img { transform: rotate(2deg); }
+  .features { padding-left: var(--gutter); }
+  .wiring h2 { font-size: 30px; line-height: 42px; }
 }
 @media (max-width: 800px) {
-  .shell { width: calc(100% - 32px); }
-  .header { min-height: 64px; gap: 8px; }
-  .navCta { display: none; }
-  .menuButton { display: inline-grid; place-items: center; width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; }
-  .headerActions { gap: 6px; }
-  .brand { gap: 6px; font-size: clamp(16px, 4.5vw, 21px); }
-  .nav { display: none; position: absolute; z-index: 3; inset: 100% 0 auto; padding: 12px 16px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
-  .nav[data-open="true"] { display: grid; }
-  .nav a { display: flex; min-height: 44px; align-items: center; }
-  .hero { padding-block: 26px 28px; gap: 22px; }
-  .heroCopy h1 { font-size: clamp(2.1rem, 8.5vw, 3.5rem); }
-  .heroCopy > p { margin: 12px 0 15px; }
-  .actions { display: grid; text-align: center; gap: 8px; }
-  .actions .button { justify-self: center; }
-  .actions .link { display: grid; min-height: 44px; place-content: center; }
-    .benefits { grid-template-columns: 1fr; }
-  .wiring { padding: 16px; gap: 18px; }
-      .footer { flex-wrap: wrap; }
-}
-@media (max-width: 360px) {
-  .brand { font-size: 15px; }
-  .headerActions { gap: 4px; }
-}
-@media (forced-colors: active) {
-  .button, .menuButton { border: 1px solid ButtonText; }
+  .hero, .features, .wiring { padding: 48px 24px; }
+  .accent { color: inherit; }
+  .hero { text-align: left; align-items: stretch; gap: 20px; }
+  .hero h1, .hero p { max-width: 100%; }
+  .hero h1 { font-size: 34px; line-height: 48px; }
+  .hero p { font-size: 16px; line-height: 22px; }
+  .actions { flex-direction: column; align-items: stretch; gap: 20px; }
+  .button, .link { font-size: 14px; line-height: 20px; padding: 11px 20px; text-align: center; }
+  .hero small { display: block; }
+  .heroVisual { width: min(100%, 450px); aspect-ratio: 342 / 226.971; align-self: center; }
+  .heroVisual img { border-radius: 12px; }
+  .blocksShot { width: 100%; height: 94.286%; top: 2.857%; left: 1.164%; transform: rotate(-2.2deg); }
+  .hardware { width: 64.035%; height: 64.326%; left: 41.228%; top: 42.296%; }
+  .features h2, .wiring h2 { font-size: 26px; line-height: 36px; }
+  .features .accent { margin-left: 0; }
+  .benefits { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
+  .benefits li { padding: 0; min-height: 0; }
+  .benefits li + li { border: 0; }
+  .step { font-size: 13px; line-height: 18px; margin-bottom: 24px; }
+  .benefits h3 { font-size: 18px; line-height: 25px; margin-bottom: 24px; }
+  .benefits p { font-size: 14px; line-height: 20px; }
+  .wiring { align-items: stretch; flex-direction: column; gap: 16px; }
+  .wiring h2 { flex: none; }
+  .wiring .accent { display: inline; }
+  .wiring p { display: block; }
+  .wiringVisual { width: 100%; aspect-ratio: auto; gap: 16px; }
+  .wiringVisual img { width: 100%; aspect-ratio: 342 / 214; object-fit: cover; border-radius: 12px; transform: none; }
+  .wiringLabel { display: var(--dark-only, none); width: 100%; }
+  .offer { display: none; }
 }
 </style>

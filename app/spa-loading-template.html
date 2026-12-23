@@ -1,5 +1,7 @@
 <!-- Splash des routes client-only (éditeur, docs) : repris de l'ancien index.html Vite. -->
-<style>
+    <div id="app-loading" role="status" aria-live="polite" aria-label="Chargement d'Arduino Block Studio">
+      <!-- Le plugin déplace le splash sous body avant le montage de Vue. -->
+      <style>
       /* Critical CSS: the splash is visible before Vite/Vue styles and scripts finish loading. */
       #app-loading {
         position: fixed;
@@ -91,8 +93,7 @@
         #app-loading, #app-loading .app-loading__progress::before { animation: none; transition: none; }
         #app-loading .app-loading__progress::before { width: 100%; }
       }
-</style>
-    <div id="app-loading" role="status" aria-live="polite" aria-label="Chargement d'Arduino Block Studio">
+      </style>
       <div class="app-loading__content">
         <img class="app-loading__icon" src="/brand/pictogramme.webp" width="110" height="110" alt="" aria-hidden="true" fetchpriority="high" />
         <div class="app-loading__name">Arduino <span class="app-loading__accent">Block</span></div>

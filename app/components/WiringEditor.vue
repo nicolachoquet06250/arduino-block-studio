@@ -65,7 +65,7 @@ const devices = computed<WiringDevice[]>(() => projects.wiringDevices.map(node =
   draftPosition.value?.id === node.id ? { ...node, x: draftPosition.value.x, y: draftPosition.value.y } : node))
 const selected = computed(() => projects.wiringDevices.find(d => d.id === selectedId.value) ?? null)
 const issues = computed(() => projects.wiringDiagnostics)
-const blueprintWarnings = computed(() => analyzePinResources(workspace.blocks).filter(d => d.severity === 'error'))
+const blueprintWarnings = computed(() => analyzePinResources(workspace.activeBlocks).filter(d => d.severity === 'error'))
 const digitalContacts = DIGITAL_PINS.map(name => ({name, point: boardPinPoint(name)!}))
 const analogContacts = ANALOG_PINS.map(name => ({name, point: boardPinPoint(name)!}))
 const wires = computed(() => devices.value.flatMap(node =>

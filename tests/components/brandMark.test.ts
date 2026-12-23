@@ -1,3 +1,4 @@
+import './nuxtAutoImport'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -48,10 +49,10 @@ describe('marque unique et suffixe du titre', () => {
     expect(anonymous.attributes('aria-label')).toBe('Arduino Block Studio')
   })
 
-  it('COMP-SAAS-SUFFIXE-04: tailles logo/titre définies une seule fois, tous les headers utilisent BrandMark', () => {
+  it('COMP-SAAS-SUFFIXE-04: marque publique et marque de l’éditeur, suffixe et titre de documentation', () => {
     const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
     const brand = read('app/components/BrandMark.vue')
-    // Géométrie unique : 44 px / 17 px desktop, 36 px / 14 px mobile.
+    // Marque de l’éditeur : 44 px / 17 px desktop, 36 px / 14 px mobile.
     expect(brand).toMatch(/\.brandIcon \{\s*display: block;\s*width: 44px;\s*height: 44px;/)
     expect(brand).toMatch(/\.brandWordmarkTitle,\s*\.brandWordmarkSection \{\s*font-size: 17px;/)
     expect(brand).toMatch(/@media \(max-width: 800px\) \{[\s\S]*\.brandIcon \{ width: 36px; height: 36px; \}[\s\S]*font-size: 14px;/)
@@ -66,6 +67,13 @@ describe('marque unique et suffixe du titre', () => {
       expect(source, header).toContain('BrandMark')
       expect(source, header).not.toMatch(/\.brand img|\.brand \{[^}]*font-size: clamp/)
     }
+    const landing = mount(BrandMark, { props: { publicDesign: true, titleSuffix: 'ICARE' } })
+    expect(landing.get('[data-brand-logo]').attributes('src')).toBe('/figma-public/pictogramme.png')
+    expect(landing.get('[data-brand-title]').text()).toBe('ArduinoBlock - ICARE')
+    expect(landing.attributes('aria-label')).toBe('Arduino Block - ICARE Studio')
+    const docs = read('app/pages/docs/[[...slug]].vue')
+    expect(docs).toContain('brandHeaderLine(docsTitleSuffix)')
+    expect(docs).toContain('data-docs-brand')
     // Dashboard SSR : données avant le premier rendu, pas en onMounted.
     const dashboard = read('app/pages/dashboard.vue')
     expect(dashboard).toContain('useAsyncData(')

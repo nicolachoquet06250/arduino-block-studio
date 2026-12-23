@@ -250,11 +250,10 @@ test('E2E-D23: return and parameter value references are shown inside function t
   await page.locator('select[aria-label="returnType"]').first().selectOption('int')
   await addBlock(page,'param')
   await addBlock(page,'function_return')
-  const fnCards=cards(page)
-  const source=fnCards.filter({has:page.locator('span').getByText('Param',{exact:true})}).last()
+  const source=page.locator('[data-block-id][data-key="param"]').last()
   const target=page.locator('[data-expression-field="value"]').last()
-  // Drag from the grip rather than the editable parameter name input.
-  await source.locator('.fa-grip-vertical').dragTo(target)
+  // The title is the drag handle next to the editable parameter name.
+  await source.getByText('Param', { exact: true }).dragTo(target)
   await expect(page.locator('[data-parameter-reference="true"]')).toHaveCount(1)
   await openCodeTab(page)
   await expect(page.locator('#code-output')).toContainText('return parametre;')
@@ -358,7 +357,7 @@ test('E2E-D30: typed comparison follows a boolean reference and toggles the lite
   await variable.locator('select[aria-label="dataType"]').selectOption('bool')
   await addBlock(page,'if')
   const comparison=cards(page).last()
-  await variable.locator('.fa-grip-vertical').dragTo(comparison.locator('[data-expression-field="left"]'))
+  await variable.getByText('Variable', { exact: true }).dragTo(comparison.locator('[data-expression-field="left"]'))
   const toggle=comparison.locator('input[type="checkbox"][role="switch"][aria-label="right"]')
   await expect(toggle).toBeVisible()
   await expect(toggle).toBeChecked()
@@ -368,7 +367,7 @@ test('E2E-D30: typed comparison follows a boolean reference and toggles the lite
   await expect(page.locator('#code-output')).toContainText('ab_var_compteur == 0')
 })
 
-test('E2E-D31: category icons stay beside wrapped labels inside widened left column', async ({ page }) => {
+test('E2E-D31: category icons stay beside wrapped labels above palette results', async ({ page }) => {
   const palette = page.locator('#mobile-palette')
   const navigation = palette.getByRole('navigation', { name: 'Catégories' })
   for (const label of [
@@ -402,13 +401,13 @@ test('E2E-D31: category icons stay beside wrapped labels inside widened left col
     })
     return {
       paletteWidth: palette.getBoundingClientRect().width,
-      navWidth: navRect.width, navRight: navRect.right, blockLeft: blockRect.left,
+      navWidth: navRect.width, navBottom: navRect.bottom, blocksTop: blockRect.top,
       scrollWidth: nav.scrollWidth, clientWidth: nav.clientWidth, labels,
     }
   })
-  expect(geometry.paletteWidth).toBeGreaterThanOrEqual(440)
-  expect(geometry.navWidth).toBeGreaterThanOrEqual(220)
-  expect(geometry.navRight).toBeLessThanOrEqual(geometry.blockLeft + 1)
+  expect(geometry.paletteWidth).toBe(340)
+  expect(geometry.navWidth).toBe(302)
+  expect(geometry.navBottom).toBeLessThanOrEqual(geometry.blocksTop + 1)
   expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1)
   expect(geometry.labels.length).toBeGreaterThanOrEqual(20)
   for (const label of geometry.labels) {
@@ -417,7 +416,17 @@ test('E2E-D31: category icons stay beside wrapped labels inside widened left col
     expect(label.labelWithinButton, label.name).toBe(true)
     expect(label.labelHeight, label.name).toBeLessThan(36) // No more than two text lines.
   }
-  await expect(await showPaletteBlock(page, 'delay')).toBeVisible()
+  await navigation.getByRole('button', { name: 'Logique', exact: true }).click()
+  await expect(paletteBlock(page, 'if')).toBeVisible()
+  await expect(paletteBlock(page, 'else_if')).toBeVisible()
+  await expect(paletteBlock(page, 'digital_write')).toHaveCount(0)
+  await navigation.getByRole('button', { name: 'E/S', exact: true }).click()
+  await expect(paletteBlock(page, 'pin_mode')).toHaveText('Configurer Broche — 13 · OUTPUT')
+  await expect(await showPaletteBlock(page, 'delay')).toHaveText('Attendre — 1000 ms')
+  await palette.getByRole('button', { name: 'Effacer la recherche' }).click()
+  await expect(paletteBlock(page, 'digital_write')).toBeVisible()
+  await palette.getByRole('button', { name: 'Toutes les catégories' }).click()
+  await expect(navigation.getByRole('button', { name: 'Logique & comparaisons' })).toBeVisible()
 })
 
 test('E2E-D32: desktop palette slides away and the editor fills the vacated space', async ({ page }) => {
@@ -432,10 +441,10 @@ test('E2E-D32: desktop palette slides away and the editor fills the vacated spac
 
   await expand.click()
   await expect(palette).toBeVisible()
-  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(448)
+  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(340)
   await expect(page.getByRole('button', { name: 'Replier le panneau Palette' })).toHaveAttribute('aria-expanded', 'true')
   const openedEditor = await editor.boundingBox()
-  expect(openedEditor!.width).toBeLessThan(expandedEditor!.width - 400)
+  expect(openedEditor!.width).toBeCloseTo(expandedEditor!.width - 340, 0)
   await expect(await showPaletteBlock(page, 'delay')).toBeVisible()
 
   await page.getByRole('button', { name: 'Replier le panneau Palette' }).click()
@@ -449,6 +458,6 @@ test('E2E-D32: desktop palette slides away and the editor fills the vacated spac
 
   await page.getByRole('button', { name: 'Déplier le panneau Palette' }).click()
   await expect(palette).toBeVisible()
-  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(448)
+  await expect.poll(async () => Math.round((await editor.boundingBox())!.x)).toBe(340)
   expect((await editor.boundingBox())!.width).toBeCloseTo(openedEditor!.width, -1)
 })

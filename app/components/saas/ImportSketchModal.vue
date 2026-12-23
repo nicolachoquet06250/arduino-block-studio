@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { reconstructSketchImport, SKETCH_IMPORT_MAX_BYTES } from '~/services/sketchImport'
 
 // Modale d'import .ino / .hex du dashboard (demande Nicolas 2026-12-18) :
@@ -17,6 +17,9 @@ const emit = defineEmits<{
 const file = ref<File | null>(null)
 const error = ref('')
 const importing = ref(false)
+const dialog = ref<HTMLDialogElement>()
+onMounted(() => dialog.value?.showModal?.())
+onBeforeUnmount(() => dialog.value?.close?.())
 
 function onFileChange(event: Event) {
   const field = event.target as HTMLInputElement
@@ -77,8 +80,8 @@ async function submit() {
 </script>
 
 <template>
-  <div :class="$style.overlay" @click.self="close">
-    <section role="dialog" aria-modal="true" aria-labelledby="import-sketch-title" :class="$style.dialog" @keydown.esc="close">
+  <dialog ref="dialog" :class="$style.overlay" aria-labelledby="import-sketch-title" @cancel.prevent="close" @click.self="close">
+    <section :class="$style.dialog">
       <div :class="$style.header">
         <h2 id="import-sketch-title" :class="$style.title">Importer .ino / .hex</h2>
         <button type="button" aria-label="Fermer l’import" :class="$style.close" :disabled="importing" @click="close">
@@ -110,11 +113,13 @@ async function submit() {
         </div>
       </form>
     </section>
-  </div>
+  </dialog>
 </template>
 
 <style module>
-.overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgb(2 6 23 / .72); padding: 16px; backdrop-filter: blur(4px); }
+.overlay { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; border: 0; padding: 16px; background: transparent; }
+.overlay[open] { display: grid; place-items: center; }
+.overlay::backdrop { background: rgb(2 6 23 / .72); backdrop-filter: blur(4px); }
 .dialog { width: 100%; max-width: 560px; max-height: calc(100dvh - 32px); overflow-y: auto; display: grid; gap: 14px; padding: 22px; background: var(--saas-card, #111a2e); color: var(--saas-fg, #f1f5f9); border: 1px solid var(--saas-line, #1e293b); border-radius: 16px; box-shadow: 0 25px 50px -12px rgb(0 0 0 / .45); font-family: Inter, system-ui, sans-serif; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .title { font-size: 20px; font-weight: 800; }

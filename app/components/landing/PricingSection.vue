@@ -2,21 +2,24 @@
 import { computed, onMounted, ref } from 'vue'
 import { useFetch } from '#imports'
 import { formatPrice, planFeatureLines } from '#shared/saas/plans'
-import { annualDiscountPercent, mergePlanPrices } from '#shared/saas/pricing'
+import { annualDiscountPercent, mergePlanPrices, type PublicPlanPrice } from '#shared/saas/pricing'
 
-// Section prix unique (home + page abonnements) : cartes fusionnées avec
-// l'ancien comparatif détaillé (demande Nicolas 2026-12-18) — une seule
-// source de vérité, prix Stripe sélectionnés et plafonds/droits réels lus
-// via /api/pricing (base propriétaire, ADR-0031/0033), repli valeurs
-// proposées si l'API est absente. Connecté, le bouton du plan en cours
-// est désactivé (« Plan actuel ») et l'essai n'est promis qu'aux comptes
-// éligibles (essai unique, décidé côté serveur dans la session).
-const { data: pricingData } = useFetch<any>('/api/pricing', { default: () => null })
+const props = defineProps<{ exclusiveFaq?: boolean }>()
+
+// Les cartes, le récapitulatif annuel et le comparatif lisent tous le
+// même catalogue, y compris les plafonds personnalisés (ADR-0031/0033).
+const { data: pricingData } = useFetch('/api/pricing')
 const pricing = computed(() => mergePlanPrices(pricingData.value?.plans).plans)
-const trialDays = computed(() => Number.isInteger(pricingData.value?.trialDays) ? pricingData.value.trialDays : 14)
-const session = ref<any>(null)
+const trialDays = computed(() => pricingData.value?.trialDays ?? 14)
+interface PricingSession {
+  plan: { code: string }
+  isOwner: boolean
+  subscription: { status: string, billingPeriod: string } | null
+  trial: { eligible: boolean }
+}
+const session = ref<PricingSession | null>(null)
 onMounted(async () => {
-  try { session.value = await $fetch('/api/auth/session') } catch { session.value = null }
+  try { session.value = await $fetch<PricingSession>('/api/auth/session') } catch { session.value = null }
 })
 const connected = computed(() => !!session.value)
 const isOwner = computed(() => !!session.value?.isOwner)
@@ -31,21 +34,46 @@ const activePaidSub = computed(() => connected.value && !isOwner.value
 const currentPeriod = computed(() => session.value?.subscription?.billingPeriod ?? 'mensuel')
 // Déconnecté : l'essai est proposé (éligibilité vérifiée au Checkout).
 // Connecté : seulement si le serveur dit l'essai encore disponible.
-const trialOffered = computed(() => trialDays.value > 0
+const trialOffered = computed(() => trialDays.value > 0 && !activePaidSub.value
   && (!connected.value || (!isOwner.value && session.value?.trial?.eligible !== false)))
-const trialLabel = computed(() => `${trialDays.value} jours`)
-const annualDiscount = computed(() => {
-  const maker = pricing.value.find(p => p.code === 'maker')!
-  return annualDiscountPercent(maker.priceMonthlyCents, maker.priceYearlyCents)
+const trialLabel = computed(() => trialDays.value === 1 ? '1 jour' : `${trialDays.value} jours`)
+const annualLabel = computed(() => {
+  const discounts = pricing.value.filter(plan => plan.code !== 'decouverte')
+    .map(plan => annualDiscountPercent(plan.priceMonthlyCents, plan.priceYearlyCents))
+  // N'annoncer une remise commune que si elle s'applique aux deux offres.
+  const discount = discounts[0] ?? 0
+  return discount > 0 && discounts.every(value => value === discount) ? `Annuel −${discount} %` : 'Annuel'
 })
 const period = ref<'mensuel' | 'annuel'>('mensuel')
-const copy: Record<string, { tag: string, desc: string }> = {
-  decouverte: { tag: 'Découverte', desc: 'Pour découvrir l’éditeur et faire vos premiers montages.' },
-  maker: { tag: 'Maker', desc: 'Pour créer sans limite et retrouver vos projets partout.' },
-  classe_pro: { tag: 'Classe & Pro', desc: 'Pour enseigner et travailler à plusieurs, élèves inclus.' },
+const unlimitedProjects = computed(() => pricing.value.every(plan => plan.code === 'decouverte' || plan.maxCloudProjects == null))
+function planDescription(plan: PublicPlanPrice) {
+  if (plan.code === 'decouverte') return 'Pour découvrir l’éditeur et faire vos premiers montages.'
+  if (plan.code === 'classe_pro') return plan.classesEnabled
+    ? 'Pour enseigner et travailler à plusieurs, élèves inclus.'
+    : 'Pour travailler sur vos projets et personnaliser le titre de l’éditeur.'
+  return plan.maxCloudProjects === null
+    ? 'Pour créer sans limite et retrouver vos projets partout.'
+    : 'Pour créer et retrouver vos projets partout.'
 }
+
+const importLabel = 'Import .ino et .hex'
+function cardFeatures(plan: PublicPlanPrice) {
+  const { included, excluded } = planFeatureLines(plan)
+  // Les outils de base et l'import sont regroupés sur l'offre classe.
+  // Le tableau détaille les différences entre les trois offres.
+  const features = plan.code === 'classe_pro'
+    ? ['Éditeur, compilation et import', ...included.slice(2).filter(label => label !== importLabel)]
+    : included
+  return [
+    ...features.map(label => ({ label, enabled: true })),
+    ...excluded
+      .filter(label => label !== 'Suffixe personnalisé du titre'
+        && (plan.code !== 'maker' || label !== 'Espaces classe et élèves'))
+      .map(label => ({ label, enabled: false })),
+  ]
+}
+
 const cards = computed(() => pricing.value.map((plan) => {
-  const lines = planFeatureLines(plan)
   const isCurrent = connected.value && currentPlanCode.value === plan.code
   const isCurrentExact = isCurrent && (!activePaidSub.value || period.value === currentPeriod.value)
   const paid = plan.code !== 'decouverte'
@@ -80,59 +108,141 @@ const cards = computed(() => pricing.value.map((plan) => {
       : `/inscription?plan=${plan.code}&periode=${period.value}`
   }
   return {
-    plan, ...copy[plan.code]!, hot: plan.code === 'maker', isCurrent,
-    feats: lines.included, off: lines.excluded, cta, note, href,
-    perMonth: plan.priceMonthlyCents === 0 ? 0 : period.value === 'mensuel' ? plan.priceMonthlyCents : Math.round(plan.priceYearlyCents / 12),
-    billed: plan.priceMonthlyCents === 0 ? 'Gratuit pour toujours'
+    plan, hot: plan.code === 'maker', desc: planDescription(plan),
+    features: cardFeatures(plan), cta, note, href,
+    perMonth: period.value === 'mensuel' ? plan.priceMonthlyCents : Math.round(plan.priceYearlyCents / 12),
+    billed: !paid ? 'Gratuit pour toujours'
       : period.value === 'mensuel' ? `Facturé ${formatPrice(plan.priceMonthlyCents)} TTC chaque mois`
         : `Soit ${formatPrice(plan.priceYearlyCents)} TTC facturés une fois par an`,
   }
 }))
-const faq = computed(() => [
-  ['Puis-je annuler quand je veux ?', 'Oui, en un clic depuis « Mon abonnement », sans justification. Vous gardez l’accès payant jusqu’à la fin de la période déjà réglée, puis votre compte repasse en Découverte. Vos projets restent exportables en .ino.'],
-  trialDays.value > 0
-    ? [`Comment fonctionne l’essai de ${trialLabel.value} ?`,
-      connected.value && !trialOffered.value && !isOwner.value
-        ? 'L’essai gratuit est unique par compte et vous l’avez déjà utilisé : un changement de plan payant ou un retour après annulation ne le redonne pas. Les offres payantes restent sans engagement.'
-        : `Vous activez Maker ou Classe & Pro sans carte bancaire, une seule fois par compte : après un essai, changer de plan payant ou revenir après annulation ne redonne pas d’essai. À la fin des ${trialLabel.value}, rien n’est prélevé sans votre accord : vous choisissez de vous abonner ou vous continuez gratuitement en Découverte.`]
-    : ['Y a-t-il un essai gratuit ?', 'Aucun essai n’est proposé actuellement : Découverte reste gratuit sans limite de durée, et les offres payantes sont sans engagement.'],
-  ['Puis-je changer de plan ou de période ?', 'Oui, à tout moment depuis « Mon abonnement » : le changement est immédiat, dans les deux sens, sur le même abonnement (jamais de second abonnement). Stripe applique un prorata : un passage à l’offre supérieure est facturé tout de suite pour le reste de la période, un passage à l’offre inférieure est crédité sur vos prochaines factures. Aucun nouvel essai n’est accordé ; pendant un essai en cours, sa date de fin ne change pas et rien n’est prélevé avant.'],
-  ['Et si je suis enseignant, mes élèves paient-ils ?', 'Non. Avec Classe & Pro, vos élèves rejoignent votre espace classe avec un code de classe, sans abonnement élève ni carte.'],
-  ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. La facture détaillée HT / TVA / TTC est disponible dans votre espace.'],
-] as const)
+
+interface ComparisonRow {
+  label: string
+  caption?: string
+  imports?: boolean
+  value: (plan: PublicPlanPrice) => boolean | string | number
+}
+const comparison: ComparisonRow[] = [
+  { label: 'Éditeur par blocs, simulateur, câblage', value: () => true },
+  { label: 'Compilation + téléversement USB', value: () => true },
+  { label: 'Projets', caption: 'stockage cloud synchronisé', value: plan => plan.maxCloudProjects ?? 'Illimités' },
+  { label: 'Historique de versions', value: plan => plan.maxHistoryVersions == null ? 'Illimité' : `${plan.maxHistoryVersions} versions` },
+  {
+    label: 'Import', imports: true,
+    value: (plan) => {
+      const imports = plan.code !== 'decouverte'
+      if (imports === plan.sharingEnabled) return imports
+      return imports ? 'Import seul' : 'Partage seul'
+    },
+  },
+  { label: 'Espaces classe et élèves', value: plan => plan.classesEnabled },
+  { label: 'Support', value: plan => plan.prioritySupport ? 'Prioritaire' : 'Communauté' },
+]
+const rows = computed(() => comparison.map(row => ({ ...row, values: pricing.value.map(row.value) })))
+
+const faq = computed(() => {
+  const questions = [
+    ['Puis-je annuler quand je veux ?', 'Oui, en un clic depuis « Mon abonnement », sans justification. Vous gardez l’accès payant jusqu’à la fin de la période réglée, puis votre compte repasse en Découverte. Vos projets restent exportables en .ino.'],
+    trialDays.value > 0
+      ? [`Comment fonctionne l’essai de ${trialLabel.value} ?`,
+        connected.value && !trialOffered.value && !isOwner.value
+          ? 'L’essai gratuit est unique par compte et vous l’avez déjà utilisé. Un changement de plan ou un retour après annulation ne le redonne pas.'
+          : `Activez Maker ou Classe & Pro sans carte, une seule fois par compte. Après ${trialLabel.value}, abonnez-vous ou continuez gratuitement en Découverte.`]
+      : ['Y a-t-il un essai gratuit ?', 'Aucun essai n’est proposé actuellement. Découverte reste gratuit sans limite de durée et les offres payantes sont sans engagement.'],
+    ['Et si je suis enseignant, mes élèves paient-ils ?', pricing.value.some(plan => plan.code === 'classe_pro' && plan.classesEnabled)
+      ? 'Non. Avec Classe & Pro, vos élèves rejoignent votre espace à l’aide du code de classe que vous leur communiquez. Ils n’ont besoin ni d’un abonnement payant ni d’une carte bancaire pour participer.'
+      : 'Les offres donnant accès aux espaces classe sont indiquées dans le comparatif. Les élèves invités n’ont pas besoin d’un abonnement payant.'],
+    ['Les prix incluent-ils la TVA ?', 'Oui, tous les prix affichés sont TTC. Vous pouvez retrouver vos factures avec le détail du montant HT, de la TVA et du total TTC dans votre espace.'],
+  ]
+  if (props.exclusiveFaq || activePaidSub.value) {
+    questions.push(['Puis-je changer de plan ou de période ?', 'Oui, à tout moment depuis « Mon abonnement ». Le changement est immédiat, dans les deux sens, sur le même abonnement (jamais de second abonnement). Stripe applique un prorata. Un passage à l’offre supérieure est facturé tout de suite pour le reste de la période, un passage à l’offre inférieure est crédité sur vos prochaines factures. Aucun nouvel essai n’est accordé. Pendant un essai en cours, sa date de fin ne change pas et rien n’est prélevé avant.'])
+  }
+  return questions
+})
 </script>
 
 <template>
   <section id="tarifs" :class="$style.pricing" aria-labelledby="pricing-title">
-    <h2 id="pricing-title">Commencez gratuitement, <span :class="$style.accent">évoluez quand vous voulez</span></h2>
-    <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets illimités et synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement<template v-if="trialOffered">, essai de {{ trialLabel }} sans carte, une seule fois par compte</template>.</p>
-    <div :class="$style.toggle" role="group" aria-label="Période de facturation">
-      <button type="button" :aria-pressed="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
-      <button type="button" :aria-pressed="period === 'annuel'" @click="period = 'annuel'">Annuel <span v-if="annualDiscount > 0" :class="$style.save">−{{ annualDiscount }} %</span></button>
+    <h2 id="pricing-title">Commencez gratuitement, <span>évoluez quand vous voulez</span></h2>
+    <p :class="$style.sub">L’éditeur, le simulateur, la compilation et le téléversement restent gratuits. L’abonnement ajoute le cloud : projets <template v-if="unlimitedProjects">illimités et </template>synchronisés, historique de versions, partage et espaces classe. Prix TTC, sans engagement<template v-if="trialOffered">, essai de {{ trialLabel }} sans carte</template>.</p>
+    <div :class="period === 'annuel' && $style.annual">
+      <h3 v-if="period === 'annuel'">Tarifs — {{ annualLabel }}</h3>
+      <div :class="$style.toggle" role="group" aria-label="Période de facturation">
+        <button type="button" :aria-pressed="period === 'mensuel'" @click="period = 'mensuel'">Mensuel</button>
+        <button type="button" :aria-pressed="period === 'annuel'" @click="period = 'annuel'">{{ annualLabel }}</button>
+      </div>
+      <template v-if="period === 'annuel'">
+        <div v-for="card in cards" :key="card.plan.code" :class="$style.annualRow">
+          <div>
+            <strong>{{ card.plan.name }}</strong>
+            <p :class="$style.billed">{{ card.billed }}</p>
+          </div>
+          <p>{{ formatPrice(card.perMonth) }} / mois</p>
+        </div>
+        <p :class="$style.billed">Les fonctionnalités de chaque offre restent identiques à celles du tarif mensuel.</p>
+      </template>
     </div>
+
     <div :class="$style.plans">
       <article v-for="card in cards" :key="card.plan.code" :class="[$style.plan, card.hot && $style.hot]">
-        <span v-if="card.hot" :class="$style.badge">Recommandé</span>
-        <p :class="$style.tag">{{ card.tag }}</p>
-        <p :class="$style.name">{{ card.plan.name }}</p>
+        <div :class="$style.tag" aria-hidden="true">
+          <span>{{ card.plan.name }}<template v-if="card.hot"> — le plus choisi</template></span>
+          <span v-if="card.hot" :class="$style.badge">Le plus choisi</span>
+        </div>
+        <h3 :class="$style.name">{{ card.plan.name }}</h3>
         <p :class="$style.desc">{{ card.desc }}</p>
-        <p :class="$style.price">{{ formatPrice(card.perMonth) }} <small>/ mois TTC</small></p>
+        <p :class="$style.price">{{ formatPrice(card.perMonth) }} / mois</p>
         <p :class="$style.billed">{{ card.billed }}</p>
         <ul>
-          <li v-for="feat in card.feats" :key="feat">{{ feat }}</li>
-          <li v-for="feat in card.off" :key="feat" :class="$style.off">{{ feat }}</li>
+          <li v-for="{ label, enabled } in card.features" :key="label" :class="!enabled && $style.off">
+            <span :class="$style.indicator" role="img" :aria-label="enabled ? 'Inclus' : 'Non inclus'">{{ enabled ? '✓' : '—' }}</span>
+            <span v-if="label === importLabel" :class="$style.imports">
+              Import
+              <img :src="enabled ? '/figma-public/ino-alt.svg' : '/figma-public/ino.svg'" width="16" height="16" alt=".ino" />
+              <img :src="enabled ? '/figma-public/hex-alt.svg' : '/figma-public/hex.svg'" width="16" height="16" alt=".hex" />
+            </span>
+            <template v-else>{{ label }}</template>
+          </li>
         </ul>
-        <button v-if="!card.href" type="button" :class="[$style.cta, $style.ctaDisabled]" disabled aria-disabled="true">{{ card.cta }}</button>
+        <button v-if="!card.href" type="button" :class="$style.cta" disabled aria-disabled="true">{{ card.cta }}</button>
         <NuxtLink v-else :class="$style.cta" :to="card.href">{{ card.cta }}</NuxtLink>
         <p :class="$style.note">{{ card.note }}</p>
       </article>
     </div>
-    <h3 :class="$style.faqTitle">Questions sur les prix</h3>
-    <!-- Accordéon natif : même attribut name = un seul bloc ouvert à la fois. -->
-    <div :class="$style.faq">
-      <details v-for="[q, a] in faq" :key="q" name="faq-prix" :class="$style.faqItem">
+
+    <div :class="$style.details">
+      <table :class="$style.comparison" aria-label="Comparatif détaillé">
+        <thead>
+          <tr>
+            <th scope="col">Comparatif détaillé</th>
+            <th v-for="plan in pricing" :key="plan.code" scope="col">{{ plan.name }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in rows" :key="row.label">
+            <th scope="row">
+              {{ row.label }}
+              <template v-if="row.imports">
+                <span :class="$style.imports">
+                  <img src="/figma-public/ino-alt.svg" width="16" height="16" alt=".ino" />
+                  <img src="/figma-public/hex-alt.svg" width="16" height="16" alt=".hex" />
+                </span>, partage par lien
+              </template>
+              <small v-if="row.caption">{{ row.caption }}</small>
+            </th>
+            <td v-for="(value, index) in row.values" :key="index">
+              <span v-if="typeof value === 'boolean'" role="img" :aria-label="value ? 'Inclus' : 'Non inclus'"
+                :class="value ? $style.indicator : $style.off">{{ value ? '✓' : '—' }}</span>
+              <template v-else>{{ value }}</template>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h3 :class="$style.faqTitle">Questions sur les prix</h3>
+      <details v-for="[q, a] in faq" :key="q" :name="exclusiveFaq ? 'faq-prix' : undefined" :open="!exclusiveFaq" :class="$style.faqItem">
         <summary :class="$style.faqQuestion">
-          <span :class="$style.faqQuestionText">{{ q }}</span>
+          <span>{{ q }}</span>
           <span :class="$style.faqMarker" aria-hidden="true">
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
           </span>
@@ -144,47 +254,183 @@ const faq = computed(() => [
 </template>
 
 <style module>
-.pricing { padding: clamp(28px, 4vw, 52px) 0 8px; scroll-margin-top: 18px; }
-.pricing h2 { font-size: clamp(1.7rem, 3.2vw, 3.15rem); line-height: 1.02; letter-spacing: -.052em; }
-.accent { color: var(--accent); }
-.sub { color: var(--muted); font-size: 1.05rem; line-height: 1.5; margin: 14px 0 22px; max-width: 62ch; }
-.toggle { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 4px; gap: 4px; margin-bottom: 24px; }
-.toggle button { padding: 9px 20px; border-radius: 6px; font-weight: 700; color: var(--muted); font-size: 15px; min-height: 44px; }
-.toggle button[aria-pressed="true"] { background: var(--cta); color: var(--on-cta); }
-.save { color: var(--accent); font-weight: 800; }
-.toggle button[aria-pressed="true"] .save { color: inherit; }
-.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: stretch; }
-.plan { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; position: relative; color: var(--fg); }
-.hot { border: 2px solid var(--accent); }
-.badge { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: var(--badge); color: var(--badge-text); font-weight: 800; font-size: 13px; padding: 5px 14px; border-radius: 999px; white-space: nowrap; }
-.tag { color: var(--accent); font-size: 13.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.name { font-size: 24px; font-weight: 800; margin-top: 4px; }
-.desc { color: var(--muted); font-size: 15px; margin-top: 6px; min-height: 45px; }
-.price { font-size: 46px; font-weight: 800; margin: 14px 0 2px; line-height: 1; }
-.price small { font-size: 17px; color: var(--muted); font-weight: 600; }
-.billed { color: var(--muted); font-size: 14px; min-height: 21px; }
-.plan ul { list-style: none; margin: 18px 0 24px; flex: 1; }
-.plan li { padding: 8px 0 8px 24px; border-top: 1px solid var(--line); color: var(--muted); font-size: 15.5px; position: relative; }
-.plan li::before { content: "✓"; position: absolute; left: 2px; color: var(--accent); font-weight: 800; }
-.plan li.off { opacity: .55; }
-.plan li.off::before { content: "—"; color: var(--muted); }
-.cta { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 8px; background: var(--cta); color: var(--on-cta); font-weight: 750; font-size: .95rem; text-decoration: none; text-align: center; }
-.cta:hover { filter: brightness(.92); }
-.ctaDisabled { background: var(--surface); color: var(--muted); border: 1px solid var(--line); cursor: not-allowed; }
-.ctaDisabled:hover { filter: none; }
-.note { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 12px; }
-.faqTitle { font-size: clamp(1.4rem, 2.4vw, 2rem); letter-spacing: -.04em; margin: 40px 0 16px; }
-/* align-items:start : chaque bloc garde sa hauteur naturelle, aucun
-   étirement à la hauteur du voisin de rangée. */
-.faq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-.faqItem { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; color: var(--fg); }
-.faqQuestion { font-weight: 750; cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 16px; list-style: none; }
+.pricing {
+  --fg: light-dark(#0f172a, #e8eef7);
+  --surface: light-dark(#fff, #141e33);
+  --subtle: light-dark(#64748b, #9fb0c3);
+  --divider: light-dark(#e2e8f0, #1b2740);
+  --line: light-dark(#cbd5e1, #2c3d59);
+  --highlight: #14b8a6;
+  background: var(--bg);
+  color: var(--fg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding: 72px min(4.4444vw, 64px) 72px min(7.7778vw, 112px);
+  scroll-margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.pricing :where(p) { margin: 0; }
+.pricing h2 { font-size: 34px; line-height: 48px; font-weight: 800; text-align: center; }
+.pricing h2 span { color: var(--cta); margin-inline-start: 5px; }
+.sub { max-width: 900px; font-size: 15px; line-height: 21px; text-align: center; color: var(--subtle); }
+.toggle { display: flex; padding: 4px; gap: 4px; background: var(--divider); border-radius: 999px; }
+.toggle button { color: var(--subtle); font-weight: 600; font-size: 14px; line-height: 20px; padding: 9px 21.5px; border-radius: inherit; }
+.toggle button:hover { color: var(--fg); }
+.toggle button[aria-pressed="true"] { color: #fff; background: light-dark(var(--fg), var(--band)); }
+
+.annual { display: flex; flex-direction: column; align-items: flex-start; width: min(100%, 760px); padding: 40px; gap: 20px; }
+.annual h3 { font-weight: 800; font-size: 24px; line-height: 34px; }
+.annualRow {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-block: 20px 40px;
+  border-bottom: 1px solid var(--divider);
+}
+.annualRow strong { display: block; font-size: 18px; line-height: 25px; margin-bottom: 2px; }
+.annualRow > p { font-size: 22px; font-weight: 800; line-height: 31px; white-space: nowrap; }
+
+.plans {
+  display: grid;
+  width: min(100%, 1264px);
+  grid-template-columns: 1fr calc(33.333% - 14px) 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.plan,
+.details { border: 1px solid light-dark(var(--divider), #263449); background: var(--surface); border-radius: 20px; }
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 88px 32px 32px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.hot { padding: 32.5px; border: 2px solid var(--highlight); }
+.tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 100px;
+  color: var(--cta);
+  font-size: 12px;
+  line-height: 17px;
+  font-weight: 700;
+}
+.badge { padding: 4px 10px; white-space: nowrap; background: var(--highlight); color: var(--on-cta); border-radius: 999px; font-size: 11px; line-height: 15px; }
+.name { font-size: 26px; line-height: 36px; font-weight: 800; }
+.desc { line-height: inherit; }
+.desc, .billed, .note { color: var(--subtle); }
+.price { font-size: 34px; line-height: 48px; font-weight: 800; }
+.billed { font-size: 13px; line-height: 18px; }
+.plan ul { display: grid; list-style: none; gap: 14px; padding-top: 14px; border-top: 1px solid var(--divider); }
+.plan li { display: flex; align-items: baseline; gap: 10px; }
+.indicator { flex: 0 0 13px; color: var(--highlight); font-weight: 700; }
+.off { color: #94a3b8; font-weight: 400; }
+.off .indicator { color: light-dark(#94a3b8, #cbd5e1); font-weight: 400; }
+.imports { display: inline-flex; gap: 6px; align-items: center; }
+.cta {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  padding: 11px 20px;
+  border-radius: 10px;
+  color: var(--fg);
+  text-align: center;
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.hot .cta { border: 0; background: var(--cta); color: var(--on-cta); }
+.cta:hover { border-color: var(--cta); background: var(--mint); color: var(--fg); }
+.cta:disabled { border-color: var(--line); background: var(--bg); color: var(--muted); cursor: not-allowed; }
+.note { text-align: center; font-size: 12px; line-height: 17px; }
+
+.details { width: min(100%, 1264px); padding: 36px; }
+.comparison { display: block; font-size: 13px; line-height: 18px; }
+.comparison thead, .comparison tbody { display: block; }
+.comparison tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 150px 170px;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--divider);
+}
+.comparison thead tr { color: var(--subtle); font-size: 11px; line-height: 15px; padding-block: 0; }
+.comparison th, .comparison td { text-align: center; min-height: 20px; }
+.comparison th:first-child { text-align: left; }
+.comparison tbody th { min-height: auto; font-weight: 400; }
+.comparison tbody th:has(small) { font-weight: 600; }
+.comparison small { display: block; margin-top: 2px; font-size: 12px; line-height: 17px; font-weight: 400; color: var(--subtle); }
+.comparison .imports { margin-inline: 5px; vertical-align: text-bottom; gap: 5px; }
+.comparison .indicator, .comparison .off { color: inherit; font-weight: inherit; }
+.faqTitle { font-size: 22px; line-height: 31px; margin-top: 20px; }
+.faqItem { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--divider); }
+.faqQuestion { font-size: 16px; line-height: 22px; font-weight: 600; cursor: pointer; display: flex; gap: 12px; align-items: center; list-style: none; }
 .faqQuestion::-webkit-details-marker { display: none; }
-.faqQuestionText { flex: 1; min-width: 0; }
-/* Marker à droite, centré verticalement sur la question, même multi-lignes. */
-.faqMarker { flex: none; margin-left: auto; align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); transition: transform .2s ease; }
+.faqQuestion:hover { color: var(--cta); }
+.faqMarker { display: inline-flex; flex: 0 0 20px; justify-content: center; margin-left: auto; color: var(--subtle); }
 .faqItem[open] .faqMarker { transform: rotate(180deg); }
-.faqAnswer { color: var(--muted); line-height: 1.55; margin-top: 8px; }
-@media (max-width: 980px) { .plans { grid-template-columns: 1fr; } }
-@media (max-width: 880px) { .faq { grid-template-columns: 1fr; } }
+.faqAnswer { color: var(--subtle); font-size: 14px; line-height: 20px; margin-top: 20px; }
+@media (min-width: 801px) {
+  .faqItem:not([name])[open]:not(:hover):not(:focus-within) .faqMarker { visibility: hidden; }
+}
+@media (max-width: 1200px) {
+  .pricing { padding-inline: 32px; }
+  .plans { gap: 16px; grid-template-columns: repeat(3, 1fr); }
+  .plan { padding-inline: 20px; }
+}
+@media (max-width: 980px) {
+  .pricing { padding: 48px 24px; gap: 20px; align-items: start; }
+  .pricing h2 { text-align: left; font-size: 26px; line-height: 36px; }
+  .pricing h2 span { color: inherit; margin-inline-start: 0; }
+  .sub { display: none; }
+  .toggle button { padding: 8px 17.5px; font-size: 13px; line-height: 18px; }
+  .annual { padding: 0; }
+  .annualRow { padding-block: 0 20px; flex-wrap: wrap; gap: 8px; }
+  .plans { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .plan { padding: 24px; gap: 10px; font-size: 13px; line-height: 18px; border-radius: 16px; }
+  .hot { padding: 24.5px; }
+  .tag { align-items: start; font-size: 11px; line-height: 15px; }
+  .name { font-size: 22px; line-height: 31px; }
+  .price { font-size: 28px; line-height: 39px; }
+  .billed { font-size: 12px; line-height: 17px; }
+  .plan ul { gap: 10px; border: 0; padding: 0; }
+  .plan li { gap: 8px; }
+  .indicator { flex-basis: 12px; }
+  .note { font-size: 11px; line-height: 15px; }
+  .details { padding: 20px; }
+  .comparison tr { grid-template-columns: 1fr repeat(3, 100px); gap: 8px; }
+}
+@media (max-width: 800px) {
+  .comparison tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; padding-inline: 0; align-items: start; }
+  .comparison th, .comparison td { min-height: 0; text-align: left; }
+  .comparison th:first-child { grid-column: 1 / -1; }
+  .comparison thead tr { row-gap: 12px; line-height: 13px; }
+  .comparison tbody tr { line-height: 16px; }
+  .comparison td { font-size: 12px; }
+  .comparison small { margin-top: 6px; line-height: 15px; }
+  .faqTitle { font-size: 20px; line-height: 24px; }
+  .faqItem { margin: 0; padding-block: 16px; border-top: 0; }
+  .faqItem + .faqItem { border-top: 1px solid var(--divider); }
+  .faqQuestion { font-size: 15px; line-height: 20px; }
+  .faqItem:not([name]) .faqQuestion { align-items: start; }
+  .faqAnswer { margin-top: 8px; }
+}
+@media (max-width: 480px) {
+  .annualRow { flex-direction: column; align-items: start; }
+}
+@media (max-width: 365px) {
+  .pricing { padding-inline: 16px; }
+  .plan, .details { padding-inline: 16px; }
+  .cta { padding-inline: 8px; }
+}
 </style>

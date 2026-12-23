@@ -3,7 +3,7 @@ id: "SPEC-90"
 titre: "Header documentation vignette profil, brand vers la home, liens directs documentation dans l’aide IA"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-19"
+mise_a_jour: 2026-12-22
 ---
 
 # Header documentation et liens directs aide IA
@@ -41,9 +41,12 @@ portait aucun lien.
 
 ### Header documentation
 
-- À gauche, le titre / logo « Arduino Block Doc » pointe sur `/`
-  (home), plus sur l'éditeur. Libellé accessible « Arduino Block
-  Doc — Accueil ».
+- À gauche, un seul lien vers `/` regroupe le pictogramme de l’accueil
+  (`/figma-public/pictogramme.png`), le titre « Arduino Block Studio »
+  avec le suffixe éventuel du compte et, sous le titre, « Documentation et
+  référence des blocs ». Le pictogramme décoratif (`alt=""`) reste à gauche
+  du texte sur tous les écrans. Le nom accessible du lien reprend le titre
+  suivi de « — Accueil ».
 - À droite, les deux boutons Documentation / Éditeur sont
   abandonnés. Connecté : vignette profil / déconnexion identique à
   la home, au dashboard et à l'administration (`LandingHeader`,
@@ -54,7 +57,7 @@ portait aucun lien.
   IA documentation.
 - Déconnecté : cohérent avec la home — « Se connecter » et
   « Essayer gratuitement », tous deux vers `/connexion`, aucune
-  vignette ni déconnexion. Le bouton sommaire mobile est conservé.
+  vignette ni déconnexion. Sur mobile, le sommaire est visible sur l’accueil de la documentation et peut être déplié sur les fiches.
 
 ### Liens directs documentation dans l'aide
 
@@ -103,8 +106,8 @@ inventé réduit au texte, prompt), composants
 `tests/components/docsPage.test.ts` (`COMP-DOCSWEB-01` mis à jour,
 `05` déconnecté, `06` connecté + déconnexion) et
 `tests/components/saasHelpAi.test.ts` (`COMP-SAAS-AIDE-07` lien
-direct Variable), e2e `E2E-DOCS-03` (brand home, header
-déconnecté) et `E2E-SAAS-51` (aide lien direct cliqué jusqu'à la
+direct Variable), e2e `E2E-DOCS-03` (pictogramme et titre du lien de
+retour à l’accueil, en-tête déconnecté) et `E2E-SAAS-51` (aide lien direct cliqué jusqu'à la
 page du bloc, header connecté, déconnexion, header déconnecté,
 captures). Validations complètes et CI de la PR #112.
 

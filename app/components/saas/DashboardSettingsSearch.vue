@@ -6,7 +6,8 @@
 // jamais de carte imbriquée.
 import { computed, ref } from 'vue'
 import { SETTINGS_CATALOG } from '#shared/saas/settingsCatalog'
-import { useLocalAiReady } from '~/composables/useLocalAiReady'
+import DashboardPreferenceSearch from '~/components/saas/DashboardPreferenceSearch.vue'
+import ui from '~/assets/css/dashboard.module.css'
 import {
   searchWithLocalAi,
   selectLocalAiCandidates,
@@ -16,7 +17,6 @@ import { searchWithGemini } from '~/services/geminiSearch'
 
 const props = defineProps<{ availableTabs?: string[] }>()
 const emit = defineEmits<{ navigate: [tab: string] }>()
-const { engineChoice } = useLocalAiReady()
 const query = ref('')
 const loading = ref(false)
 const answer = ref('')
@@ -81,35 +81,14 @@ async function runLocalAiSearch() {
 </script>
 <template>
   <section :class="$style.section" data-settings-search>
-    <label :class="$style.field">
-      <span :class="$style.label">Rechercher un réglage</span>
-      <input v-model="query" type="search" autocomplete="off"
-        placeholder="Ex. : activer la double authentification, changer mon thème…"
-        data-settings-search-input
-        @keydown.enter.prevent="engineChoice === 'local' ? runLocalAiSearch() : engineChoice === 'gemini' ? runGeminiSearch() : undefined" />
-    </label>
-    <div v-if="query.trim() && (engineChoice === 'local' || engineChoice === 'gemini')" :class="$style.aiActions">
-      <button v-if="engineChoice === 'local'" type="button" :class="$style.aiButton"
-        :disabled="loading" data-settings-ai-run @click="runLocalAiSearch">
-        {{ loading ? 'Recherche par IA locale en cours…' : 'Rechercher avec l’IA locale' }}
-      </button>
-      <button v-else type="button" :class="$style.aiButton"
-        :disabled="loading" data-settings-gemini-run @click="runGeminiSearch">
-        {{ loading ? 'Gemini répond…' : 'Rechercher avec Gemini (repli)' }}
-      </button>
-    </div>
-    <p v-if="query.trim()" :class="$style.note" role="status">
-      <template v-if="engineChoice === 'off'">Recherche par IA désactivée dans les Préférences : réglages par mots-clés ci-dessous, aucun envoi.</template>
-      <template v-else-if="engineChoice === 'checking'">Vérification de la disponibilité de l’IA locale…</template>
-      <template v-else-if="engineChoice === 'local'">IA locale disponible : elle répond en priorité, entièrement dans votre navigateur, rien n’est envoyé.</template>
-      <template v-else>IA locale indisponible dans ce navigateur : Gemini prend le relais (toggle activé) — votre demande est envoyée à notre serveur, qui la transmet à Google Gemini avec les extraits de réglages pertinents ; la réponse s’affiche progressivement.</template>
-    </p>
+    <DashboardPreferenceSearch v-model="query" scope="settings" :loading="loading"
+      @local="runLocalAiSearch" @gemini="runGeminiSearch" />
     <div v-if="searchedFor === query.trim() && (answer || error)" :class="$style.result" data-settings-ai-result>
       <p :class="$style.caption">{{ engine === 'gemini' ? 'Réponse de Gemini en repli (IA locale indisponible)' : 'Réponse de l’IA locale (Gemini Nano, dans votre navigateur)' }}</p>
       <p v-if="answer" :class="$style.answer">{{ answer }}</p>
-      <p v-if="error" :class="$style.error" role="alert">{{ error }}</p>
-      <div v-if="aiResults.length" :class="$style.links">
-        <button v-for="result in aiResults" :key="result.tab" type="button" :class="$style.link"
+      <p v-if="error" :class="ui.error" role="alert">{{ error }}</p>
+      <div v-if="aiResults.length" :class="ui.actions">
+        <button v-for="result in aiResults" :key="result.tab" type="button" :class="[ui.secondary, $style.link]"
           @click="result.tab && emit('navigate', result.tab)">
           Ouvrir « {{ result.title }} » →
         </button>
@@ -123,29 +102,30 @@ async function runLocalAiSearch() {
         </button>
       </li>
     </ul>
-    <p v-else-if="query.trim()" :class="$style.note" role="status">
+    <p v-else-if="query.trim()" :class="ui.muted" role="status">
       Aucun réglage ne correspond à ces mots-clés.
     </p>
   </section>
 </template>
 <style module>
-.section { display: grid; gap: 12px; border-bottom: 1px solid var(--saas-line, #1e293b); padding-bottom: 20px; }
-.field { display: grid; gap: 7px; }
-.label { font-weight: 800; color: var(--saas-fg, #f1f5f9); }
-.field input { background: var(--saas-input, #0f172a); border: 1px solid var(--saas-input-line, #334155); border-radius: 10px; padding: 12px 15px; color: var(--saas-fg, #f1f5f9); min-height: 48px; font: inherit; }
-.field input:focus-visible { outline: 3px solid #2dd4bf; outline-offset: 2px; }
-.aiActions { display: flex; gap: 10px; flex-wrap: wrap; }
-.aiButton { justify-self: start; background: transparent; border: 1px solid #2dd4bf; color: var(--saas-link, #5eead4); font-weight: 800; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
-.aiButton:disabled { opacity: .65; cursor: wait; }
-.note { color: var(--saas-muted, #94a3b8); line-height: 1.6; }
-.result { display: grid; gap: 8px; }
-.caption { color: var(--saas-muted, #94a3b8); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.answer { color: var(--saas-fg, #f1f5f9); line-height: 1.65; white-space: pre-wrap; overflow-wrap:anywhere; }
-.error { color: var(--saas-error, #fca5a5); line-height: 1.6; }
-.links { display: flex; gap: 10px; flex-wrap: wrap; }
-.link { background: #5eead4; color: #042f2e; font-weight: 800; border: 0; border-radius: 10px; padding: 11px 18px; min-height: 46px; cursor: pointer; }
-.list { list-style: none; display: grid; }
-.item { display: grid; gap: 3px; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--saas-line, #1e293b); padding: 12px 4px; cursor: pointer; color: var(--saas-fg, #f1f5f9); font: inherit; }
-.item span { color: var(--saas-muted, #94a3b8); line-height: 1.55; font-size: 14px; }
-.item:hover strong { color: var(--saas-link, #5eead4); }
+.section, .result { display: grid; gap: 8px; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.caption { color: var(--saas-muted); font-size: 11px; font-weight: 600; text-transform: uppercase; }
+.answer { white-space: pre-wrap; }
+.result .link { min-width: min(220px, 100%); }
+.list { list-style: none; }
+.item {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--saas-line);
+  padding: 12px 4px;
+  color: var(--saas-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.item span { color: var(--saas-muted); font-size: 12.5px; }
+.item:hover strong { color: var(--saas-link); }
 </style>

@@ -1,31 +1,30 @@
 ---
 id: "COMP-TARIFS-01"
-titre: "Exigence de test — déconnecté sans comparatif séparé"
+titre: "Exigence de test — déconnecté, essai proposé et droits réels dans les cartes et le comparatif"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-18
+mise_a_jour: 2026-12-22
 ---
 
-# Exigence de test — déconnecté sans comparatif séparé
+# Exigence de test — déconnecté, essai proposé et droits réels dans les cartes et le comparatif
 
 ## Contexte
 
-Demande Nicolas 2026-12-18 : home connectée sans lien « Mon espace »
-(vignette pseudo), bouton du plan en cours désactivé, essai gratuit
-unique par compte (jamais redonné au changement de plan payant),
-comparatif fusionné dans les cartes prix sans doublon.
+Les cartes et le tableau de la maquette publique reprennent les droits, les
+plafonds et les tarifs de la même réponse de l’API de tarification.
 
 ## Objectifs
 
-déconnecté sans comparatif séparé.
+Vérifier que les deux présentations restent cohérentes après modification
+des réglages du propriétaire et qu’un essai désactivé disparaît des offres.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
-- Nom / identification : `COMP-TARIFS-01: déconnecté, essai proposé, aucun comparatif séparé, droits réels`
-- Résultat attendu : comportement vérifié par le cas associé.
+- Nom / identification : `COMP-TARIFS-01: déconnecté, essai proposé et droits réels dans les cartes et le comparatif`
+- Résultat attendu : les plafonds, droits de partage et montants suivent les réglages. Une remise différente selon les plans n’est pas annoncée comme commune.
 
 ## Contraintes et limites
 

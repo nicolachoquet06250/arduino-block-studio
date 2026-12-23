@@ -3,7 +3,7 @@ id: "E2E-R13"
 titre: "Exigence de test — category text and icons fit the responsive drawer without horizontal overflow"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-17"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — category text and icons fit the responsive drawer without horizontal overflow
@@ -14,13 +14,13 @@ Contrôle visuel automatisé de la navigation de catégories dans la palette Ard
 
 ## Objectifs
 
-Sur tablette et mobile, le tiroir reste dans le viewport, la navigation s'affiche à gauche ou au-dessus suivant la largeur, les icônes restent sur la même rangée que le texte, sans débordement.
+Sur tablette et mobile, la navigation s’affiche au-dessus des résultats. Les icônes restent sur la même rangée que le texte, sans débordement horizontal.
 
 ## Description
 
 ### Exigence vérifiable
 
-Le scénario `E2E-R13` doit réussir avec Playwright Chromium, en conservant le rendu visuel de chaque carte de bloc.
+La largeur du tiroir est de 358 px si l’écran mesure au moins 390 px. En dessous, elle laisse 32 px de marge à droite. La navigation doit rester au-dessus des résultats. Le test ouvre une famille, contrôle l’alignement des icônes et retrouve le bloc `delay`.
 
 ### Implémentation du test
 
@@ -28,7 +28,7 @@ Le scénario `E2E-R13` doit réussir avec Playwright Chromium, en conservant le 
 - Nom / identification : `category text and icons fit the responsive drawer without horizontal overflow`
 - Classification : E2E Playwright
 - Préconditions : application chargée dans le projet Chromium correspondant
-- Résultat attendu : colonnes et libellés lisibles, icônes alignées horizontalement, aucun débordement.
+- Le test vérifie que les libellés restent lisibles et que la page garde la largeur de l’écran.
 
 ### Traçabilité
 
