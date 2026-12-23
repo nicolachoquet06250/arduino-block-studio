@@ -3,7 +3,7 @@ id: "COMP-SAAS-LOADER-02"
 titre: "Exigence de test — COMP-SAAS-LOADER-02: retrait de rôle en erreur fait disparaître le loader et affiche l’erreur"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-23
 ---
 
 # Exigence de test — COMP-SAAS-LOADER-02: retrait de rôle en erreur fait disparaître le loader et affiche l’erreur
@@ -26,7 +26,7 @@ Valider automatiquement : COMP-SAAS-LOADER-02: retrait de rôle en erreur fait d
 
 - Fichier de test : [`tests/components/saasAdminLoader.test.ts`](../../tests/components/saasAdminLoader.test.ts)
 - Nom / identification : `COMP-SAAS-LOADER-02: retrait de rôle en erreur fait disparaître le loader et affiche l’erreur`
-- Résultat attendu : Révocation avec DELETE différé puis rejeté : loader « Retrait du rôle en cours… » pendant, disparu après rejet, message d’erreur serveur affiché.
+- L’indicateur de chargement reste absent avant la confirmation du retrait. Après validation, il affiche « Retrait du rôle en cours… » pendant le `DELETE`. Il disparaît au rejet de la requête et la page affiche le message d’erreur du serveur.
 
 ## Contraintes et limites
 

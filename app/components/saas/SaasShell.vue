@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, provide, ref } from 'vue'
+import { onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { publicThemeKey } from '~/composables/usePublicTheme'
 import ui from '~/assets/css/dashboard.module.css'
 import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
@@ -12,12 +12,7 @@ import { clearBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 // en-tête landing (logo deux lignes, Fonctionnalités, Documentation,
 // Se connecter, sélecteur de thème, CTA) et même thème persisté. Jamais de
 // « Se déconnecter » ni de « Mon espace » pour un visiteur non connecté.
-// `hideEditorLink` / `hideDocumentationLink` / `siteFooter` : dashboard
-// client uniquement (demandes Nicolas 2026-12-18) — pas de lien
-// « Éditeur » ni « Documentation » dans sa navigation (la Documentation
-// reste dans le footer du site, même LandingFooter que home /
-// abonnements, en bas de page). L'administration garde ses liens
-// Éditeur et Documentation et n'a pas ce footer.
+// Les deux dashboards fournissent leur propre navigation et partagent le pied de page.
 const props = withDefaults(defineProps<{ title: string, subtitle?: string, admin?: boolean, displayName?: string, public?: boolean, hideEditorLink?: boolean, hideDocumentationLink?: boolean, siteFooter?: boolean, titleSuffix?: string | null, initialTheme?: Theme }>(), { titleSuffix: undefined, initialTheme: undefined })
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
@@ -34,6 +29,8 @@ function readTheme(): Theme {
 // SPEC-91) : aucun flash de thème après hydratation. Sinon système,
 // puis localStorage en onMounted comme avant.
 const theme = ref<Theme>(props.initialTheme ?? 'system')
+// La session d'administration est chargée côté client.
+watch(() => props.initialTheme, value => { if (props.admin && value) theme.value = value })
 provide(publicThemeKey, theme)
 function setTheme(value: Theme) {
   theme.value = value
@@ -61,12 +58,12 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div v-if="$slots.dashboard" :class="['figmaPublic', ui.dashboard]" :data-theme="theme" data-dashboard>
+  <div v-if="$slots.dashboard" :class="['figmaPublic', ui.dashboard]" :data-theme="theme"
+    :data-dashboard="admin ? undefined : ''" :data-admin="admin ? '' : undefined">
     <slot name="dashboard" :logout="logout" />
     <AppFooter documentation public-design :title-suffix="titleSuffix" />
   </div>
   <div v-else :class="[$style.page, public && $style.pagePublic]" :data-theme="theme">
-    <div v-if="admin" :class="$style.adminBanner">SUPER ADMIN — accès restreint · Toute action est journalisée</div>
     <LandingHeader v-if="public" :theme="theme" features-href="/#fonctionnalites" @update:theme="setTheme" />
     <header v-else :class="$style.header">
       <NuxtLink :class="$style.brand" to="/" aria-label="ArduinoBlock Studio — Accueil">
@@ -161,7 +158,6 @@ onUnmounted(() => {
     --saas-input: #0b1418; --saas-input-line: #2c4a4a; --saas-error: #fca5a5;
   }
 }
-.adminBanner { background: #92400e; color: #fff7ed; text-align: center; padding: 8px 16px; font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
 /* Espaces connectés (dashboard / admin) : pas de carte à la racine — le
    contenu vit directement à la racine de la page, pleine largeur, sur le
    fond nuit du shell (demande Nicolas 2026-12-17). Seules les cartes

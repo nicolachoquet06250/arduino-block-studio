@@ -9,12 +9,13 @@ defineProps<{
   plan?: string
   titleSuffix?: string | null
   expanded: boolean
+  admin?: boolean
 }>()
 defineEmits<{ toggle: [], logout: [] }>()
 </script>
 
 <template>
-  <header :class="$style.header">
+  <header :class="[$style.header, admin && $style.admin]">
     <NuxtLink to="/" :class="$style.home" aria-label="ArduinoBlock Studio — Accueil">
       <BrandMark dashboard :title-suffix="titleSuffix">
         <span :class="$style.label">
@@ -22,11 +23,13 @@ defineEmits<{ toggle: [], logout: [] }>()
             <span data-brand-title :title="brandHeaderLine(titleSuffix)">Arduino <span :class="$style.accent">Block</span>{{ titleSuffix ? ' - ' + titleSuffix : '' }}</span>
             <span data-brand-section>Studio</span>
           </span>
-          <span role="heading" aria-level="1" :class="$style.subtitle">Mon espace client</span>
+          <span role="heading" aria-level="1" :class="$style.subtitle">{{ admin ? 'Administration de la plateforme' : 'Mon espace client' }}</span>
         </span>
       </BrandMark>
     </NuxtLink>
-    <NuxtLink to="/editor/" :class="[ui.primary,$style.editor]">Ouvrir l’éditeur →</NuxtLink>
+    <slot name="actions">
+      <NuxtLink to="/editor/" :class="[ui.primary,$style.editor]">Ouvrir l’éditeur →</NuxtLink>
+    </slot>
     <NuxtLink to="/dashboard/profil" :class="$style.user" :aria-label="'Mon profil · ' + (name || 'Compte')" title="Mon profil">
       <span :class="$style.avatar">{{ initials }}</span>
       <span :class="$style.identity">
@@ -40,7 +43,7 @@ defineEmits<{ toggle: [], logout: [] }>()
     <button type="button" :class="$style.logout" aria-label="Se déconnecter" title="Se déconnecter" @click="$emit('logout')">
       <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />
     </button>
-    <button type="button" aria-controls="dashboard-nav" :aria-expanded="expanded" :class="$style.toggle"
+    <button type="button" :aria-controls="admin ? 'admin-nav' : 'dashboard-nav'" :aria-expanded="expanded" :class="$style.toggle"
       :aria-label="expanded ? 'Fermer le menu' : 'Ouvrir le menu'" @click="$emit('toggle')"
       @keydown.esc="expanded && $emit('toggle')">{{ expanded ? '×' : '☰' }}</button>
   </header>
@@ -67,6 +70,12 @@ defineEmits<{ toggle: [], logout: [] }>()
 .logout { margin-left:-14px; }
 .toggle { display:none; }
 .logout:hover,.toggle:hover,.user:hover .avatar { background:var(--dash-soft); color:var(--saas-link); }
+.admin .avatar { aspect-ratio:1; background:#d97706; color:white; }
+.admin .plan { background:var(--admin-badge); color:var(--admin-label); }
+.admin .accent { color:light-dark(#0d9488,#2dd4bf); }
+@media (min-width:801px) and (max-width:1150px) {
+  .admin .plan { display:none; }
+}
 @media (max-width: 1000px) {
   .header { padding-inline:20px; gap:16px; }
   .user { max-width:32vw; }
@@ -76,6 +85,8 @@ defineEmits<{ toggle: [], logout: [] }>()
   .toggle { display:grid; font-size:20px; font-weight:700; height:28px; width:28px; }
   .identity,.header .editor,.logout { display:none; }
   .avatar { width:34px; min-height:20px; font-size:11px; color:var(--saas-link); background:var(--dash-soft); }
+  .admin .avatar { background:var(--admin-badge); color:var(--admin-label); }
+  .admin .accent { color:light-dark(#b45309,#fbbf24); }
   .wordmark { font-size:15px; gap:4px; }
   .subtitle { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }

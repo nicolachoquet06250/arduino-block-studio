@@ -3,7 +3,7 @@ id: "COMP-SAAS-LOADER-01"
 titre: "Exigence de test — COMP-SAAS-LOADER-01: ajout de rôle lent affiche overlay plein écran, libellé et aria-busy, puis disparaît en succès"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-23
 ---
 
 # Exigence de test — COMP-SAAS-LOADER-01: ajout de rôle lent affiche overlay plein écran, libellé et aria-busy, puis disparaît en succès
@@ -26,7 +26,7 @@ Valider automatiquement : COMP-SAAS-LOADER-01: ajout de rôle lent affiche overl
 
 - Fichier de test : [`tests/components/saasAdminLoader.test.ts`](../../tests/components/saasAdminLoader.test.ts)
 - Nom / identification : `COMP-SAAS-LOADER-01: ajout de rôle lent affiche overlay plein écran, libellé et aria-busy, puis disparaît en succès`
-- Résultat attendu : Désignation avec POST différé : `[data-admin-loader]` visible avec « Ajout du rôle en cours… », `role=status`, `aria-busy=true` ; après résolution, loader et `aria-busy` disparus, note serveur affichée.
+- L’indicateur de chargement reste absent pendant la confirmation de la désignation. Après validation, le `POST` reste en attente et `[data-admin-loader]` affiche « Ajout du rôle en cours… » avec `role=status`. La zone porte `aria-busy=true`. Une fois la requête résolue, l’indicateur et `aria-busy` disparaissent et la note du serveur s’affiche.
 
 ## Contraintes et limites
 

@@ -1,4 +1,4 @@
-/* Dashboard client uniquement. Le thème du compte est résolu en SSR par SaasShell. */
+/* Espaces client et administration. SaasShell applique le thème du compte. */
 .dashboard {
   --saas-bg:var(--bg);
   --saas-card:var(--surface);

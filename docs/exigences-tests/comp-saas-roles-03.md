@@ -3,7 +3,7 @@ id: "COMP-SAAS-ROLES-03"
 titre: "Exigence de test — COMP-SAAS-ROLES-03: révocation affiche le retrait du groupe Cognito"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-19
+mise_a_jour: 2026-12-23
 ---
 
 # Exigence de test — COMP-SAAS-ROLES-03: révocation affiche le retrait du groupe Cognito
@@ -25,7 +25,7 @@ Valider automatiquement : COMP-SAAS-ROLES-03: révocation affiche le retrait du 
 
 - Fichier de test : [`tests/components/saasAdminRoles.test.ts`](../../tests/components/saasAdminRoles.test.ts)
 - Nom / identification : `COMP-SAAS-ROLES-03: révocation affiche le retrait du groupe Cognito`
-- Résultat attendu : Clic Révoquer : DELETE /api/admin/admins/:userId, note de retrait du groupe Cognito affichée.
+- Le bouton « Révoquer » demande confirmation pour le compte ciblé. La touche Échap annule sans chargement ni requête. Seule la validation de la seconde demande déclenche le `DELETE /api/admin/admins/:userId`. La page affiche la note de retrait du groupe Cognito.
 
 ## Contraintes et limites
 

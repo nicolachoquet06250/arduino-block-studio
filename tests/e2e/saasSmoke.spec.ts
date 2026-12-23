@@ -200,10 +200,13 @@ test('E2E-SAAS-06: un client ne peut pas accéder à l’administration', async 
 test('E2E-SAAS-07: super admin propriétaire avec TOTP voit KPI et audit', async ({ page }) => {
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
-  await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
+  await expect(page.locator('[data-admin-banner]')).toContainText('Super admin — accès restreint')
   // Le retrait du lien « Éditeur » ne vise que le dashboard client :
   // l'administration le conserve.
-  await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toBeVisible()
+  const menu = page.locator('header').getByRole('button', { name: 'Ouvrir le menu' })
+  if (await menu.isVisible()) await menu.click()
+  await expect(page.locator('#admin-nav').getByRole('link', { name: 'Éditeur', exact: true })).toBeVisible()
+  if (await page.getByRole('button', { name: 'Fermer le menu' }).isVisible()) await page.keyboard.press('Escape')
   await expect(page.getByText('Inscrits')).toBeVisible()
   await page.getByRole('button', { name: 'Journal d’audit' }).click()
   await expect(page.getByText('admin.designate')).toBeVisible()
@@ -359,6 +362,7 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
   // La zone de contenu occupe toute la largeur restante, sans carte racine.
   for (const route of ['dashboard', 'admin']) {
     await page.goto(route)
+    await expect(page.locator('#dashboard-nav, #admin-nav')).toBeVisible()
     const geometry = await page.evaluate(() => {
       const header = document.querySelector('header')!
       const main = document.querySelector('main')!
@@ -374,18 +378,15 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
           marginLeft: cs.marginLeft, marginRight: cs.marginRight,
         }
       }
-      const nav = document.getElementById('dashboard-nav')
+      const nav = document.querySelector('#dashboard-nav, #admin-nav')
       return { viewport: window.innerWidth, header: style(header), main: style(main), nav: nav && style(nav) }
     })
-    const dashboard = route === 'dashboard'
     const mobile = geometry.viewport <= 800
-    const side = !dashboard || mobile ? 0 : geometry.viewport <= 1100 ? 215 : 264
+    const side = mobile ? 0 : geometry.viewport <= 1100 ? 215 : 264
     expect(geometry.header.x).toBe(0)
     expect(geometry.header.width).toBe(geometry.viewport)
-    if (dashboard) {
-      expect(geometry.nav?.x).toBe(0)
-      expect(geometry.nav?.width).toBe(mobile ? geometry.viewport : side)
-    }
+    expect(geometry.nav?.x).toBe(0)
+    expect(geometry.nav?.width).toBe(mobile ? geometry.viewport : side)
     expect(geometry.main.x).toBe(side)
     expect(geometry.main.width).toBe(geometry.viewport - side)
     for (const part of [geometry.header, geometry.main]) {
@@ -399,7 +400,7 @@ test('E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de
       expect(part.borderRight).toBe('0px')
     }
     expect(geometry.main.borderBottom).toBe('0px')
-    expect(geometry.header.borderBottom).toBe(dashboard && !mobile ? '0px' : '1px')
+    expect(geometry.header.borderBottom).toBe(mobile ? '1px' : '0px')
   }
 })
 
@@ -417,7 +418,7 @@ test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', a
   const adminLink = page.getByRole('link', { name: 'Administration', exact: true })
   await expect(adminLink).toBeVisible()
   await adminLink.click()
-  await expect(page.getByText(/SUPER ADMIN/)).toBeVisible()
+  await expect(page.locator('[data-admin-banner]')).toContainText('Super admin — accès restreint')
   await expect(page.locator('header').getByRole('link', { name: 'Mon espace' })).toHaveCount(0)
   await page.locator('header').getByRole('link', { name: 'Nicolas Choquet' }).click()
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
@@ -1033,6 +1034,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
   await page.goto('admin')
   await page.getByRole('button', { name: 'Codes promo' }).click()
+  await page.getByRole('button', { name: 'Nouveau code promo' }).click()
   await page.getByLabel('Code', { exact: true }).fill(globalCode)
   await page.getByRole('button', { name: 'Créer le code promo' }).click()
   await expect(page.getByText(globalCode)).toBeVisible()
@@ -1104,6 +1106,7 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await page.reload()
   await page.getByRole('button', { name: 'Feature flags' }).click()
   await expect(page.getByText(/Bloque Ma classe/)).toBeVisible()
+  await page.getByRole('button', { name: 'Nouveau flag' }).click()
   await page.getByLabel('Clé').fill(flagKey)
   await page.getByLabel('Description').fill('Flag de test e2e')
   await page.getByRole('button', { name: 'Enregistrer le flag' }).click()
@@ -1114,8 +1117,9 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await expect(page.locator('li').filter({ hasText: flagKey }).getByText('activé', { exact: true })).toBeVisible()
   await page.locator('li').filter({ hasText: flagKey }).getByRole('button', { name: 'Désactiver' }).click()
   await expect(page.locator('li').filter({ hasText: flagKey }).getByText('désactivé', { exact: true })).toBeVisible()
-  page.once('dialog', dialog => dialog.accept())
-  await page.locator('li').filter({ hasText: flagKey }).getByRole('button', { name: 'Supprimer' }).click()
+  await flagRow.getByRole('button', { name: 'Supprimer' }).click()
+  await expect(page.getByRole('dialog')).toContainText(flagKey)
+  await page.getByRole('button', { name: 'Confirmer', exact: true }).click()
   await expect(page.getByText(flagKey)).toHaveCount(0)
   const deleteAgain = await page.request.delete(`api/admin/feature-flags/${flagKey}`)
   expect(deleteAgain.status()).toBe(404)
@@ -2085,11 +2089,12 @@ test('E2E-SAAS-40: Super admin Readonly — dashboard complet en lecture, écrit
     expect((await run()).status(), label).toBe(403)
   // UI écriture absente : promo, flags, modération, désignation.
   await page.getByRole('button', { name: 'Codes promo' }).click()
-  await expect(page.getByRole('button', { name: 'Créer le code promo' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Nouveau code promo|Créer le code promo/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Feature flags' }).click()
-  await expect(page.getByRole('button', { name: 'Enregistrer le flag' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Nouveau flag|Enregistrer le flag/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Super admins & rôles' }).click()
-  await expect(page.getByText('Super admin Readonly : tout le dashboard en lecture seule')).toBeVisible()
+  await expect(page.getByText(/Le rôle Super admin Readonly donne accès à tout le dashboard en lecture seule/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Désigner' })).toHaveCount(0)
   // Le propriétaire peut assigner le rôle (idempotent sur le compte dev).
   const ctx = await browser.newContext({ baseURL: 'http://127.0.0.1:4173/' })
   const owner = await ctx.newPage()
@@ -2264,6 +2269,8 @@ test('E2E-SAAS-48: ajout de rôle lent affiche le loader plein écran libellé, 
   await page.locator('select').first().selectOption(String(target.id))
   await page.locator('select').nth(1).selectOption('support')
   await page.getByRole('button', { name: 'Désigner' }).click()
+  await expect(page.getByRole('dialog')).toContainText(target.email)
+  await page.getByRole('button', { name: 'Confirmer', exact: true }).click()
   const loader = page.locator('[data-admin-loader]')
   await expect(loader).toBeVisible()
   await expect(loader).toContainText('Ajout du rôle en cours…')
@@ -2622,16 +2629,18 @@ test('E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker'
   await page.goto('docs/guides/allumer-une-led/ecrire/')
   await expect(page.locator('[data-docs-user-chip]')).toBeVisible()
   await checkLogo(true)
-  await page.goto('dashboard/preferences')
-  const dashboardLogo = page.locator('header [data-brand-logo]')
-  await expect(dashboardLogo).toBeVisible()
-  await dashboardLogo.evaluate((image: HTMLImageElement) => image.decode())
-  expect(await dashboardLogo.evaluate((image: HTMLImageElement) => new URL(image.currentSrc).pathname))
-    .toBe(mobile ? '/figma-public/pictogramme.png' : '/figma-dashboard/logo.png')
-  await expect(dashboardLogo).toHaveCSS('width', mobile ? '28px' : '52px')
-  await expect(dashboardLogo).toHaveCSS('height', mobile ? '28px' : '45px')
-  await expect(page.locator('header [data-brand-title]')).toHaveCSS('font-size', mobile ? '15px' : '18px')
-  await checkBrand('admin')
+  for (const route of ['dashboard/preferences', 'admin']) {
+    await page.goto(route)
+    const dashboardLogo = page.locator('header [data-brand-logo]')
+    await expect(dashboardLogo).toBeVisible()
+    await dashboardLogo.evaluate((image: HTMLImageElement) => image.decode())
+    expect(await dashboardLogo.evaluate((image: HTMLImageElement) => new URL(image.currentSrc).pathname))
+      .toBe(mobile ? '/figma-public/pictogramme.png' : '/figma-dashboard/logo.png')
+    await expect(dashboardLogo).toHaveCSS('width', mobile ? '28px' : '52px')
+    await expect(dashboardLogo).toHaveCSS('height', mobile ? '28px' : '45px')
+    await expect(page.locator('header [data-brand-title]')).toHaveCSS('font-size', mobile ? '15px' : '18px')
+    await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block')
+  }
   // Maker : champ verrouillé dans les Préférences, refus serveur 403,
   // aucun suffixe affiché.
   await page.goto('dashboard/preferences')
@@ -2643,4 +2652,88 @@ test('E2E-SAAS-53: dimensions de la marque par page et suffixe refusé en Maker'
   await expect(page.locator('header [data-brand-title]')).toHaveText('Arduino Block')
   await testInfo.attach('dashboard-maker-suffixe-verrouille.png', { body: await page.screenshot(), contentType: 'image/png' })
   await page.screenshot({ path: 'test-results/dashboard-maker-suffixe-verrouille.png' })
+})
+
+test('E2E-SAAS-55: douze vues admin, navigation, thèmes et annulation avant écriture', async ({ page }) => {
+  test.setTimeout(90_000)
+  await login(page, 'nicolas@exemple.fr', devPassword('Owner'), true)
+  await page.goto('admin')
+  const nav = page.locator('#admin-nav')
+  const content = page.locator('[data-admin-content]')
+  const mobile = page.viewportSize()!.width <= 800
+  const menu = page.getByRole('button', { name: 'Ouvrir le menu' })
+  const select = async (label: string) => {
+    if (mobile) await menu.click()
+    const item = nav.getByRole('button', { name: label, exact: true })
+    await item.click()
+    await expect(item).toHaveAttribute('aria-current', 'page')
+    await expect(content.getByRole('heading', { name: label, exact: true, level: 2 })).toBeVisible()
+    if (mobile) await expect(menu).toHaveAttribute('aria-expanded', 'false')
+  }
+  const checkWidth = async () => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  }
+  await expect(content).toBeVisible()
+  if (mobile) {
+    await menu.click()
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeFocused()
+  }
+  const writes: string[] = []
+  page.on('request', request => {
+    if (request.method() !== 'GET' && request.url().includes('/api/admin/')) writes.push(request.url())
+  })
+  await expect(content.getByText('Données d’exemple')).toBeVisible()
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator('[data-admin]')).toHaveCSS('background-color',
+      colorScheme === 'dark' ? 'rgb(10, 15, 30)' : 'rgb(246, 248, 251)')
+    for (const label of ['Vue d’ensemble plateforme', 'Utilisateurs & clients', 'Abonnements & paiements',
+      'Plans & prix', 'Codes promo', 'Feature flags', 'Projets & contenu', 'Support & modération',
+      'Journal d’audit', 'Paramètres plateforme', 'Super admins & rôles']) {
+      await select(label)
+      await checkWidth()
+    }
+    const form = content.locator('form')
+    const account = form.locator('select').first()
+    const marie = await account.locator('option', { hasText: 'marie@exemple.fr' }).getAttribute('value')
+    await account.selectOption(marie!)
+    await form.getByRole('button', { name: 'Désigner' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('marie@exemple.fr')
+    await expect(dialog).toContainText('Support')
+    await checkWidth()
+    if (colorScheme === 'light') await dialog.getByRole('button', { name: 'Annuler' }).click()
+    else await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(account).toHaveValue(marie!)
+  }
+  expect(writes).toEqual([])
+
+  if (!mobile) {
+    const search = page.locator('header').getByRole('searchbox')
+    await search.fill('sans-correspondance-e2e')
+    await page.getByRole('button', { name: 'Rechercher parmi les projets' }).click()
+    await expect(content).toContainText('sans-correspondance-e2e')
+    await content.getByRole('button', { name: 'Effacer la recherche' }).click()
+    await expect(content).not.toContainText('sans-correspondance-e2e')
+    await search.fill('marie@exemple.fr')
+    await search.press('Enter')
+  } else {
+    await select('Utilisateurs & clients')
+    await content.getByRole('searchbox').fill('marie@exemple.fr')
+  }
+  await expect(content.getByRole('searchbox')).toHaveValue('marie@exemple.fr')
+  await expect(content.locator('tbody')).toHaveCount(1)
+  const download = page.waitForEvent('download')
+  await content.getByRole('button', { name: 'Exporter en CSV' }).click()
+  const csv = await download
+  expect(csv.suggestedFilename()).toBe('utilisateurs.csv')
+  const { readFile } = await import('node:fs/promises')
+  const rows = await readFile(await csv.path(), 'utf8')
+  expect(rows).toContain('marie@exemple.fr')
+  expect(rows).not.toContain('nicolas@exemple.fr')
+  await content.getByRole('button', { name: 'Modérer…' }).click()
+  await expect(page.locator('[data-moderation-search]')).toHaveValue('marie@exemple.fr')
+  await expect(page.locator('[data-moderation-user]')).toHaveCount(1)
 })

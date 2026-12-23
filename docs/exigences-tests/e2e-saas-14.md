@@ -3,7 +3,7 @@ id: "E2E-SAAS-14"
 titre: "Exigence de test — dashboard et admin sans carte racine"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-22"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — dashboard et admin sans carte racine
@@ -22,8 +22,8 @@ Vérifier dans le navigateur que l’en-tête occupe toute la largeur et que le 
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-14: dashboard et admin sans carte racine, contenu à la racine de la page`
-- Dans le dashboard, la navigation occupe 264 px à 1 440 px et 215 px sur tablette. Le contenu utilise la largeur restante. Jusqu’à 800 px, la barre de navigation passe en bas et le contenu occupe toute la largeur.
-- L’administration conserve son contenu pleine largeur. Seuls son en-tête et celui du dashboard mobile portent un filet inférieur de 1 px.
+- Dans les espaces client et administration, la navigation occupe 264 px à 1 440 px et 215 px sur tablette. Le contenu utilise la largeur restante. Jusqu’à 800 px, la barre de navigation passe en bas et le contenu occupe toute la largeur.
+- Sur mobile, un filet de 1 px sépare l’en-tête du reste de la page dans les deux espaces.
 
 ## Contraintes et limites
 

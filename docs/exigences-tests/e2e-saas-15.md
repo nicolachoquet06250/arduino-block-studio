@@ -3,7 +3,7 @@ id: "E2E-SAAS-15"
 titre: "Exigence de test — lien Administration réservé au propriétaire"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-22"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — lien Administration réservé au propriétaire
@@ -27,6 +27,8 @@ Vérifier que le propriétaire peut passer du dashboard à l’administration et
 2. Dans l’en-tête de l’administration, vérifier l’absence de lien « Mon espace ». Cliquer sur « Nicolas Choquet » pour retrouver « Mon espace client ».
 3. Se déconnecter. Le parcours ouvre le menu du dashboard si le bouton apparaît et vérifie le retour à `/connexion?deconnecte=1`.
 4. Répéter la connexion avec les comptes Maker, support et finance. Chaque dashboard doit être dépourvu de lien « Administration ». Fermer la session avant de passer au compte suivant.
+
+Le bandeau d’accès restreint identifie l’administration après navigation depuis le dashboard client.
 
 ## Contraintes et limites
 

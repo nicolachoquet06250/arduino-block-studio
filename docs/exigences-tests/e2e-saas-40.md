@@ -3,7 +3,7 @@ id: "E2E-SAAS-40"
 titre: "Exigence de test — Super admin Readonly — dashboard complet en lecture, écriture refusée partout"
 type: specification
 statut: implémenté
-mise_a_jour: "2026-12-19"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — Super admin Readonly — dashboard complet en lecture, écriture refusée partout
@@ -26,6 +26,8 @@ Valider automatiquement : Super admin Readonly — dashboard complet en lecture,
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-40: Super admin Readonly — dashboard complet en lecture, écriture refusée partout`
 - Résultat attendu : lectures autorisées partout, refus serveur 403 sur prix, codes promo, modération, feature flags, rôles, pages légales et images.
+
+Les commandes de création d’un code promo et d’un flag ainsi que le bouton Désigner sont absents en lecture seule. La matrice des rôles reste consultable.
 
 ## Contraintes et limites
 

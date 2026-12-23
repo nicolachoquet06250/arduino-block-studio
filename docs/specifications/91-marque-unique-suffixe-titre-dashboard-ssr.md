@@ -3,7 +3,7 @@ id: "SPEC-91"
 titre: "Marque et suffixe du titre Classe & Pro, dashboard chargé en SSR"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-22"
+mise_a_jour: "2026-12-23"
 ---
 
 # Marque unique, suffixe du titre et dashboard SSR
@@ -46,15 +46,15 @@ puis les onglets apparaissaient après l'affichage).
 - Sur l’accueil et `/abonnements`, `LandingHeader` utilise la variante `public-design`. La première ligne s’écrit « ArduinoBlock [- suffixe] ». Le pictogramme de 44 × 44 px et les deux lignes en 17 px gardent les mêmes dimensions sur mobile.
 - `app/pages/docs/[[...slug]].vue` utilise `BrandMark` avec `public-design` pour afficher le pictogramme de l’accueil en 44 × 44 px sur tous les écrans. La page fournit au composant son propre texte à droite du pictogramme via le slot par défaut. Le titre « Arduino Block [- suffixe] Studio » en 16 px gras surmonte le sous-titre « Documentation et référence des blocs » en 12 px. L’ensemble renvoie vers l’accueil.
   Si le suffixe est tronqué, le lien garde son nom accessible complet. Les actions passent à la ligne quand la largeur disponible ne permet plus de les afficher à côté du titre.
-- Dans le dashboard, [DashboardHeader.vue](../../app/components/saas/DashboardHeader.vue)
+- Dans les espaces client et administration, [DashboardHeader.vue](../../app/components/saas/DashboardHeader.vue)
   utilise la variante `dashboard` de [BrandMark.vue](../../app/components/BrandMark.vue).
   Au-delà de 800 px, le navigateur affiche le logo complet
   `/figma-dashboard/logo.png` en 52 × 45 px. Le titre « Arduino Block [- suffixe] Studio »
-  en 18 px surmonte la mention « Mon espace client » en 12 px.
+  en 18 px surmonte la mention « Mon espace client » ou « Administration de la plateforme » en 12 px.
   Jusqu’à 800 px inclus, l’élément `picture` sélectionne
   `/figma-public/pictogramme.png` en 28 × 28 px et le titre passe à 15 px.
-  « Mon espace client » reste accessible aux lecteurs d’écran.
-- Sur la page de connexion, dans l’éditeur et dans l’administration, le logo
+  Le sous-titre reste accessible aux lecteurs d’écran.
+- Sur la page de connexion et dans l’éditeur, le logo
   mesure 44 × 44 px et le titre est en 17 px. Jusqu’à 800 px de large, ces
   dimensions passent à 36 × 36 px et 14 px. Un suffixe long est tronqué
   visuellement.

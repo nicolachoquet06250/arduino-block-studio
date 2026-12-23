@@ -3,7 +3,7 @@ id: "SPEC-88"
 titre: "Loader plein écran pendant les actions d'administration"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-19"
+mise_a_jour: "2026-12-23"
 ---
 
 # Loader plein écran pendant les actions d'administration
@@ -40,6 +40,8 @@ patienter, ne fermez pas cette page. ». Annoncé en `role="status"`
 carte, a fortiori aucune carte imbriquée.
 
 ### Branchement
+
+Pour la désignation ou révocation d’un rôle, l’annulation définitive d’un code promotionnel et la suppression d’un flag, [AdminConfirmation.vue](../../app/components/saas/AdminConfirmation.vue) précède le chargement. Seule la validation déclenche l’écriture et le blocage. Échap ou Annuler laisse le formulaire disponible.
 
 - `app/pages/admin.vue` : `act(fn, message, libellé)` pose
   `pendingLabel` avant l'appel et le retire en `finally` (succès,

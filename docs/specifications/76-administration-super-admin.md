@@ -3,7 +3,7 @@ id: "SPEC-76"
 titre: "Administration super admin — pilotage de la plateforme"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-19"
+mise_a_jour: "2026-12-23"
 ---
 
 # Administration super admin — pilotage de la plateforme
@@ -17,7 +17,7 @@ admin. Elle est **strictement distincte** du dashboard client
 données. Nicolas a insisté le 2026-12-16 sur cette séparation dans les maquettes ;
 elle est décidée dans
 [ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md), qui contient la
-matrice de permissions par rôle. Implémenté au lot 2 (routes /dashboard et /admin, propositions à valider par Nicolas pour les routes et la matrice Support/Finance).
+matrice de permissions par rôle. La [matrice effective](../../shared/saas/permissions.ts) et les [contrôles serveur](../../server/api/admin/%5B...path%5D.ts) définissent les droits.
 
 ## Objectifs
 
@@ -28,39 +28,32 @@ matrice de permissions par rôle. Implémenté au lot 2 (routes /dashboard et /a
 
 ## Description
 
-### Comportement
+### Accès et navigation
 
-- **Accès** : compte Cognito membre d'un groupe d'administration
-  ([SPEC-74](74-comptes-cognito-mfa.md)) **et** MFA TOTP enrôlé (obligatoire pour
-  les super admins) ; droits vérifiés côté serveur Nuxt à chaque requête. La home
-  publique et le dashboard client ne lient **jamais** vers l'administration.
-- **Propriétaire** : Nicolas est le propriétaire, non révocable. Lui seul désigne
-  et révoque les autres administrateurs et leur attribue un rôle.
-- **Rôles** : Super admin (pilotage complet), Support (utilisateurs et
-  support/modération, sans les réglages financiers), Finance (abonnements,
-  paiements, factures, codes promo, sans la modération) ; le détail par écran est
-  la matrice de [ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md).
-- Écrans proposés (lots ultérieurs) :
-  - **KPI plateforme** : inscrits, abonnés par plan, revenu récurrent, essais en
-    cours, impayés, churn — agrégats calculés côté serveur depuis MySQL/Stripe.
-  - **Utilisateurs** : recherche, fiche utilisateur (plan, abonnement, projets en
-    nombre, état du compte), actions de support (renvoi de confirmation,
-    réinitialisation MFA par le propriétaire, suspension/réactivation).
-  - **Abonnements / paiements** : liste des abonnements Stripe, états, échecs de
-    paiement, remboursements (qui déclenchent l'avoir Abby, voir
-    [SPEC-77](77-abonnements-stripe-facturation-abby.md)).
-  - **Plans & prix** : consultation des plans Découverte/Maker/Classe & Pro et de
-    leurs prix Stripe ; toute modification de prix suit le processus Stripe
-    (nouveau prix, jamais de modification rétroactive silencieuse) et est
-    journalisée.
-  - **Codes promo** : création, activation/désactivation, suivi d'usage des codes
-    de réduction Stripe.
-  - **Feature flags** : activation/désactivation de fonctionnalités par plan ou
-    globale, sans redéploiement.
-  - **Support / modération** : traitement des demandes et des contenus signalés
-    (projets partagés), décisions journalisées.
-  - **Journal d'audit** : qui a fait quoi, quand, sur quelle cible ; lecture seule,
-    filtrable par administrateur, action et période.
+L’administration exige un rôle et une MFA TOTP active. Le serveur vérifie les droits à chaque requête. Seul le propriétaire dispose du lien Administration dans son espace client. Les administrateurs désignés utilisent directement `/admin`. L’interface limite les appels et les rubriques au périmètre du rôle. Par exemple, Support accède aux comptes et à la modération, Finance aux abonnements et aux paiements. Super admin Readonly peut consulter toutes les rubriques et les éditeurs légaux. Toute écriture lui est refusée.
+
+Les maquettes [claires](https://www.figma.com/design/sP4LQxKBlgLJ14WOjWWbs3?node-id=1-5) et [sombres](https://www.figma.com/design/sP4LQxKBlgLJ14WOjWWbs3?node-id=14-1876) partagent un bandeau d’accès restreint, la marque de l’application, le profil et le pied de page. La préférence enregistrée du compte s’applique après le chargement de la session. En mode Système, le thème suit celui de l’appareil.
+
+Sur ordinateur, la recherche de l’en-tête cible les utilisateurs ou les projets. Jusqu’à 800 px, le menu dépliant donne accès à toutes les rubriques autorisées. La barre du bas présente les raccourcis vers la vue d’ensemble, les utilisateurs, les paiements et le support selon les droits du compte. Les liens directs `/admin?tab=…` et les boutons précédent et suivant du navigateur conservent la rubrique.
+
+### Onze rubriques et une confirmation
+
+| Vue | Onglet | Données et actions |
+|---|---|---|
+| Vue d’ensemble | `kpi` | Indicateurs courants, encaissements nets sur douze mois, répartition par plan, mouvements récents et alertes |
+| Utilisateurs et clients | `users` | Filtre local, fiche compte, export CSV des résultats, ouverture de la modération ciblée |
+| Abonnements et paiements | `subscriptions` | Abonnements, factures et avoirs, reprise Abby et accès à Stripe selon les droits |
+| Plans et prix | `plans` | Choix des prix Stripe par période et enregistrement des limites de chaque plan |
+| Codes promo | `promos` | Création, affectation, suivi, activation et annulation définitive |
+| Feature flags | `flags` | Création, édition, activation globale ou par plan et suppression |
+| Projets et contenu | `projects` | Métadonnées, propriétaire, date, visibilité et classe éventuelle |
+| Support et modération | `support` | Filtrage des comptes et de l’historique, suspension et réactivation motivées |
+| Super admins et rôles | `admins` | Accès, groupes Cognito, matrice des droits et gestion des rôles par le propriétaire |
+| Journal d’audit | `audit` | Consultation, recherche et filtres par famille d’actions |
+| Paramètres plateforme | `settings` | Durée effective de l’essai, désactivation avec zéro jour, environnement de facturation et accès aux réglages autorisés |
+| Confirmation | Rubrique d’origine | Le dialogue affiche la cible et l’acteur avant attribution ou révocation d’un rôle, annulation définitive d’un code promo ou suppression d’un flag. Annuler ou Échap conserve la saisie et ne déclenche aucune requête d’écriture. |
+
+Les trois éditeurs légaux restent accessibles aux rôles autorisés dans une section distincte.
 
 ### Données et règles métier
 
@@ -78,12 +71,10 @@ matrice de permissions par rôle. Implémenté au lot 2 (routes /dashboard et /a
 
 ### Erreurs et cas limites
 
-- Compte d'administration sans TOTP enrôlé : accès refusé, redirection vers
-  l'enrôlement ([SPEC-74](74-comptes-cognito-mfa.md)).
+- Sans TOTP, l’accès est refusé avec les instructions d’activation dans Sécurité ([SPEC-74](74-comptes-cognito-mfa.md)).
 - Rôle insuffisant pour un écran (par exemple Support sur les prix) : refus côté
   serveur, pas seulement masquage du menu.
-- Action sensible (remboursement, suspension, révocation d'admin) : confirmation
-  explicite nommant la cible, puis journalisation.
+- Les actions sensibles demandent une confirmation précisant la cible. La suspension et la réactivation gardent leurs propres formulaires avec motif et confirmation.
 
 ### Plans & prix et Paramètres plateforme éditables (2026-12-17, ADR-0031 ; prix Stripe 2026-12-18, ADR-0033)
 
@@ -105,17 +96,13 @@ ou secours environnement), chaque changement journalisé
 
 ## Contraintes et limites
 
-- L'administration n'est pas un « dashboard client enrichi » : écrans, routes et
-  droits sont séparés ([ADR-0029](../adr/0029-separation-dashboard-client-super-admin.md)).
-- Interface dans le thème du produit, comme les maquettes d'administration validées.
-- Lot 1 : spec proposée, aucun écran ni groupe Cognito n'existe encore.
+Les montants, noms, dates et compteurs proviennent des API du projet. Les écrans de données affichent « Données d’exemple » avec le stockage de démonstration en mémoire. L’API fournit le revenu mensuel récurrent courant. Le graphique mensuel utilise les factures et avoirs disponibles. Les séries historiques de MRR et les taux de conversion et de résiliation ne sont pas fournis.
+
+Les cadeaux d’abonnement, changements forcés de plan, remboursements internes et tickets de support montrés en exemple dans Figma n’ont pas de commande serveur dans cet espace. La durée d’essai reste le réglage de plateforme modifiable. L’émetteur des factures, la TVA, les inscriptions, les relances et la maintenance sont configurés hors de cet écran.
 
 ## Validation
 
-Lots ultérieurs : tests Vitest de la matrice de permissions (chaque rôle × chaque
-écran/action, propriétaire non révocable, journalisation systématique) et
-Playwright des parcours KPI, fiche utilisateur, code promo, feature flag et audit.
-Aucun de ces tests n'existe au lot 1.
+Les tests de composants couvrent les rôles, la confirmation, le blocage pendant les actions et les formulaires. [E2E-SAAS-55](../exigences-tests/e2e-saas-55.md) parcourt les douze vues avec les deux thèmes, vérifie les filtres et le CSV, puis l’annulation sans écriture. [E2E-SAAS-40](../exigences-tests/e2e-saas-40.md) vérifie la lecture seule et les refus du serveur.
 
 ## Références
 
