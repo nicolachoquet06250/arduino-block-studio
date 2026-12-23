@@ -41,7 +41,7 @@ export interface LanguageModelApi {
   create(options?: LocalAiCreateOptions): Promise<LocalAiSession>
 }
 
-const FRENCH_TEXT = {
+export const FRENCH_TEXT = {
   expectedInputs: [{ type: 'text' as const, languages: ['fr'] }],
   expectedOutputs: [{ type: 'text' as const, languages: ['fr'] }],
 }

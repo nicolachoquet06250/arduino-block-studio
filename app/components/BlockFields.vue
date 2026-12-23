@@ -218,6 +218,8 @@ function charValue(field: FieldDefinition, event: Event) {
     <span v-else-if="field.type === 'select'" :class="$style.valueWithUnit">
       <select :aria-label="field.name" :value="block.fields[field.name]"
         @change="selectValue(field, $event)" @click.stop @mousedown.stop :class="$style.fieldName3">
+        <option v-if="field.name === 'pin' && typeof block.fields.pin === 'number' && !field.options?.some(option => option === block.fields.pin)"
+          :value="block.fields.pin">{{ block.fields.pin }}</option>
         <option v-for="option in field.options" :key="option" :value="option">
           {{ field.name === 'mode' ? (({ init: 'Initialisation', use: 'Utilisation', assign: 'Assignation' } as Record<string, string>)[String(option)] || option) : option }}
         </option>
