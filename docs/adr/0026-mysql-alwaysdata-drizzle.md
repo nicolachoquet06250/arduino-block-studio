@@ -69,6 +69,12 @@ erDiagram
         string display_name
         string billing_name "coordonnées facturation Abby"
         string billing_address
+        varchar(190) billing_address_line2 "NULL"
+        varchar(20) billing_postal_code "NULL"
+        varchar(100) billing_city "NULL"
+        varchar(100) billing_state "NULL"
+        varchar(2) billing_country "NULL"
+        varchar(100) stripe_address_fields "NULL"
         string billing_vat_number "nullable"
         string abby_contact_id "nullable, contact Abby réutilisé"
         text stripe_customer_draft "NULL"

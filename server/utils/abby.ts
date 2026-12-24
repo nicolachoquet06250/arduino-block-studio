@@ -33,7 +33,8 @@ async function ensureAbbyContact(c: SaasConfig, user: Row): Promise<string> {
   const contact = await abbyApi(c, '/v1/contacts', 'POST', {
     name: billingDisplayName(user),
     email: user.email,
-    address: nullableProfileValue(user.billingAddress) ?? undefined,
+    address: [user.billingAddress, user.billingAddressLine2, [user.billingPostalCode, user.billingCity].filter(Boolean).join(' '),
+      user.billingState, user.billingCountry].map(nullableProfileValue).filter(Boolean).join(', ') || undefined,
     vatNumber: nullableProfileValue(user.billingVatNumber) ?? undefined,
   })
   const id = String(contact.id ?? contact._id)

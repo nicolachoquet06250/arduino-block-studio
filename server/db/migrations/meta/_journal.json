@@ -85,6 +85,13 @@
       "when": 1798090821656,
       "tag": "0011_sync_facturation_stripe",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "5",
+      "when": 1798095295163,
+      "tag": "0012_adresse_facturation",
+      "breakpoints": true
     }
   ]
 }

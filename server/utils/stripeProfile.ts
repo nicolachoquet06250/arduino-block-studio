@@ -1,9 +1,27 @@
 import { randomUUID } from 'node:crypto'
 import { billingDisplayName } from '#shared/saas/billing'
-import { nullableProfileValue, NULLABLE_PROFILE_FIELDS, profilePatch } from '#shared/saas/profile'
+import { ADDRESS_FIELDS, BILLING_COUNTRIES, nullableProfileValue, NULLABLE_PROFILE_FIELDS, profilePatch } from '#shared/saas/profile'
 import { stripeConfigured, type SaasConfig } from './saasConfig'
 import { ensureStripeCustomer, stripeApi } from './stripe'
 import { finishBillingSync, getUserById, updateUser, type Row } from './store'
+
+const stripeKeys = {
+  billingAddress: 'line1', billingAddressLine2: 'line2', billingPostalCode: 'postal_code',
+  billingCity: 'city', billingState: 'state', billingCountry: 'country',
+} as const
+
+// Une valeur vide ne retire que les champs précédemment gérés par l’application.
+function stripeAddress(user: Row) {
+  const managed = new Set((user.stripeAddressFields ?? '').split(','))
+  if (user.stripeAddressManaged) managed.add('line1')
+  const address: Record<string, string> = {}
+  for (const field of ADDRESS_FIELDS) {
+    const key = stripeKeys[field]
+    const value = nullableProfileValue(user[field])
+    if (value || managed.has(key)) address[key] = value ?? ''
+  }
+  return address
+}
 
 const vatValue = (value: unknown) => nullableProfileValue(value)?.replace(/\s/g, '').toUpperCase() ?? ''
 
@@ -47,14 +65,17 @@ export async function syncBillingProfile(c: SaasConfig, id: number): Promise<boo
     const customer = await ensureStripeCustomer(c, user)
     const path = 'customers/' + encodeURIComponent(customer)
     const signal = AbortSignal.timeout(5000)
-    const address = nullableProfileValue(user.billingAddress)
+    const address = stripeAddress(user)
     const result = await stripeApi(c, path, {
       email: user.email, name: billingDisplayName(user),
-      address: address || user.stripeAddressManaged ? { line1: address ?? '' } : undefined,
+      address,
     }, { signal })
     if (result?.id !== customer) throw new Error('Client non confirmé')
+    for (const [key, expected] of Object.entries(address)) {
+      if ((result.address?.[key] ?? '') !== expected) throw new Error('Adresse Stripe non confirmée')
+    }
     await syncVat(c, user, path + '/tax_ids', signal)
-    await finishBillingSync(c, id, user.stripeBillingRevision, !!address)
+    await finishBillingSync(c, id, user.stripeBillingRevision, Object.keys(address).filter(key => address[key]))
     return true
   }).catch(() => {
     console.warn(JSON.stringify({ event: 'saas.stripe.billing_sync_failed', userId: id }))
@@ -66,10 +87,23 @@ export async function syncBillingProfile(c: SaasConfig, id: number): Promise<boo
 
 export async function saveBillingProfile(c: SaasConfig, id: number, body: Row) {
   const patch = profilePatch(body)
+  if (patch.billingCountry) {
+    patch.billingCountry = patch.billingCountry.toUpperCase()
+    if (!BILLING_COUNTRIES.includes(patch.billingCountry))
+      throw createError({ statusCode: 400, statusMessage: 'Pays de facturation invalide.' })
+  }
+  for (const [key, limit] of Object.entries({ billingAddressLine2: 190, billingPostalCode: 20, billingCity: 100, billingState: 100 })) {
+    if (patch[key]?.length > limit) throw createError({ statusCode: 400, statusMessage: 'Champ d’adresse trop long.' })
+  }
   const billing = NULLABLE_PROFILE_FIELDS.some(field => field in patch) || 'displayName' in patch
   // Même écriture que les coordonnées, pour permettre la reprise après redémarrage.
   if (billing) patch.stripeBillingRevision = randomUUID()
-  if (patch.billingAddress) patch.stripeAddressManaged = true
+  const provided = ADDRESS_FIELDS.filter(field => patch[field]).map(field => stripeKeys[field])
+  if (provided.length) {
+    const current = await getUserById(c, id)
+    const previous = current?.stripeAddressFields?.split(',') ?? []
+    patch.stripeAddressFields = [...new Set([...previous, ...provided])].join(',')
+  }
   const user = await updateUser(c, id, patch)
   if (!user || !billing) return { user }
   if (!stripeConfigured(c)) return { user, billingSyncPending: !c.authDevMode }
