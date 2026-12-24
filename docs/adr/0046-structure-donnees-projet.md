@@ -36,7 +36,7 @@ privilèges de la plateforme.
 ### Schéma physique MySQL
 
 Le diagramme reprend les **19 tables, 220 colonnes et 30 clés étrangères**
-du schéma Drizzle après la migration `0012`. Chaque liaison porte le nom de
+du schéma Drizzle après la migration `0014`. Chaque liaison porte le nom de
 la colonne qui référence la clé primaire de la table parente.
 
 - `PK`, `FK` et `UK` désignent une clé primaire, étrangère ou unique sur une colonne.
@@ -62,6 +62,7 @@ erDiagram
         varchar(100) stripe_address_fields "NULL"
         varchar(64) billing_vat_number "NULL"
         varchar(64) abby_contact_id "NULL"
+        varchar(64) abby_vat_hash "NULL"
         text stripe_customer_draft "NULL"
         varchar(36) stripe_billing_revision "NULL"
         json stripe_tax_ids "NULL"
@@ -352,7 +353,7 @@ Il n’existe pas de table `profiles`. Un profil correspond à une ligne de
 | Identité | `id`, `cognito_sub`, `email`, `display_name` |
 | Préférences | `theme_preference`, `title_suffix` |
 | Coordonnées de facturation | `billing_name`, `billing_address`, `billing_address_line2`, `billing_postal_code`, `billing_city`, `billing_state`, `billing_country`, `billing_vat_number` |
-| Références externes | `stripe_customer_id`, `abby_contact_id` |
+| Références externes | `stripe_customer_id`, `abby_contact_id`, `abby_vat_hash` |
 | Essai consommé | `trial_consumed_at`, `trial_plan_code` |
 | Modération | `status`, `suspension_reason`, `suspended_at`, `suspended_until` |
 | Cycle de vie | `created_at`, `updated_at`, `deleted_at` |
@@ -391,13 +392,13 @@ traitement particulier pour le propriétaire et le mode de développement.
 ## Validation
 
 Comparer les tables, les types, la nullabilité, les clés et les règles de
-suppression avec le schéma Drizzle et l’instantané de la migration `0012`.
+suppression avec le schéma Drizzle et l’instantané de la migration `0014`.
 Vérifier le rendu du bloc Mermaid et exécuter
 `npx vitest run tests/unit/saas*.test.ts tests/unit/projects.test.ts`
 pour contrôler les comportements applicatifs associés.
 
 ## Références
 
-- [Schéma Drizzle](../../server/db/schema.ts) et [instantané MySQL 0012](../../server/db/migrations/meta/0012_snapshot.json)
+- [Schéma Drizzle](../../server/db/schema.ts) et [instantané MySQL 0014](../../server/db/migrations/meta/0014_snapshot.json)
 - [Profil](../../shared/saas/profile.ts), [permissions](../../shared/saas/permissions.ts) et [session](../../server/utils/session.ts)
 - [ADR-0026 — MySQL et Drizzle](0026-mysql-alwaysdata-drizzle.md), [ADR-0030 — Synchronisation](0030-synchronisation-cloud-local-first.md) et [ADR-0043 — Rôles Cognito](0043-synchronisation-roles-groupes-cognito-sigv4.md)

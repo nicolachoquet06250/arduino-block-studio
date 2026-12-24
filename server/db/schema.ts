@@ -25,6 +25,7 @@ export const users = mysqlTable('users', {
   stripeAddressFields: varchar('stripe_address_fields', { length: 100 }),
   billingVatNumber: varchar('billing_vat_number', { length: 64 }),
   abbyContactId: varchar('abby_contact_id', { length: 64 }),
+  abbyVatHash: varchar('abby_vat_hash', { length: 64 }),
   stripeCustomerDraft: text('stripe_customer_draft'),
   stripeBillingRevision: varchar('stripe_billing_revision', { length: 36 }),
   stripeTaxIds: json('stripe_tax_ids').$type<string[]>(),

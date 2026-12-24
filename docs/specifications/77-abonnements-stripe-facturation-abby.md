@@ -70,7 +70,7 @@ Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant 
 - **Facturation Abby** : les factures Stripe sont **désactivées comme documents
   légaux** (elles restent la trace d'encaissement côté Stripe). À chaque événement
   `invoice.paid` :
-  1. le contact Abby du client est créé ou réutilisé (coordonnées du profil,
+  1. le client Abby est créé ou réutilisé sous forme d’organisation avec son numéro de TVA ou de contact individuel sans TVA (coordonnées du profil,
      [SPEC-75](75-dashboard-client.md)) ;
   2. une facture Abby **brouillon** est créée, avec ses lignes (libellé du plan,
      période, montant, code TVA selon le régime applicable) ;

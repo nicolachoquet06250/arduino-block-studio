@@ -1,11 +1,12 @@
+import mysql from 'mysql2/promise'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
 import { clientInvoice, downloadAbbyInvoice } from '../../server/utils/abby'
 import { createPortalSession } from '../../server/utils/stripe'
-import { ensureUserWithStatus, listInvoices } from '../../server/utils/store'
+import { createInvoice, ensureUserWithStatus, listInvoices, updateUser, withAbbyInvoiceLock } from '../../server/utils/store'
 import { recordPaidInvoice } from '../../server/utils/stripeInvoice'
 
-afterEach(() => { vi.unstubAllGlobals() })
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 it('UNIT-SAAS-ABBY-01: remise intégrale sur facture Abby sans paiement ni doublon', async () => {
   const c = { authDevMode: true, databaseUrl: '', ownerEmail: '', abbyApiKey: 'factice', abbyVatCode: 'FR_2000', abbyBaseUrl: 'https://abby.invalid' } as SaasConfig
@@ -106,4 +107,64 @@ it('UNIT-SAAS-ABBY-04: sous-total, remise partielle et total payé transmis à A
   expect(pending?.status).toBe('a_reprendre')
   expect(pending?.abbyInvoiceId).toBeFalsy()
   expect(api).toHaveBeenCalledTimes(9)
+})
+
+it('UNIT-SAAS-ABBY-05: organisation Abby avec numéro de TVA et réutilisation du client', async () => {
+  const c = { authDevMode: true, databaseUrl: '', ownerEmail: '', abbyApiKey: 'test', abbyVatCode: 'FR_2000', abbyBaseUrl: 'https://abby.invalid' } as SaasConfig
+  const { user } = await ensureUserWithStatus(c, 'pro', 'pro@exemple.fr', 'Nom personnel')
+  await updateUser(c, user.id, {
+    abbyContactId: 'ancien_particulier', billingName: 'École Test', billingVatNumber: 'fr 12345678901',
+    billingAddress: '1 rue du Port', billingCity: 'Lille', billingPostalCode: '59000',
+  })
+  const api = vi.fn().mockResolvedValueOnce(Response.json({ id: 'org_1' }))
+  const doc = { state: 'finalized', lastSendByEmailAt: '2026-12-01', total: { amountWithTaxAfterDiscount: 0 } }
+  for (const id of ['doc_1', 'doc_2']) {
+    api.mockResolvedValueOnce(Response.json({ id })).mockResolvedValueOnce(Response.json(doc))
+  }
+  vi.stubGlobal('fetch', api)
+  for (const id of ['in_pro_1', 'in_pro_2'])
+    await recordPaidInvoice(c, user.id, null, { id, amount_paid: 0, total: 0 })
+  expect(api.mock.calls.map(([url]) => url)).toEqual([
+    'https://abby.invalid/organization',
+    'https://abby.invalid/v2/billing/invoice/org_1', 'https://abby.invalid/v2/billing/invoice/doc_1',
+    'https://abby.invalid/v2/billing/invoice/org_1', 'https://abby.invalid/v2/billing/invoice/doc_2',
+  ])
+  expect(JSON.parse(api.mock.calls[0]![1].body)).toEqual({
+    name: 'École Test', vatNumber: 'FR12345678901', emails: [user.email],
+    billingAddress: { address: '1 rue du Port', city: 'Lille', zipCode: '59000', country: 'FR' },
+  })
+})
+
+it('UNIT-SAAS-ABBY-06: reprise concurrente d’une facture en attente sans deuxième émission', async () => {
+  const c = { authDevMode: true, databaseUrl: '', ownerEmail: '', abbyApiKey: 'test', abbyVatCode: 'FR_2000', abbyBaseUrl: 'https://abby.invalid' } as SaasConfig
+  const { user } = await ensureUserWithStatus(c, 'replay', 'replay@exemple.fr', 'Test Reprise')
+  await updateUser(c, user.id, { abbyContactId: 'client_1' })
+  const stripe = { id: 'in_replay', amount_paid: 0, total: 0 }
+  await createInvoice(c, { userId: user.id, stripeInvoiceId: stripe.id, status: 'en_attente', amountCents: 0 })
+  const doc = { state: 'draft', finalizable: true, total: { amountWithTaxAfterDiscount: 0 } }
+  const api = vi.fn()
+  for (const body of [{ id: 'unique' }, doc, {}, doc, {}, { ...doc, state: 'finalized' }, {}])
+    api.mockResolvedValueOnce(Response.json(body))
+  vi.stubGlobal('fetch', api)
+  const replay = () => recordPaidInvoice(c, user.id, null, stripe)
+  const results = await Promise.all([replay(), replay()])
+  expect(results.map(row => row?.abbyInvoiceId)).toEqual(['unique', 'unique'])
+  await replay()
+  expect(api).toHaveBeenCalledTimes(7)
+  expect(await listInvoices(c, user.id)).toMatchObject([{ abbyInvoiceId: 'unique', status: 'rapprochee' }])
+})
+
+it('UNIT-SAAS-ABBY-07: verrou MySQL occupé puis libéré après interruption', async () => {
+  const c = { databaseUrl: 'mysql://test.invalid/test' } as SaasConfig
+  const query = vi.fn().mockResolvedValueOnce([[{ acquired: 0 }]]).mockResolvedValueOnce([[{ acquired: 1 }]])
+  const end = vi.fn()
+  vi.spyOn(mysql, 'createConnection').mockResolvedValue({ query, end } as unknown as mysql.Connection)
+  vi.stubGlobal('createError', (args: object) => args)
+  const issue = vi.fn().mockRejectedValue(new Error('interruption'))
+  await expect(withAbbyInvoiceLock(c, 17, issue)).rejects.toMatchObject({ statusCode: 503 })
+  expect(issue).not.toHaveBeenCalled()
+  await expect(withAbbyInvoiceLock(c, 17, issue)).rejects.toThrow('interruption')
+  expect(query).toHaveBeenCalledWith(expect.stringContaining('GET_LOCK'), [17])
+  expect(issue).toHaveBeenCalledTimes(1)
+  expect(end).toHaveBeenCalledTimes(2)
 })
