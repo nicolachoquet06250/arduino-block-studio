@@ -71,6 +71,10 @@ erDiagram
         string billing_address
         string billing_vat_number "nullable"
         string abby_contact_id "nullable, contact Abby réutilisé"
+        text stripe_customer_draft "NULL"
+        varchar(36) stripe_billing_revision "NULL"
+        json stripe_tax_ids "NULL"
+        boolean stripe_address_managed
         string stripe_customer_id "nullable"
         string theme_preference "clair, systeme, sombre"
         string status "actif, suspendu, supprime"

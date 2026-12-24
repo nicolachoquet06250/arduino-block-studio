@@ -2,7 +2,9 @@
 // à chaque requête (JWT JWKS + groupes + rôle base + TOTP admin).
 import { roleFromGroups, type AdminRole } from '#shared/saas/permissions'
 import { authRefresh, verifyIdentity, type AuthIdentity, type AuthTokens } from './cognito'
-import { saasConfig, type SaasConfig } from './saasConfig'
+import { syncBillingProfile } from './stripeProfile'
+import { ensureStripeCustomer } from './stripe'
+import { saasConfig, stripeConfigured, type SaasConfig } from './saasConfig'
 import { isSuspensionActive } from '#shared/saas/moderation'
 import { ensureUserWithStatus, getAdmin, isOwnerAdminRow, isOwnerEmail, updateUser, type Row } from './store'
 
@@ -41,12 +43,25 @@ async function refuseIfSuspended(c: SaasConfig, user: Row): Promise<Row> {
     ? ` jusqu’au ${new Date(user.suspendedUntil).toLocaleDateString('fr-FR')}` : ''
   throw createError({ statusCode: 403, statusMessage: `Compte suspendu${until} : contactez le support.` })
 }
+// Après validation du compte et hors transaction MySQL. Une panne de facturation
+// ne doit pas empêcher la connexion ni déclencher un appel à chaque requête.
+async function provisionCustomer(c: SaasConfig, user: Row) {
+  if (!stripeConfigured(c)) return
+  try {
+    user.stripeCustomerId = await ensureStripeCustomer(c, user)
+    if (user.stripeBillingRevision) await syncBillingProfile(c, user.id)
+  } catch {
+    console.warn(JSON.stringify({ event: 'saas.stripe.customer_sync_failed', userId: user.id }))
+  }
+}
+
 export async function provisionVerifiedSession(c: SaasConfig, tokens: AuthTokens) {
   const identity = await verifyIdentity(c, tokens.idToken, tokens.accessToken)
   if (!identity) throw createError({ statusCode: 401, statusMessage: 'Session expirée ou absente : reconnectez-vous.' })
   const provisioned = await ensureUserWithStatus(c, identity.sub, identity.email, identity.name)
   const { created } = provisioned
   const user = await refuseIfSuspended(c, provisioned.user)
+  await provisionCustomer(c, user)
   const admin = await getAdmin(c, user.id)
   const isOwner = isOwnerAdminRow(admin) || isOwnerEmail(c, user.email) || isOwnerEmail(c, identity.email)
   return { identity, user, created, isOwner }
@@ -72,6 +87,7 @@ export async function requireSession(event: any): Promise<SessionContext> {
   if (!identity) throw createError({ statusCode: 401, statusMessage: 'Session expirée ou absente : reconnectez-vous.' })
   const provisioned = await ensureUserWithStatus(c, identity.sub, identity.email, identity.name)
   const user = await refuseIfSuspended(c, provisioned.user)
+  if (provisioned.created) await provisionCustomer(c, user)
   const admin = await getAdmin(c, user.id)
   const groupRole = roleFromGroups(identity.groups)
   // Divergence groupe/base : on refuse plutôt qu'accorder le droit le plus large (SPEC-76),

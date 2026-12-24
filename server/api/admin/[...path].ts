@@ -183,8 +183,6 @@ export default defineEventHandler(async (event) => {
       // Restriction Stripe au client de la personne assignée.
       if (stripeConfigured(c) || billingDevMode(c)) {
         customerId = await ensureStripeCustomer(c, assigned)
-        if (customerId !== assigned.stripeCustomerId)
-          await updateUser(c, assigned.id, { stripeCustomerId: customerId })
       }
     }
     let stripeIds: any = {}

@@ -10,11 +10,11 @@ import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '.
 import { billingDevMode, changeSubscriptionPlan, createCheckoutSession, createPortalSession, ensureStripeCustomer, previewSubscriptionChange, subscriptionPeriod } from '../../utils/stripe'
 import { getPricing } from '../../utils/pricing'
 import { requireSession } from '../../utils/session'
-import { audit, countSessionProjects, createClass, createClassSession, createProject, deleteProject, getClassForOwner, getClassSessionByCodeHash, getClassSessionById, getCurrentParticipation, getInvoiceById, getProject, getSubscription, getTeacherClassProject, isOwnerEmail, joinClassSession, leaveClassSession, listClasses, listClassSessions, listInvoices, listPlans, listProjects, listSessionParticipants, listTeacherClassProjects, markTrialConsumed, getPublishedLegalPage, recordLegalAcceptance, updateClassForOwner, updateClassSession, updatePromo, updateProject, updateUser, upsertSubscription, getFlag, getPromoByCode } from '../../utils/store'
+import { audit, countSessionProjects, createClass, createClassSession, createProject, deleteProject, getClassForOwner, getClassSessionByCodeHash, getClassSessionById, getCurrentParticipation, getInvoiceById, getProject, getSubscription, getTeacherClassProject, isOwnerEmail, joinClassSession, leaveClassSession, listClasses, listClassSessions, listInvoices, listPlans, listProjects, listSessionParticipants, listTeacherClassProjects, markTrialConsumed, getPublishedLegalPage, recordLegalAcceptance, updateClassForOwner, updateClassSession, updatePromo, updateProject, upsertSubscription, getFlag, getPromoByCode } from '../../utils/store'
 import { classSessionDurationHours, classSessionJoinDecision, classSessionStatus, cleanClassName, isClassSessionActive, isClassSessionCodeFormat, normalizeClassSessionCode, projectCreationDecision, CLASS_SESSION_MAX_PROJECTS_PER_STUDENT } from '#shared/saas/classSession'
 import { clearJoinAttempts, generateClassSessionCode, hashClassSessionCode, recordJoinAttempt } from '../../utils/classSessions'
 import { isThemePreference } from '#shared/saas/themePreference'
-import { profilePatch } from '#shared/saas/profile'
+import { saveBillingProfile } from '../../utils/stripeProfile'
 import { planAllowsTitleSuffix, validateTitleSuffix } from '#shared/saas/titleSuffix'
 import { featureFlagEnabled, promoDiscountedCents, promoUseDecision } from '#shared/saas/promoCode'
 import { cleanVoiceSignal, voiceAccessDecision, voiceIceServers, voiceTurnConfigured } from '#shared/saas/voiceChannel'
@@ -179,7 +179,7 @@ export default defineEventHandler(async (event) => {
     }
     // Champs nullable (nom facturé, adresse, TVA) : vide enregistré
     // comme null, jamais la chaîne « null » (Nicolas 2026-12-19).
-    return { user: await updateUser(c, ctx.user.id, profilePatch(body)) }
+    return saveBillingProfile(c, ctx.user.id, body)
   }
   if (path === 'subscription' && method === 'GET') {
     const pricing = await getPricing(c)
@@ -269,7 +269,6 @@ export default defineEventHandler(async (event) => {
       return { mode: decision === 'update_existing' ? 'change' : 'checkout', planCode, period, trialing, trialEndsAt: sub?.trialEndsAt ?? null, estimateCents }
     }
     const customerId = await ensureStripeCustomer(c, ctx.user)
-    if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })
     if (decision === 'update_existing') {
       if (!stripePriceId && !billingDevMode(c))
         throw createError({ statusCode: 503, statusMessage: 'Prix Stripe non sélectionné pour ce plan : le propriétaire doit choisir un prix actif dans Administration → Plans & prix.' })
@@ -367,7 +366,6 @@ export default defineEventHandler(async (event) => {
     if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : aucun abonnement Stripe à gérer.' })
     if (!stripeConfigured(c) && !billingDevMode(c)) throw saasUnavailable('Portail Stripe')
     const customerId = await ensureStripeCustomer(c, ctx.user)
-    if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })
     return { url: await createPortalSession(c, customerId) }
   }
   const pdfMatch = path.match(/^invoices\/(\d+)\/pdf$/)

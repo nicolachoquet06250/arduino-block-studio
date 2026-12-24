@@ -1,7 +1,8 @@
 // Stripe Billing (SPEC-77) en REST sans SDK, comme Cognito au lot 2.
 // Mode test attendu : clés sk_test_ par variables d'environnement.
 // Aucune carte ne transite par l'application (Checkout + portail hébergés).
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { linkStripeCustomer, reserveStripeCustomer } from './store'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { billingDisplayName, buildCheckoutPayload, buildSubscriptionUpdatePayload, estimateProrationCents, type BillingPeriod, type CheckoutPricing, type PriceMap } from '#shared/saas/billing'
 import type { PlanCode } from '#shared/saas/plans'
 import { normalizeStripePrices, stripeDashboardProductsUrl, stripeModeFromKey, type StripePriceOption } from '#shared/saas/pricing'
@@ -24,10 +25,14 @@ function formEncode(data: Record<string, any>, prefix = ''): string[] {
   }
   return out
 }
-export async function stripeApi(c: SaasConfig, path: string, data?: Record<string, any>): Promise<any> {
+export async function stripeApi(c: SaasConfig, path: string, data?: Record<string, any>, options?: { idempotencyKey?: string, signal: AbortSignal, method?: 'DELETE' }): Promise<any> {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
-    method: data ? 'POST' : 'GET',
-    headers: { authorization: `Bearer ${c.stripeSecretKey}`, 'content-type': 'application/x-www-form-urlencoded' },
+    method: options?.method ?? (data ? 'POST' : 'GET'),
+    headers: {
+      authorization: `Bearer ${c.stripeSecretKey}`, 'content-type': 'application/x-www-form-urlencoded',
+      ...(options?.idempotencyKey && { 'Idempotency-Key': options.idempotencyKey }),
+    },
+    signal: options?.signal,
     body: data ? formEncode(data).join('&') : undefined,
   })
   const json: any = await res.json().catch(() => ({}))
@@ -35,13 +40,22 @@ export async function stripeApi(c: SaasConfig, path: string, data?: Record<strin
   return json
 }
 export async function ensureStripeCustomer(c: SaasConfig, user: any): Promise<string> {
-  if (user.stripeCustomerId) return user.stripeCustomerId
-  if (billingDevMode(c)) return `cus_dev_${user.id}`
-  const customer = await stripeApi(c, 'customers', {
+  const simulated = `cus_dev_${user.id}`
+  if (user.stripeCustomerId && user.stripeCustomerId !== simulated) return user.stripeCustomerId
+  if (billingDevMode(c)) return user.stripeCustomerId || linkStripeCustomer(c, user.id, simulated)
+  // Même clé pour connexion, paiement, portail et promotion, y compris après un délai dépassé.
+  const key = createHash('sha256').update(JSON.stringify([user.cognitoSub, user.id])).digest('hex')
+  const reserved = await reserveStripeCustomer(c, user.id, JSON.stringify({
     email: user.email, name: billingDisplayName(user),
     metadata: { user_id: String(user.id), cognito_sub: user.cognitoSub },
+  }))
+  if (reserved.customerId) return reserved.customerId
+  const customer = await stripeApi(c, 'customers', reserved.payload, {
+    idempotencyKey: 'abs-customer-' + key, signal: AbortSignal.timeout(5000),
   })
-  return customer.id
+  if (typeof customer?.id !== 'string' || !customer.id.startsWith('cus_'))
+    throw new Error('Identifiant client Stripe absent')
+  return linkStripeCustomer(c, user.id, customer.id)
 }
 export async function createCheckoutSession(c: SaasConfig, user: any, customerId: string, plan: PlanCode, period: BillingPeriod, pricing: CheckoutPricing, promotionCodeId?: string | null): Promise<{ url: string, sessionId: string }> {
   const origin = c.appOrigin || 'https://arduino-block-studio.nicolas-choquet.fr'

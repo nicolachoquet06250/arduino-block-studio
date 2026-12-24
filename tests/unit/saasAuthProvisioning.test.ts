@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
 import { AuthError, COGNITO_CONFIG_MESSAGE, authConfirm, authLogin, authRegister, cognitoUserMessage, sanitizeAwsMessage } from '../../server/utils/cognito'
+import { saveBillingProfile } from '../../server/utils/stripeProfile'
 import { provisionVerifiedSession } from '../../server/utils/session'
-import { ensureUserWithStatus, getAdmin, getSubscription, listAdmins, listPlans, listSubscriptions, listUsers } from '../../server/utils/store'
+import { ensureUserWithStatus, getUserByStripeCustomer, linkStripeCustomer, getAdmin, getSubscription, listAdmins, listPlans, listSubscriptions, listUsers } from '../../server/utils/store'
 
 // SPEC-74 (2026-12-18) : création du profil base à la première connexion
 // vérifiée, idempotente en concurrence, propriétaire par email, logs
@@ -51,6 +52,111 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(again.user.id).toBe(first.user.id)
     expect((await listUsers(c)).filter(u => u.email === email)).toHaveLength(1)
     expect((await listSubscriptions(c)).filter(s => s.userId === first.user.id)).toHaveLength(1)
+  })
+
+  it('UNIT-SAAS-AUTH-10: création du client Stripe et reprise après indisponibilité', async () => {
+    const c = { ...devConfig(), stripeSecretKey: 'factice' }
+    const stripe = vi.fn().mockResolvedValueOnce(Response.json({ id: 'cus_first' }))
+      .mockRejectedValueOnce(new Error('indisponible'))
+      .mockResolvedValueOnce(Response.json({ id: 'cus_retry' }))
+    vi.stubGlobal('fetch', stripe)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const login = async (label: string) => {
+      const email = label + '-' + Date.now() + '@exemple.fr'
+      await authRegister(c, email, devPassword('Eleve'), 'Élève Stripe')
+      await authConfirm(c, email, '123456')
+      const result = await authLogin(c, email, devPassword('Eleve'))
+      if (result.kind !== 'tokens') throw new Error('Connexion refusée')
+      return result.tokens
+    }
+    const tokens = await login('premier')
+    expect(stripe).not.toHaveBeenCalled()
+    const first = await provisionVerifiedSession(c, tokens)
+    expect(first.user.stripeCustomerId).toBe('cus_first')
+    expect((await getUserByStripeCustomer(c, 'cus_first'))?.id).toBe(first.user.id)
+    expect(stripe.mock.calls[0]![0]).toBe('https://api.stripe.com/v1/customers')
+    const body = new URLSearchParams(stripe.mock.calls[0]![1].body)
+    expect(body.get('email')).toBe(first.user.email)
+    expect(body.get('metadata[user_id]')).toBe(String(first.user.id))
+    expect(await linkStripeCustomer(c, first.user.id, 'cus_concurrent')).toBe('cus_first')
+    expect((await provisionVerifiedSession(c, tokens)).user.stripeCustomerId).toBe('cus_first')
+    expect(stripe).toHaveBeenCalledTimes(1)
+
+    const other = await login('reprise')
+    const pending = await provisionVerifiedSession(c, other)
+    expect(pending.created).toBe(true)
+    expect(pending.user.stripeCustomerId).toBeFalsy()
+    expect(warn.mock.calls.flat().join(' ')).not.toContain(pending.user.email)
+    // Le premier POST a pu réussir côté Stripe malgré la perte de la réponse.
+    stripe.mockResolvedValueOnce(Response.json({ id: 'cus_retry' }))
+    const saved = await saveBillingProfile(c, pending.user.id, {
+      displayName: 'Nouveau nom', billingName: 'Collège du Port',
+    })
+    expect(stripe.mock.calls[2]![1].body).toBe(stripe.mock.calls[1]![1].body)
+    expect(stripe.mock.calls[3]![0]).toBe('https://api.stripe.com/v1/customers/cus_retry')
+    expect(new URLSearchParams(stripe.mock.calls[3]![1].body).get('name')).toBe('Collège du Port')
+    expect(saved.billingSyncPending).toBe(false)
+    expect((await provisionVerifiedSession(c, other)).user.stripeCustomerId).toBe('cus_retry')
+    expect(stripe).toHaveBeenCalledTimes(4)
+    const keys = stripe.mock.calls.map(([, options]) => options.headers['Idempotency-Key'])
+    expect(keys[1]).toBeTruthy()
+    expect(keys[1]).toBe(keys[2])
+    expect(keys[0]).not.toBe(keys[1])
+  })
+
+  it('UNIT-SAAS-AUTH-11: reprise du profil Stripe et protection des références fiscales externes', async () => {
+    const c = { ...devConfig(), stripeSecretKey: 'factice' }
+    const email = 'facture-' + Date.now() + '@exemple.fr'
+    await authRegister(c, email, devPassword('Eleve'), 'Camille')
+    await authConfirm(c, email, '123456')
+    const login = await authLogin(c, email, devPassword('Eleve'))
+    if (login.kind !== 'tokens') throw new Error('Connexion refusée')
+    const customer = { id: 'cus_profile' }
+    const first = { id: 'txi_first', type: 'eu_vat', value: 'FR12345678901' }
+    const next = { id: 'txi_next', type: 'eu_vat', value: 'FR12345678902' }
+    const outside = { id: 'txi_external', type: 'eu_vat', value: 'FR12345678903' }
+    const stripe = vi.fn()
+    const reply = (...responses: unknown[]) => responses.forEach(data => stripe.mockResolvedValueOnce(Response.json(data)))
+    reply(customer)
+    vi.stubGlobal('fetch', stripe)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { user } = await provisionVerifiedSession(c, login.tokens)
+    await saveBillingProfile(c, user.id, { themePreference: 'clair', stripeCustomerId: 'cus_other' })
+    expect(stripe).toHaveBeenCalledTimes(1)
+    stripe.mockRejectedValueOnce(new Error(email))
+    const pending = await saveBillingProfile(c, user.id, {
+      billingName: 'École', billingAddress: '1 rue du Port', billingVatNumber: 'fr 12345678901',
+    })
+    expect(pending.billingSyncPending).toBe(true)
+    expect(pending.user?.billingName).toBe('École')
+    expect(pending.user?.stripeBillingRevision).toBeTruthy()
+    expect(warn.mock.calls.flat().join(' ')).not.toContain(email)
+    reply(customer, { data: [outside] }, first)
+    await provisionVerifiedSession(c, login.tokens)
+    expect(stripe.mock.calls[2]![0]).toBe('https://api.stripe.com/v1/customers/cus_profile')
+    const form = new URLSearchParams(stripe.mock.calls[2]![1].body)
+    expect(form.get('address[line1]')).toBe('1 rue du Port')
+    expect(form.get('name')).toBe('École')
+    expect(form.get('email')).toBe(email)
+    expect(stripe.mock.calls[4]![1].body).toBe('type=eu_vat&value=' + first.value)
+    expect((await getUserByStripeCustomer(c, customer.id))?.stripeBillingRevision).toBeNull()
+
+    reply(customer, { data: [outside, first] }, next)
+    stripe.mockRejectedValueOnce(new Error('interruption'))
+    const partial = await saveBillingProfile(c, user.id, { billingVatNumber: next.value })
+    expect(partial.user?.stripeTaxIds).toEqual([first.id, next.id])
+    reply(customer, { data: [outside, first, next] }, { deleted: true })
+    await provisionVerifiedSession(c, login.tokens)
+    expect((await getUserByStripeCustomer(c, customer.id))?.stripeTaxIds).toEqual([next.id])
+    reply(customer, { data: [outside, next] }, { deleted: true })
+    const cleared = await saveBillingProfile(c, user.id, { billingName: '', billingAddress: '', billingVatNumber: '' })
+    expect(cleared.billingSyncPending).toBe(false)
+    expect(cleared.user?.stripeTaxIds).toEqual([])
+    const reset = new URLSearchParams(stripe.mock.calls.at(-3)![1].body)
+    expect(reset.get('address[line1]')).toBe('')
+    expect(reset.get('name')).toBe('Camille')
+    const deletions = stripe.mock.calls.filter(([, options]) => options.method === 'DELETE')
+    expect(deletions.map(([url]) => url.split('/').pop())).toEqual([first.id, first.id, next.id])
   })
 
   it('UNIT-SAAS-AUTH-02: connexions simultanées sans doublon utilisateur ni abonnement', async () => {

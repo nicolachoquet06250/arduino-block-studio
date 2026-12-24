@@ -328,12 +328,14 @@ async function saveProfile() {
     body.titleSuffix = validation.value ?? ''
   }
   try {
-    await $fetch('/api/me/profile', { method: 'PATCH', body })
+    const saved = await $fetch<{ billingSyncPending?: boolean }>('/api/me/profile', { method: 'PATCH', body })
+    if (saved?.billingSyncPending)
+      error.value = 'Profil enregistré dans l’application. Synchronisation Stripe en attente. Vérifiez vos coordonnées et votre numéro de TVA. Nouvel essai à la prochaine connexion.'
   } catch (e: any) {
     error.value = e?.data?.statusMessage ?? 'Enregistrement impossible.'
     return
   }
-  info.value = preferences ? 'Préférences enregistrées : thème appliqué.' : 'Profil enregistré.'
+  if (!error.value) info.value = preferences ? 'Préférences enregistrées : thème appliqué.' : 'Profil enregistré.'
   await load()
 }
 async function createClass(name?: string) {
