@@ -1,9 +1,13 @@
 import { agentInput, agentInstruction, validAgentRequest, type AgentRequest } from '#shared/saas/blockAgent'
+import { blockDefinitions } from '#shared/data/blocks'
 import type { Block } from '#shared/types/blocks'
 import { FRENCH_TEXT, checkLocalAiState, languageModelApi } from './localAiSearch'
 import { parseIno } from './inoImport'
 import { validateBlocks } from './projects'
 import { analyzePinResources } from './pinDiagnostics'
+import { generateArduinoCode } from './arduinoCode'
+import { createWiringDevice } from './wiringEditor'
+import { validateProjectWiring } from './wiringValidation'
 import { activeProgram } from './activeProgram'
 
 export function parseProposal(raw: string) {
@@ -69,6 +73,41 @@ function bounded<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
   })
 }
 
+function operations(blocks: Block[]): Block['key'][] {
+  return blocks.flatMap(block => [block.key, ...operations(block.children)])
+}
+
+// Le code de l’éditeur et la proposition non appliquée ont des rôles distincts.
+function projectChecks(request: AgentRequest) {
+  const devices = request.wiring.map(({ type, pins }, i) => ({ ...createWiringDevice(type, String(i), i), pins }))
+  const program = request.sketch ? parseIno(request.sketch) : undefined
+  const draft = request.draft ? parseIno(request.draft) : undefined
+  const previous = [program, draft].flatMap(parsed =>
+    parsed && !parsed.error && !parsed.untranslated.length ? [generateArduinoCode(parsed.blocks)] : [])
+  const original = new Set(operations(program?.blocks ?? []))
+  const lastMessage = request.turns.at(-1)!.text.toUpperCase()
+  return (blocks: Block[], retry: boolean) => {
+    if (!blocks.length) return []
+    if (previous.includes(generateArduinoCode(blocks))) {
+      throw new Error('Ces blocs sont identiques au programme ou au brouillon. Applique la dernière demande ou pose une question sans sketch.')
+    }
+    const issues = validateProjectWiring(blocks, devices).filter(issue => issue.requiredPin)
+    const mismatch = issues.find(issue =>
+      issue.deviceIds.length && !new RegExp('\\b' + issue.requiredPin + '\\b').test(lastMessage))
+    if (mismatch) throw new Error(mismatch.message)
+    const warnings = new Set(issues.map(issue => issue.message))
+    const proposed = new Set(operations(blocks))
+    const removed = [...original].filter(key => !proposed.has(key)).map(key => blockDefinitions[key].title)
+    if (removed.length) {
+      warnings.add('Cette proposition retire des blocs du programme actuel (' + removed.join(', ') + ').')
+    }
+    if (!retry && (removed.length || (devices.length && issues.some(i => !i.deviceIds.length)))) {
+      throw new Error('Conserve les blocs et composants sauf demande contraire. ' + [...warnings].join(' '))
+    }
+    return [...warnings]
+  }
+}
+
 export async function runBlockAgent(request: AgentRequest, allowGemini: boolean, signal: AbortSignal,
   report: (step: string) => void) {
   if (!validAgentRequest(request)) throw new Error('Contexte trop long. Démarre une nouvelle conversation.')
@@ -77,6 +116,7 @@ export async function runBlockAgent(request: AgentRequest, allowGemini: boolean,
   const probe = AbortSignal.any([signal, AbortSignal.timeout(2500)])
   const state = await bounded(checkLocalAiState(api), probe).catch(() => 'timeout')
   signal.throwIfAborted()
+  const check = projectChecks(request)
   async function generate(engine: 'IA locale' | 'Gemini', ask: (input: AgentRequest) => Promise<string>) {
     let input = request
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -84,13 +124,14 @@ export async function runBlockAgent(request: AgentRequest, allowGemini: boolean,
       const raw = await ask(input)
       signal.throwIfAborted()
       try {
-        return { ...parseProposal(raw), engine }
+        const result = parseProposal(raw)
+        return { ...result, engine, warnings: check(result.blocks, attempt > 0) }
       } catch (error) {
         const correction = error instanceof Error && !(error instanceof SyntaxError) ? error.message : 'JSON invalide.'
         input = { ...request, correction: correction.slice(0, 300) }
       }
     }
-    throw new Error('La proposition ne produit pas de blocs valides. Précise les composants et les broches.')
+    throw new Error(input.correction)
   }
 
   if (state === 'available' && api) {
@@ -102,11 +143,16 @@ export async function runBlockAgent(request: AgentRequest, allowGemini: boolean,
         throw error
       })
       try {
-        return await generate('IA locale', input =>
-          bounded(session.prompt(agentInstruction + '\n' + agentInput(input), { signal: localSignal }), localSignal))
+        // La session locale conserve la demande et les fiches du premier tour.
+        return await generate('IA locale', input => {
+          const message = input === request ? agentInstruction + '\n' + agentInput(input)
+            : 'Corrige ta dernière proposition en JSON avec le même montage.\n' + JSON.stringify({ correction: input.correction })
+          return bounded(session.prompt(message, { signal: localSignal }), localSignal)
+        })
       } finally { session.destroy() }
-    } catch {
+    } catch (error) {
       signal.throwIfAborted()
+      if (!allowGemini && error instanceof Error && error.name === 'Error') throw error
       if (!allowGemini) throw new Error('Le modèle local n’a pas produit de réponse exploitable. Simplifie la demande ou réessaie.')
     }
   }

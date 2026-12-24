@@ -1,4 +1,4 @@
-import type { Block } from '#shared/types/blocks'
+import type { Block, FieldValue } from '#shared/types/blocks'
 import { physicalPin, pinLabel } from '~/services/pinDiagnostics'
 import { wiringIssues, type WiringDevice, type WiringWarning, type WiringType } from '~/services/wiringEditor'
 
@@ -42,7 +42,13 @@ export function validateProjectWiring(blocks: readonly Block[], devices: readonl
         const obj = value as Record<string, unknown>
         if (obj.kind === 'builtin' && obj.args && typeof obj.args === 'object') {
           const args = obj.args as Record<string, unknown>
-          const input = physicalPin(args.pin as never)
+          if (obj.key === 'ultrasonic_distance') {
+            for (const field of ['trig', 'echo']) {
+              const signal = physicalPin(args[field] as FieldValue)
+              if (signal !== null) requirePin('ultrasonic', field.toUpperCase(), pinLabel(signal), block.id)
+            }
+          }
+          const input = physicalPin(args.pin as FieldValue)
           if (input !== null) {
             if (obj.key === 'analog_read') requirePin('potentiometer', 'OUT', pinLabel(input), block.id)
             if (obj.key === 'digital_read' || obj.key === 'button_debounce') requirePin('button', 'SIG', pinLabel(input), block.id)
@@ -67,6 +73,7 @@ export function validateProjectWiring(blocks: readonly Block[], devices: readonl
       issues.push({
         id: 'missing-' + item.blockId + '-' + item.signal + '-' + item.pin,
         severity: 'error',
+        requiredPin: item.pin,
         title: 'Câblage incompatible : ' + item.type,
         message: alternative
           ? 'Le programme attend ' + item.signal + ' sur ' + item.pin + ', mais le câblage enregistré utilise ' + (alternative.pins[item.signal] ?? 'une autre broche') + '. Corrige la connexion ou le bloc.'
