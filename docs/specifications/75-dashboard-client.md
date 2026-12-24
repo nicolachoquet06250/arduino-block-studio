@@ -26,6 +26,7 @@ ses propres routes et autorisations ([ADR-0029](../adr/0029-separation-dashboard
 ## Description
 
 Mon profil et Mes factures partagent les mêmes champs pour la rue, le complément, le code postal, la ville, la région et le pays. Le code postal est du texte et le pays reste fixé à la France.
+Le tableau de bord réutilise le contenu du rendu serveur uniquement pendant l’hydratation initiale. À chaque nouvelle entrée dans le dashboard, il charge les données de la session courante. Le navigateur et les proxys ne doivent pas mettre les réponses privées en cache.
 
 ### Comportement
 

@@ -35,6 +35,8 @@ produit. Cette spec décrit le comportement cible ; **implémenté au lot 2** : 
 
 ## Description
 
+Une tentative de connexion refusée ou en attente de MFA invalide les cookies du compte précédent. Un renouvellement ne peut conserver la session que pour la même identité vérifiée.
+
 ### Comportement
 
 - **Inscription** : email + mot de passe via un écran maison (thème du produit,
