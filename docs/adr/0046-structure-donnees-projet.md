@@ -35,8 +35,8 @@ privilèges de la plateforme.
 
 ### Schéma physique MySQL
 
-Le diagramme reprend les **19 tables, 210 colonnes et 30 clés étrangères**
-du schéma Drizzle après la migration `0010`. Chaque liaison porte le nom de
+Le diagramme reprend les **19 tables, 213 colonnes et 30 clés étrangères**
+du schéma Drizzle après la migration `0011`. Chaque liaison porte le nom de
 la colonne qui référence la clé primaire de la table parente.
 
 - `PK`, `FK` et `UK` désignent une clé primaire, étrangère ou unique sur une colonne.
@@ -56,6 +56,9 @@ erDiagram
         text billing_address "NULL"
         varchar(64) billing_vat_number "NULL"
         varchar(64) abby_contact_id "NULL"
+        varchar(36) stripe_billing_revision "NULL"
+        json stripe_tax_ids "NULL"
+        boolean stripe_address_managed
         varchar(64) stripe_customer_id "NULL"
         varchar(16) theme_preference
         varchar(40) title_suffix "NULL"
@@ -377,13 +380,13 @@ traitement particulier pour le propriétaire et le mode de développement.
 ## Validation
 
 Comparer les tables, les types, la nullabilité, les clés et les règles de
-suppression avec le schéma Drizzle et l’instantané de la migration `0010`.
+suppression avec le schéma Drizzle et l’instantané de la migration `0011`.
 Vérifier le rendu du bloc Mermaid et exécuter
 `npx vitest run tests/unit/saas*.test.ts tests/unit/projects.test.ts`
 pour contrôler les comportements applicatifs associés.
 
 ## Références
 
-- [Schéma Drizzle](../../server/db/schema.ts) et [instantané MySQL 0010](../../server/db/migrations/meta/0010_snapshot.json)
+- [Schéma Drizzle](../../server/db/schema.ts) et [instantané MySQL 0011](../../server/db/migrations/meta/0011_snapshot.json)
 - [Profil](../../shared/saas/profile.ts), [permissions](../../shared/saas/permissions.ts) et [session](../../server/utils/session.ts)
 - [ADR-0026 — MySQL et Drizzle](0026-mysql-alwaysdata-drizzle.md), [ADR-0030 — Synchronisation](0030-synchronisation-cloud-local-first.md) et [ADR-0043 — Rôles Cognito](0043-synchronisation-roles-groupes-cognito-sigv4.md)

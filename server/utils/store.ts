@@ -937,3 +937,15 @@ export async function legalImageUsage(c: SaasConfig, id: number): Promise<{ publ
     draft: rows.filter(r => legalImageIdsInMarkdown(String(r.draftMarkdown ?? '')).includes(id)).map(r => r.slug),
   }
 }
+
+// Une réponse tardive de Stripe ne doit jamais acquitter un profil plus récent.
+export async function finishBillingSync(c: SaasConfig, id: number, revision: string, stripeAddressManaged: boolean) {
+  const m = mem(c)
+  if (m) {
+    const user = m.users.find(u => u.id === id && u.stripeBillingRevision === revision)
+    if (user) Object.assign(user, { stripeBillingRevision: null, stripeAddressManaged })
+    return
+  }
+  await getDb(c).update(t.users).set({ stripeBillingRevision: null, stripeAddressManaged })
+    .where(and(eq(t.users.id, id), eq(t.users.stripeBillingRevision, revision)))
+}

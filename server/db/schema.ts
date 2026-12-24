@@ -19,6 +19,9 @@ export const users = mysqlTable('users', {
   billingAddress: text('billing_address'),
   billingVatNumber: varchar('billing_vat_number', { length: 64 }),
   abbyContactId: varchar('abby_contact_id', { length: 64 }),
+  stripeBillingRevision: varchar('stripe_billing_revision', { length: 36 }),
+  stripeTaxIds: json('stripe_tax_ids').$type<string[]>(),
+  stripeAddressManaged: boolean('stripe_address_managed').notNull().default(false),
   stripeCustomerId: varchar('stripe_customer_id', { length: 64 }),
   themePreference: varchar('theme_preference', { length: 16 }).notNull().default('systeme'),
   // Suffixe personnalisé du titre (SPEC-91, Classe & Pro /

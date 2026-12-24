@@ -2,6 +2,7 @@
 // à chaque requête (JWT JWKS + groupes + rôle base + TOTP admin).
 import { roleFromGroups, type AdminRole } from '#shared/saas/permissions'
 import { authRefresh, verifyIdentity, type AuthIdentity, type AuthTokens } from './cognito'
+import { syncBillingProfile } from './stripeProfile'
 import { ensureStripeCustomer } from './stripe'
 import { saasConfig, stripeConfigured, type SaasConfig } from './saasConfig'
 import { isSuspensionActive } from '#shared/saas/moderation'
@@ -48,6 +49,7 @@ async function provisionCustomer(c: SaasConfig, user: Row) {
   if (!stripeConfigured(c)) return
   try {
     user.stripeCustomerId = await ensureStripeCustomer(c, user)
+    if (user.stripeBillingRevision) await syncBillingProfile(c, user.id)
   } catch {
     console.warn(JSON.stringify({ event: 'saas.stripe.customer_sync_failed', userId: user.id }))
   }

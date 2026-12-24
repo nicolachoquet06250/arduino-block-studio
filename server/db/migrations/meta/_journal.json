@@ -78,6 +78,13 @@
       "when": 1797752334263,
       "tag": "0010_suffixe-titre-classe-pro",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "5",
+      "when": 1798090821656,
+      "tag": "0011_sync_facturation_stripe",
+      "breakpoints": true
     }
   ]
 }

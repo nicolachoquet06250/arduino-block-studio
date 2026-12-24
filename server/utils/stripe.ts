@@ -25,12 +25,12 @@ function formEncode(data: Record<string, any>, prefix = ''): string[] {
   }
   return out
 }
-export async function stripeApi(c: SaasConfig, path: string, data?: Record<string, any>, options?: { idempotencyKey: string, signal: AbortSignal }): Promise<any> {
+export async function stripeApi(c: SaasConfig, path: string, data?: Record<string, any>, options?: { idempotencyKey?: string, signal: AbortSignal, method?: 'DELETE' }): Promise<any> {
   const res = await fetch(`https://api.stripe.com/v1/${path}`, {
-    method: data ? 'POST' : 'GET',
+    method: options?.method ?? (data ? 'POST' : 'GET'),
     headers: {
       authorization: `Bearer ${c.stripeSecretKey}`, 'content-type': 'application/x-www-form-urlencoded',
-      ...(options && { 'Idempotency-Key': options.idempotencyKey }),
+      ...(options?.idempotencyKey && { 'Idempotency-Key': options.idempotencyKey }),
     },
     signal: options?.signal,
     body: data ? formEncode(data).join('&') : undefined,
