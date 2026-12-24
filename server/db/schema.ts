@@ -125,6 +125,8 @@ export const invoices = mysqlTable('invoices', {
   id: id(), userId: bigint('user_id', { mode: 'number' }).notNull().references(() => users.id, { onDelete: 'restrict', onUpdate: 'cascade' }),
   subscriptionId: bigint('subscription_id', { mode: 'number' }).references(() => subscriptions.id, { onDelete: 'set null', onUpdate: 'cascade' }),
   stripeInvoiceId: varchar('stripe_invoice_id', { length: 64 }).unique(),
+  grossCents: int('gross_cents'), discountLabel: varchar('discount_label', { length: 50 }),
+  invoiceLabel: varchar('invoice_label', { length: 190 }), abbyDraftId: varchar('abby_draft_id', { length: 64 }).unique(),
   abbyInvoiceId: varchar('abby_invoice_id', { length: 64 }).unique(),
   kind: varchar('kind', { length: 16 }).notNull().default('facture'),
   creditForInvoiceId: bigint('credit_for_invoice_id', { mode: 'number' }).references((): AnyMySqlColumn => invoices.id, { onDelete: 'set null', onUpdate: 'cascade' }),

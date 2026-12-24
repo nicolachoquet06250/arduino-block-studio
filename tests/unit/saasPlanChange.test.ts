@@ -93,9 +93,9 @@ describe('estimation de prorata avant confirmation (ADR-0036)', () => {
       periodStart: start, periodEnd: end, now: end + 1, sameInterval: true,
     })).toBeNull()
   })
-  it('UNIT-SAAS-CHANGE-12: facture Abby seulement sur encaissement positif, jamais sur crédit de prorata', () => {
+  it('UNIT-SAAS-CHANGE-12: facture Abby dès zéro euro, hors crédit négatif', () => {
     expect(shouldRecordStripePayment(500)).toBe(true)
-    expect(shouldRecordStripePayment(0)).toBe(false)
+    expect(shouldRecordStripePayment(0)).toBe(true)
     expect(shouldRecordStripePayment(-500)).toBe(false)
   })
 })

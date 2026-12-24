@@ -219,6 +219,10 @@ erDiagram
         bigint user_id FK "ON DELETE RESTRICT"
         bigint subscription_id FK "NULL / ON DELETE SET NULL"
         varchar(64) stripe_invoice_id UK "NULL"
+        int gross_cents "NULL"
+        varchar(50) discount_label "NULL"
+        varchar(190) invoice_label "NULL"
+        varchar(64) abby_draft_id UK "NULL"
         varchar(64) abby_invoice_id UK "NULL"
         varchar(16) kind
         bigint credit_for_invoice_id FK "NULL / ON DELETE SET NULL"

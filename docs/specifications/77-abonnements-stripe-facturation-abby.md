@@ -64,7 +64,7 @@ Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant 
   changement de plan et l'annulation ; l'état affiché dans le dashboard vient de
   notre base, synchronisée par les **webhooks Stripe signés** (signature vérifiée
   côté serveur, événements non signés ou rejoués hors tolérance rejetés).
-- **Retour de Checkout et reprise** — La destination Stripe de chaque environnement doit inclure `/api/stripe/webhook`. Au retour, `POST /api/me/billing/sync` vérifie la session Checkout terminée, le client, le compte, le prix et le statut courant directement chez Stripe. Dans Mon abonnement, la même route sans session recherche un abonnement actif ou en essai unique pour ce compte. En cas de doute, l’interface propose de réessayer sans payer. Cette opération ne crée ni paiement ni facture. Une facture Stripe à zéro pendant l’essai ne déclenche aucune émission Abby.
+- **Retour de Checkout et reprise** — La destination Stripe de chaque environnement doit inclure `/api/stripe/webhook`. Au retour, `POST /api/me/billing/sync` vérifie la session Checkout terminée, le client, le compte, le prix et le statut courant directement chez Stripe. Dans Mon abonnement, la même route sans session recherche un abonnement actif ou en essai unique pour ce compte. En cas de doute, l’interface propose de réessayer sans payer. Cette opération récupère aussi la dernière facture soldée à 0 € si elle manque, sans créer de paiement.
 - **Aucune carte chez nous** : ni saisie, ni stockage, ni transit de données de
   carte dans Nuxt ou MySQL.
 - **Facturation Abby** : les factures Stripe sont **désactivées comme documents
@@ -75,7 +75,7 @@ Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant 
   2. une facture Abby **brouillon** est créée, avec ses lignes (libellé du plan,
      période, montant, code TVA selon le régime applicable) ;
   3. la facture est **finalisée**, puis **envoyée par email** au client ;
-  4. le paiement est **rapproché** de la facture Abby ;
+  4. seuls les encaissements positifs sont rapprochés de la facture Abby ;
   5. le **PDF** est mis à disposition dans le dashboard client (factures).
 - **Idempotence** : la correspondance `stripe_invoice_id` → `abby_invoice_id` est
   stockée en base (table `invoices`, voir
@@ -147,9 +147,7 @@ l'abonnement Stripe existant au prix sélectionné en administration
 l'essai, `trial_end` jamais touché), mensuel ↔ annuel par le même
 mécanisme, annulation programmée levée. Webhook
 `customer.subscription.updated` resynchronise plan/période/statut ;
-factures de prorata positives via le flux Abby idempotent, factures
-créditrices ou à 0 € sans facture Abby négative/à zéro (le crédit
-réduit la prochaine facture encaissée). Aperçu serveur
+factures de prorata positives ou nulles via le flux Abby idempotent, crédits négatifs imputés sur les prochaines échéances. Aperçu serveur
 `POST /api/me/billing/plan-change/preview` pour l'estimation avant
 confirmation. Aucune migration.
 

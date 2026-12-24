@@ -56,7 +56,13 @@ Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant 
   rejoué ne réémet rien.
 - **Remboursement Stripe → avoir Abby** lié à la facture d'origine.
 
-### Flux Stripe → Abby (cible, lot ultérieur)
+### Factures soldées à zéro (migration 0013)
+
+La facture conserve le prix TTC de référence, la nature de la remise et le libellé de l’abonnement indépendamment des changements de plan ultérieurs. Lors d’un essai gratuit initial, le tarif souscrit vient des métadonnées Stripe. Une remise promotionnelle intégrale se fonde sur le sous-total et les réductions effectivement appliquées. Un solde nul ne suffit pas à prouver une promotion.
+
+La [facturation Abby](https://docs.abby.fr/guides/facturer-un-client) utilise le contact et les routes de facturation v2. Le brouillon est conservé pour la reprise. La [remise globale](https://docs.abby.fr/reference-de-lapi/documents-de-facturation) de 100 % est exprimée en centièmes de pourcentage (10000). L’entreprise Abby doit prendre en charge les prix TTC et le code TVA doit être configuré. Le total est contrôlé avant finalisation. Sans encaissement, aucun rapprochement ni date de paiement. Le PDF vient d’Abby.
+
+### Flux Stripe → Abby
 
 ```mermaid
 sequenceDiagram

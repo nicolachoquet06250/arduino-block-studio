@@ -3,7 +3,7 @@ import ui from '~/assets/css/dashboard.module.css'
 
 useSeoMeta({ title: 'Vérification de l’abonnement — ArduinoBlock Studio', robots: 'noindex' })
 const route = useRoute()
-const result = ref<{ plan: string, period: string, trial: boolean, invoice: string }>()
+const result = ref<{ plan: string, period: string, trial: boolean, invoice: string, free?: boolean, grossCents?: number, discountLabel?: string }>()
 const pending = ref(true)
 const title = computed(() => pending.value ? 'Vérification de l’abonnement' : !result.value ? 'Activation à vérifier'
   : result.value.invoice === 'simulation' ? 'Paiement confirmé' : result.value.trial ? 'Essai activé' : 'Abonnement activé')
@@ -28,8 +28,11 @@ onMounted(verify)
         <p v-if="pending">Nous vérifions votre abonnement auprès de Stripe…</p>
         <template v-else-if="result">
           <p>Votre plan <strong>{{ result.plan }} ({{ result.period }})</strong> est actif{{ result.trial ? ' en période d’essai' : '' }}.</p>
-          <p v-if="result.invoice === 'none'">Aucun montant encaissé. La facture Abby sera émise au premier paiement effectif.</p>
-          <p v-else-if="result.invoice === 'issued'">Votre facture est disponible dans <NuxtLink to="/dashboard/factures">Mes factures</NuxtLink>.</p>
+          <p v-if="result.free">
+            <template v-if="result.discountLabel && result.grossCents">Tarif TTC {{ (result.grossCents / 100).toFixed(2).replace('.', ',') }} € · {{ result.discountLabel }} 100 % · </template>
+            Net à payer 0,00 €. Aucun montant encaissé.
+          </p>
+          <p v-if="result.invoice === 'issued'">Votre facture est disponible dans <NuxtLink to="/dashboard/factures">Mes factures</NuxtLink>.</p>
           <p v-else-if="result.invoice === 'retry'">La génération de votre facture Abby a échoué. Une nouvelle tentative est prévue.</p>
           <p v-else-if="result.invoice === 'pending'">La facturation est en attente de confirmation.</p>
         </template>

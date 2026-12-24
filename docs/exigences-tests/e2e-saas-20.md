@@ -22,7 +22,7 @@ Parcours complet depuis /abonnements jusqu’à la facture PDF et l’éditeur c
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan présélectionné vers facture`
-- Vérifier le plan Maker actif puis attendre l’URL `/dashboard/factures` et le titre « Mes factures ». La ligne de la facture numérotée doit contenir le montant exact de 9,00 € et son lien PDF. L’éditeur indique que le premier projet est local et propose son import. Après confirmation, « Mon projet » apparaît dans le cloud et son état enregistré persiste au rechargement.
+- Vérifier le plan Maker actif puis attendre l’URL `/dashboard/factures` et le titre « Mes factures ». La ligne de la facture numérotée doit contenir le tarif de 9,00 €, la remise d’essai de 100 %, le net de 0,00 € et son lien PDF. L’éditeur indique que le premier projet est local et propose son import. Après confirmation, « Mon projet » apparaît dans le cloud et son état enregistré persiste au rechargement.
 
 ## Contraintes et limites
 

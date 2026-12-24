@@ -24,7 +24,7 @@ Vérifier également le refus de confirmation, la relance et le message d’essa
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
 - Nom / identification : `E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible`
-- Après le paiement simulé, vérifier le plan Maker, ouvrir `/dashboard/factures` et attendre le titre « Mes factures ». La même ligne de facture numérotée doit afficher le montant exact de 9,00 € et le lien PDF Abby.
+- Après le paiement simulé, vérifier le plan Maker, ouvrir `/dashboard/factures` et attendre le titre « Mes factures ». La même ligne de facture numérotée doit afficher le tarif de 9,00 €, la remise d’essai de 100 %, le net de 0,00 € et le lien PDF Abby.
 
 ## Contraintes et limites
 

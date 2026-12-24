@@ -6,6 +6,8 @@ export interface DashboardInvoice {
   id: number
   kind: string
   amountCents: number
+  grossCents?: number | null
+  discountLabel?: string | null
   status: string
   createdAt: string
   paidAt?: string | null
@@ -27,6 +29,7 @@ const visibleInvoices = computed(() => {
 })
 function status(invoice: DashboardInvoice) {
   if (invoice.kind === 'avoir') return invoice.abbyInvoiceId ? 'Émis' : 'En attente'
+  if (invoice.amountCents === 0 && invoice.abbyInvoiceId) return 'Soldée'
   return invoice.paidAt || invoice.status === 'rapprochee' ? 'Payée' : 'En attente'
 }
 </script>
@@ -42,6 +45,7 @@ function status(invoice: DashboardInvoice) {
       <li v-for="invoice in visibleInvoices" :key="invoice.id" :class="$style.item">
         <strong :class="$style.date">{{ dateFormat.format(new Date(dateOf(invoice))) }} · {{ invoice.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ invoice.id }}</strong>
         <span :class="[ui.muted, $style.detail]">
+          <template v-if="invoice.discountLabel && invoice.grossCents && !invoice.amountCents">{{ (invoice.grossCents / 100).toFixed(2).replace('.', ',') }} € · {{ invoice.discountLabel }} 100 % · </template>
           <template v-if="!invoice.abbyInvoiceId">{{ invoice.kind === 'avoir' ? 'Avoir' : 'Facture' }} en cours d’émission</template>
           <template v-else-if="invoice.creditForInvoiceId">Avoir sur la facture #{{ invoice.creditForInvoiceId }}</template>
           <template v-else>{{ invoice.kind === 'avoir' ? 'Avoir' : 'Facture' }} Abby · montant TTC</template>

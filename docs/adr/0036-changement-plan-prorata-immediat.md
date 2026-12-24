@@ -54,12 +54,7 @@ souscription payante.
   `customer.subscription.updated` reste la resynchronisation de
   référence (plan, période, statut, dates — période lue au niveau item
   ou abonnement selon la version d'API). Aucune migration.
-- **Abby** : les factures de prorata positives payées passent par le
-  flux `invoice.paid` idempotent existant (`stripe_invoice_id` →
-  facture Abby). Une facture créditrice (downgrade, total négatif/nul)
-  ou d'essai à 0 € ne crée pas de facture Abby négative/à zéro : le
-  crédit Stripe réduira la prochaine facture encaissée, que Abby
-  reflétera.
+- **Abby** — Chaque facture Stripe soldée, y compris à 0 € (essai, remise intégrale ou prorata nul), donne lieu à une facture Abby. Aucun encaissement fictif n’est enregistré. Les crédits négatifs restent imputés par Stripe. Cette décision du 24 décembre 2026 remplace l’exclusion des factures nulles.
 - **Affichage** : home, `/abonnements` et dashboard annoncent
   « Changement immédiat avec prorata Stripe · sans nouvel essai » ;
   « Plan actuel » désactivé ne vaut que pour le plan **et** la période

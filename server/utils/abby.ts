@@ -3,7 +3,6 @@
 // Abby indisponible ou 402 (offre sans accès API). Double dev local sans clé.
 import { abbyActionFor, billingDisplayName, retryDelayMinutes } from '#shared/saas/billing'
 import { planByCode } from '#shared/saas/plans'
-import { nullableProfileValue } from '#shared/saas/profile'
 import { abbyConfigured, type SaasConfig } from './saasConfig'
 import { audit, createInvoice, getInvoiceById, getInvoiceByRefundId, getInvoiceByStripeId, getSubscription, getUserById, listPendingAbbyInvoices, listPlans, updateInvoice, updateUser, type Row } from './store'
 
@@ -30,20 +29,83 @@ async function ensureAbbyContact(c: SaasConfig, user: Row): Promise<string> {
     await updateUser(c, user.id, { abbyContactId: id })
     return id
   }
-  const contact = await abbyApi(c, '/v1/contacts', 'POST', {
-    name: billingDisplayName(user),
-    email: user.email,
-    address: [user.billingAddress, user.billingAddressLine2, [user.billingPostalCode, user.billingCity].filter(Boolean).join(' '),
-      user.billingState, user.billingCountry].map(nullableProfileValue).filter(Boolean).join(', ') || undefined,
-    vatNumber: nullableProfileValue(user.billingVatNumber) ?? undefined,
+  const [first, ...rest] = billingDisplayName(user).trim().split(/\s+/)
+  const contact = await abbyApi(c, '/contact', 'POST', {
+    firstname: first, lastname: rest.join(' ') || first, emails: [user.email],
+    ...(user.billingAddress && user.billingCity && user.billingPostalCode && { billingAddress: {
+      address: user.billingAddress, complement: user.billingAddressLine2 || undefined,
+      city: user.billingCity, zipCode: user.billingPostalCode, country: 'FR',
+    } }),
   })
-  const id = String(contact.id ?? contact._id)
+  if (!contact.id) throw new Error('Contact Abby non confirmé.')
+  const id = String(contact.id)
   await updateUser(c, user.id, { abbyContactId: id })
   return id
 }
 // Émet (ou reprend) la facture/avoir Abby d'une ligne invoices. Idempotent :
 // abbyInvoiceId déjà posé = aucun nouvel appel, aucun doublon.
+async function issueInvoice(c: SaasConfig, invoice: Row, contactId: string, email: string, label: string) {
+  const vatCode = invoice.vatCode || c.abbyVatCode
+  if (!vatCode) throw new Error('Code TVA Abby à configurer.')
+  if (invoice.currency !== 'EUR') throw new Error('Devise de facturation non prise en charge.')
+  let id = invoice.abbyDraftId
+  if (!id) {
+    const draft = await abbyApi(c, '/v2/billing/invoice/' + encodeURIComponent(contactId), 'POST')
+    if (!draft.id) throw new Error('Brouillon Abby non confirmé.')
+    id = draft.id
+    await updateInvoice(c, invoice.id, { abbyDraftId: id })
+  }
+  const path = '/v2/billing/' + encodeURIComponent(id)
+  const read = () => abbyApi(c, '/v2/billing/invoice/' + encodeURIComponent(id))
+  let document = await read()
+  if (document.state === 'draft') {
+    const fullDiscount = invoice.discountLabel && invoice.grossCents > 0 && invoice.amountCents === 0
+    await abbyApi(c, path + '/lines', 'PATCH', {
+      lines: [{
+        designation: invoice.invoiceLabel || label, quantity: 1, quantityUnit: 'unit', type: 'service_delivery',
+        unitPrice: fullDiscount ? invoice.grossCents : invoice.amountCents, isTaxIncluded: true, vatCode,
+      }],
+      ...(fullDiscount && { discount: { mode: 'PERCENTAGE', amount: 10000, label: `${invoice.discountLabel} 100 %` } }),
+    })
+    document = await read()
+    if (!document.finalizable || document.total?.amountWithTaxAfterDiscount !== invoice.amountCents)
+      throw new Error('Brouillon Abby non finalisable ou montant TTC différent de Stripe.')
+    await abbyApi(c, path + '/finalize', 'PATCH')
+    document = await read()
+  }
+  if (!['finalized', 'paid'].includes(document.state) || document.total?.amountWithTaxAfterDiscount !== invoice.amountCents)
+    throw new Error('Facture Abby non confirmée.')
+  if (invoice.amountCents > 0 && document.state !== 'paid') {
+    if (document.total.remainingAmountWithTax !== invoice.amountCents) throw new Error('Solde Abby incohérent.')
+    await abbyApi(c, '/v2/accounting-billing/invoice/' + encodeURIComponent(id) + '/reconciliate', 'POST', {
+      payments: [{ amount: invoice.amountCents, receivedAt: new Date(invoice.paidAt).toISOString().slice(0, 10), method: 'stripe' }],
+    })
+  }
+  if (!document.lastSendByEmailAt)
+    await abbyApi(c, path + '/send-by-email', 'POST', {
+      emails: [email], subject: 'Votre facture ArduinoBlock Studio',
+      content: '<p>Bonjour, vous trouverez votre facture en pièce jointe.</p>',
+    })
+  return String(id)
+}
+
+export async function downloadAbbyInvoice(c: SaasConfig, id: string) {
+  const response = await fetch(c.abbyBaseUrl.replace(/\/$/, '') + '/v2/billing/' + encodeURIComponent(id) + '/download', {
+    headers: { authorization: `Bearer ${c.abbyApiKey}` }, signal: AbortSignal.timeout(15000),
+  })
+  if (!response.ok) throw createError({ statusCode: 502, statusMessage: 'PDF Abby indisponible.' })
+  return Buffer.from(await response.arrayBuffer())
+}
+
+const running = new Map<number, Promise<Row | null>>()
 export async function processAbbyInvoice(c: SaasConfig, invoiceId: number): Promise<Row | null> {
+  const existing = running.get(invoiceId)
+  if (existing) return existing
+  const task = processInvoice(c, invoiceId)
+  running.set(invoiceId, task)
+  try { return await task } finally { running.delete(invoiceId) }
+}
+async function processInvoice(c: SaasConfig, invoiceId: number): Promise<Row | null> {
   const invoice = await getInvoiceById(c, invoiceId)
   if (!invoice) return null
   if (abbyActionFor(invoice) === 'skip') return invoice
@@ -65,6 +127,8 @@ export async function processAbbyInvoice(c: SaasConfig, invoiceId: number): Prom
     if (abbyDevMode(c)) {
       abbyId = `abby_${invoice.kind}_dev_${invoice.id}`
       pdfUrl = `/api/me/invoices/${invoice.id}/pdf`
+    } else if (invoice.kind === 'facture') {
+      abbyId = await issueInvoice(c, invoice, contactId, user.email, label)
     } else {
       const draft = await abbyApi(c, '/v1/invoices', 'POST', {
         contactId, type: invoice.kind === 'avoir' ? 'credit_note' : 'invoice',
@@ -117,17 +181,30 @@ export async function processPendingAbby(c: SaasConfig): Promise<{ processed: nu
 export async function recordStripePayment(c: SaasConfig, data: {
   userId: number, subscriptionId?: number | null, stripeInvoiceId: string,
   stripeChargeId?: string | null, amountCents: number, currency?: string,
+  grossCents?: number, discountLabel?: string | null, invoiceLabel?: string | null,
 }): Promise<Row> {
   let invoice = await getInvoiceByStripeId(c, data.stripeInvoiceId)
+  let created = false
   if (!invoice) {
+    created = true
     invoice = await createInvoice(c, {
       userId: data.userId, subscriptionId: data.subscriptionId ?? null,
       stripeInvoiceId: data.stripeInvoiceId, stripeChargeId: data.stripeChargeId ?? null,
       kind: 'facture', status: 'en_attente', amountCents: data.amountCents,
       currency: (data.currency ?? 'eur').toUpperCase(), vatCode: c.abbyVatCode || null,
-      paidAt: new Date(),
+      grossCents: data.grossCents ?? data.amountCents, discountLabel: data.discountLabel ?? null,
+      invoiceLabel: data.invoiceLabel ?? null, paidAt: data.amountCents > 0 ? new Date() : null,
+    }).catch(async error => {
+      if ((error?.cause?.code ?? error?.code) !== 'ER_DUP_ENTRY') throw error
+      const concurrent = await getInvoiceByStripeId(c, data.stripeInvoiceId)
+      if (!concurrent) throw error
+      created = false
+      return concurrent
     })
   }
+  if (String(invoice.userId) !== String(data.userId)) throw new Error('Facture déjà liée à un autre compte.')
+  // Seul le créateur du brouillon lance l’émission initiale. La file reprend les interruptions.
+  if (!created && invoice.status === 'en_attente') return invoice
   return (await processAbbyInvoice(c, invoice.id)) ?? invoice
 }
 export async function recordStripeRefund(c: SaasConfig, data: {
