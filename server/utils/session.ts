@@ -13,6 +13,7 @@ export function setSessionCookies(event: any, tokens: AuthTokens) {
   setCookie(event, 'abs_id', tokens.idToken, { ...COOKIE, maxAge: tokens.expiresIn })
   setCookie(event, 'abs_access', tokens.accessToken, { ...COOKIE, maxAge: tokens.expiresIn })
   if (tokens.refreshToken) setCookie(event, 'abs_refresh', tokens.refreshToken, { ...COOKIE, maxAge: 30 * 86400 })
+  else deleteCookie(event, 'abs_refresh', { path: '/' })
 }
 export function clearSessionCookies(event: any) {
   for (const name of ['abs_id', 'abs_access', 'abs_refresh']) deleteCookie(event, name, { path: '/' })
@@ -68,7 +69,7 @@ export async function provisionVerifiedSession(c: SaasConfig, tokens: AuthTokens
 }
 export async function requireSession(event: any): Promise<SessionContext> {
   const c = saasConfig(event)
-  let idToken = getCookie(event, 'abs_id') ?? ''
+  const idToken = getCookie(event, 'abs_id') ?? ''
   let accessToken = getCookie(event, 'abs_access') ?? ''
   let identity = idToken ? await verifyIdentity(c, idToken, accessToken) : null
   if (!identity) {
@@ -78,9 +79,12 @@ export async function requireSession(event: any): Promise<SessionContext> {
     if (refresh && sub) {
       const tokens = await authRefresh(c, refresh, sub)
       if (tokens) {
-        setSessionCookies(event, tokens)
-        idToken = tokens.idToken; accessToken = tokens.accessToken
-        identity = await verifyIdentity(c, idToken, accessToken)
+        const refreshed = await verifyIdentity(c, tokens.idToken, tokens.accessToken)
+        if (refreshed?.sub === sub) {
+          identity = refreshed
+          accessToken = tokens.accessToken
+          setSessionCookies(event, tokens)
+        } else clearSessionCookies(event)
       }
     }
   }

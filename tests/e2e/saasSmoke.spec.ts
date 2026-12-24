@@ -57,6 +57,10 @@ async function login(page: any, email: string, password: string, totp = false) {
   await page.goto('connexion')
   // Vue doit avoir lié les champs du formulaire SSR à son modèle.
   await page.waitForFunction(() => !!document.querySelector('#__nuxt')?.hasOwnProperty('__vue_app__'))
+  await submitLogin(page, email, password, totp)
+}
+
+async function submitLogin(page: import('@playwright/test').Page, email: string, password: string, totp = false) {
   await page.getByLabel('Adresse e-mail').fill(email)
   await page.getByLabel('Mot de passe').fill(password)
   await page.getByRole('button', { name: 'Se connecter' }).click()
@@ -440,16 +444,31 @@ test('E2E-SAAS-15: lien Administration réservé au propriétaire uniquement', a
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
   await logoutFromDashboard(page)
   await expect(page.getByRole('heading', { name: 'Bon retour !' })).toBeVisible()
-  // Cliente Maker : aucun lien Administration.
-  await login(page, 'marie@exemple.fr', devPassword('Maker'))
+  // Rester dans la même app Nuxt : page.goto masquerait le cache du compte précédent.
+  await submitLogin(page, 'marie@exemple.fr', devPassword('Maker'))
+  const session = await page.request.get('api/auth/session')
+  expect(session.headers()['cache-control']).toContain('no-store')
+  expect(await session.json()).toMatchObject({ user: { email: 'marie@exemple.fr' }, isOwner: false })
+  await expect(page.locator('header').getByRole('link', { name: 'Marie Dupont' })).toBeVisible()
+  await expect(page.getByText('Plan Maker')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0)
   await logoutFromDashboard(page)
-  // Rôles support et finance : aucun lien Administration non plus.
   for (const [email, label] of [['support@exemple.fr', 'Support'], ['finance@exemple.fr', 'Finance']] as const) {
-    await login(page, email, devPassword(label), true)
+    await submitLogin(page, email, devPassword(label), true)
     await expect(page.getByRole('link', { name: 'Administration', exact: true })).toHaveCount(0)
     await logoutFromDashboard(page)
   }
+
+  // Un échec ou un défi MFA en attente ne doit jamais laisser la session précédente active.
+  const loginApi = (email: string, label: string) => page.request.post('api/auth/login', {
+    data: { email, password: devPassword(label) },
+  })
+  expect((await loginApi('marie@exemple.fr', 'Maker')).ok()).toBe(true)
+  expect((await loginApi('marie@exemple.fr', 'Mauvais')).ok()).toBe(false)
+  expect((await page.request.get('api/auth/session')).status()).toBe(401)
+  expect((await loginApi('marie@exemple.fr', 'Maker')).ok()).toBe(true)
+  expect((await (await loginApi('nicolas@exemple.fr', 'Owner')).json()).challenge).toBe('mfa')
+  expect((await page.request.get('api/auth/session')).status()).toBe(401)
 })
 
 test('E2E-SAAS-16: vignette display name vers le profil, déconnexion en icône', async ({ page }) => {

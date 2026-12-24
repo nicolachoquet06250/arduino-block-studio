@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useBrandTitleSuffix } from '~/composables/useBrandTitleSuffix'
 import ui from '~/assets/css/dashboard.module.css'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { planAllowsClasses } from '#shared/saas/plans'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
 import { dashboardTabKeyFromLegacyOnglet, dashboardTabKeyFromSlug, dashboardTabLabel, dashboardTabPath } from '#shared/saas/dashboardTabs'
@@ -219,6 +219,7 @@ const canonicalRedirect = await canonicalizeDashboardUrl()
 // suivante, sur l'URL canonique, charge ou redirige proprement.
 if (!canonicalRedirect) {
   const requestFetch = useRequestFetch()
+  onUnmounted(() => clearNuxtData('dashboard-initial'))
   const { data: initialDashboard, error: initialError } = await useAsyncData(
     'dashboard-initial',
     () => fetchDashboardData(requestFetch),
@@ -227,7 +228,7 @@ if (!canonicalRedirect) {
       // Navigation client ultérieure vers le dashboard : recharger,
       // jamais de données périmées d'une visite précédente.
       getCachedData: (key: string, nuxtApp: any, ctx: any) =>
-        ctx.cause === 'initial' ? nuxtApp.payload.data[key] : undefined,
+        nuxtApp.isHydrating && ctx.cause === 'initial' ? nuxtApp.payload.data[key] : undefined,
     },
   )
   if (initialDashboard.value) {

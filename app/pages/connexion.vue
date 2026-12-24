@@ -15,7 +15,9 @@ onMounted(() => { void redirectIfAlreadyConnected(route.query) })
 const email = ref(''); const password = ref(''); const code = ref('')
 const error = ref(''); const busy = ref(false); const mfaSession = ref('')
 async function submit() {
+  if (busy.value) return
   busy.value = true; error.value = ''
+  clearNuxtData('dashboard-initial')
   try {
     if (mfaSession.value) {
       await $fetch('/api/auth/mfa', { method: 'POST', body: { email: email.value, session: mfaSession.value, code: code.value } })

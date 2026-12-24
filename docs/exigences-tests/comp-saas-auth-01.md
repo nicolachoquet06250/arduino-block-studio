@@ -18,7 +18,7 @@ InvalidParameterException sans aucun log serveur.
 
 ## Objectifs
 
-Valider automatiquement : connexion réussie vers le dashboard, erreur affinée affichée.
+Vérifier que chaque tentative vide le cache `dashboard-initial` et que seule une connexion réussie redirige vers le tableau de bord. En cas de refus, vérifier le message affiché.
 
 ## Description
 

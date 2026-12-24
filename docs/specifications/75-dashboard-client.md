@@ -25,6 +25,8 @@ ses propres routes et autorisations ([ADR-0029](../adr/0029-separation-dashboard
 
 ## Description
 
+Le tableau de bord réutilise le contenu du rendu serveur uniquement pendant l’hydratation initiale. À chaque nouvelle entrée dans le dashboard, il charge les données de la session courante. Le navigateur et les proxys ne doivent pas mettre les réponses privées en cache.
+
 ### Comportement
 
 [La page parente](../../app/pages/dashboard.vue) utilise les URL de

@@ -26,7 +26,9 @@ Vérifier que le propriétaire peut passer du dashboard à l’administration et
 1. Connecter le propriétaire avec la double authentification. Suivre « Administration » et vérifier la présence de « SUPER ADMIN ».
 2. Dans l’en-tête de l’administration, vérifier l’absence de lien « Mon espace ». Cliquer sur « Nicolas Choquet » pour retrouver « Mon espace client ».
 3. Se déconnecter. Le parcours ouvre le menu du dashboard si le bouton apparaît et vérifie le retour à `/connexion?deconnecte=1`.
-4. Répéter la connexion avec les comptes Maker, support et finance. Chaque dashboard doit être dépourvu de lien « Administration ». Fermer la session avant de passer au compte suivant.
+4. Sans recharger la page, répéter la connexion avec les comptes Maker, support et finance. Chaque dashboard doit être dépourvu de lien « Administration ». Fermer la session avant de passer au compte suivant.
+
+5. Vérifier la concordance du compte Maker avec la session serveur et l’absence de cache HTTP. Vérifier qu’un refus de connexion et un défi MFA en attente invalident la session antérieure.
 
 Le bandeau d’accès restreint identifie l’administration après navigation depuis le dashboard client.
 
