@@ -75,6 +75,8 @@ export default defineEventHandler(async (event) => {
           setSessionCookies(event, result.tokens)
           return { authenticated: true, userCreated: provisioned.created, isOwner: provisioned.isOwner }
         }
+        // Le compte précédent ne doit pas rester actif pendant le défi MFA.
+        clearSessionCookies(event)
         return { challenge: result.kind, session: result.session, email }
       }
       case 'mfa': {
@@ -116,6 +118,7 @@ export default defineEventHandler(async (event) => {
       default: throw createError({ statusCode: 404, statusMessage: 'Route auth inconnue.' })
     }
   } catch (err: any) {
+    if (method === 'POST' && (action === 'login' || action === 'mfa')) clearSessionCookies(event)
     if (err instanceof AuthError) throw createError({ statusCode: 400, statusMessage: err.message, data: { code: err.code } })
     throw err
   }
