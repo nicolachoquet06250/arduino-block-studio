@@ -2,7 +2,7 @@
 // posé, magasin mémoire de démonstration en AUTH_DEV_MODE uniquement, sinon
 // erreur 503 visible (jamais de fausse donnée en production).
 import { randomUUID } from 'node:crypto'
-import { and, desc, eq, isNull, or } from 'drizzle-orm'
+import { and, desc, eq, isNull, lt, or } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/mysql2'
 import mysql from 'mysql2/promise'
 import { dbBoolean, sameId, SAAS_PLANS } from '#shared/saas/plans'
@@ -354,6 +354,19 @@ export async function createPromo(c: SaasConfig, by: number, data: Row): Promise
   if (m) { const p = { id: ++m.seq, timesRedeemed: 0, isActive: true, createdByUserId: by, createdAt: now(), updatedAt: now(), ...data }; m.promos.push(p); return clean(p)! }
   const d = getDb(c); const [res] = await d.insert(t.promoCodes).values({ ...data, createdByUserId: by } as any) as any
   return clean((await d.select().from(t.promoCodes).where(eq(t.promoCodes.id, res.insertId)).limit(1))[0] as Row)!
+}
+// Le compteur Stripe est cumulatif. Un événement rejoué ou retardé ne peut pas le diminuer.
+export async function recordPromoUsage(c: SaasConfig, id: string, count: number, active: boolean) {
+  const m = mem(c)
+  const patch = { timesRedeemed: count, stripeSyncedAt: now(), ...(!active && { stripeActive: false }) }
+  if (m) {
+    const row = m.promos.find(p => p.stripePromotionCodeId === id)
+    if (row && row.timesRedeemed < count) Object.assign(row, patch, { updatedAt: now() })
+    return
+  }
+  await getDb(c).update(t.promoCodes).set(patch).where(and(
+    eq(t.promoCodes.stripePromotionCodeId, id), lt(t.promoCodes.timesRedeemed, count),
+  ))
 }
 export async function updatePromo(c: SaasConfig, id: number, patch: Row) {
   const m = mem(c)

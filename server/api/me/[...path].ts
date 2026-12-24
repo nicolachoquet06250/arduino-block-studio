@@ -1,3 +1,4 @@
+import { checkPromoUsage } from '../../utils/stripePromoUsage'
 import { suggestFrenchAddress } from '../../utils/frenchAddress'
 // Dashboard client (SPEC-75) : uniquement les données de l'utilisateur du
 // jeton, filtrées côté serveur. Aucun identifiant d'autrui ne renvoie de donnée.
@@ -215,7 +216,11 @@ export default defineEventHandler(async (event) => {
   const resolvePromo = async (rawCode: unknown) => {
     const code = String(rawCode ?? '').trim().toUpperCase()
     if (!code) return null
-    const promo = await getPromoByCode(c, code)
+    let promo = await getPromoByCode(c, code)
+    if (promo && promoUseDecision(promo, ctx.user.id).allowed) {
+      try { promo = await checkPromoUsage(c, promo) }
+      catch { throw createError({ statusCode: 503, statusMessage: 'Vérification du code promo indisponible. Réessayez dans quelques instants.' }) }
+    }
     const decision = promoUseDecision(promo, ctx.user.id)
     if (!decision.allowed)
       throw createError({ statusCode: decision.reason === 'PROMO_ASSIGNED_OTHER' ? 403 : 400, statusMessage: decision.message, data: { code: decision.reason } })

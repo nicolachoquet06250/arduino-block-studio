@@ -1,3 +1,4 @@
+import { syncCheckoutPromos } from '../../utils/stripePromoUsage'
 // Webhook Stripe (SPEC-77) : signature HMAC vérifiée sur le corps brut,
 // événements non signés ou hors tolérance rejetés. Synchronise abonnement,
 // plan et facturation Abby idempotente. URL publique à déclarer dans Stripe :
@@ -31,8 +32,9 @@ export default defineEventHandler(async (event) => {
       const user = await resolveUser()
       if (user && obj.subscription) {
         const { stripeApi } = await import('../../utils/stripe')
-        const subscription = await stripeApi(c, `subscriptions/${obj.subscription}`)
+        const subscription = await stripeApi(c, `subscriptions/${obj.subscription}?expand[0]=discounts`)
         await syncSubscription(c, plans, subscription, user)
+        await syncCheckoutPromos(c, [...(obj.discounts ?? []), ...(subscription.discounts ?? [])])
       }
       break
     }

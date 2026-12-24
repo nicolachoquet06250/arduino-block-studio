@@ -117,6 +117,8 @@ Les tests de composants couvrent les rôles, la confirmation, le blocage pendant
 
 ## Codes promo et feature flags (2026-12-18, ADR-0038)
 
+- Le compteur reprend `times_redeemed` du code Stripe à la fin de Checkout, dès l’essai, indépendamment du montant facturé. Un événement répété ou plus ancien ne peut ni augmenter artificiellement ni réduire ce compteur.
+- La liste admin rattrape les utilisations antérieures, y compris les codes épuisés. En cas de panne Stripe, elle indique les compteurs non vérifiés et conserve les valeurs connues. La validation vérifie le quota auprès de Stripe avant d’accepter le code.
 - La [création Stripe](https://docs.stripe.com/api/promotion_codes/create) associe le coupon via `promotion[type]=coupon` et `promotion[coupon]`. Le code, le client éventuel et les limites restent à la racine.
 
 - Codes promo globaux ou assignés à une seule personne, péremption
