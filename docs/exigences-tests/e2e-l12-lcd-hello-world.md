@@ -31,5 +31,5 @@ Exécuter `npm run test:e2e`.
 
 ## Références
 
-- [Exemple LCD](../../src/data/examples.ts)
+- [Exemple LCD](../../shared/data/examples.ts)
 - [Spécification fonctionnelle](../specifications/lcd-hello-world-example.md)

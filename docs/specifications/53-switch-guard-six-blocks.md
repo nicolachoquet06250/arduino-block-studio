@@ -48,4 +48,4 @@ CI TypeScript, tests unitaires et composants, couverture >=80 %, compilation Uno
 
 ## Références
 
-[Instructions](../../AGENTS.md) · [Blocs](../blocks/README.md) · [Compilateur](../../src/services/arduinoCode.ts)
+[Instructions](../../AGENTS.md) · [Blocs](../blocks/README.md) · [Compilateur](../../app/services/arduinoCode.ts)

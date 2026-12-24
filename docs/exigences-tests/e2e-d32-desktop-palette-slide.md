@@ -3,7 +3,7 @@ id: "E2E-D32"
 titre: "Exigence de test — desktop palette slide and editor expansion"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-18"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — desktop palette slide and editor expansion
@@ -20,7 +20,7 @@ Contrôler la géométrie réelle des panneaux, la visibilité du bouton et la c
 
 ### Exigence vérifiable
 
-La palette démarre fermée avec l'éditeur aligné au bord gauche ; une ouverture la fait entrer par translation et réduit l'éditeur, puis une fermeture libère toute la marge gauche. Une nouvelle ouverture restaure les dimensions initiales et les blocs.
+La palette démarre fermée et l’éditeur est aligné au bord gauche. Quand elle s’ouvre par translation, l’éditeur perd 340 px de largeur. Une fois la palette fermée, il récupère cet espace. À la réouverture, les dimensions initiales de la palette et les blocs sont restaurés.
 
 ### Implémentation du test
 

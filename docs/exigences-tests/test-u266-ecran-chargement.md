@@ -40,4 +40,4 @@ Exécuter la suite concernée et `npm run test:requirements:check`.
 
 ## Références
 
-[Source](../../src/services/appLoading.ts) · [Spécification](../specifications/startup-loading-overlay.md)
+[Source](../../app/services/appLoading.ts) · [Spécification](../specifications/startup-loading-overlay.md)

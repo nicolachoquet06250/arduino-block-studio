@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   docsSocialMetadata, editorSocialMetadata, escapeHtmlAttribute, injectSocialMetadata,
   notFoundSocialMetadata, renderSocialMetadata, routeForDocsSource, socialImageUrl,
-} from '@/services/socialMetadata'
+} from '#shared/services/socialMetadata'
 
 const head = '<head><title>Ancien titre</title><!-- SOCIAL_METADATA_START -->' +
   '<meta name="description" content="Ancienne description" />' +

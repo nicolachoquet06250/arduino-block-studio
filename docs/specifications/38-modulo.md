@@ -40,4 +40,4 @@ Tests de modèle, de copie, de composition et de calcul dans `tests/unit/operati
 
 ## Références
 
-[Types](../../src/types/blocks.ts) · [Opérations](../../src/services/operations.ts) · [Générateur](../../src/services/arduinoCode.ts) · [Simulateur](../../src/stores/simulator.ts) · [Rendu](../../src/components/ExpressionValue.vue)
+[Types](../../shared/types/blocks.ts) · [Opérations](../../app/services/operations.ts) · [Générateur](../../app/services/arduinoCode.ts) · [Simulateur](../../app/stores/simulator.ts) · [Rendu](../../app/components/ExpressionValue.vue)

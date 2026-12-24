@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
-import AppHeader from '@/components/AppHeader.vue'
-import CompilationModal from '@/components/CompilationModal.vue'
-import { useCompilerStore } from '@/stores/compiler'
-import { compileFirmware, downloadFirmware } from '@/services/firmwareCompiler'
+import AppHeader from '~/components/AppHeader.vue'
+import CompilationModal from '~/components/CompilationModal.vue'
+import { useCompilerStore } from '~/stores/compiler'
+import { useEditorAccessStore } from '~/stores/editorAccess'
+import { compileFirmware, downloadFirmware } from '~/services/firmwareCompiler'
 import type { CompileOutput } from 'cpp-compiler'
 
-vi.mock('@/services/firmwareCompiler', async (original) => {
-  const actual = await original<typeof import('@/services/firmwareCompiler')>()
+vi.mock('~/services/firmwareCompiler', async (original) => {
+  const actual = await original<typeof import('~/services/firmwareCompiler')>()
   return { ...actual, compileFirmware: vi.fn(), downloadFirmware: vi.fn() }
 })
 const compileMock = vi.mocked(compileFirmware)
@@ -21,6 +22,8 @@ const firmware: CompileOutput = {
 function setup() {
   const pinia = createPinia()
   setActivePinia(pinia)
+  // Connecté Découverte : la compilation est un droit de tous les plans.
+  useEditorAccessStore(pinia).setConnected('decouverte', false, 'Test')
   const header = mount(AppHeader, { global: { plugins: [pinia] } })
   const modal = mount(CompilationModal, { global: { plugins: [pinia] } })
   const compiler = useCompilerStore(pinia)

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   buildEmbeddedModelDeclaration, buildEmbeddedModelPayload, checkEmbeddedModelBudget,
   crc32, embedModelInSource, encodeIntelHex, parseHex,
-} from '@/services/hexImport'
-import { serializeProject, type StudioProject } from '@/services/projects'
-import { verifyFirmware } from '@/services/firmwareCompiler'
-import { createExample } from '@/data/examples'
+} from '~/services/hexImport'
+import { serializeProject, type StudioProject } from '~/services/projects'
+import { verifyFirmware } from '~/services/firmwareCompiler'
+import { createExample } from '#shared/data/examples'
 import type { CompileOutput } from 'cpp-compiler'
 
 function makeProject(name = 'Blink'): StudioProject {

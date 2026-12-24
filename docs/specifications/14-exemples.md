@@ -40,4 +40,4 @@ Tester le chargement du Blink, l’exemple LCD, la reconstruction de l’arbre e
 
 ## Références
 
-[examples.ts](../../src/data/examples.ts) · [AppHeader.vue](../../src/components/AppHeader.vue) · [workspace.ts](../../src/stores/workspace.ts)
+[examples.ts](../../shared/data/examples.ts) · [AppHeader.vue](../../app/components/AppHeader.vue) · [workspace.ts](../../app/stores/workspace.ts)

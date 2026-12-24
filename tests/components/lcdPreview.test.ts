@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import LcdPreview from '@/components/LcdPreview.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
+import LcdPreview from '~/components/LcdPreview.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
 
 beforeEach(() => setActivePinia(createPinia()))
 

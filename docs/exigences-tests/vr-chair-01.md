@@ -26,7 +26,7 @@ La chaise ne sort jamais des murs et évite la surface du bureau en restant sur 
 
 - Fichier de test : [`tests/unit/vrChairMotion.test.ts`](../../tests/unit/vrChairMotion.test.ts)
 - Nom / identification : `garde la chaise dans la pièce et hors du bureau`
-- Préconditions : les modules `vr/src/workshop/chairMotion.ts` et `chairSession.ts` sont disponibles.
+- Préconditions : les modules `vr/app/workshop/chairMotion.ts` et `chairSession.ts` sont disponibles.
 - Résultat attendu : La chaise ne sort jamais des murs et évite la surface du bureau en restant sur le plan horizontal.
 
 ## Contraintes et limites
@@ -39,4 +39,4 @@ La vérification automatisée contrôle la logique et son intégration ; une sé
 
 ## Références
 
-[Code des mouvements](../../vr/src/workshop/chairMotion.ts) · [Implémentation IWSDK](../../vr/src/workshop/chairSession.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)
+[Code des mouvements](../../vr/app/workshop/chairMotion.ts) · [Implémentation IWSDK](../../vr/app/workshop/chairSession.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)

@@ -60,4 +60,4 @@ Tests Vitest `tests/unit/extraBlocks.test.ts`, tests des composants Vue, traçab
 
 ## Références
 
-[Blocs](../../src/data/blocks.ts) · [Types](../../src/types/blocks.ts) · [Valeurs](../../src/services/builtins.ts) · [C++](../../src/services/arduinoCode.ts) · [Simulateur](../../src/stores/simulator.ts) · [Tests](../../tests/unit/extraBlocks.test.ts)
+[Blocs](../../shared/data/blocks.ts) · [Types](../../shared/types/blocks.ts) · [Valeurs](../../app/services/builtins.ts) · [C++](../../app/services/arduinoCode.ts) · [Simulateur](../../app/stores/simulator.ts) · [Tests](../../tests/unit/extraBlocks.test.ts)

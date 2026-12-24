@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import RightSidebar from '@/components/RightSidebar.vue'
+import RightSidebar from '~/components/RightSidebar.vue'
 
 beforeEach(() => setActivePinia(createPinia()))
 

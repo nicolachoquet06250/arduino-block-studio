@@ -138,5 +138,5 @@ Le test `UNIT-BLOCKDOC-01` vérifie le catalogue, les chemins, les images, les s
 ## Références
 
 - [Sommaire général de la documentation](../README.md)
-- [Définitions des blocs](../../src/data/blocks.ts)
+- [Définitions des blocs](../../shared/data/blocks.ts)
 - [Script de captures](../../scripts/capture-block-docs.mjs)

@@ -38,4 +38,4 @@ Vérifier les liens relatifs et la présence des images à l'aide de `UNIT-BLOCK
 
 - [Famille Affichage & interfaces](../README.md)
 - [Toutes les catégories](../../README.md)
-- [Définitions des blocs](../../../../src/data/blocks.ts)
+- [Définitions des blocs](../../../../shared/data/blocks.ts)

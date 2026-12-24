@@ -40,4 +40,4 @@ Tester les 7 cas de `arduinoCode.test.ts` et vérifier la compilation sur une ch
 
 ## Références
 
-[Service](../../src/services/arduinoCode.ts) · [Panneau](../../src/components/CodePanel.vue)
+[Service](../../app/services/arduinoCode.ts) · [Panneau](../../app/components/CodePanel.vue)

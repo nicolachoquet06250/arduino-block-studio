@@ -3,14 +3,14 @@ id: GUIDE-DOCS
 titre: "Documentation ArduinoBlock Studio"
 type: guide
 statut: implémenté
-mise_a_jour: 2026-10-14
+mise_a_jour: "2026-12-23"
 ---
 
 # Documentation ArduinoBlock Studio
 
 ## Contexte
 
-Index central des documents dérivés du code source actuellement suivi sur `main`.
+Index des spécifications, décisions et guides du dépôt ArduinoBlock Studio.
 
 ## Objectifs
 
@@ -20,11 +20,16 @@ Rendre accessibles les guides, décisions et spécifications par liens relatifs.
 
 ### Documentation dans le navigateur
 
-Les fichiers de ce répertoire sont consultables directement dans le thème d'ArduinoBlock Studio : [ouvrir le portail de documentation](https://nicolachoquet06250.github.io/arduino-block-studio/docs/). Les dossiers et fiches sont accessibles via `/docs/*` ; voir [SPEC-54](specifications/54-portail-documentation-web.md).
+[Ouvrir le portail](https://arduino-block-studio.nicolas-choquet.fr/docs/) ou [consulter son index complet](https://arduino-block-studio.nicolas-choquet.fr/docs/?index=1) dans l’application. Le parcours des fiches est décrit dans [SPEC-54](specifications/54-portail-documentation-web.md).
+
+### Allumer une LED
+
+1. [Configurer une broche (entrée / sortie)](guides/allumer-une-led/configurer.md)
+2. [Écrire sur une broche digitale](guides/allumer-une-led/ecrire.md)
 
 ### Partage des liens
 
-La page d’accueil et les fiches de la documentation possèdent des balises Open Graph et X/Twitter dans leur HTML statique, avec le pictogramme officiel et des URL canoniques individuelles : [spécification des aperçus de partage](specifications/opengraph-social-sharing.md).
+Nuxt fournit les métadonnées de l’accueil côté serveur. Les fiches de documentation précisent leur titre dans le navigateur. Voir la [spécification des aperçus de partage](specifications/opengraph-social-sharing.md).
 
 ### Conventions
 
@@ -60,9 +65,9 @@ Tous les documents Markdown, y compris les README, utilisent le [template unique
 - [ADR-0006 — Génération pure C++](adr/0006-generation-code-pure.md)
 - [ADR-0007 — Simulation pédagogique](adr/0007-simulation-pedagogique.md)
 - [ADR-0008 — Tests jsdom](adr/0008-tests-vitest-jsdom.md)
-- [ADR-0009 — État non persistant](adr/0009-etat-en-memoire.md)
+- [ADR-0009 — État non persistant (historique)](adr/0009-etat-en-memoire.md)
 - [ADR-0010 — Instructions portables](adr/0010-consignes-portables-agents.md)
-- [ADR-0011 — Branche de build GitHub Pages](adr/0011-branche-build-github-pages.md)
+- [ADR-0011 — Branche de build GitHub Pages (historique)](adr/0011-branche-build-github-pages.md)
 
 - [ADR-0017 — Fonctions et paramètres typés](adr/0017-fonctions-et-parametres.md)
 
@@ -250,17 +255,7 @@ Les **75 fiches** et leurs **279 captures** sont réparties par familles et cat�
 - [Rendu Vue avec couleurs de blocs](rendu-vue-couleurs-corrigees.png)
 - [Rendu Vue après CSS Modules](rendu-cssmodules.png)
 
-## Contraintes et limites
-
-Les captures servent de référence visuelle. Elles ne démontrent pas à elles seules le succès du build Vite. Les documents « ADR » retracent des choix observables, sans inventer d’historique de discussions.
-
-## Validation
-
-Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cassés avec le script local de validation documentaire, si exécuté.
-
-## Références
-
-[Sources](../src/) · [Tests](../tests/) · [README racine](../README.md)
+### Éditeur, compilation et import
 
 - [SPEC-46 — Validation stricte des types de valeurs](specifications/46-validation-stricte-types-valeurs.md)
 
@@ -275,6 +270,22 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 - [SPEC-50 — Blocs de lecture et contrôle Arduino](specifications/50-blocs-avances-arduino.md)
 - [SPEC-51 — Dix blocs Arduino supplémentaires](specifications/51-dix-nouveaux-blocs-arduino.md)
 
+- [SPEC-51-MOBILE-COMPACT — Blocs compacts dans l'éditeur sur smartphone](specifications/51-blocs-compacts-mobile.md)
+- [SPEC-52 — Onze fonctionnalités de blocs avancés Arduino](specifications/52-onze-blocs-avances.md)
+- [SPEC-53 — Switch protégé et six fonctionnalités Arduino](specifications/53-switch-guard-six-blocks.md)
+- [SPEC-54 — Consultation de la documentation sur le site](specifications/54-portail-documentation-web.md)
+- [SPEC-55 — Diagrammes Mermaid interactifs et coloration syntaxique](specifications/55-diagrammes-mermaid-code-highlighting.md)
+- [SPEC-56 — Gestion locale des projets](specifications/56-gestion-projets.md)
+- [SPEC-57 — Historique des modifications et Undo / Redo](specifications/57-historique-undo-redo.md)
+- [SPEC-58 — Moniteur série USB réel](specifications/58-moniteur-serie-usb.md)
+- [SPEC-59 — Graphiques série en temps réel](specifications/59-graphiques-serie.md)
+- [SPEC-60 — Validation du câblage et des broches Arduino Uno](specifications/60-validation-broches.md)
+- [SPEC-61 — Débogage pas à pas](specifications/61-debogage-pas-a-pas.md)
+- [SPEC-62 — Association blocs et lignes C++](specifications/62-correspondance-blocs-cpp.md)
+- [SPEC-63 — Gestionnaire des bibliothèques Arduino](specifications/63-gestionnaire-bibliotheques.md)
+- [SPEC-64 — Éditeur de câblage Arduino Uno](specifications/64-editeur-cablage.md)
+- [SPEC-65 — Navigation du header responsive](specifications/65-navigation-header-responsive.md)
+
 - [SPEC-66 — Import d'un sketch `.ino` vers les blocs](specifications/66-import-ino.md)
 - [SPEC-67 — Import d'un firmware `.hex` vers les blocs](specifications/67-import-hex.md)
 - [ADR-0021 — Parser récursif-descent dédié pour l'import `.ino`](adr/0021-choix-parser-import-ino.md)
@@ -283,4 +294,82 @@ Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cass
 ### Page d'accueil commerciale
 
 - [SPEC-68 — Landing page commerciale, page d'accueil du site](specifications/68-landing-page.md)
-- [ADR-0023 — Landing page en racine, éditeur sur /editor, routage par pathname](adr/0023-landing-page-accueil-editor.md)
+- [ADR-0023 — Landing page en racine, éditeur sur /editor, ancien routage par pathname](adr/0023-landing-page-accueil-editor.md)
+
+### Atelier immersif
+
+- [SPEC-72 — Atelier immersif ArduinoBlock Studio avec Meta IWSDK](specifications/72-atelier-vr-iwsdk.md)
+
+La numérotation passe de 68 à 72. Aucun document du dépôt ne porte les identifiants 69 à 71. Les liens conservent les numéros publiés.
+
+### Spécifications à identifiant thématique
+
+- [SPEC-AVR-503 — Résilience des téléchargements du sysroot AVR WebAssembly](specifications/avr-wasm-asset-retries.md)
+- [SPEC-BRANDING-01 — Identité visuelle, favicon et icônes installables](specifications/branding-app-icons.md)
+- [SPEC-COMPILER-RETRY — Nouvelle tentative après erreur réseau de compilation](specifications/compiler-retry-button.md)
+- [SPEC-LCD-ADVANCED — LCD avancé — dix blocs et aperçu en simulation](specifications/lcd-avance-apercu.md)
+- [SPEC-LCD-HELLO-WORLD-EXAMPLE — Exemple Hello World sur écran LCD I²C](specifications/lcd-hello-world-example.md)
+- [SPEC-SOCIAL-OPEN-GRAPH-01 — Métadonnées Open Graph et cartes de partage](specifications/opengraph-social-sharing.md)
+- [SPEC-STARTUP-LOADING — Écran de chargement initial — Arduino Block Studio](specifications/startup-loading-overlay.md)
+- [SPEC-VR-RETICLE-01 — Réticule de sélection animé au centre de l’atelier sur navigateur](specifications/vr-browser-reticle.md)
+
+### SaaS et déploiement
+
+Les fiches suivantes couvrent les comptes, les offres, les espaces client et administrateur, la synchronisation et le déploiement Nuxt sur Alwaysdata.
+
+- [SPEC-73 — SaaS, vue d'ensemble, plans et cœur gratuit](specifications/73-saas-vue-ensemble-plans.md)
+- [SPEC-74 — Comptes Cognito eu-west-3, interface maison et MFA TOTP](specifications/74-comptes-cognito-mfa.md)
+- [SPEC-75 — Dashboard client, espace personnel de chaque inscrit](specifications/75-dashboard-client.md)
+- [SPEC-76 — Administration super admin, pilotage de la plateforme](specifications/76-administration-super-admin.md)
+- [SPEC-77 — Abonnements Stripe Billing et facturation légale Abby](specifications/77-abonnements-stripe-facturation-abby.md)
+- [SPEC-78 — Déploiement Alwaysdata du SaaS Nuxt 4](specifications/78-deploiement-alwaysdata.md)
+- [SPEC-79 — Éditeur branché au cloud : projets synchronisés, limites de plan, import local](specifications/79-editeur-cloud-synchronisation.md)
+- [SPEC-80 — Pages légales brouillon et parcours de vente vérifié de bout en bout](specifications/80-pages-legales-parcours-vente.md)
+- [SPEC-81 — Sessions de classe à plusieurs : code enseignant, projets de classe, préférences et aide](specifications/81-sessions-classe-plusieurs.md)
+- [SPEC-82 — Canal vocal de classe optionnel : fenêtre séparée, vignettes avec initiales et rôles, parole entourée en blanc](specifications/82-canal-vocal-classe.md)
+- [SPEC-83 — Recherche par IA locale Chrome LanguageModel : téléchargement du modèle et toggle en Préférences, RAG Aide/Support, recherche paramètres et documentation](specifications/83-recherche-ia-locale-languagemodel.md)
+- [SPEC-84 — Pages légales éditables en markdown WYSIWYG, propriétaire uniquement, aperçu interprété côte à côte](specifications/84-pages-legales-editables-markdown.md)
+- [SPEC-85 — IA Gemini côté serveur : API Interactions, modèle gemini-3.5-flash-lite, streaming, RAG aide, paramètres, documentation et blocs](specifications/85-ia-gemini-serveur-interactions-streaming.md)
+- [SPEC-86 — Synchronisation rôle d'administration et groupe Cognito du même nom](specifications/86-synchronisation-roles-groupes-cognito.md)
+- [SPEC-87 — IA Aide / Support : exemples de câblage SVG, diagrammes Mermaid et réponses blocs/documentation, uniquement dans l'aide](specifications/87-ia-aide-svg-mermaid-blocs.md)
+- [SPEC-88 — Loader plein écran pendant les actions d'administration](specifications/88-loader-plein-ecran-actions-administration.md)
+- [SPEC-89 — Navigation : chaque onglet du dashboard est une page distincte, connexion déjà connecté redirige selon l’arrivée](specifications/89-navigation-dashboard-pages-onglets-connexion-connecte.md)
+- [SPEC-90 — Header documentation vignette profil, brand vers la home, liens directs documentation dans l’aide IA](specifications/90-header-documentation-liens-aide.md)
+- [SPEC-91 — Marque et suffixe du titre Classe & Pro, dashboard chargé en SSR](specifications/91-marque-unique-suffixe-titre-dashboard-ssr.md)
+- [SPEC-92 — Agent conversationnel de création de blocs](specifications/92-agent-blocs.md)
+- [ADR-0024 — Nuxt 4 full-stack pour le SaaS, sur branche parallèle](adr/0024-nuxt4-full-stack-saas.md)
+- [ADR-0025 — Comptes Amazon Cognito eu-west-3, MFA TOTP et groupes](adr/0025-cognito-eu-west-3-mfa-groupes.md)
+- [ADR-0026 — Données applicatives MySQL Alwaysdata via Drizzle (modèle de données)](adr/0026-mysql-alwaysdata-drizzle.md)
+- [ADR-0027 — Stripe Billing encaisse, Abby émet les factures légales](adr/0027-stripe-billing-facturation-abby.md)
+- [ADR-0028 — Déploiement Alwaysdata, dossier .output à la racine](adr/0028-deploiement-alwaysdata-output-racine.md)
+- [ADR-0029 — Séparation stricte dashboard client et administration super admin](adr/0029-separation-dashboard-client-super-admin.md)
+- [ADR-0030 — Synchronisation cloud local-first des projets éditeur, enveloppe versionnée sans migration](adr/0030-synchronisation-cloud-local-first.md)
+- [ADR-0031 — Prix TTC et essai paramétrés par le propriétaire en base](adr/0031-prix-ttc-essai-proprietaire-base.md)
+- [ADR-0032 — Éditeur déconnecté en mode démo, droits selon le plan](adr/0032-editeur-demo-deconnecte-droits-plan.md)
+- [ADR-0033 — Prix Stripe sélectionnés en dropdowns admin](adr/0033-prix-stripe-selection-dropdown-admin.md)
+- [ADR-0034 — Déploiement staging/production](adr/0034-deploiement-staging-tag-production-sans-tag.md)
+- [ADR-0035 — Essai gratuit unique par compte et comparatif fusionné dans les cartes prix](adr/0035-essai-unique-comparatif-fusionne.md)
+- [ADR-0036 — Changement de plan payant immédiat avec prorata, sans double abonnement](adr/0036-changement-plan-prorata-immediat.md)
+- [ADR-0037 — Sessions de classe : code temporaire haché, projets hors quota personnel, jamais de cartes imbriquées](adr/0037-sessions-classe-code-temporaire.md)
+- [ADR-0038 — Codes promo globaux/assignés synchronisés Stripe, feature flags supprimables](adr/0038-codes-promo-assignes-flags.md)
+- [ADR-0039 — Canal vocal de classe : WebRTC maillage, signalisation SSE/POST par le serveur, TURN configurable, strictement optionnel](adr/0039-canal-vocal-webrtc-signalisation-serveur-turn.md)
+- [ADR-0040 — IA locale Chrome LanguageModel : modèle dans le navigateur, préférence locale, RAG sur catalogues réels, repli mots-clés, aucun serveur](adr/0040-ia-locale-chrome-languagemodel-sans-serveur.md)
+- [ADR-0041 — Éditeur markdown des pages légales : marked + DOMPurify déjà dans le stack, WYSIWYG maison, images en base](adr/0041-editeur-markdown-pages-legales-marked-dompurify.md)
+- [ADR-0042 — IA Gemini côté serveur via API Interactions et streaming SSE, clé en secret GitHub retranscrite dans .env, repli uniquement si IA locale indisponible et toggle activé](adr/0042-ia-gemini-serveur-interactions-streaming.md)
+- [ADR-0043 — Synchronisation rôle/groupe Cognito par API admin SigV4 sans SDK, Cognito d'abord](adr/0043-synchronisation-roles-groupes-cognito-sigv4.md)
+- [ADR-0044 — Génération SVG/Mermaid et réponses blocs uniquement dans la recherche Aide / Support, autres recherches IA bridées, rendu sanitisé strict](adr/0044-ia-aide-svg-mermaid-perimetre-bride.md)
+- [ADR-0045 — Marque unique BrandMark, suffixe du titre en base réservé Classe & Pro, dashboard SSR via useRequestFetch](adr/0045-marque-unique-suffixe-titre-dashboard-ssr.md)
+- [ADR-0046 — Modèle relationnel MySQL d’ArduinoBlock Studio](adr/0046-structure-donnees-projet.md)
+- [ADR-0047 — Conversion et validation des propositions de l’agent de blocs](adr/0047-agent-blocs.md)
+
+## Contraintes et limites
+
+Les captures servent de référence visuelle. Elles ne démontrent pas à elles seules le succès du build Nuxt. Les documents « ADR » retracent des choix observables, sans inventer d’historique de discussions.
+
+## Validation
+
+Parcourir les liens relatifs depuis GitHub ; vérifier l’absence de liens cassés avec le script local de validation documentaire, si exécuté.
+
+## Références
+
+[Sources](../app/) · [Tests](../tests/) · [README racine](../README.md)

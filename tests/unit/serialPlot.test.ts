@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSerialMetrics, samplesFromEntries, plotFrame, serialSamplesCsv } from '@/services/serialPlot'
+import { parseSerialMetrics, samplesFromEntries, plotFrame, serialSamplesCsv } from '~/services/serialPlot'
 
 describe('SPEC-59: courbes série', () => {
   it('extrait les données numériques nommées et délimitées de la liaison série', () => {

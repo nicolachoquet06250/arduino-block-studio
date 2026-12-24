@@ -39,4 +39,4 @@ Le test unitaire utilise des frames et événements déterministes ; la validati
 
 ## Références
 
-[Navigation](../../vr/src/browserNavigation.ts) · [Assise](../../vr/src/workshop/chairSession.ts) · [Mouvement](../../vr/src/workshop/chairMotion.ts) · [Tests](../../tests/unit/vrBrowserNavigation.test.ts)
+[Navigation](../../vr/app/browserNavigation.ts) · [Assise](../../vr/app/workshop/chairSession.ts) · [Mouvement](../../vr/app/workshop/chairMotion.ts) · [Tests](../../tests/unit/vrBrowserNavigation.test.ts)

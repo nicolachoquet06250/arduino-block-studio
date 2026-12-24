@@ -39,4 +39,4 @@ Les tests vérifient la logique DOM et l'ordre du cycle de chargement ; l'affich
 
 ## Références
 
-[Module du loader](../../vr/src/loading.ts) · [Entrée VR](../../vr/index.html) · [Tests](../../tests/unit/vrLoading.test.ts) · [Chargement de l'atelier](../../vr/src/workshop/loadWorkshop.ts)
+[Module du loader](../../vr/app/loading.ts) · [Entrée VR](../../vr/index.html) · [Tests](../../tests/unit/vrLoading.test.ts) · [Chargement de l'atelier](../../vr/app/workshop/loadWorkshop.ts)

@@ -31,5 +31,5 @@ Le simulateur est pédagogique, la compilation WebAssembly est réelle uniquemen
 
 ## Références
 
-- [Pilote LCD avancé](../../src/services/lcdAdvanced.ts)
-- [Simulateur](../../src/stores/simulator.ts)
+- [Pilote LCD avancé](../../app/services/lcdAdvanced.ts)
+- [Simulateur](../../app/stores/simulator.ts)

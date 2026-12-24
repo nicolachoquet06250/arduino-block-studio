@@ -26,7 +26,7 @@ Le masquage reste limité aux doublons « Enter VR » hors de la carte. Les acti
 
 - Fichier de test : [`tests/unit/vrExternalEntry.test.ts`](../../tests/unit/vrExternalEntry.test.ts)
 - Nom / identification : `ne masque ni le bouton de la carte ni les actions WebXR non équivalentes`
-- Préconditions : `vr/index.html` fournit la carte de commandes et `vr/src/externalVrEntry.ts` contrôle les éventuels doublons.
+- Préconditions : `vr/index.html` fournit la carte de commandes et `vr/app/externalVrEntry.ts` contrôle les éventuels doublons.
 - Résultat attendu : Le masquage reste limité aux doublons « Enter VR » hors de la carte. Les actions « Exit VR », « Enter VR settings » et le contrôle de la carte conservent leur comportement.
 
 ## Contraintes et limites
@@ -39,4 +39,4 @@ L'essai DOM automatisé ne remplace pas la vérification sur un navigateur WebXR
 
 ## Références
 
-[Code de masquage](../../vr/src/externalVrEntry.ts) · [Entrée VR](../../vr/src/main.ts) · [Test](../../tests/unit/vrExternalEntry.test.ts)
+[Code de masquage](../../vr/app/externalVrEntry.ts) · [Entrée VR](../../vr/app/app.vue) · [Test](../../tests/unit/vrExternalEntry.test.ts)

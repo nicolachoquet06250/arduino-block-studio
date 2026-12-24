@@ -22,7 +22,7 @@ Vérifier « component: compilation modal offers the opt-in block model embeddin
 - Nom / identification : `component: compilation modal offers the opt-in block model embedding`
 - Identifiant : `SPEC67-C01`
 - Niveau : Vitest composant
-- Préconditions : modale de compilation montée (`src/components/CompilationModal.vue`)
+- Préconditions : modale de compilation montée (`app/components/CompilationModal.vue`)
 - Résultat attendu : toutes les assertions réussissent
 
 ## Contraintes et limites

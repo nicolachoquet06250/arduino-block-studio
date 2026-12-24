@@ -20,30 +20,30 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 
 ### Socle technique réel
 
-- Vue 3.5 en Composition API / `<script setup lang="ts">`, Vite 6, TypeScript strict, Pinia 3 **setup stores**.
-- CSS Modules des composants (`<style module>`) et module partagé `src/styles/blockColors.module.css`, plus `src/styles/global.css`. Ne pas ajouter Tailwind, PostCSS ou de styles utilitaires parallèles.
+- Nuxt 4 full-stack (branche `feat/saas-nuxt4`) : Vue 3.5 Composition API / `<script setup lang="ts">`, TypeScript strict, Pinia 3 **setup stores** (plugin manuel `app/plugins/pinia.ts`). Structure : `app/` (pages, composants, stores, composables, services client, assets), `shared/` (types et données partagés client/serveur, alias `#shared`), `server/` (API Nitro). Alias Nuxt `~/` = `app/`, plus d'alias `@` → `src/` (supprimé).
+- CSS Modules des composants (`<style module>`) et module partagé `app/assets/css/blockColors.module.css`, plus `app/assets/css/global.css`. Ne pas ajouter Tailwind, PostCSS ou de styles utilitaires parallèles.
 - Tests : Vitest 3.2.4, jsdom et `@vue/test-utils` ; couverture `@vitest/coverage-v8` **3.2.4**. Suites séparées : `tests/unit/`, `tests/components/`, `tests/e2e/` (Playwright), chaque cas relié à `docs/exigences-tests/`.
-- L’application est **100 % front-end** : pas de backend, pas de persistance, pas de connexion à une carte Arduino.
+- Landing en SSR (`app/pages/index.vue`), éditeur (`app/pages/editor.vue`) et documentation (`app/pages/docs/[[...slug]].vue`) en client-only (WASM, Web Serial, catalogue Markdown) avec splash `app/spa-loading-template.html` ; API Nitro sous `server/` (`/api/health`). Lots SaaS suivants : Cognito, Stripe/Abby, MySQL/Drizzle (SPEC-73 à 78).
 
 ### Carte des responsabilités
 
 | Besoin | Source de vérité |
 |---|---|
-| Schéma et types des blocs | `src/types/blocks.ts` |
-| Définition des blocs, catégories et sous-actions | `src/data/blocks.ts` |
-| 5 projets exemples | `src/data/examples.ts` |
-| Motifs et grille LED 8×8 | `src/data/matrixPatterns.ts` |
-| Création, ordre, champs et imbrication | `src/stores/workspace.ts` |
-| UI, onglets, modale, notifications | `src/stores/ui.ts` |
-| État et interprétation pédagogique des périphériques | `src/stores/simulator.ts` |
-| Traduction en sketch Arduino C++ | `src/services/arduinoCode.ts` |
-| Onglets de fonctions et signatures synchronisées | `src/components/WorkspaceCanvas.vue`, `src/stores/workspace.ts` |
-| Paramètres, appels et return en simulation | `src/composables/useSimulationClock.ts`, `src/stores/simulator.ts` |
-| Expressions arithmétiques typées + − × ÷ % | `src/services/operations.ts`, `src/components/ExpressionValue.vue` |
-| Drag-and-drop HTML5 | `src/composables/useBlockDnD.ts` |
-| Horloge de simulation | `src/composables/useSimulationClock.ts` |
-| Copie et téléchargement `.ino` | `src/composables/useCodeExport.ts` |
-| UI Vue / styles locaux | `src/components/*.vue` |
+| Schéma et types des blocs | `shared/types/blocks.ts` |
+| Définition des blocs, catégories et sous-actions | `shared/data/blocks.ts` |
+| 5 projets exemples | `shared/data/examples.ts` |
+| Motifs et grille LED 8×8 | `shared/data/matrixPatterns.ts` |
+| Création, ordre, champs et imbrication | `app/stores/workspace.ts` |
+| UI, onglets, modale, notifications | `app/stores/ui.ts` |
+| État et interprétation pédagogique des périphériques | `app/stores/simulator.ts` |
+| Traduction en sketch Arduino C++ | `app/services/arduinoCode.ts` |
+| Onglets de fonctions et signatures synchronisées | `app/components/WorkspaceCanvas.vue`, `app/stores/workspace.ts` |
+| Paramètres, appels et return en simulation | `app/composables/useSimulationClock.ts`, `app/stores/simulator.ts` |
+| Expressions arithmétiques typées + − × ÷ % | `app/services/operations.ts`, `app/components/ExpressionValue.vue` |
+| Drag-and-drop HTML5 | `app/composables/useBlockDnD.ts` |
+| Horloge de simulation | `app/composables/useSimulationClock.ts` |
+| Copie et téléchargement `.ino` | `app/composables/useCodeExport.ts` |
+| UI Vue / styles locaux | `app/components/*.vue` |
 | Contrats fonctionnels et ADR | `docs/specifications/`, `docs/adr/` |
 
 ### Invariants non négociables
@@ -54,8 +54,9 @@ Délivrer des changements sûrs, typés, testés et cohérents avec la conceptio
 4. `generateArduinoCode(blocks)` est une fonction pure. Préserver `setup()` / `loop()`, les `#include` conditionnels Servo/LedControl, les noms C++ sûrs, l’échappement des chaînes et la traduction `{A0}`. Ne jamais injecter des entrées texte telles quelles en C++.
 5. Le simulateur est **pédagogique** : timers JavaScript et interprétation des blocs. Ne pas le qualifier d’émulateur matériel ou de véritable exécution du code `.ino`.
 6. Préserver la maquette validée : palette et familles de couleurs, espacements internes/externes, onglets et structure en trois zones. Modifier uniquement le CSS Module du bon composant et garder les tests de style.
-7. Aucune modification de `node_modules/`, `dist/`, `coverage/`, ni de retour au HTML `legacy/` : ce dernier n’existe pas sur `main`.
-8. Toute documentation Markdown suit le frontmatter et les six sections de `docs/TEMPLATE.md`. Un fichier `docs/specifications/*.md` = une fonctionnalité ; justifier les décisions structurantes dans `docs/adr/`.
+7. Aucune modification de `node_modules/`, `.output/`, `.nuxt/`, `coverage/`, ni de retour au HTML `legacy/` : ce dernier n’existe pas sur `main`.
+8. **Jamais de cartes imbriquées** (règle Nicolas, 2026-12-18, indispensable) : une carte (fond + bordure + coins arrondis) ne contient jamais une autre carte. Les conteneurs d'onglet/section sont plats (fond de page, titre, séparateurs) ; seules les cartes feuilles portent fond et bordure. Vaut aussi quand une maquette montre le contraire.
+9. Toute documentation Markdown suit le frontmatter et les six sections de `docs/TEMPLATE.md`. Un fichier `docs/specifications/*.md` = une fonctionnalité ; justifier les décisions structurantes dans `docs/adr/`.
 
 ### Procédure GitHub obligatoire pour toute évolution
 
@@ -92,4 +93,4 @@ Les adaptateurs natifs ne remplacent pas les vérifications humaines ; compatibi
 
 ## Références
 
-`README.md` · `docs/TEMPLATE.md` · `docs/README.md` · `docs/agents/ROUTING.md` · `vite.config.ts`
+`README.md` · `docs/TEMPLATE.md` · `docs/README.md` · `docs/agents/ROUTING.md` · `nuxt.config.ts` · `vitest.config.ts`

@@ -39,4 +39,4 @@ Le test structurel vérifie le branchement du moteur; un essai casque ou émulat
 
 ## Références
 
-[Spécification VR](../specifications/72-atelier-vr-iwsdk.md) · [Implémentation du sol](../../vr/src/floor.ts) · [Tests](../../tests/unit/vrFloor.test.ts)
+[Spécification VR](../specifications/72-atelier-vr-iwsdk.md) · [Implémentation du sol](../../vr/app/floor.ts) · [Tests](../../tests/unit/vrFloor.test.ts)

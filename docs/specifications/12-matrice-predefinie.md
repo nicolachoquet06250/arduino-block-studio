@@ -40,4 +40,4 @@ Tester les constantes matrice produites (`arduinoCode.test.ts`) et l’affichage
 
 ## Références
 
-[matrixPatterns.ts](../../src/data/matrixPatterns.ts) · [arduinoCode.ts](../../src/services/arduinoCode.ts) · [ArduinoSimulator.vue](../../src/components/ArduinoSimulator.vue)
+[matrixPatterns.ts](../../shared/data/matrixPatterns.ts) · [arduinoCode.ts](../../app/services/arduinoCode.ts) · [ArduinoSimulator.vue](../../app/components/ArduinoSimulator.vue)

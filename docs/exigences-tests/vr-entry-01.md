@@ -39,4 +39,4 @@ Les contrôles automatisés vérifient le DOM et les sélecteurs CSS. L'émulate
 
 ## Références
 
-[Masquage des entrées doublons](../../vr/src/externalVrEntry.ts) · [Styles](../../vr/src/style.css) · [Point d'entrée VR](../../vr/src/main.ts) · [Tests](../../tests/unit/vrExternalEntry.test.ts)
+[Masquage des entrées doublons](../../vr/app/externalVrEntry.ts) · [Styles](../../vr/app/style.css) · [Point d'entrée VR](../../vr/app/app.vue) · [Tests](../../tests/unit/vrExternalEntry.test.ts)

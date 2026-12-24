@@ -6,64 +6,131 @@ test('E2E-DOCS-01: direct /docs/* URLs render Markdown, tables and internal navi
   const docsResponse = await page.request.get('docs/')
   const editorHtml = await editorResponse.text()
   const docsHtml = await docsResponse.text()
+  // Nuxt : éditeur et docs sont client-only (splash SPA) ; le head serveur
+  // porte les métadonnées globales, useSeoMeta pose le titre par page côté
+  // client. L'OG par page docs (anciennement statique GitHub Pages) reste
+  // à porter côté serveur (voir docs/specifications/73).
   expect(editorHtml).toContain('property="og:type" content="website"')
-  expect(editorHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/editor/"')
-  expect(editorHtml).toContain('name="twitter:card" content="summary"')
-  expect(docsHtml).toContain('property="og:title" content="Documentation ArduinoBlock Studio"')
-  expect(docsHtml).toContain('property="og:url" content="https://nicolachoquet06250.github.io/arduino-block-studio/docs/"')
-  expect(docsHtml).toContain('property="og:image" content="https://nicolachoquet06250.github.io/arduino-block-studio/icons/icon-512.png"')
-  expect(docsHtml).toContain('name="twitter:image:alt" content="Logo officiel Arduino Block Studio"')
+  expect(editorHtml).toContain('name="twitter:card" content="summary_large_image"')
+  expect(docsHtml).toContain('property="og:image" content="/icons/icon-512.png"')
+  expect(docsHtml).toContain('id="app-loading"')
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('docs/')
+  const shell = page.locator('[data-theme]')
+  const main = page.locator('#docs-main')
+  const overview = main.locator('[data-docs-overview]')
+  const heading = overview.getByRole('heading', { level: 1 })
+  await expect(heading).toHaveText('Documentation ArduinoBlock Studio')
+  await expect(overview.getByRole('link', { name: 'Câblage' })).toHaveAttribute('href', '/docs/specifications/64-editeur-cablage/')
+  const sidebar = page.locator('#docs-navigation')
+  await expect(sidebar).toBeVisible()
+  const geometry = await page.evaluate(() => ({
+    nav: document.querySelector('#docs-navigation')!.getBoundingClientRect().toJSON(),
+    main: document.querySelector('#docs-main')!.getBoundingClientRect().toJSON(),
+    mobile: window.matchMedia('(max-width:850px)').matches,
+    width: window.innerWidth,
+  }))
+  expect(geometry.main.right).toBeLessThanOrEqual(geometry.width)
+  if (geometry.mobile) expect(geometry.main.top - geometry.nav.bottom).toBeCloseTo(24, 0)
+  else expect(geometry.main.left - geometry.nav.right).toBeCloseTo(24, 0)
+
+  const darkBackground = 'rgb(10, 15, 30)'
+  const darkSurface = 'rgb(20, 30, 51)'
+  const darkHeading = 'rgb(232, 238, 247)'
+  const expectLightOverview = async () => {
+    await expect(shell).toHaveCSS('background-color', 'rgb(246, 248, 251)')
+    await expect(main).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(heading).toHaveCSS('color', 'rgb(15, 23, 42)')
+  }
+  const expectDarkOverview = async () => {
+    await expect(shell).toHaveCSS('background-color', darkBackground)
+    await expect(sidebar).toHaveCSS('background-color', darkSurface)
+    await expect(main).toHaveCSS('background-color', darkSurface)
+    await expect(heading).toHaveCSS('color', darkHeading)
+    await expect(overview.locator('p').first()).toHaveCSS('color', 'rgb(159, 176, 195)')
+    await expect(sidebar.locator('div:has(> #docs-search-documentation)')).toHaveCSS('background-color', 'rgb(15, 23, 42)')
+    const activeTab = sidebar.getByRole('tab', { selected: true })
+    await expect(activeTab).toHaveCSS('background-color', 'rgb(45, 212, 191)')
+    await expect(activeTab).toHaveCSS('color', 'rgb(4, 47, 46)')
+    await expect(page.getByRole('contentinfo')).toHaveCSS('background-color', darkBackground)
+  }
+  // Sans préférence enregistrée, le changement de thème système s'applique en direct.
+  await expectLightOverview()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expectDarkOverview()
+
+  // Chaque choix mémorisé sur l'accueil du site prime sur le réglage système opposé.
+  const themeKey = 'arduino-block-studio.landing-theme'
+  await page.evaluate(key => localStorage.setItem(key, 'light'), themeKey)
+  await page.reload()
+  await expectLightOverview()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.evaluate(key => localStorage.setItem(key, 'dark'), themeKey)
+  await page.reload()
+  await expectDarkOverview()
+
+  await overview.getByRole('link', { name: 'Documentation', exact: true }).click()
   await expect(page.locator('#docs-main [data-docs-markdown] h1')).toContainText('Documentation')
-  const firstInternal = page.locator('[data-docs-markdown] a[href*="/docs/"]').first()
+  const firstInternal = page.locator('[data-docs-markdown] a[href^="/docs/"]').first()
   await expect(firstInternal).toBeVisible()
   const target = await firstInternal.getAttribute('href')
   await firstInternal.click()
-  await expect(page).toHaveURL(new RegExp('/docs/'))
-  await expect(page.locator('[data-docs-markdown] h1').first()).toBeVisible()
+  await expect(page).toHaveURL(new URL(target!, page.url()).href)
+  const articleHeading = main.locator('[data-docs-markdown] h1').first()
+  await expect(articleHeading).toBeVisible()
+  await expect(main).toHaveCSS('background-color', darkSurface)
+  await expect(articleHeading).toHaveCSS('color', darkHeading)
   expect(target).toContain('/docs/')
 })
 
 test('E2E-DOCS-02: nested Markdown opens directly with real PNG screenshots', async ({ page }) => {
   const htmlResponse = await page.request.get('docs/blocks/programmation-et-logique/programme/initialisation-setup/')
   const serverHtml = await htmlResponse.text()
-  expect(serverHtml).toContain('property="og:type" content="article"')
-  expect(serverHtml).toContain('property="og:title" content="Bloc — Initialisation (Setup) — Arduino Block Studio"')
-  expect(serverHtml).toContain('property="article:section" content="blocks"')
-  expect(serverHtml).toContain('rel="canonical" href="https://nicolachoquet06250.github.io/arduino-block-studio/docs/blocks/programmation-et-logique/programme/initialisation-setup/"')
-  expect(serverHtml).toContain('name="twitter:card" content="summary"')
+  expect(serverHtml).toContain('property="og:type" content="website"')
+  expect(serverHtml).toContain('id="app-loading"')
   await page.goto('docs/blocks/programmation-et-logique/programme/initialisation-setup/')
   const article = page.locator('[data-docs-markdown]')
   await expect(article.locator('h1')).toContainText('Initialisation')
   await expect(article).toContainText('Conteneur exécuté une fois')
   const img = article.locator('img').first()
-  await expect(img).toHaveAttribute('src', /(?:assets|data:image)/)
+  // Nuxt sert les captures depuis /_nuxt en développement et peut les
+  // intégrer sous forme de données dans le bundle de production.
+  await expect(img).toHaveAttribute('src', /^(?:\/(?:_nuxt|assets)\/[^?#]+\.png(?:\?.*)?|data:image\/png;)/)
   await img.scrollIntoViewIfNeeded()
   await expect.poll(async () => img.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true)
   await expect(page.getByRole('link', { name: /Voir le Markdown source/ })).toHaveAttribute('href', /github\.com/)
 })
 
-test('E2E-DOCS-03: readers can search the whole tree and return to the editor', async ({ page }) => {
+test('E2E-DOCS-03: readers can search the whole tree and return home via the brand', async ({ page }) => {
   await page.goto('docs/')
-  // DocsPage is lazy-loaded. Wait for mount before probing responsive controls.
+  // La page docs Nuxt est client-only : attendre le montage.
   const sidebar = page.locator('#docs-navigation')
   await expect(sidebar).toBeAttached()
-  const brand = page.locator('header a[aria-label="Arduino Block Doc — Éditeur"]')
-  await expect(brand).toContainText('Arduino Block')
-  await expect(brand).toContainText('Doc')
-  await expect(brand).not.toContainText('Studio')
-  // The text, not just its accessible label, must remain visible on 390px mobile.
-  await expect(brand.getByText('Doc', { exact: true })).toBeVisible()
-  await expect(brand.locator('img')).toBeVisible()
-  await expect(brand.locator('img')).toHaveAttribute('src', /icons\/icon-64\.png/)
-  const menu = page.getByRole('button', { name: 'Afficher le sommaire' })
-  if (await menu.isVisible()) {
-    await menu.click()
-    await expect(sidebar).toBeVisible()
-  }
+  // SPEC-90 (Nicolas 2026-12-19) : titre / logo vers la home, plus
+  // l'éditeur ; les 2 boutons de droite sont abandonnés, déconnecté
+  // = Se connecter / Essayer gratuitement comme la home.
+  const brand = page.locator('header a[aria-label="Arduino Block Studio — Accueil"]')
+  await expect(brand).toHaveAttribute('href', '/')
+  const logo = brand.locator('img[data-brand-logo]')
+  await expect(logo).toBeVisible()
+  await expect(logo).toHaveAttribute('src', '/figma-public/pictogramme.png')
+  await expect(page.locator('header [data-docs-login]')).toBeVisible()
+  await expect(page.locator('header [data-docs-user-chip]')).toHaveCount(0)
+  await expect(page.locator('header').getByRole('link', { name: 'Éditeur', exact: true })).toHaveCount(0)
+  await expect(page.locator('header').getByRole('link', { name: 'Documentation', exact: true })).toHaveCount(0)
+  await expect(brand.getByText('Arduino Block', { exact: true })).toBeVisible()
+  await expect(brand.getByText('Studio', { exact: true })).toBeVisible()
+  await expect(brand.getByText('Documentation et référence des blocs')).toBeVisible()
+  await expect(sidebar).toBeVisible()
   const docsSearch = page.getByRole('searchbox', { name: 'Rechercher dans la documentation' })
-  await docsSearch.fill('architecture')
   const docsResults = page.getByRole('navigation', { name: 'Pages de documentation' })
+  await docsSearch.fill('allumer une LED')
+  await expect(docsResults.getByRole('link')).toHaveCount(2)
+  await expect(docsResults.getByRole('link', { name: 'Écrire sur une broche digitale' }))
+    .toHaveAttribute('href', '/docs/guides/allumer-une-led/ecrire/')
+  await expect(docsResults.getByRole('link', { name: 'Configurer une broche (entrée / sortie)' }))
+    .toHaveAttribute('href', '/docs/guides/allumer-une-led/configurer/')
+  await docsSearch.fill('architecture')
   await expect(docsResults.getByRole('link').first()).toBeVisible()
   await expect(docsResults.locator('a[href*="/docs/blocks/"]')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Blocs' }).click()
@@ -73,16 +140,9 @@ test('E2E-DOCS-03: readers can search the whole tree and return to the editor', 
   await expect(results.getByRole('link').first()).toBeVisible()
   await results.getByRole('link').first().click()
   await expect(page.locator('[data-docs-markdown]')).toContainText('EEPROM')
-  await page.getByRole('link', { name: /Éditeur/ }).first().click()
-  await expect(page.locator('#mobile-palette')).toBeAttached()
-  await expect(page.locator('[aria-label="Arduino Block - ICARE Studio"]')).toContainText('Studio')
-  const mobileHeaderMenu = page.locator('#btn-mobile-menu')
-  if (await mobileHeaderMenu.isVisible()) {
-    await mobileHeaderMenu.click()
-    await expect(page.getByRole('menuitem', { name: 'Documentation' })).toBeVisible()
-  } else {
-    await expect(page.getByRole('link', { name: 'Documentation' })).toBeVisible()
-  }
+  // Le titre / logo ramène à la home (plus l'éditeur).
+  await logo.click()
+  await expect(page.locator('h1')).toContainText('Vos idées prennent vie sur Arduino.')
 })
 
 test('E2E-DOCS-04: directory levels are unique and nested correctly in the navigation', async ({ page }) => {
@@ -141,6 +201,9 @@ test('E2E-DOCS-05: Mermaid diagrams support zoom, reset and drag-to-pan without 
   await expect(zoom).toHaveText('125%')
   await diagram.getByRole('button', { name: 'Zoom arrière' }).click()
   await expect(zoom).toHaveText('100%')
+  await diagram.getByRole('button', { name: 'Zoom avant' }).click({ clickCount: 9 })
+  await expect(zoom).toHaveText('745%')
+  await diagram.getByRole('button', { name: 'Réinitialiser la vue' }).click()
   const viewport = diagram.getByRole('region', { name: /Diagramme Mermaid/ })
   await viewport.scrollIntoViewIfNeeded()
   const rect = await viewport.boundingBox()

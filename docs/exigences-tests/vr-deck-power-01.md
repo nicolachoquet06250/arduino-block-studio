@@ -39,4 +39,4 @@ Les assertions couvrent le câblage du cycle de vie et le shader partagé ; un e
 
 ## Références
 
-[Écran Stream Deck](../../vr/src/workshop/streamDeckScreen.ts) · [Écran incurvé](../../vr/src/monitorEditor.ts) · [Shader CRT commun](../../vr/src/monitorShutdown.ts) · [Intégration atelier](../../vr/src/main.ts)
+[Écran Stream Deck](../../vr/app/workshop/streamDeckScreen.ts) · [Écran incurvé](../../vr/app/monitorEditor.ts) · [Shader CRT commun](../../vr/app/monitorShutdown.ts) · [Intégration atelier](../../vr/app/app.vue)

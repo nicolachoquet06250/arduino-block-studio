@@ -18,11 +18,11 @@ Créer, enregistrer, ouvrir, renommer et supprimer plusieurs projets locaux avec
 
 ## Description
 
-Le navigateur conserve les projets via un stockage local versionné. Le blueprint d'un projet comprend l'arbre de blocs et la fonction active. Les projets doivent rester indépendants. Les fichiers importés sont validés avant mutation de l'espace de travail. La bibliothèque locale est limitée à 50 projets et les imports à 2 Mo. La modale « Mes projets », ouverte dans l'en-tête existant, permet la création, l'ouverture, le renommage, la suppression confirmée, l'import et l'export JSON. Chaque modification du workspace est sauvegardée automatiquement. La persistance concerne le blueprint, ses champs et la fonction active ; les commandes Arduino ne sont pas déclenchées par un changement de projet.
+Avec un compte, le navigateur conserve les projets via un stockage local versionné. Le blueprint d'un projet comprend l'arbre de blocs et la fonction active. Les projets doivent rester indépendants. Les fichiers importés sont validés avant mutation de l'espace de travail. La bibliothèque locale est limitée à 50 projets et les imports à 2 Mo. La modale « Mes projets », ouverte dans l'en-tête existant, permet la création, l'ouverture, le renommage, la suppression confirmée, l'import et l'export JSON. Chaque modification du workspace est sauvegardée automatiquement. La persistance concerne le blueprint, ses champs et la fonction active ; les commandes Arduino ne sont pas déclenchées par un changement de projet.
 
 ## Contraintes et limites
 
-Sans compte ni serveur, le stockage reste propre au navigateur. Aucun téléversement de projet n'est effectué. Le navigateur peut refuser les écritures de stockage : l'éditeur affiche alors un message d'erreur. Une bibliothèque locale invalide n'est pas écrasée automatiquement.
+Sans compte, la démo conserve les projets uniquement en mémoire. Elle ne lit ni ne modifie les projets locaux et ne permet pas l’export JSON. Pour un compte connecté, la copie locale reste disponible en cas de perte du réseau. Le navigateur peut refuser les écritures de stockage : l'éditeur affiche alors un message d'erreur. Une bibliothèque locale invalide n'est pas écrasée automatiquement.
 
 ## Validation
 
@@ -30,4 +30,4 @@ Tests unitaires dans `tests/unit/projects.test.ts` : sérialisation, validation 
 
 ## Références
 
-[Store workspace](../../src/stores/workspace.ts) · [Interface](../../src/App.vue)
+[Store workspace](../../app/stores/workspace.ts) · [Interface](../../app/pages/editor.vue)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createExample } from '../../src/data/examples'
+import { createExample } from '../../shared/data/examples'
 import { cycleField, editableFields, fieldLabel, flattenBlocks, paginateText, wiringSummary } from '../../vr/src/projection'
 
 describe('projection VR du modèle ArduinoBlock Studio', () => {

@@ -30,6 +30,6 @@ Critères automatiques : E2E-D01, E2E-R01, E2E-R11, E2E-D15.
 
 ## Références
 
-- [`src/App.vue`](../../src/App.vue)
-- [`src/components/WorkspaceCanvas.vue`](../../src/components/WorkspaceCanvas.vue)
-- [`src/components/AppHeader.vue`](../../src/components/AppHeader.vue)
+- [`app/pages/editor.vue`](../../app/pages/editor.vue)
+- [`app/components/WorkspaceCanvas.vue`](../../app/components/WorkspaceCanvas.vue)
+- [`app/components/AppHeader.vue`](../../app/components/AppHeader.vue)

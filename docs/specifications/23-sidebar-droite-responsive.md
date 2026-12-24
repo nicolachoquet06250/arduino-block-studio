@@ -32,5 +32,5 @@ Critères automatiques : E2E-R02, E2E-R04, E2E-R05, E2E-R06, E2E-R09, E2E-R10.
 
 ## Références
 
-- [`src/App.vue`](../../src/App.vue)
-- [`src/components/RightSidebar.vue`](../../src/components/RightSidebar.vue)
+- [`app/pages/editor.vue`](../../app/pages/editor.vue)
+- [`app/components/RightSidebar.vue`](../../app/components/RightSidebar.vue)

@@ -1,9 +1,10 @@
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import AppHeader from '@/components/AppHeader.vue'
-import ProjectsModal from '@/components/ProjectsModal.vue'
-import { useProjectsStore } from '@/stores/projects'
+import AppHeader from '~/components/AppHeader.vue'
+import ProjectsModal from '~/components/ProjectsModal.vue'
+import { useProjectsStore } from '~/stores/projects'
 
 beforeEach(() => {
   localStorage.clear()
@@ -14,6 +15,7 @@ describe('SPEC-56: interface de gestion des projets', () => {
   it('ouvre la modale depuis le header sans déplacer Simuler et Compiler', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
+    useEditorAccessStore().setConnected('decouverte', false)
     const projects = useProjectsStore()
     projects.initialize()
     const header = mount(AppHeader, { global: { plugins: [pinia] } })

@@ -3,14 +3,14 @@ id: "SPEC-72"
 titre: "Atelier immersif ArduinoBlock Studio avec Meta IWSDK"
 type: "specification"
 statut: "prototype"
-mise_a_jour: "2026-10-20"
+mise_a_jour: "2026-12-23"
 ---
 
 # Atelier immersif ArduinoBlock Studio avec Meta IWSDK
 
 ## Contexte
 
-L'application 2D de référence repose sur Vue 3, Pinia et Vite 6. La version immersive conserve le modèle `Block`, la bibliothèque locale `StudioProject`, les règles de câblage et le générateur C++ grâce à la réutilisation de services existants. La branche de développement n'est pas fusionnée sur `main`.
+L'application 2D de référence repose sur Nuxt 4, Vue 3 et Pinia. La version immersive conserve le modèle `Block`, la bibliothèque locale `StudioProject`, les règles de câblage et le générateur C++ grâce à la réutilisation de services existants.
 
 ## Objectifs
 
@@ -38,9 +38,11 @@ Le modèle FBX d'origine est un prérequis strict des builds : `vr/scripts/check
 
 ### Données et règles métier
 
-Le stockage `localStorage` est réutilisé lorsque le client VR et l'éditeur 2D sont servis depuis la même origine. Les types de blocs, valeurs, contraintes et champs conservent leurs définitions dans `src/data/blocks.ts` et `src/types/blocks.ts`. Les projections spatiales n'altèrent pas les sources.
+Le stockage `localStorage` est réutilisé lorsque le client VR et l'éditeur 2D sont servis depuis la même origine. Les types de blocs, valeurs, contraintes et champs conservent leurs définitions dans `shared/data/blocks.ts` et `shared/types/blocks.ts`. Les projections spatiales n'altèrent pas les sources.
 
-### Déploiement conjoint sur GitHub Pages
+### Distribution VR et ancien assemblage GitHub Pages
+
+Le [build Vite de la VR](../../vr/vite.config.ts) est indépendant de `npm run build` pour Nuxt. Le scénario ci-dessous décrit le [workflow statique](../../.github/workflows/coverage.yml). Le déploiement SaaS suit [ADR-0034](../adr/0034-deploiement-staging-tag-production-sans-tag.md) et ne garantit pas la disponibilité de cet assemblage.
 
 Le build VR est produit séparément dans `dist-vr/` afin d'isoler ses dépendances IWSDK. Le pipeline rassemble la distribution principale `dist/` et les ressources VR à l'emplacement `dist/vr/` au sein d'un artefact GitHub Pages unifié. La configuration Vite VR utilise la base de production `/arduino-block-studio/vr/` et conserve une base relative en développement ; tous les fichiers référencés par l'index VR sont vérifiés avant publication.
 

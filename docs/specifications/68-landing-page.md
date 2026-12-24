@@ -3,95 +3,76 @@ id: "SPEC-68"
 titre: "Landing page commerciale, page d'accueil du site"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-12-11"
+mise_a_jour: "2026-12-23"
 ---
 
 # Landing page commerciale, page d'accueil du site
 
 ## Contexte
 
-ArduinoBlock Studio n'avait pas de page d'accueil : la racine du site ouvrait directement
-l'éditeur. Pour commercialiser la plateforme sous forme de SaaS, il faut une page qui
-présente le produit, ses fonctionnalités et ses offres, et qui renvoie vers l'éditeur.
-Les maquettes validées déclinent la même page en clair et en sombre, sur ordinateur, tablette et mobile.
+La page d’accueil présente la programmation par blocs, la simulation, le câblage et les abonnements ArduinoBlock Studio.
+Les maquettes Figma décrivent l’accueil sur ordinateur, la version mobile et la présentation du tarif annuel. Les cadres correspondants sont 3:2, 3:304 et 3:451 [en clair](https://www.figma.com/design/sP4LQxKBlgLJ14WOjWWbs3?node-id=0-1), puis 14:3940, 14:4241 et 14:4388 [en sombre](https://www.figma.com/design/sP4LQxKBlgLJ14WOjWWbs3?node-id=14-3939).
 
 ## Objectifs
 
-Servir la landing page sur la racine du site, déplacer l'éditeur sur `/editor`, et faire
-pointer tous les appels à l'action vers l'éditeur, sans alourdir le bundle initial de
-l'éditeur et sans casser les routes `/docs` ni le déploiement GitHub Pages.
+Permettre de découvrir le produit, d’essayer l’éditeur sans inscription et de comparer les offres.
+Donner aux utilisateurs connectés un accès direct à leurs projets et à la gestion de leur abonnement.
 
 ## Description
 
-### Comportement
+### Navigation et présentation
 
-- La racine du site (base seule, avec ou sans slash final) sert `LandingPage.vue`, chargée
-  en lazy comme `DocsPage.vue` ; le bundle initial de l'éditeur ne grossit pas.
-- `base + 'editor'` et `base + 'editor/'` servent l'éditeur actuel (`App`) ; `base + 'docs'`
-  sert la documentation, inchangé ; tout autre chemin retombe sur la landing page.
-- Le hero « Vos idées prennent vie sur Arduino. » présente les blocs, la simulation et
-  la programmation de la carte. Il combine une capture réelle de l’éditeur et une
-  illustration décorative de carte Arduino et de LED.
-- « Fonctionnalités » pointe vers la section « Des blocs au circuit » de la même page.
-  « Documentation » ouvre `/docs/`. « Essayer gratuitement » et « Éditeur gratuit »
-  ouvrent `/editor/`. Les boutons « Essayer gratuitement » sont compacts, avec
-  une zone interactive d’au moins 44 px de haut.
-- La section « Visualisez vos branchements » montre la capture réelle du câblage, en relief
-  avec une légère inclinaison inverse à celle du hero. Les deux liens de câblage ouvrent
-  `/editor/?mode=wiring` directement dans le mode correspondant. La disposition sur tablette
-  et mobile est verticale ; sur mobile, un menu repliable donne accès aux mêmes liens.
-- Le sélecteur de thème a trois crans illustrés en SVG : Clair (soleil) à gauche,
-  Système (écran, choix par défaut) au centre et Sombre (lune) à droite. Les trois
-  options sont nommées pour les lecteurs d’écran et utilisables au clavier ou au toucher.
-  Le carré glisse vers le nouveau cran en 180 ms, sans retarder le thème appliqué.
-  Avec `prefers-reduced-motion: reduce`, le carré se repositionne immédiatement.
-  En mode Système, le thème suit `prefers-color-scheme` en direct sans déplacer le carré.
-  Clair et Sombre sont mémorisés localement pour la landing uniquement.
-  Revenir à Système supprime cette préférence. Si le navigateur refuse le stockage,
-  le choix fonctionne pour la visite en cours. Aucun compte n’est requis.
-- La dernière section distingue l’éditeur gratuit des « Offres à venir ». Elle ne présente
-  ni tarif contractuel, ni abonnement disponible, ni bouton de paiement.
-- Les liens internes qui supposaient que la racine était l'éditeur sont mis à jour :
-  `editorHref` (`src/services/docsCatalog.ts`) vaut désormais `base + 'editor/'`, donc
-  les liens « Éditeur » de `DocsPage.vue` renvoient vers `/editor`. Le bouton
-  « Éditeur 2D complet » du panneau VR vise aussi `/editor/` à côté de la base VR
-  (`vr/src/editorUrl.ts`, `VITE_EDITOR_URL` prioritaire si définie).
-- Les métadonnées sociales suivent le déménagement : la racine porte les métadonnées de
-  la landing (`landingSocialMetadata`), `/editor/` celles de l'éditeur
-  (`editorSocialMetadata`, URL canonique `…/arduino-block-studio/editor/`).
+- Nuxt sert l’accueil sur `/` avec `app/pages/index.vue`. L’éditeur garde sa route `/editor/` et la documentation sa route `/docs/`.
+- L’en-tête propose « Fonctionnalités » vers `#fonctionnalites`, « Tarifs » vers `#tarifs` et « Documentation » vers `/docs/`. Le pied de page conserve le lien vers la documentation et les pages légales.
+- Sous « Vos idées prennent vie sur Arduino. », l’illustration associe une capture de l’éditeur et une carte Uno R3. La section « Des blocs au circuit » détaille la création du programme, la simulation et le téléversement depuis un navigateur compatible.
+- Le bouton « Voir le câblage » cible `#cablage`. Dans « Visualisez vos branchements », la capture cliquable porte le nom accessible « Ouvrir l’éditeur de câblage » et ouvre `/editor/?demo=1&mode=wiring`.
+- À 1 440 px de large, l’en-tête mesure 88 px de haut, le titre est en 56 px et le bouton principal mesure 52 px de haut.
+- À 390 px de large, l’en-tête mesure 140 px de haut et le titre est en 34 px. Les boutons occupent la largeur disponible entre deux marges de 24 px. Le bouton principal mesure 42 px de haut. Jusqu’à 800 px, le menu repliable donne accès à la navigation et au choix du thème.
+- Le logo de l’accueil et des abonnements mesure 44 × 44 px, le titre de la marque 17 px, y compris sur mobile ([SPEC-91](91-marque-unique-suffixe-titre-dashboard-ssr.md)).
 
-### Données et règles métier
+### Parcours selon la session
 
-- Les tarifs affichés sont des propositions commerciales ; ils ne déclenchent aucun
-  paiement et ne sont reliés à aucun système d'abonnement.
-- Les captures `public/landing/editor-screenshot.png` et
-  `public/landing/wiring-screenshot.png` sont des actifs statiques versionnés ;
-  toute évolution visible de l'éditeur qui rendrait une capture trompeuse doit
-  s'accompagner de sa mise à jour.
+- Sans session, le bouton « Essayer gratuitement » de l’en-tête mène à `/connexion`. Celui de l’introduction ouvre `/editor/?demo=1`. Le message « Sans compte · Sans installation » accompagne l’introduction sur mobile dans les deux thèmes et sur ordinateur en thème sombre.
+- La démo permet de manipuler les blocs et le câblage, de simuler et de déboguer. La sauvegarde, la copie du code, les exports, la compilation et le téléversement sont désactivés ([ADR-0032](../adr/0032-editeur-demo-deconnecte-droits-plan.md)).
+- Après connexion, la vignette du profil remplace les actions de connexion. Le pseudo pointe vers `/dashboard/profil` et la déconnexion reste accessible. La vignette s’adapte à la place disponible jusqu’à 280 px. Un pseudo long est tronqué visuellement avec le texte entier dans l’attribut `title`.
+- « Créer un projet » ouvre le formulaire de création via `/dashboard/projets#nouveau-projet`. Le lien « Voir le câblage » et la mention « Sans compte · Sans installation » disparaissent. La capture de câblage reste cliquable. Les droits de l’éditeur dépendent du plan réel.
 
-### Erreurs et cas limites
+### Tarifs et FAQ
 
-- Un chemin inconnu sert la landing page (retombée SPA via `dist/404.html`, comme avant
-  pour l'éditeur) ; la page 404 conserve ses métadonnées `noindex`.
-- Si la capture ou le logo est absent du build, la page reste lisible : les images
-  portent un texte alternatif et le contenu textuel ne dépend pas d'elles.
+- Le composant `app/components/landing/PricingSection.vue` affiche les offres Découverte, Maker et Classe & Pro. Maker porte le badge « Le plus choisi ». Le comparatif détaillé indique notamment les quotas de projets et d’historique.
+- Le sélecteur Mensuel / Annuel met à jour le prix mensuel, le montant facturé et la période présélectionnée dans les liens. Les cartes utilisent les prix de `/api/pricing` pour les deux périodes, sans récapitulatif supplémentaire en annuel. La remise commune est affichée quand elle s’applique aux deux offres payantes.
+- Les liens mènent à l’inscription ou à la gestion de l’abonnement selon la session. Le bouton du plan et de la période en cours est désactivé. L’éligibilité à l’essai dépend du compte.
+- L’accueil déconnecté présente quatre réponses ouvertes et repliables indépendamment. Les abonnés payants voient aussi les modalités du changement de plan et du prorata. Sur `/abonnements`, les cinq questions forment un accordéon exclusif.
+
+### Thème et accessibilité
+
+Les trois options « Clair », « Système » et « Sombre » sont illustrées par des SVG et utilisables au clavier ou au toucher. Le sélecteur de l’en-tête et celui du menu mobile sont synchronisés. Une seule instance est visible et accessible à la fois.
+
+Par défaut, « Système » suit les changements de `prefers-color-scheme` sans déplacer le témoin. Une action manuelle applique le thème immédiatement et déplace le témoin en 180 ms, sans transition si la réduction des animations est demandée. `app/composables/usePublicTheme.ts` mémorise les choix clair et sombre sur l’accueil et les abonnements. Revenir à « Système » efface la préférence. Si le navigateur refuse le stockage, le choix reste valable pour la visite en cours.
+
+En sombre, l’en-tête, l’introduction et les tarifs reprennent le fond de page `#0a0f1e`. La section « Des blocs au circuit » affiche trois étapes numérotées sur le même fond `#0b1220` que la période de facturation sélectionnée. Le bouton principal affiche du texte blanc sur `#00979d`.
+
+- Au-delà de 800 px, « prennent vie » apparaît en `#14b8a6` dans le titre blanc.
+- Jusqu’à 800 px, le titre reste entièrement blanc. Le lien de câblage affiche « Ouvrir l’éditeur de câblage → » sous la capture.
+
+En clair, l’introduction conserve son fond `#eef7f5`. Le libellé sous la capture reste masqué à toutes les largeurs.
+
+Dans les deux thèmes, une ligne turquoise avec un losange central sépare le câblage des tarifs, sans texte ni bouton.
 
 ## Contraintes et limites
 
-Le routage reste par `pathname` dans `src/main.ts`, sans vue-router, en suivant le
-pattern `/docs`. Le plugin Vite `staticDocsRoutes` émet en plus `dist/editor/index.html`
-pour que `/editor/` fonctionne en accès direct sur GitHub Pages. La branche `gh-pages`
-publie `dist/` tel que construit ; aucune réécriture serveur n'est disponible.
+- La page reste utilisable à 320 px sans défilement horizontal, y compris avec un pseudo long.
+- Les visuels du produit sont versionnés dans `public/landing/` et `public/figma-public/`. Les captures de l’éditeur et du câblage comportent une alternative textuelle. Une évolution de l’éditeur qui les rendrait trompeuses doit s’accompagner de leur mise à jour.
+- Le HTML initial de la racine contient les métadonnées sociales. Le chargement de l’éditeur reste séparé.
+- Les liens internes vers l’éditeur conservent la route `/editor/` dans `app/services/docsCatalog.ts` et `vr/src/editorUrl.ts`, avec priorité à `VITE_EDITOR_URL` pour la VR.
 
 ## Validation
 
-Tests composants (`tests/components/landingPage.test.ts`) : titre, logo, capture, et
-surtout les `href` des appels à l'action vers `/editor`. Test E2E
-(`tests/e2e/landing.spec.ts`) : métadonnées Open Graph de la racine et de `/editor/`,
-rendu de la landing, clic vers l'éditeur. Les specs E2E existantes naviguent désormais
-vers `editor/` au lieu de `/`. Commandes : `test:requirements:check`, `typecheck`,
-`test:components`, `test:coverage`, `build` et E2E.
+Les tests de composants vérifient les contenus, les destinations, les variantes de session, les tarifs et le choix du thème.
+Playwright vérifie les dimensions sur ordinateur et mobile, les largeurs intermédiaires, la navigation par ancre, l’entrée dans l’éditeur, les couleurs et les éléments propres au thème sombre, le comparatif et les droits des comptes.
+
+Exécuter `npm run test:requirements:check`, `npm run typecheck`, `npm run test:components`, `npm run test:coverage`, `npm run build` et `npm run test:e2e`.
 
 ## Références
 
-[`LandingPage.vue`](../../src/components/LandingPage.vue) · [`main.ts`](../../src/main.ts) · [`docsCatalog.ts`](../../src/services/docsCatalog.ts) · [`socialMetadata.ts`](../../src/services/socialMetadata.ts) · [`vite.config.ts`](../../vite.config.ts) · [ADR-0023](../adr/0023-landing-page-accueil-editor.md) · [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts) · [`tests/e2e/landing.spec.ts`](../../tests/e2e/landing.spec.ts)
+[Accueil](../../app/pages/index.vue) · [Abonnements](../../app/pages/abonnements.vue) · [Tarifs](../../app/components/landing/PricingSection.vue) · [Thème](../../app/composables/usePublicTheme.ts) · [Métadonnées](../../shared/services/socialMetadata.ts) · [ADR-0023](../adr/0023-landing-page-accueil-editor.md) · [Tests de composants](../../tests/components/landingPage.test.ts) · [Parcours d’accueil](../../tests/e2e/landing.spec.ts) · [Parcours SaaS](../../tests/e2e/saasSmoke.spec.ts)

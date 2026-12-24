@@ -39,4 +39,4 @@ La validation DOM n'émule pas un casque physique ni les interactions WebGL sur 
 
 ## Références
 
-[Navigation navigateur](../../vr/src/browserNavigation.ts) · [Entrée VR](../../vr/index.html) · [Tests](../../tests/unit/vrBrowserNavigation.test.ts)
+[Navigation navigateur](../../vr/app/browserNavigation.ts) · [Entrée VR](../../vr/index.html) · [Tests](../../tests/unit/vrBrowserNavigation.test.ts)

@@ -36,7 +36,11 @@ export async function openCodeTab(page: Page) {
 }
 
 /** Chromium native touch input rather than HTML5 DnD or synthesized mouse events. */
-export async function touchDrag(page: Page, source: Locator, target: Locator, opts: { toX?: number; toY?: number } = {}) {
+export async function touchDrag(page: Page, source: Locator, target: Locator, opts: {
+  toX?: number
+  toY?: number
+  beforeRelease?: () => Promise<void>
+} = {}) {
   await source.scrollIntoViewIfNeeded()
   const s = await source.boundingBox()
   const d = await target.boundingBox()
@@ -61,6 +65,20 @@ export async function touchDrag(page: Page, source: Locator, target: Locator, op
       await page.waitForTimeout(20)
     }
     await page.waitForTimeout(50)
+    await opts.beforeRelease?.()
     await client.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] })
   } finally { await client.detach() }
+}
+
+/**
+ * Connexion dev par l'API (cookies partagés avec le contexte navigateur).
+ * Déconnecté = mode démo (compilation/téléversement désactivés, demande
+ * Nicolas 2026-12-17) : les specs qui compilent/téléversent/importent
+ * doivent être connectées avec un plan qui l'autorise (Marie = Maker).
+ */
+export async function loginDev(page: Page, email = 'marie@exemple.fr', label = 'Maker') {
+  const response = await page.request.post('api/auth/login', {
+    data: { email, password: `${label}!${2026}` },
+  })
+  expect(response.ok(), `connexion dev ${email}`).toBeTruthy()
 }

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import { builtinType, makeBuiltin } from '@/services/builtins'
-import { generateArduinoCode } from '@/services/arduinoCode'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import { builtinType, makeBuiltin } from '~/services/builtins'
+import { generateArduinoCode } from '~/services/arduinoCode'
 
 beforeEach(() => setActivePinia(createPinia()))
 

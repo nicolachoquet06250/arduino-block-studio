@@ -3,7 +3,7 @@ id: "SPEC68-LANDING-U09"
 titre: "Exigence de test — COMP-LANDING-06"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-12-11
+mise_a_jour: 2026-12-22
 ---
 
 # Exigence de test — COMP-LANDING-06
@@ -18,8 +18,8 @@ Vérifier le comportement défini par SPEC-68.
 
 ## Description
 
-Système est le défaut ; les choix manuels persistent et le retour à Système efface la préférence.
-Les radios Clair, Système et Sombre sont dans cet ordre et affichent trois SVG.
+Système est le choix par défaut. Les choix manuels persistent et le retour à Système efface la préférence.
+Les boutons radio Clair, Système et Sombre utilisent dans cet ordre les icônes SVG décoratives de la maquette.
 
 - Fichier de test : [`tests/components/landingPage.test.ts`](../../tests/components/landingPage.test.ts)
 - Nom / identification : `COMP-LANDING-06: defaults to System, persists overrides and clears them on return to System`

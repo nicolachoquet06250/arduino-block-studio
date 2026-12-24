@@ -1,5 +1,5 @@
-import { blockDefinitions } from '@/data/blocks'
-import type { Block, BlockKey, FieldDefinition, FieldValue } from '@/types/blocks'
+import { blockDefinitions } from '#shared/data/blocks'
+import type { Block, BlockKey, FieldDefinition, FieldValue } from '#shared/types/blocks'
 
 export interface VrBlockEntry {
   id: string

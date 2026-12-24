@@ -39,4 +39,4 @@ Le test DOM ne simule pas la physique IWSDK ; les contrôles réels des chargeme
 
 ## Références
 
-[Bouton navigateur](../../vr/src/workshop/browserChairToggle.ts) · [Atelier](../../vr/src/main.ts) · [Tests](../../tests/unit/vrBrowserNavigation.test.ts)
+[Bouton navigateur](../../vr/app/workshop/browserChairToggle.ts) · [Atelier](../../vr/app/app.vue) · [Tests](../../tests/unit/vrBrowserNavigation.test.ts)

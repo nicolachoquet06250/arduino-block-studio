@@ -1,12 +1,12 @@
 ---
 id: "E2E-DOCS-03"
-titre: "Exigence de test — readers can search the whole tree and return to the editor"
+titre: "Exigence de test — readers can search the whole tree and return home via the brand"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-17
+mise_a_jour: 2026-12-22
 ---
 
-# Exigence de test — readers can search the whole tree and return to the editor
+# Exigence de test — readers can search the whole tree and return home via the brand
 
 ## Contexte
 
@@ -14,15 +14,15 @@ La documentation Markdown du projet est exposée publiquement sur les routes du 
 
 ## Objectifs
 
-Valider automatiquement : readers can search the whole tree and return to the editor.
+Valider automatiquement : readers can search the whole tree and return home via the brand.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/docs.spec.ts`](../../tests/e2e/docs.spec.ts)
-- Nom / identification : `E2E-DOCS-03: readers can search the whole tree and return to the editor`
-- Résultat attendu : sur chaque profil responsive, le bandeau de documentation montre « Arduino Block Doc » avec le pictogramme officiel et rend le mot « Doc » réellement visible, y compris sur mobile ; la recherche fonctionne et le retour vers l’éditeur rétablit « Arduino Block Studio ». 
+- Nom / identification : `E2E-DOCS-03: readers can search the whole tree and return home via the brand`
+- L’en-tête affiche le pictogramme de l’accueil à gauche du titre « Arduino Block Studio » et du sous-titre « Documentation et référence des blocs ». Le sommaire de l’accueil est directement accessible sur tous les écrans. La recherche « allumer une LED » renvoie les deux guides de configuration et d’écriture sur une broche. Depuis une fiche, un clic sur le pictogramme ramène à l’accueil du site.
 
 ## Contraintes et limites
 

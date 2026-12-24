@@ -3,7 +3,7 @@ id: "TEST-PALETTE-03"
 titre: "Exigence de test — expands families and manages persistent favorites independently from block cards"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-17"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — expands families and manages persistent favorites independently from block cards
@@ -14,7 +14,7 @@ Nouvelle navigation hiérarchique de la palette d'ArduinoBlock Studio.
 
 ## Objectifs
 
-Vérifier familles pliables, filtres, favoris locaux et couleurs de blocs inchangées.
+Vérifier le dépliage des familles et la persistance des favoris. Le raccourci « Favoris » doit fermer le panneau de gestion et afficher les blocs choisis avec leurs attributs de couleur.
 
 ## Description
 

@@ -1,10 +1,14 @@
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import RightSidebar from '@/components/RightSidebar.vue'
-import { useUiStore } from '@/stores/ui'
+import RightSidebar from '~/components/RightSidebar.vue'
+import { useUiStore } from '~/stores/ui'
 
-beforeEach(() => setActivePinia(createPinia()))
+beforeEach(() => {
+  setActivePinia(createPinia())
+  useEditorAccessStore().setConnected('decouverte', false)
+})
 
 describe('SPEC-58: panneau série physique', () => {
   it('intègre un onglet USB distinct de la simulation et du C++', async () => {

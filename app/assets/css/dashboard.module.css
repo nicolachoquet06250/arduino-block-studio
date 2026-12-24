@@ -1,0 +1,86 @@
+/* Espaces client et administration. SaasShell applique le thème du compte. */
+.dashboard {
+  --saas-bg:var(--bg);
+  --saas-card:var(--surface);
+  --saas-fg:var(--fg);
+  --saas-muted:var(--subtle);
+  --saas-label:light-dark(#475569,#e8eef7);
+  --saas-input:light-dark(#fff,#0f172a);
+  --saas-input-line:var(--line);
+  --saas-link:light-dark(#00737a,#5eead4);
+  --saas-error:light-dark(#b91c1c,#fca5a5);
+  --saas-line:light-dark(#e2e8f0,#263449);
+  --saas-primary:#00979d;
+  --saas-on-primary:#fff;
+  --dash-accent:var(--saas-primary);
+  --dash-on-accent:var(--saas-on-primary);
+  --dash-soft:light-dark(#e0f2f2,#0f3a3d);
+  --dash-border:light-dark(#cbd5e1,#2c3d59);
+  --dash-divider:light-dark(#e2e8f0,#1b2740);
+  --dash-header:light-dark(#fff,#0b1220);
+  --dash-sidebar:light-dark(#eef4f6,#0b1220);
+  display:flex;
+  flex-direction:column;
+  min-height:100svh;
+  font-size:14px;
+  overflow-wrap:anywhere;
+}
+.dashboard :where(button, a, select) { cursor:pointer; }
+@media (prefers-contrast: more) {
+  .dashboard { --saas-primary:#00737a; --saas-muted:var(--saas-fg); }
+}
+.dashboard :where(button:disabled, input:disabled, select:disabled) { opacity:.62; cursor:not-allowed; }
+.dashboard :where(input:not([type="checkbox"],[type="radio"]), select, textarea) {
+  width:100%; min-width:0; border:1px solid var(--saas-input-line); background:var(--saas-input);
+  border-radius:8px; padding:11px 14px; color:var(--saas-fg); font-size:14px; font-weight:400;
+}
+.dashboard :where(input,textarea)::placeholder { color:var(--saas-muted); opacity:1; }
+.dashboard :where(input[type=checkbox],input[type=radio]) { accent-color:var(--saas-primary); }
+:where(.dashboard) a { color:var(--saas-link); }
+.stack, .panel { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; min-width:0; }
+.stack { gap:24px; }
+.panel { padding:28px; gap:16px; border-radius:16px; border:1px solid var(--saas-line); background:var(--saas-card); }
+.pageTitle { font-size:30px; line-height:1.4; font-weight:800; }
+.title { font-size:17px; line-height:1.4; font-weight:700; }
+.subtitle { margin-top:4px; font-size:14px; color:var(--saas-muted); }
+.muted { font-size:13px; color:var(--saas-muted); }
+.title + .muted { margin-top:2px; }
+.actions,.row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.row { justify-content:space-between; gap:16px; }
+.primary,.secondary {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; max-width:100%;
+  border-radius:10px; padding:11px 20px; font-size:14px; font-weight:600; line-height:20px;
+  text-align:center; text-decoration:none; min-height:42px; user-select:none;
+}
+.primary { background:var(--dash-accent); color:var(--dash-on-accent); }
+.secondary { border:1px solid var(--dash-border); color:var(--saas-fg); }
+.primary:hover:not(:disabled) { background:#00737a; }
+.secondary:hover:not(:disabled) { background:var(--dash-soft); border-color:var(--saas-link); }
+.link { font-weight:600; color:var(--saas-link); text-decoration:none; }
+.link:hover { text-decoration:underline; text-underline-offset:3px; }
+.badge,.success {
+  display:inline-flex; align-items:center; justify-content:center; width:fit-content;
+  font-weight:600; font-size:11px; line-height:15px; padding:4px 10px; border-radius:999px;
+  color:var(--saas-link); background:var(--dash-soft);
+}
+.success { background:light-dark(#dcfce7,#052e16); color:light-dark(#166534,#86efac); }
+.field { display:grid; align-content:start; min-width:0; gap:6px; font-size:12px; font-weight:600; color:var(--saas-muted); }
+.info,.error { padding:12px 16px; border-radius:10px; font-weight:600; }
+.info { color:var(--saas-link); background:var(--dash-soft); }
+.error { color:var(--saas-error); background:light-dark(#fef2f2,#2a1416); }
+.list { display:grid; min-width:0; }
+.list > li { padding:14px 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; }
+.list > li + li { border-top:1px solid var(--dash-divider); }
+@media (max-width:800px) {
+  .dashboard { padding-bottom:calc(68px + env(safe-area-inset-bottom)); }
+  .stack { gap:14px; }
+  .panel { padding:16px; gap:12px; }
+  .pageTitle { font-size:24px; }
+  .title { font-size:16px; }
+  .subtitle { font-size:13px; }
+  .actions,.row { gap:10px; }
+  .primary,.secondary { padding:13px 16px; border-radius:12px; min-height:46px; }
+  .secondary { border-color:var(--saas-line); background:var(--saas-card); }
+  .badge,.success { padding-inline:9px; }
+  .list > li { gap:8px; padding-block:12px; }
+}

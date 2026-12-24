@@ -21,8 +21,8 @@ for (const role of roles) {
   required.push(`.claude/agents/${role}.md`, `.github/agents/${role}.agent.md`)
 }
 for (const skill of skills) required.push(`.agents/skills/${skill}/SKILL.md`)
-const scoped = ['src/components', 'src/composables', 'src/data', 'src/services',
-  'src/stores', 'src/styles', 'src/types', 'tests', 'docs']
+const scoped = ['app/components', 'app/composables', 'shared/data', 'app/services',
+  'app/stores', 'app/assets/css', 'shared/types', 'tests', 'docs']
 for (const path of scoped) required.push(`${path}/AGENTS.md`)
 for (const path of required) req(existsSync(resolve(root, path)), `Fichier manquant: ${path}`)
 req(read('CLAUDE.md').includes('@AGENTS.md'), 'CLAUDE.md doit importer AGENTS.md avec @AGENTS.md')
@@ -35,7 +35,7 @@ function files(directory) {
     return item.isDirectory() ? files(path) : item.isFile() ? [path] : []
   })
 }
-const all = files(root).filter(path => !path.includes('/node_modules/') && !path.includes('/dist/') && !path.includes('/coverage/'))
+const all = files(root).filter(path => !path.includes('/node_modules/') && !path.includes('/dist/') && !path.includes('/coverage/') && !path.includes('/.output/') && !path.includes('/.nuxt/') && !path.includes('/.data/') && !path.includes('/public/arduino-toolchain/'))
 const markdowns = all.filter(path => /\.mdc?$|\.agent\.md$/.test(path))
 const names = new Set()
 for (const file of markdowns) {
@@ -65,7 +65,7 @@ for (const file of markdowns) {
 }
 
 // Verify key referenced implementation paths; don't rewrite src code.
-for (const path of ['src/types/blocks.ts','src/data/blocks.ts','src/stores/workspace.ts',
- 'src/stores/simulator.ts','src/services/arduinoCode.ts','src/composables/useSimulationClock.ts',
- 'tests/unit/workspace.test.ts','tests/components/components.test.ts','tests/components/cssModules.test.ts','tests/e2e/desktop.spec.ts','vite.config.ts']) req(existsSync(resolve(root,path)), `Source absente : ${path}`)
+for (const path of ['shared/types/blocks.ts','shared/data/blocks.ts','app/stores/workspace.ts',
+ 'app/stores/simulator.ts','app/services/arduinoCode.ts','app/composables/useSimulationClock.ts',
+ 'tests/unit/workspace.test.ts','tests/components/components.test.ts','tests/components/cssModules.test.ts','tests/e2e/desktop.spec.ts','nuxt.config.ts','vitest.config.ts']) req(existsSync(resolve(root,path)), `Source absente : ${path}`)
 console.log(`Agent configuration validée : ${required.length} fichiers requis, ${markdowns.length} Markdown, ${roles.length} profils/plateforme, ${skills.length} skills.`)

@@ -40,4 +40,4 @@ Unit tests, composants Vue, Playwright E2E, vérification de traçabilité et co
 
 ## Références
 
-[Modèle](../../src/types/blocks.ts) · [Store](../../src/stores/workspace.ts) · [UI](../../src/components/WorkspaceCanvas.vue) · [Générateur](../../src/services/arduinoCode.ts) · [Simulateur](../../src/stores/simulator.ts)
+[Modèle](../../shared/types/blocks.ts) · [Store](../../app/stores/workspace.ts) · [UI](../../app/components/WorkspaceCanvas.vue) · [Générateur](../../app/services/arduinoCode.ts) · [Simulateur](../../app/stores/simulator.ts)

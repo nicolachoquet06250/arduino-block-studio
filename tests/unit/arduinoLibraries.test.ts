@@ -1,13 +1,14 @@
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { arduinoLibraries, normalizeArduinoLibraries, libraryHeaders } from '@/services/arduinoLibraries'
-import { useProjectsStore } from '@/stores/projects'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { generateBlockCodeMap } from '@/services/codeMap'
-import { parseProjectFile } from '@/services/projects'
+import { arduinoLibraries, normalizeArduinoLibraries, libraryHeaders } from '~/services/arduinoLibraries'
+import { useProjectsStore } from '~/stores/projects'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { generateBlockCodeMap } from '~/services/codeMap'
+import { parseProjectFile } from '~/services/projects'
 
-beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
+beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()); useEditorAccessStore().setConnected('decouverte', false) })
 describe('SPEC-63: bibliothèques AVR disponibles', () => {
   it('expose un catalogue limité aux bibliothèques connues et refuse les ids arbitraires', () => {
     expect(arduinoLibraries.map(lib => lib.id)).toEqual(['wire','servo','ledcontrol','math'])

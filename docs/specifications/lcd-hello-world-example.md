@@ -30,4 +30,4 @@ Vérifier le chargement dans le menu, l’arbre des blocs, le C++ généré, la 
 
 ## Références
 
-`src/data/examples.ts` · `src/types/blocks.ts` · `src/components/AppHeader.vue` · `src/services/arduinoCode.ts` · `src/stores/simulator.ts`
+`shared/data/examples.ts` · `shared/types/blocks.ts` · `app/components/AppHeader.vue` · `app/services/arduinoCode.ts` · `app/stores/simulator.ts`

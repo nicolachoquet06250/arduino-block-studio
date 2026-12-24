@@ -3,7 +3,7 @@ id: "SPEC-65"
 titre: "Navigation du header responsive"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-19"
+mise_a_jour: "2026-12-23"
 ---
 
 # Navigation du header responsive
@@ -20,6 +20,8 @@ Regrouper les outils sans déplacer les actions principales et sans modifier les
 
 ### Comportement
 
+- Le logo et le titre de l’éditeur ramènent à l’accueil. La marque s’affiche sans numéro de version.
+
 - Sur desktop, **Projet** contient le gestionnaire **Projets** et un sous-menu **Exemples** présentant les exemples existants ; **Outils** regroupe **Câblage**, **Bibliothèques** et **Débogage** ; **Documentation** demeure un accès direct.
 - **Simuler / Arrêter**, **Compiler**, **Arduino USB** et **Effacer** restent accessibles directement depuis le header, dans leur ordre original. Le bouton USB garde son libellé sur une ligne desktop.
 - Sur téléphone et tablette, ces actions principales restent visibles (icônes seules) et un menu hamburger se trouve **après le bouton corbeille**. Les catégories **Projet** et **Outils**, leurs actions, et **Documentation** sont présentées dans ce menu.
@@ -35,7 +37,7 @@ Regrouper les outils sans déplacer les actions principales et sans modifier les
 
 ## Contraintes et limites
 
-Le header est modifié dans `src/components/AppHeader.vue`. Le déplacement mobile des contrôles d'historique requiert `src/App.vue`, `src/components/WorkspaceCanvas.vue` et `src/stores/ui.ts`. La palette, les cartes de blocs et le panneau latéral ne doivent pas être redessinés.
+Le header est modifié dans `app/components/AppHeader.vue`. Le déplacement mobile des contrôles d'historique requiert `app/pages/editor.vue`, `app/components/WorkspaceCanvas.vue` et `app/stores/ui.ts`. La palette, les cartes de blocs et le panneau latéral ne doivent pas être redessinés.
 
 ## Validation
 
@@ -43,4 +45,4 @@ Tests composants et Playwright desktop/mobile/tablette ; commandes GitHub Action
 
 ## Références
 
-[`AppHeader.vue`](../../src/components/AppHeader.vue) · [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts) · [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)
+[`AppHeader.vue`](../../app/components/AppHeader.vue) · [`tests/e2e/responsive.spec.ts`](../../tests/e2e/responsive.spec.ts) · [`tests/e2e/desktop.spec.ts`](../../tests/e2e/desktop.spec.ts)

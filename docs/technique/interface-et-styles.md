@@ -29,7 +29,7 @@ Documenter le rendu, les styles et la composition des contrôles.
 - Chaque SFC possède un `<style module>` ; classes appliquées via `$style`.
 - `blockColors.module.css` associe les familles sémantiques `setup`, `loop`, `io`, `delay`, `serial`, `servo`, `matrix` à leur fond/bordure.
 - `global.css` contient le reset, les tokens (nombreuses variables `--color-*`), des polices et quelques styles partagés.
-- Font Awesome vient de `@fortawesome/fontawesome-free` importé dans `src/main.ts`; Inter/Fira Code sont chargées via Google Fonts dans `global.css`.
+- Font Awesome vient de `@fortawesome/fontawesome-free` importé dans `app/app.vue`; Inter/Fira Code sont chargées via Google Fonts dans `global.css`.
 
 La palette gauche est prévue sur 288 px, la sidebar droite sur 384 px dans les styles des composants. Dans l'onglet Simulateur, les trois cartes racines (carte Arduino Uno, composants externes connectés et moniteur série) sont séparées par un `gap` vertical de 12 px directement sur `.tabSim`, sans marges cumulées entre enfants. Les couleurs et espacements sont définis localement plutôt que par Tailwind. L’interface utilise le drag-and-drop natif HTML5 et des attributs `aria-*` sur plusieurs contrôles.
 
@@ -45,4 +45,4 @@ Les tailles desktop et les zones de défilement doivent être évaluées sur pet
 
 ## Références
 
-[Composants](../../src/components/) · [Tokens](../../src/styles/global.css) · [Couleurs](../../src/styles/blockColors.module.css) · [Captures](../README.md#references-visuelles)
+[Composants](../../app/components/) · [Tokens](../../app/assets/css/global.css) · [Couleurs](../../app/assets/css/blockColors.module.css) · [Captures](../README.md#references-visuelles)

@@ -23,7 +23,7 @@ Valider automatiquement : vr editor url: defaults to /editor/ next to the VR bas
 
 ### Exigence et résultat attendu
 
-La résolution d'URL de l'éditeur (`vr/src/editorUrl.ts`) est vérifiée
+La résolution d'URL de l'éditeur (`vr/app/editorUrl.ts`) est vérifiée
 automatiquement : sans configuration, `/arduino-block-studio/vr/` mène à
 `/arduino-block-studio/editor/` et `/vr/` à `/editor/` en local.
 
@@ -36,7 +36,7 @@ automatiquement : sans configuration, `/arduino-block-studio/vr/` mène à
 
 ## Contraintes et limites
 
-La résolution reste une fonction pure sans accès au DOM ; `vr/src/main.ts`
+La résolution reste une fonction pure sans accès au DOM ; `vr/app/app.vue`
 lui passe la base Vite, l'URL de la page et `VITE_EDITOR_URL`.
 
 ## Validation

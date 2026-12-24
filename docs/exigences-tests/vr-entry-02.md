@@ -26,7 +26,7 @@ Les boutons WebXR « Enter VR » ajoutés dynamiquement à la scène après le d
 
 - Fichier de test : [`tests/unit/vrExternalEntry.test.ts`](../../tests/unit/vrExternalEntry.test.ts)
 - Nom / identification : `masque un second bouton Enter VR ajouté après le chargement de la scène`
-- Préconditions : `vr/index.html` fournit la carte de commandes et `vr/src/externalVrEntry.ts` contrôle les éventuels doublons.
+- Préconditions : `vr/index.html` fournit la carte de commandes et `vr/app/externalVrEntry.ts` contrôle les éventuels doublons.
 - Résultat attendu : Les boutons WebXR « Enter VR » ajoutés dynamiquement à la scène après le démarrage sont masqués et retirés de l'accessibilité afin que seul le contrôle situé dans la carte demeure visible.
 
 ## Contraintes et limites
@@ -39,4 +39,4 @@ L'essai DOM automatisé ne remplace pas la vérification sur un navigateur WebXR
 
 ## Références
 
-[Code de masquage](../../vr/src/externalVrEntry.ts) · [Entrée VR](../../vr/src/main.ts) · [Test](../../tests/unit/vrExternalEntry.test.ts)
+[Code de masquage](../../vr/app/externalVrEntry.ts) · [Entrée VR](../../vr/app/app.vue) · [Test](../../tests/unit/vrExternalEntry.test.ts)

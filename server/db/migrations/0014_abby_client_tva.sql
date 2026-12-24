@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `abby_vat_hash` varchar(64);

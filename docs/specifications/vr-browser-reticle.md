@@ -3,7 +3,7 @@ id: "SPEC-VR-RETICLE-01"
 titre: "Réticule de sélection animé au centre de l’atelier sur navigateur"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-21"
+mise_a_jour: "2026-12-23"
 ---
 
 # Réticule de sélection animé dans l’atelier VR sur navigateur

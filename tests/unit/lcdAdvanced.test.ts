@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { blockDefinitions } from '@/data/blocks'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { builtinType, makeBuiltin, isValueBlockKey } from '@/services/builtins'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import type { Block, BlockKey } from '@/types/blocks'
+import { blockDefinitions } from '#shared/data/blocks'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { builtinType, makeBuiltin, isValueBlockKey } from '~/services/builtins'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import type { Block, BlockKey } from '#shared/types/blocks'
 
 beforeEach(() => setActivePinia(createPinia()))
 

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import WiringEditor from '@/components/WiringEditor.vue'
-import { useProjectsStore } from '@/stores/projects'
+import WiringEditor from '~/components/WiringEditor.vue'
+import { useProjectsStore } from '~/stores/projects'
 
 beforeEach(() => { localStorage.clear(); setActivePinia(createPinia()) })
 

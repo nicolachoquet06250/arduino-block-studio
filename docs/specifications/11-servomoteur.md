@@ -40,4 +40,4 @@ Tester la déclaration, l’attachement et l’écriture (`arduinoCode.test.ts`)
 
 ## Références
 
-[blocks.ts](../../src/data/blocks.ts) · [arduinoCode.ts](../../src/services/arduinoCode.ts) · [simulator.ts](../../src/stores/simulator.ts)
+[blocks.ts](../../shared/data/blocks.ts) · [arduinoCode.ts](../../app/services/arduinoCode.ts) · [simulator.ts](../../app/stores/simulator.ts)

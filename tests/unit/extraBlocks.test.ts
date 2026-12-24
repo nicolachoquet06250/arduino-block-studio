@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import { applyReferenceDrop } from '@/services/fieldReferences'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { makeBuiltin } from '@/services/builtins'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import { applyReferenceDrop } from '~/services/fieldReferences'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { makeBuiltin } from '~/services/builtins'
 
 beforeEach(() => { setActivePinia(createPinia()) })
 describe('advanced Arduino blocks', () => {

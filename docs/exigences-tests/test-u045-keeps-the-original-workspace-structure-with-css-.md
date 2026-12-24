@@ -3,7 +3,7 @@ id: "TEST-U045"
 titre: "Exigence de test — keeps the original workspace structure with CSS Modules"
 type: "specification"
 statut: "implémenté"
-mise_a_jour: "2026-10-14"
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — keeps the original workspace structure with CSS Modules
@@ -28,7 +28,7 @@ Le test **TEST-U045** doit réussir dans son contexte d’exécution **jsdom/Vit
 - Nom / identification : `keeps the original workspace structure with CSS Modules`
 - Classification : test de composants (Vitest + Vue Test Utils)
 - Préconditions : application fraîchement chargée ou environnement de test isolé
-- Résultat attendu : les assertions du scénario associé sont toutes vérifiées.
+- Résultat attendu : le mode Blocs monte la palette et le panneau de simulation. Le catalogue de câblage reste démonté.
 
 ### Assertions mesurables
 

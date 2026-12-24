@@ -1,12 +1,16 @@
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import RightSidebar from '@/components/RightSidebar.vue'
-import { useSerialMonitorStore } from '@/stores/serialMonitor'
-import { useUiStore } from '@/stores/ui'
+import RightSidebar from '~/components/RightSidebar.vue'
+import { useSerialMonitorStore } from '~/stores/serialMonitor'
+import { useUiStore } from '~/stores/ui'
 
-beforeEach(() => setActivePinia(createPinia()))
+beforeEach(() => {
+  setActivePinia(createPinia())
+  useEditorAccessStore().setConnected('decouverte', false)
+})
 describe('SPEC-59: interface de courbes série', () => {
   it('affiche les courbes reçues et la sélection des séries dans l’inspecteur', async () => {
     const sidebar = mount(RightSidebar)

@@ -20,7 +20,7 @@ Consigner une décision architecturale déjà observable dans le code et ses com
 
 ### Décision constatée
 
-Le projet utilise Vue 3 avec `<script setup lang="ts">`, Vite 6 et TypeScript `strict` avec `noUncheckedIndexedAccess` et `noUnusedLocals`. Entrée dans `src/main.ts`.
+Le projet utilise Vue 3 avec `<script setup lang="ts">`, Vite 6 et TypeScript `strict` avec `noUncheckedIndexedAccess` et `noUnusedLocals`. Entrée dans `app/app.vue`.
 
 ### Conséquences
 
@@ -40,4 +40,4 @@ Contrôler les options TS et les scripts npm ; lancer le build.
 
 ## Références
 
-[package.json](../../package.json) · [tsconfig.json](../../tsconfig.json) · [main.ts](../../src/main.ts)
+[package.json](../../package.json) · [tsconfig.json](../../tsconfig.json) · [main.ts](../../app/app.vue)

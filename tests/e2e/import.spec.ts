@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
-import { basename } from 'node:path'
 import { test, expect, type Page } from '@playwright/test'
-import { cards } from './helpers'
+import { cards, loginDev } from './helpers'
 
 const BLINK_INO = `#include <Arduino.h>
 void setup() {
@@ -47,13 +46,18 @@ function findEmbeddedModelInHex(hex: string): { offset: number; json: string } {
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop-chromium', 'Import flows checked once in desktop Chromium')
+  // Connecté Maker : import .ino/.hex réservé Maker+, démo déconnectée exclue.
+  await loginDev(page)
   await page.goto('editor/')
   await expect(page.locator('#app-loading')).toBeHidden({ timeout: 20_000 })
 })
 
 test('e2e: creating a project from an ino file opens the rebuilt workspace', async ({ page }) => {
   await openProjectsModal(page)
-  await page.locator('input[aria-label="Importer un fichier .ino"]').setInputFiles({
+  // Un seul champ fichier pour les deux extensions (2026-12-18).
+  await expect(page.locator('#project-import-sketch')).toHaveText(/Importer \.ino\/\.hex/)
+  await expect(page.locator('input[accept=".ino,.hex"]')).toHaveCount(1)
+  await page.locator('input[aria-label="Importer un fichier .ino ou .hex"]').setInputFiles({
     name: 'blink.ino', mimeType: 'text/plain', buffer: Buffer.from(BLINK_INO),
   })
   await expect(page.locator('#import-preview')).toBeVisible()
@@ -99,13 +103,16 @@ test('e2e: compiling with embedding then importing the hex recreates the project
   await page.getByRole('button', { name: 'Fermer la compilation' }).click()
   await expect(page.locator('#compilation-modal')).toBeHidden()
   await openProjectsModal(page)
-  await page.locator('input[aria-label="Importer un fichier .hex"]').setInputFiles(hexPath!)
+  // Champ unique .ino/.hex : le routage suit l'extension, donc on fournit
+  // le firmware sous son vrai nom (le chemin temporaire Playwright n'a pas
+  // forcément l'extension .hex, contrairement au fichier de l'utilisateur).
+  await page.locator('input[aria-label="Importer un fichier .ino ou .hex"]').setInputFiles({
+    name: 'arduino-uno-firmware.hex', mimeType: 'text/plain', buffer: readFileSync(hexPath!),
+  })
   await expect(page.locator('#import-preview')).toBeVisible()
   await expect(page.locator('#import-preview')).toContainText('blocs décodés')
   await page.locator('#import-confirm').click()
-  // Le fichier téléchargé porte un nom temporaire généré par Playwright :
-  // la notification reprend ce nom, pas le nom suggéré du téléchargement.
-  await expect(page.locator('#projects-modal')).toContainText(`Projet importé depuis ${basename(hexPath!)} et ouvert`)
+  await expect(page.locator('#projects-modal')).toContainText('Projet importé depuis arduino-uno-firmware.hex et ouvert')
   await page.getByRole('button', { name: 'Fermer les projets' }).click()
   await expect(page.locator('#projects-modal')).toBeHidden()
   await expect(cards(page)).toHaveCount(7)

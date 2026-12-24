@@ -47,4 +47,4 @@ Tests unitaires `tests/unit/valueTypes.test.ts`, composants `tests/components/ty
 
 ## Références
 
-[Définition des types](../../src/types/blocks.ts) · [Service de compatibilité](../../src/services/valueTypes.ts) · [Store](../../src/stores/workspace.ts) · [C++](../../src/services/arduinoCode.ts) · [Exigences](../exigences-tests/README.md)
+[Définition des types](../../shared/types/blocks.ts) · [Service de compatibilité](../../app/services/valueTypes.ts) · [Store](../../app/stores/workspace.ts) · [C++](../../app/services/arduinoCode.ts) · [Exigences](../exigences-tests/README.md)

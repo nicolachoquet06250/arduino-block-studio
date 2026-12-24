@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import { applyReferenceDrop } from '@/services/fieldReferences'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { isFieldFunctionCall } from '@/types/blocks'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import { applyReferenceDrop } from '~/services/fieldReferences'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { isFieldFunctionCall } from '#shared/types/blocks'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('function calls as reusable value expressions', () => {

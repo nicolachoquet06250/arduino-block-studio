@@ -3,7 +3,7 @@ id: "COMP-LABEL-01"
 titre: "Exigence de test — names every field on multi-input blocks while keeping single-input blocks compact"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-16
+mise_a_jour: 2026-12-23
 ---
 
 # Exigence de test — COMP-LABEL-01: names every field on multi-input blocks while keeping single-input blocks compact
@@ -14,13 +14,13 @@ Les blocs Arduino comportant plusieurs champs doivent rester compréhensibles lo
 
 ## Objectifs
 
-Le rendu de `BlockFields` présente un intitulé lisible au-dessus de chaque champ des blocs à plusieurs entrées (dont Map et For), avec des noms métiers, sans surcharger les blocs à un seul champ.
+`BlockFields` place une légende métier devant chaque entrée, y compris « Durée » sur le bloc Attendre à champ unique.
 
 ## Description
 
 ### Exigence vérifiable
 
-Chaque libellé décrit sans ambiguïté le champ auquel il se rapporte. Les étiquettes sont compactes, de contraste lisible, et positionnées au-dessus des contrôles concernés, y compris sur les petits écrans.
+Chaque libellé décrit sans ambiguïté le champ auquel il se rapporte. Les étiquettes sont compactes, de contraste lisible, et alignées avec les contrôles concernés, y compris sur les petits écrans.
 
 ### Implémentation du test
 
@@ -37,4 +37,4 @@ Exécuter `npm run test:components` et `npm run test:e2e`.
 
 ## Références
 
-[`BlockFields.vue`](../../src/components/BlockFields.vue) · [`ExpressionValue.vue`](../../src/components/ExpressionValue.vue) · [`fieldCaptions.ts`](../../src/services/fieldCaptions.ts)
+[`BlockFields.vue`](../../app/components/BlockFields.vue) · [`ExpressionValue.vue`](../../app/components/ExpressionValue.vue) · [`fieldCaptions.ts`](../../app/services/fieldCaptions.ts)

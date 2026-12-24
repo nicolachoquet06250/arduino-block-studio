@@ -39,4 +39,4 @@ Le test vérifie statiquement la déclaration des commandes. Le rendu interactif
 
 ## Références
 
-[Commandes de l’atelier VR](../../vr/src/main.ts) · [Test unitaire](../../tests/unit/vrWorkshopStartup.test.ts)
+[Commandes de l’atelier VR](../../vr/app/app.vue) · [Test unitaire](../../tests/unit/vrWorkshopStartup.test.ts)

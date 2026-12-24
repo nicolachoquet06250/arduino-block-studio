@@ -1,0 +1,40 @@
+---
+id: "COMP-TARIFS-05"
+titre: "Exigence de test — nav sans Mon espace"
+type: specification
+statut: implémenté
+mise_a_jour: 2026-12-22
+---
+
+# Exigence de test — nav sans Mon espace
+
+## Contexte
+
+La page d’accueil affiche le nom du compte connecté et désactive le
+bouton du plan en cours. L’essai gratuit reste unique par compte.
+Les cartes et le tableau comparatif reprennent les mêmes droits.
+
+## Objectifs
+
+nav sans Mon espace.
+
+## Description
+
+### Scénario associé
+
+- Fichier de test : [`tests/components/pricingSection.test.ts`](../../tests/components/pricingSection.test.ts)
+- Nom / identification : `COMP-TARIFS-05: nav connectée sans « Mon espace », vignette pseudo présente`
+- Résultat attendu : comportement vérifié par le cas associé.
+
+## Contraintes et limites
+
+Mode dev documenté (magasin mémoire, doubles locaux), aucune donnée
+réelle, aucun appel Stripe réel.
+
+## Validation
+
+Exécuter les tests du fichier associé et `npm run test:requirements:check`.
+
+## Références
+
+[SPEC-73](../specifications/73-saas-vue-ensemble-plans.md) · [SPEC-77](../specifications/77-abonnements-stripe-facturation-abby.md) · [Index des exigences](README.md)

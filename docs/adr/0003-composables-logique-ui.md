@@ -20,7 +20,7 @@ Consigner une décision architecturale déjà observable dans le code et ses com
 
 ### Décision constatée
 
-Isoler `useBlockDnD`, `useSimulationClock`, `useCodeExport` et `useToast` dans `src/composables/`.
+Isoler `useBlockDnD`, `useSimulationClock`, `useCodeExport` et `useToast` dans `app/composables/`.
 
 ### Conséquences
 
@@ -40,4 +40,4 @@ Repérer `onScopeDispose`, `watch` et les appels aux actions des stores.
 
 ## Références
 
-[Composables](../../src/composables/) · [Stores](../../src/stores/)
+[Composables](../../app/composables/) · [Stores](../../app/stores/)

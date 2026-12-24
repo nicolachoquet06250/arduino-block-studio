@@ -3,7 +3,7 @@ id: TECH-TESTS_ET_VALIDATION
 titre: "Tests et stratégie de validation"
 type: technique
 statut: implémenté
-mise_a_jour: 2026-10-14
+mise_a_jour: 2026-12-21
 ---
 
 # Tests et stratégie de validation
@@ -20,7 +20,7 @@ Lister la couverture déclarée sans confondre tests écrits et tests réellemen
 
 ### Configuration
 
-`vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/components/setup.ts']`, `clearMocks: true` et `coverage` activée à la demande (`--coverage`), avec `provider: 'v8'`, `all: true`, `include: ['src/**/*.{ts,vue}']`, exclusions ciblées et rapports au format terminal, HTML, LCOV et JSON résumé.
+`vite.config.ts` utilise `@vitejs/plugin-vue`, l’alias `@`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/components/setup.ts']`, `clearMocks: true` et `coverage` activée à la demande (`--coverage`), avec `provider: 'v8'`, `all: true`, `include: ['app/**/*.{ts,vue}']`, exclusions ciblées et rapports au format terminal, HTML, LCOV et JSON résumé.
 
 ### Programmation USB et tests matériels
 
@@ -65,7 +65,7 @@ npm run test:requirements:check
 
 ### Compilation Arduino WebAssembly
 
-`src/services/firmwareCompiler.ts` et `src/stores/compiler.ts` sont couverts par des tests Vitest isolant le backend. `tests/e2e/compiler.spec.ts` réalise en complément une véritable compilation d'un sketch Blink dans Chromium, vérifie le téléchargement HEX, simule l'absence des assets et contrôle le bouton responsive. `npm run build` prépare automatiquement les ressources du moteur externe via `npm run prepare:compiler` et la CI refuse le build si les modules WASM et le manifeste ne sont pas copiés. Cette validation ne certifie pas le fonctionnement de bibliothèques non incluses par le backend.
+`app/services/firmwareCompiler.ts` et `app/stores/compiler.ts` sont couverts par des tests Vitest isolant le backend. `tests/e2e/compiler.spec.ts` réalise en complément une véritable compilation d'un sketch Blink dans Chromium, vérifie le téléchargement HEX, simule l'absence des assets et contrôle le bouton responsive. `npm run build` prépare automatiquement les ressources du moteur externe via `npm run prepare:compiler` et la CI refuse le build si les modules WASM et le manifeste ne sont pas copiés. Cette validation ne certifie pas le fonctionnement de bibliothèques non incluses par le backend.
 
 ### Contrôle CI avant publication
 
@@ -82,7 +82,14 @@ Le job CI `e2e` télécharge le build du job `coverage` et lance Playwright sur 
 
 
 
-Les validations CI doivent être consultées par commit : les exécutions précédentes ne garantissent pas la réussite d'une nouvelle version. Les rapports V8 et Playwright sont publiés sous forme d'artefacts GitHub Actions. Les fichiers TypeScript et Vue SFC de `src/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. La première mesure CI validée avant fixation des seuils indiquait 98,17 % des instructions, 84,18 % des branches, 82,05 % des fonctions et 98,17 % des lignes. Les quatre seuils globaux Vitest V8 sont maintenant fixés à **80 %** pour empêcher une régression sous le niveau vert. Les métriques seront recalculées à chaque CI. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
+Les validations CI doivent être consultées par commit : les exécutions précédentes ne garantissent pas la réussite d'une nouvelle version. Les rapports V8 et Playwright sont publiés sous forme d'artefacts GitHub Actions. Les fichiers TypeScript et Vue SFC de `app/` entrent dans le périmètre, y compris ceux non exercés (`all: true`). Les fichiers de démarrage, déclarations de types et définitions de types sont exclus. La première mesure CI validée avant fixation des seuils indiquait 98,17 % des instructions, 84,18 % des branches, 82,05 % des fonctions et 98,17 % des lignes. Les quatre seuils globaux Vitest V8 sont maintenant fixés à **80 %** pour empêcher une régression sous le niveau vert. Les métriques seront recalculées à chaque CI. Les tests CSS statiques ne remplacent pas une comparaison de captures en navigateur.
+
+### Incident CI Playwright du 2026-12-21 (staging)
+
+- Run « Déployer staging » #26 (commit `f08ed54`) : le job « Playwright smoke » a échoué avant tout test, à l’étape `npx playwright install --with-deps chromium`. `apt-get update` a reçu `403 Forbidden` sur `packages.microsoft.com/ubuntu/26.04/prod` (`resolute/InRelease`), dépôt tiers préinstallé sur le runner `ubuntu-26.04` ; exit 100, build et tests sautés, migrations et déploiement sautés.
+- Même commit, même image runner, quelques minutes plus tôt : le job « Playwright smoke SaaS » du run SaaS Nuxt 4 #97 était vert. Le dépôt Microsoft répondait de nouveau HTTP 200 à 17 h 40 (Europe/Paris). Cause : incident externe transitoire du dépôt apt Microsoft, pas un défaut du code ni des tests ; aucun correctif applicatif requis.
+- Validations locales rejouées dans le codespace avant ce commit : `npm run typecheck` vert, `npm run build` vert, smoke Playwright CI (4 specs, `desktop-chromium`) : 68 tests verts.
+- Durcissement possible, à appliquer dans `.github/workflows/*` par qui a la permission workflows (hors périmètre de ce commit) : réessayer l’étape d’installation Playwright en cas d’échec apt transitoire, ou épingler l’image runner.
 
 ## Validation
 

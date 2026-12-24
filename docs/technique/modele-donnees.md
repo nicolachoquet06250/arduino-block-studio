@@ -61,4 +61,4 @@ Aucune sérialisation/import/export de projet n’est fournie. Le store ne véri
 
 ## Références
 
-[Types](../../src/types/blocks.ts) · [Définitions](../../src/data/blocks.ts) · [Store workspace](../../src/stores/workspace.ts)
+[Types](../../shared/types/blocks.ts) · [Définitions](../../shared/data/blocks.ts) · [Store workspace](../../app/stores/workspace.ts)

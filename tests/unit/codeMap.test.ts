@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { blockAtCodeLine, codeRangeForBlock, generateBlockCodeMap } from '@/services/codeMap'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { blockAtCodeLine, codeRangeForBlock, generateBlockCodeMap } from '~/services/codeMap'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('SPEC-62: liens blocs ↔ C++', () => {

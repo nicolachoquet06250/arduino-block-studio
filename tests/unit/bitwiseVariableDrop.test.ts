@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import { applyReferenceDrop, parseReferencePayload } from '@/services/fieldReferences'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { isFieldBuiltin } from '@/types/blocks'
-import type { ParameterDataType } from '@/types/blocks'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import { applyReferenceDrop, parseReferencePayload } from '~/services/fieldReferences'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { isFieldBuiltin } from '#shared/types/blocks'
+import type { ParameterDataType } from '#shared/types/blocks'
 
 beforeEach(() => setActivePinia(createPinia()))
 

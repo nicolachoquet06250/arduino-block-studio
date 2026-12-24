@@ -26,7 +26,7 @@ Un joystick gauche déjà en avant au moment de s'asseoir n'entraîne pas de sor
 
 - Fichier de test : [`tests/unit/vrChairMotion.test.ts`](../../tests/unit/vrChairMotion.test.ts)
 - Nom / identification : `n’interprète pas un stick maintenu comme une nouvelle impulsion`
-- Préconditions : les modules `vr/src/workshop/chairMotion.ts` et `chairSession.ts` sont disponibles.
+- Préconditions : les modules `vr/app/workshop/chairMotion.ts` et `chairSession.ts` sont disponibles.
 - Résultat attendu : Un joystick gauche déjà en avant au moment de s'asseoir n'entraîne pas de sortie intempestive.
 
 ## Contraintes et limites
@@ -39,4 +39,4 @@ La vérification automatisée contrôle la logique et son intégration ; une sé
 
 ## Références
 
-[Code des mouvements](../../vr/src/workshop/chairMotion.ts) · [Implémentation IWSDK](../../vr/src/workshop/chairSession.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)
+[Code des mouvements](../../vr/app/workshop/chairMotion.ts) · [Implémentation IWSDK](../../vr/app/workshop/chairSession.ts) · [Tests](../../tests/unit/vrChairMotion.test.ts)

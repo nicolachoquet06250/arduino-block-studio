@@ -1,14 +1,15 @@
+import { useEditorAccessStore } from '~/stores/editorAccess'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { useBlockDnD } from '@/composables/useBlockDnD'
-import { useDragTrash } from '@/composables/useDragTrash'
-import { useCodeExport } from '@/composables/useCodeExport'
-import { useSimulationClock } from '@/composables/useSimulationClock'
-import { useToast } from '@/composables/useToast'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import { useUiStore } from '@/stores/ui'
+import { useBlockDnD } from '~/composables/useBlockDnD'
+import { useDragTrash } from '~/composables/useDragTrash'
+import { useCodeExport } from '~/composables/useCodeExport'
+import { useSimulationClock } from '~/composables/useSimulationClock'
+import { useToast } from '~/composables/useToast'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import { useUiStore } from '~/stores/ui'
 
 type FakePointer = PointerEvent
 function pointer(type: string, x: number, y: number, id = 1): FakePointer {
@@ -246,6 +247,7 @@ describe('useToast composable', () => {
 })
 
 describe('useCodeExport composable', () => {
+  beforeEach(() => { useEditorAccessStore().setConnected('decouverte', false) })
   it('composable: copying C++ code announces success', async () => {
     const writeText=vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}})

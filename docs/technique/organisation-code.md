@@ -20,13 +20,13 @@ Localiser le point de modification approprié selon le besoin.
 
 | Répertoire | Responsabilité | Exemple |
 |---|---|---|
-| `src/types` | Types de blocs, catégories, champs et DnD | `Block`, `DragPayload` |
-| `src/data` | Catalogue immuable, exemples et motifs | `blockDefinitions`, `createExample`, `matrixPatterns` |
-| `src/stores` | État et mutations métier | `workspace`, `simulator`, `ui` |
-| `src/composables` | Coordination UI / chronologie / export / notifications | `useBlockDnD`, `useSimulationClock` |
-| `src/services` | Transformation pure en sketch | `generateArduinoCode` |
-| `src/components` | Rendu et événements Vue | `WorkspaceBlock.vue`, `ArduinoSimulator.vue` |
-| `src/styles` | Reset/tokens et couleurs par famille | `global.css`, `blockColors.module.css` |
+| `app/types` | Types de blocs, catégories, champs et DnD | `Block`, `DragPayload` |
+| `app/data` | Catalogue immuable, exemples et motifs | `blockDefinitions`, `createExample`, `matrixPatterns` |
+| `app/stores` | État et mutations métier | `workspace`, `simulator`, `ui` |
+| `app/composables` | Coordination UI / chronologie / export / notifications | `useBlockDnD`, `useSimulationClock` |
+| `app/services` | Transformation pure en sketch | `generateArduinoCode` |
+| `app/components` | Rendu et événements Vue | `WorkspaceBlock.vue`, `ArduinoSimulator.vue` |
+| `app/styles` | Reset/tokens et couleurs par famille | `global.css`, `blockColors.module.css` |
 | `tests/unit` | Tests de logique métier et services | Vitest |
 | `tests/components` | Tests Vue et CSS Modules | Vitest, Vue Test Utils |
 | `tests/e2e` | Parcours desktop, tablette et mobile | Playwright |
@@ -53,4 +53,4 @@ Inspecter les composants listés et les tests associés. Les imports internes ut
 
 ## Références
 
-[Code source](../../src/) · [Config Vite](../../vite.config.ts) · [Config TS](../../tsconfig.json)
+[Code source](../../app/) · [Config Vite](../../vite.config.ts) · [Config TS](../../tsconfig.json)

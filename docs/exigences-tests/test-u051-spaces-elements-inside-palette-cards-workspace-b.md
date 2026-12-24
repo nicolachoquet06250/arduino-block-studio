@@ -37,12 +37,12 @@ Les vérifications observables du test associé comprennent :
 ```typescript
 expect(selectorStart, `${component}: .${selector}`).toBeGreaterThan(-1)
 expect(declarations).toContain(`gap: ${gap}px;`)
-expect(read('src/components/ArduinoSimulator.vue').match(/\$style\.peripheralCaption/g)).toHaveLength(3)
-expect(read('src/components/WorkspaceBlock.vue')).toContain('column-gap: 8px;')
-expect(read('src/components/WorkspaceBlock.vue')).toContain('row-gap: 6px;')
+expect(read('app/components/ArduinoSimulator.vue').match(/\$style\.peripheralCaption/g)).toHaveLength(3)
+expect(read('app/components/WorkspaceBlock.vue')).toContain('column-gap: 8px;')
+expect(read('app/components/WorkspaceBlock.vue')).toContain('row-gap: 6px;')
 expect(pkg.dependencies[name]).toBeUndefined()
 expect(pkg.devDependencies[name]).toBeUndefined()
-expect(read('src/main.ts')).toContain('styles/global.css')
+expect(read('app/app.vue')).toContain('styles/global.css')
 ```
 
 ### Traçabilité

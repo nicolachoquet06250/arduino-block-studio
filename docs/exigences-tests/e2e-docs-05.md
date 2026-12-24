@@ -3,7 +3,7 @@ id: "E2E-DOCS-05"
 titre: "Exigence de test — Mermaid diagrams support zoom, reset and drag-to-pan without showing source fences"
 type: specification
 statut: implémenté
-mise_a_jour: 2026-10-17
+mise_a_jour: "2026-12-23"
 ---
 
 # Exigence de test — Mermaid diagrams support zoom, reset and drag-to-pan without showing source fences
@@ -14,7 +14,7 @@ Les documents du portail `/docs/` peuvent intégrer des diagrammes Mermaid et de
 
 ## Objectifs
 
-Vérifie que les nœuds conservent **leurs libellés SVG natifs**, leur largeur de texte mesurable et une couleur de texte calculée claire `rgb(248, 250, 252)` sur fond sombre, y compris après assainissement DOMPurify. Vérifie également la disparition du code Mermaid, les boutons de zoom, le déplacement par pointeur et le retour à la vue initiale.
+Vérifie que les nœuds conservent **leurs libellés SVG natifs**, leur largeur de texte mesurable et une couleur de texte calculée claire `rgb(248, 250, 252)` sur fond sombre, y compris après assainissement DOMPurify. Vérifie également la disparition du code Mermaid, le zoom jusqu’à 745 % après neuf clics, le déplacement par pointeur et le retour à la vue initiale.
 
 ## Description
 

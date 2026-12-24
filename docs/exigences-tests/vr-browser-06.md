@@ -39,4 +39,4 @@ Le test s'exécute dans jsdom avec une horloge déterministe et vérifie la logi
 
 ## Références
 
-[Navigation navigateur](../../vr/src/browserNavigation.ts) · [Test unitaire](../../tests/unit/vrBrowserNavigation.test.ts) · [Test de scène E2E](../../tests/e2e/vr-browser-navigation.spec.ts)
+[Navigation navigateur](../../vr/app/browserNavigation.ts) · [Test unitaire](../../tests/unit/vrBrowserNavigation.test.ts) · [Test de scène E2E](../../tests/e2e/vr-browser-navigation.spec.ts)

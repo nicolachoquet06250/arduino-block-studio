@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import BlockFields from '@/components/BlockFields.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import BlockFields from '~/components/BlockFields.vue'
 
 beforeEach(() => setActivePinia(createPinia()))
 describe('type-aware value controls in Vue blocks', () => {

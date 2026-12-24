@@ -1,11 +1,11 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { useSimulatorStore } from '@/stores/simulator'
-import { useSimulationClock } from '@/composables/useSimulationClock'
-import { generateArduinoCode } from '@/services/arduinoCode'
-import { applyReferenceDrop } from '@/services/fieldReferences'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { useSimulatorStore } from '~/stores/simulator'
+import { useSimulationClock } from '~/composables/useSimulationClock'
+import { generateArduinoCode } from '~/services/arduinoCode'
+import { applyReferenceDrop } from '~/services/fieldReferences'
 
 beforeEach(() => { setActivePinia(createPinia()); vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })

@@ -40,4 +40,4 @@ Tester l’ouverture depuis un conteneur (`components.test.ts`) et une sélectio
 
 ## Références
 
-[AddChildModal.vue](../../src/components/AddChildModal.vue) · [WorkspaceBlock.vue](../../src/components/WorkspaceBlock.vue) · [blocks.ts](../../src/data/blocks.ts)
+[AddChildModal.vue](../../app/components/AddChildModal.vue) · [WorkspaceBlock.vue](../../app/components/WorkspaceBlock.vue) · [blocks.ts](../../shared/data/blocks.ts)

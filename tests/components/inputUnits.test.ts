@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import BlockFields from '@/components/BlockFields.vue'
-import { blockDefinitions } from '@/data/blocks'
-import { makeBuiltin } from '@/services/builtins'
-import { useWorkspaceStore } from '@/stores/workspace'
+import BlockFields from '~/components/BlockFields.vue'
+import { blockDefinitions } from '#shared/data/blocks'
+import { makeBuiltin } from '~/services/builtins'
+import { useWorkspaceStore } from '~/stores/workspace'
 
 beforeEach(() => setActivePinia(createPinia()))
 

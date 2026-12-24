@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
-import BlockFields from '@/components/BlockFields.vue'
-import { useWorkspaceStore } from '@/stores/workspace'
-import { makeBuiltin } from '@/services/builtins'
+import BlockFields from '~/components/BlockFields.vue'
+import { useWorkspaceStore } from '~/stores/workspace'
+import { makeBuiltin } from '~/services/builtins'
 
 beforeEach(() => setActivePinia(createPinia()))
 
@@ -30,7 +30,7 @@ describe('visible captions for blocks with multiple inputs', () => {
     ])
     const singleId = store.addBlock('delay')!
     const single = mount(BlockFields, { props: { block: store.findBlock(singleId)! } })
-    expect(single.findAll('[data-input-caption]')).toHaveLength(0)
+    expect(single.get('[data-input-caption="ms"]').text()).toBe('Durée')
     map.unmount();forBlock.unmount();single.unmount()
   })
 

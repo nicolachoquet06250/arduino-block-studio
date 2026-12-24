@@ -40,4 +40,4 @@ Tester les cas acceptés, refusés, les références de champ et la génération
 
 ## Références
 
-src/stores/workspace.ts · src/services/arduinoCode.ts · src/stores/simulator.ts · src/components/BlockFields.vue
+app/stores/workspace.ts · app/services/arduinoCode.ts · app/stores/simulator.ts · app/components/BlockFields.vue

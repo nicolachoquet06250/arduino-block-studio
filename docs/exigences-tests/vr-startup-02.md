@@ -39,4 +39,4 @@ Les tests contrôlent le code et le manifeste sans reproduire les requêtes du s
 
 ## Références
 
-[Code VR](../../vr/src/main.ts) · [Configuration Vite](../../vr/vite.config.ts) · [Tests](../../tests/unit/vrWorkshopStartup.test.ts) · [Guide VR](../../vr/README.md)
+[Code VR](../../vr/app/app.vue) · [Configuration Vite](../../vr/vite.config.ts) · [Tests](../../tests/unit/vrWorkshopStartup.test.ts) · [Guide VR](../../vr/README.md)

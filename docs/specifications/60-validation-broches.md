@@ -30,4 +30,4 @@ Tests unitaires des faux positifs et conflits GPIO, SPI, I²C, Timer1, signaux c
 
 ## Références
 
-[Modèle](../technique/modele-donnees.md) · [Blocs](../../src/data/blocks.ts)
+[Modèle](../technique/modele-donnees.md) · [Blocs](../../shared/data/blocks.ts)

@@ -39,4 +39,4 @@ Les contrôles mathématiques ne remplacent pas une revue visuelle dans l'émula
 
 ## Références
 
-[Spécification VR](../specifications/72-atelier-vr-iwsdk.md) · [Test](../../tests/unit/vrSpatialUI.test.ts) · [Métriques du texte](../../vr/src/textMetrics.ts) · [Layout spatial](../../vr/src/spatialLayout.ts)
+[Spécification VR](../specifications/72-atelier-vr-iwsdk.md) · [Test](../../tests/unit/vrSpatialUI.test.ts) · [Métriques du texte](../../vr/app/textMetrics.ts) · [Layout spatial](../../vr/app/spatialLayout.ts)
