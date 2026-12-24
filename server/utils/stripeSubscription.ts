@@ -2,7 +2,7 @@ import { recordPaidInvoice } from './stripeInvoice'
 import { mapStripeSubscriptionStatus, planFromPriceId, priceMapFromPlans } from '#shared/saas/billing'
 import { stripeTrialConsumed } from '#shared/saas/trial'
 import { getInvoiceByStripeId, getSubscription, listPlans, markTrialConsumed, upsertSubscription, type Row } from './store'
-import { priceMap, stripeApi } from './stripe'
+import { priceMap, stripeApi, subscriptionPeriod } from './stripe'
 import type { SaasConfig } from './saasConfig'
 
 const date = (sec: any) => sec ? new Date(Number(sec) * 1000) : null
@@ -11,7 +11,17 @@ export async function syncSubscription(c: SaasConfig, plans: Row[], subscription
   const priceId = subscription?.items?.data?.[0]?.price?.id ?? ''
   const mapped = planFromPriceId(priceMapFromPlans(plans, priceMap(c)), priceId)
   const planCode = mapped?.plan ?? subscription?.metadata?.plan_code ?? 'decouverte'
-  const planRow = plans.find(p => p.code === planCode) ?? plans[0]!
+  const status = mapStripeSubscriptionStatus(subscription.status)
+  const current = await getSubscription(c, user.id)
+  // Les événements Stripe peuvent arriver dans le désordre.
+  if (current?.stripeSubscriptionId) {
+    if (current.stripeSubscriptionId !== subscription.id && status === 'annule') return current
+    if (current.stripeSubscriptionId === subscription.id && current.status === 'annule'
+      && current.canceledAt && !current.cancelAt && status !== 'annule') return current
+  }
+  const planRow = plans.find(p => p.code === (status === 'annule' ? 'decouverte' : planCode))
+  if (!planRow) throw createError({ statusCode: 409, statusMessage: 'Plan introuvable.' })
+  const { start, end } = subscriptionPeriod(subscription)
   // Essai unique : dès qu'un abonnement Stripe porte un essai
   // (trialing, trial_start/end), la consommation est persistée sur le
   // compte, quel que soit le statut ultérieur (actif, annulé…).
@@ -20,15 +30,43 @@ export async function syncSubscription(c: SaasConfig, plans: Row[], subscription
       subscription.trial_start ? new Date(Number(subscription.trial_start) * 1000) : new Date())
   return upsertSubscription(c, user.id, planRow.id, {
     stripeSubscriptionId: subscription.id,
-    status: mapStripeSubscriptionStatus(subscription.status),
+    status,
     billingPeriod: mapped?.period ?? subscription?.metadata?.billing_period ?? 'mensuel',
     trialEndsAt: date(subscription.trial_end),
     // Période au niveau item (API Stripe récente) ou abonnement.
-    currentPeriodStart: date(subscription?.items?.data?.[0]?.current_period_start ?? subscription.current_period_start),
-    currentPeriodEnd: date(subscription?.items?.data?.[0]?.current_period_end ?? subscription.current_period_end),
-    cancelAt: date(subscription.cancel_at),
-    canceledAt: date(subscription.canceled_at),
+    currentPeriodStart: date(start),
+    currentPeriodEnd: date(end),
+    cancelAt: status === 'annule' ? null : date(subscription.cancel_at
+      ?? (subscription.cancel_at_period_end ? (subscription.status === 'trialing' ? subscription.trial_end ?? end : end) : null)),
+    canceledAt: date(subscription.canceled_at ?? subscription.ended_at) ?? (status === 'annule' ? new Date() : null),
   })
+}
+
+// Seul l'abonnement enregistré pour le compte connecté peut être résilié.
+export async function scheduleDiscovery(c: SaasConfig, user: Row, sub: Row, plans: Row[]) {
+  const id = sub.stripeSubscriptionId
+  const conflict = () => createError({ statusCode: 409, statusMessage: 'Résiliation non confirmée. Synchronisez votre abonnement puis réessayez.' })
+  if (!id || !user.stripeCustomerId) throw conflict()
+  const path = 'subscriptions/' + encodeURIComponent(id)
+  const check = (s: Row) => {
+    if (s?.id !== id || s.customer !== user.stripeCustomerId || s.metadata?.user_id !== String(user.id)
+      || !['active', 'trialing', 'past_due', 'unpaid', 'canceled'].includes(s.status)) throw conflict()
+  }
+  let live = await stripeApi(c, path, undefined, { signal: AbortSignal.timeout(8000) })
+  check(live)
+  if (live.status !== 'canceled' && !live.cancel_at && !live.cancel_at_period_end) {
+    live = await stripeApi(c, path, { cancel_at_period_end: true }, { signal: AbortSignal.timeout(8000) })
+    check(live)
+  }
+  if (live.status !== 'canceled' && !live.cancel_at && !live.cancel_at_period_end) throw conflict()
+  if (live.status !== 'canceled') {
+    const end = live.cancel_at ?? (live.status === 'trialing' ? live.trial_end : null) ?? subscriptionPeriod(live).end
+    if (!end || (!live.metadata.plan_code && !planFromPriceId(priceMapFromPlans(plans, priceMap(c)), live.items?.data?.[0]?.price?.id)))
+      throw conflict()
+  }
+  const saved = await syncSubscription(c, plans, live, user)
+  if (saved.stripeSubscriptionId !== id || (!saved.cancelAt && saved.status !== 'annule')) throw conflict()
+  return { cancelAt: saved.cancelAt }
 }
 
 // Ne jamais déduire un droit de la seule URL de retour. Stripe fournit
@@ -48,6 +86,19 @@ export async function reconcileSubscription(c: SaasConfig, user: Row, sessionId?
   } else {
     const result = await stripeApi(c, `subscriptions?customer=${encodeURIComponent(customer)}&limit=10&expand[0]=data.latest_invoice`, undefined, options)
     const candidates = result.data.filter((s: Row) => ['active', 'trialing'].includes(s.status) && s.metadata?.user_id === String(user.id))
+    if (!result.has_more && !candidates.length) {
+      // La liste Stripe par défaut exclut les abonnements résiliés.
+      const current = await getSubscription(c, user.id)
+      const id = current?.stripeSubscriptionId
+      if (!id) throw unavailable()
+      const ended = await stripeApi(c, 'subscriptions/' + encodeURIComponent(id), undefined, options)
+      if (ended.id !== id || ended.customer !== customer || ended.metadata?.user_id !== String(user.id)
+        || ended.status !== 'canceled') throw unavailable()
+      const plans = await listPlans(c)
+      const saved = await syncSubscription(c, plans, ended, user)
+      if (saved.status !== 'annule' || saved.stripeSubscriptionId !== id) throw unavailable()
+      return { plan: 'Découverte', period: null, trial: false, invoice: 'none' }
+    }
     if (result.has_more || candidates.length !== 1) throw unavailable()
     subscription = candidates[0]
   }

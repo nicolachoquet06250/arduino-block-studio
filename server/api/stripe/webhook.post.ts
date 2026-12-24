@@ -52,7 +52,9 @@ export default defineEventHandler(async (event) => {
       const user = await resolveUser()
       if (user) {
         const sub = await getSubscription(c, user.id)
-        if (sub) await upsertSubscription(c, user.id, sub.planId, { stripeSubscriptionId: sub.stripeSubscriptionId, status: 'impaye', billingPeriod: sub.billingPeriod })
+        const subscriptionId = obj.parent?.subscription_details?.subscription ?? obj.subscription
+        if (sub && sub.status !== 'annule' && (!subscriptionId || subscriptionId === sub.stripeSubscriptionId))
+          await upsertSubscription(c, user.id, sub.planId, { stripeSubscriptionId: sub.stripeSubscriptionId, status: 'impaye', billingPeriod: sub.billingPeriod })
       }
       break
     }
