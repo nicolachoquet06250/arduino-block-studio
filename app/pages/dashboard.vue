@@ -467,7 +467,6 @@ async function confirmChange() {
   try {
     const result = await $fetch<any>('/api/me/billing/checkout', { method: 'POST', body: { planCode: pending.planCode, period: pending.period, acceptCgv: acceptTerms.value, cgvVersion: cgvVersion.value ?? undefined } })
     pendingChange.value = null
-    if (result.invoiceUrl) { await navigateTo(result.invoiceUrl, { external: true }); return }
     info.value = result.trialing
       ? `Plan changé immédiatement pour ${pending.planName}, sans nouvel essai : votre essai en cours se termine le ${new Date(result.trialEndsAt).toLocaleDateString('fr-FR')}, le nouveau plan sera facturé à partir de cette date.`
       : result.prorationCents > 0

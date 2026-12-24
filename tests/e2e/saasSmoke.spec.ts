@@ -71,13 +71,14 @@ async function submitLogin(page: import('@playwright/test').Page, email: string,
   await expect(page.getByRole('heading', { name: 'Mon espace client' })).toBeVisible()
 }
 
-async function openMakerInvoice(page: import('@playwright/test').Page) {
+async function openMakerInvoice(page: import('@playwright/test').Page, trial = false) {
   await page.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
   await expect(page).toHaveURL(/\/dashboard\/factures$/)
   await expect(page.getByRole('heading', { name: 'Mes factures', exact: true })).toBeVisible()
   // Le plan et l’activité de la vue d’ensemble affichent aussi ce montant.
   const invoice = page.getByRole('main').getByRole('listitem').filter({ hasText: /Facture #\d+/ })
-  await expect(invoice.getByText('9,00 €', { exact: true })).toBeVisible()
+  if (trial) await expect(invoice.getByText(/Sous-total TTC 9,00 € · Essai offert 100 % −9,00 €/)).toBeVisible()
+  await expect(invoice.getByText(trial ? '0,00 €' : '9,00 €', { exact: true })).toBeVisible()
   return invoice
 }
 
@@ -263,12 +264,12 @@ test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ pa
   await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await page.goto('dashboard')
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  const invoice = await openMakerInvoice(page)
+  const invoice = await openMakerInvoice(page, true)
   await expect(invoice.getByRole('link', { name: /PDF · Facture #\d+/ })).toBeVisible()
   let attempts = 0
   await page.route('**/api/me/billing/sync', route => ++attempts === 1
     ? route.fulfill({ status: 409, json: {} })
-    : route.fulfill({ json: { plan: 'Classe & Pro', period: 'annuel', trial: true, invoice: 'none' } }))
+    : route.fulfill({ json: { plan: 'Classe & Pro', period: 'annuel', trial: true, invoice: 'issued', free: true, grossCents: 18240, discountLabel: 'Essai offert' } }))
   await page.goto('paiement/succes?session_id=cs_test_example')
   await expect(page.getByText(/Ne payez pas à nouveau/)).toBeVisible()
   await page.getByRole('button', { name: 'Réessayer' }).click()
@@ -603,7 +604,7 @@ test('E2E-SAAS-20: parcours vente complet en doubles dev, inscription plan prés
   await expect(page.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await page.goto('dashboard')
   await expect(page.getByText('Plan Maker')).toBeVisible()
-  const invoice = await openMakerInvoice(page)
+  const invoice = await openMakerInvoice(page, true)
   await expect(invoice.getByRole('link', { name: /PDF · Facture #\d+/ })).toBeVisible()
   // Le plan synchronisé débloque le cloud illimité dans l'éditeur.
   await page.goto('editor/')
@@ -713,7 +714,7 @@ test('E2E-SAAS-21: propriétaire sélectionne les prix Stripe en dropdown et rè
         const after = await (await p3.request.get('api/me/subscription')).json()
         expect(after.subscription.status).toBe('essai')
         const invoices = (await (await p3.request.get('api/me/invoices')).json()).invoices
-        expect(invoices.some((i: any) => i.amountCents === 1200)).toBe(true)
+        expect(invoices.some((i: any) => i.amountCents === 0 && i.grossCents === 1200 && i.abbyInvoiceId)).toBe(true)
         await fresh.close()
       }
       await ctx.close()
@@ -1175,7 +1176,8 @@ test('E2E-SAAS-29: codes promo assignés et synchronisation Stripe, feature flag
   await expect(buyer.getByRole('heading', { name: 'Paiement confirmé' })).toBeVisible()
   await buyer.goto('dashboard')
   await buyer.getByRole('navigation', { name: 'Sections de mon espace' }).getByRole('link', { name: 'Factures', exact: true }).click()
-  await expect(buyer.getByText(/7,20 €/)).toBeVisible()
+  await expect(buyer.getByText(/Essai offert 100 %/)).toBeVisible()
+  await expect(buyer.getByText('0,00 €', { exact: true })).toBeVisible()
   await buyerContext.close()
 
   // Désactivation répercutée Stripe (double) : statut et stripeActive.

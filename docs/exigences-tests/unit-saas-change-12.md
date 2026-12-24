@@ -1,12 +1,12 @@
 ---
 id: "UNIT-SAAS-CHANGE-12"
-titre: "Exigence de test — facture Abby seulement sur encaissement positif, jamais sur crédit de prorata"
+titre: "Exigence de test — facture Abby dès zéro euro, hors crédit négatif"
 type: specification
 statut: implémenté
 mise_a_jour: 2026-12-18
 ---
 
-# Exigence de test — facture Abby seulement sur encaissement positif, jamais sur crédit de prorata
+# Exigence de test — facture Abby dès zéro euro, hors crédit négatif
 
 ## Contexte
 
@@ -17,14 +17,14 @@ annuel par le même mécanisme ; même plan + même période refusé.
 
 ## Objectifs
 
-facture Abby seulement sur encaissement positif, jamais sur crédit de prorata.
+facture Abby dès zéro euro, hors crédit négatif.
 
 ## Description
 
 ### Scénario associé
 
 - Fichier de test : [`tests/unit/saasPlanChange.test.ts`](../../tests/unit/saasPlanChange.test.ts)
-- Nom / identification : `UNIT-SAAS-CHANGE-12: facture Abby seulement sur encaissement positif, jamais sur crédit de prorata`
+- Nom / identification : `UNIT-SAAS-CHANGE-12: facture Abby dès zéro euro, hors crédit négatif`
 - Résultat attendu : comportement vérifié par le cas associé.
 
 ## Contraintes et limites

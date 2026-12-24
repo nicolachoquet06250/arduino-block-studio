@@ -53,10 +53,24 @@ Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant 
   sinon l'API répond **402**, cas à détecter et remonter en administration.
 - **Idempotence** : correspondance `stripe_invoice_id` → `abby_invoice_id` en base
   (table `invoices`, [ADR-0026](0026-mysql-alwaysdata-drizzle.md)) ; un webhook
-  rejoué ne réémet rien.
+  rejoué reprend une émission interrompue, y compris au statut `en_attente`.
+  Un verrou MySQL par facture sur une connexion dédiée protège la relecture et
+  l’émission entre processus. Sa fermeture libère le verrou. En cas de conflit,
+  le serveur répond 503 à Stripe pour permettre un nouvel essai. Une facture
+  déjà émise reste inchangée.
 - **Remboursement Stripe → avoir Abby** lié à la facture d'origine.
 
-### Flux Stripe → Abby (cible, lot ultérieur)
+### Clients professionnels (migration 0014)
+
+Un numéro de TVA renseigné impose une [organisation Abby](https://docs.abby.fr/reference-de-lapi/organisations.md). L’identifiant Abby reste dans `abby_contact_id`. La colonne `abby_vat_hash` conserve l’empreinte du numéro normalisé pour vérifier que l’organisation correspond encore au profil. Une valeur nulle désigne un particulier. Lors d’un changement de numéro, la prochaine facture utilise une nouvelle organisation.
+
+### Factures soldées à zéro (migration 0013)
+
+La facture conserve le prix TTC de référence, la nature de la remise et le libellé de l’abonnement indépendamment des changements de plan ultérieurs. Lors d’un essai gratuit initial, le tarif souscrit vient des métadonnées Stripe. Une remise promotionnelle intégrale se fonde sur le sous-total et les réductions effectivement appliquées. Un solde nul ne suffit pas à prouver une promotion.
+
+La [facturation Abby](https://docs.abby.fr/guides/facturer-un-client) utilise le contact ou l’organisation et les routes de facturation v2. Le brouillon est conservé pour la reprise. La [remise globale](https://docs.abby.fr/reference-de-lapi/documents-de-facturation) de 100 % est exprimée en centièmes de pourcentage (10000). L’entreprise Abby doit prendre en charge les prix TTC et le code TVA doit être configuré. Le total est contrôlé avant finalisation. Sans encaissement, aucun rapprochement ni date de paiement. Le PDF vient d’Abby.
+
+### Flux Stripe → Abby
 
 ```mermaid
 sequenceDiagram
@@ -77,7 +91,7 @@ sequenceDiagram
         DB-->>Nuxt: abby_invoice_id existant
         Nuxt-->>Stripe: 200, rien à réémettre
     else Première réception
-        Nuxt->>Abby: Créer ou réutiliser le contact client
+        Nuxt->>Abby: Créer ou réutiliser le contact ou l’organisation
         Abby-->>Nuxt: abby_contact_id
         Nuxt->>Abby: Créer la facture brouillon et ses lignes (code TVA selon régime)
         Nuxt->>Abby: Finaliser la facture

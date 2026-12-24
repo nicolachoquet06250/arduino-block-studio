@@ -727,8 +727,27 @@ export async function getInvoiceById(c: SaasConfig, id: number): Promise<Row | n
   const m = mem(c); if (m) return clean(m.invoices.find(i => i.id === id))
   return clean((await getDb(c).select().from(t.invoices).where(eq(t.invoices.id, id)).limit(1))[0] as Row)
 }
+// Verrou lié à la connexion MySQL, libéré à sa fermeture même si le serveur
+// s'arrête pendant l'émission. Relire la facture sous verrou avant tout appel Abby.
+export async function withAbbyInvoiceLock<T>(c: SaasConfig, id: number, run: () => Promise<T>): Promise<T> {
+  if (mem(c)) return run()
+  const connection = await mysql.createConnection(c.databaseUrl)
+  try {
+    const [rows] = await connection.query<mysql.RowDataPacket[]>(
+      "SELECT GET_LOCK(CONCAT('abs:abby:', LEFT(SHA2(DATABASE(), 256), 16), ':', ?), 1) AS acquired", [id],
+    )
+    // Stripe doit réessayer si l'autre processus n'a pas terminé.
+    if (rows[0]?.acquired !== 1) throw createError({ statusCode: 503, statusMessage: 'Émission Abby en cours, réessayez ultérieurement.' })
+    return await run()
+  } finally {
+    await connection.end()
+  }
+}
+
 export async function createInvoice(c: SaasConfig, data: Row): Promise<Row> {
   const m = mem(c)
+  if (m && data.stripeInvoiceId && m.invoices.some(i => i.stripeInvoiceId === data.stripeInvoiceId))
+    throw Object.assign(new Error('Facture Stripe existante'), { code: 'ER_DUP_ENTRY' })
   if (m) { const i = { id: ++m.seq, kind: 'facture', status: 'en_attente', currency: 'EUR', abbyAttempts: 0, createdAt: now(), updatedAt: now(), ...data }; m.invoices.push(i); return clean(i)! }
   const d = getDb(c); const [res] = await d.insert(t.invoices).values(data as any) as any
   return (await getInvoiceById(c, res.insertId))!

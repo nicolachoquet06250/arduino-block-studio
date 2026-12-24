@@ -36,6 +36,8 @@ export async function stripeApi(c: SaasConfig, path: string, data?: Record<strin
     body: data ? formEncode(data).join('&') : undefined,
   })
   const json: any = await res.json().catch(() => ({}))
+  if (res.status === 402 && data?.payment_behavior === 'error_if_incomplete')
+    throw createError({ statusCode: 402, statusMessage: 'Paiement du prorata non confirmé. Le plan reste inchangé. Vérifiez votre carte avant de réessayer.' })
   if (!res.ok) throw createError({ statusCode: 502, statusMessage: `Stripe : ${json?.error?.message ?? res.status}` })
   return json
 }
@@ -67,11 +69,43 @@ export async function createCheckoutSession(c: SaasConfig, user: any, customerId
     buildCheckoutPayload({ customerId, userId: user.id, plan, period, pricing, origin, promotionCodeId }))
   return { url: session.url, sessionId: String(session.id ?? '') }
 }
+// Ne jamais utiliser implicitement le portail par défaut : il peut donner
+// accès aux factures Stripe. Conserver la carte et la résiliation à échéance.
+async function clientPortalConfig(c: SaasConfig): Promise<string> {
+  const marker = 'abs_abby_only_v1'
+  const safe = (config: any) => config?.id && config.active === true
+    && config.metadata?.abs_portal === marker
+    && config.features?.invoice_history?.enabled === false
+    && config.features?.subscription_update?.enabled === false
+    && config.features?.payment_method_update?.enabled === true
+    && config.features?.subscription_cancel?.enabled === true
+    && config.features.subscription_cancel.mode === 'at_period_end'
+  let after = ''
+  do {
+    const page = await stripeApi(c, 'billing_portal/configurations?active=true&limit=100' + after)
+    const existing = page.data.find(safe)
+    if (existing) return existing.id
+    after = page.has_more ? '&starting_after=' + encodeURIComponent(page.data.at(-1).id) : ''
+  } while (after)
+  const config = await stripeApi(c, 'billing_portal/configurations', {
+    metadata: { abs_portal: marker },
+    business_profile: { headline: 'Gérez votre abonnement ArduinoBlock Studio' },
+    features: {
+      invoice_history: { enabled: false },
+      subscription_update: { enabled: false },
+      payment_method_update: { enabled: true },
+      subscription_cancel: { enabled: true, mode: 'at_period_end' },
+    },
+  }, { idempotencyKey: marker, signal: AbortSignal.timeout(15000) })
+  if (!safe(config)) throw createError({ statusCode: 503, statusMessage: 'Portail de gestion indisponible.' })
+  return config.id
+}
+
 export async function createPortalSession(c: SaasConfig, customerId: string): Promise<string> {
   const origin = c.appOrigin || 'https://arduino-block-studio.nicolas-choquet.fr'
   if (billingDevMode(c)) return '/dashboard?portail=dev'
   const session = await stripeApi(c, 'billing_portal/sessions', {
-    locale: 'fr', customer: customerId, return_url: `${origin}/dashboard`,
+    configuration: await clientPortalConfig(c), locale: 'fr', customer: customerId, return_url: `${origin}/dashboard`,
   })
   return session.url
 }

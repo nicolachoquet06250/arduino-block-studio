@@ -6,7 +6,7 @@ import { editorRightsFor } from '#shared/saas/editorRights'
 import { effectiveTrialDays, trialState } from '#shared/saas/trial'
 import { cloudContentError, cloudLimitReached, decodeCloudProject, encodeCloudProject, planLocalImport } from '#shared/saas/cloudProject'
 import { estimateProrationCents, mapStripeSubscriptionStatus, planChangeDecision } from '#shared/saas/billing'
-import { recordStripePayment } from '../../utils/abby'
+import { abbyDevMode, clientInvoice, downloadAbbyInvoice, recordStripePayment } from '../../utils/abby'
 import { abbyConfigured, saasConfig, saasUnavailable, stripeConfigured } from '../../utils/saasConfig'
 import { billingDevMode, changeSubscriptionPlan, createCheckoutSession, createPortalSession, ensureStripeCustomer, previewSubscriptionChange, subscriptionPeriod } from '../../utils/stripe'
 import { getPricing } from '../../utils/pricing'
@@ -312,7 +312,7 @@ export default defineEventHandler(async (event) => {
         if (prorationCents !== null && prorationCents > 0)
           await recordStripePayment(c, { userId: ctx.user.id, subscriptionId: changed.id, stripeInvoiceId: `in_dev_prorata_${Date.now()}`, amountCents: prorationCents })
         await recordLegalAcceptance(c, { userId: ctx.user.id, legalVersion: cgvVersion, planCode, billingPeriod: period, checkoutSessionId: null })
-        return { changed: true, dev: true, planCode, period, trialing, trialEndsAt: changed.trialEndsAt ?? null, prorationCents, invoiceUrl: null, cgvVersion }
+        return { changed: true, dev: true, planCode, period, trialing, trialEndsAt: changed.trialEndsAt ?? null, prorationCents, cgvVersion }
       }
       const result = await changeSubscriptionPlan(c, {
         stripeSubscriptionId: sub!.stripeSubscriptionId, customerId,
@@ -335,16 +335,11 @@ export default defineEventHandler(async (event) => {
       }).catch(() => null) // webhook resynchronisera si la base échoue ici
       const invoice = result.invoice
       const prorationCents = !trialing && invoice && Number.isFinite(Number(invoice.total)) ? Number(invoice.total) : null
-      const amountDue = Number(invoice?.amount_due ?? 0)
       await recordLegalAcceptance(c, { userId: ctx.user.id, legalVersion: cgvVersion, planCode, billingPeriod: period, checkoutSessionId: null })
       return {
         changed: true, planCode, period, trialing, cgvVersion,
         trialEndsAt: toDate(result.subscription.trial_end)?.toISOString() ?? null,
         prorationCents,
-        // Facture de prorata restant à payer (3-D Secure, moyen absent) :
-        // page Stripe hébergée, jamais de carte chez nous.
-        invoiceUrl: !trialing && invoice?.hosted_invoice_url && amountDue > 0 && invoice.status !== 'paid'
-          ? String(invoice.hosted_invoice_url) : null,
       }
     }
     // Essai unique : trial_period_days seulement si le compte n'a jamais
@@ -364,7 +359,7 @@ export default defineEventHandler(async (event) => {
       // Double dev local uniquement : simule checkout.session.completed +
       // invoice.paid (jamais en production, aucun faux paiement silencieux).
       const targetPlan = plans.find(p => p.code === planCode)!
-      const amount = promo ? promoDiscountedCents(amountCents, promo) : amountCents // remise du code validé (double dev)
+      const amount = grantedTrialDays > 0 ? 0 : promo ? promoDiscountedCents(amountCents, promo) : amountCents // remise du code validé (double dev)
       if (promo) await updatePromo(c, promo.id, { timesRedeemed: (promo.timesRedeemed ?? 0) + 1 })
       const newSub = await upsertSubscription(c, ctx.user.id, targetPlan.id, {
         stripeSubscriptionId: `sub_dev_${ctx.user.id}`,
@@ -373,7 +368,9 @@ export default defineEventHandler(async (event) => {
         currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + (period === 'annuel' ? 365 : 30) * 864e5),
       })
       if (grantedTrialDays > 0) await markTrialConsumed(c, ctx.user.id, planCode)
-      await recordStripePayment(c, { userId: ctx.user.id, subscriptionId: newSub.id, stripeInvoiceId: `in_dev_${Date.now()}`, amountCents: amount })
+      await recordStripePayment(c, { userId: ctx.user.id, subscriptionId: newSub.id, stripeInvoiceId: `in_dev_${Date.now()}`, amountCents: amount,
+        grossCents: amountCents, discountLabel: grantedTrialDays > 0 ? 'Essai offert' : amount < amountCents && promo ? 'Remise promotionnelle' : null,
+      })
     }
     return { url, cgvVersion }
   }
@@ -387,15 +384,29 @@ export default defineEventHandler(async (event) => {
   if (pdfMatch && method === 'GET') {
     const invoice = await getInvoiceById(c, Number(pdfMatch[1]))
     if (!invoice || invoice.userId !== ctx.user.id) throw createError({ statusCode: 404, statusMessage: 'Facture introuvable.' })
-    if (invoice.pdfUrl && !invoice.pdfUrl.startsWith('/api/')) return sendRedirect(event, invoice.pdfUrl, 302)
     if (!invoice.abbyInvoiceId) throw createError({ statusCode: 404, statusMessage: 'Facture en cours d’émission.' })
-    // Double dev / repli : document texte tenant lieu de PDF de démonstration.
+
+    setHeader(event, 'cache-control', 'private, no-store')
     setHeader(event, 'content-type', 'application/pdf')
     setHeader(event, 'content-disposition', `attachment; filename="facture-${invoice.id}.pdf"`)
-    const text = `Facture Abby ${invoice.abbyInvoiceId} - ${(invoice.amountCents / 100).toFixed(2)} EUR - ArduinoBlock Studio`
-    return `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length ${text.length + 40}>>stream\nBT /F1 14 Tf 50 780 Td (${text}) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF`
+    if (!abbyDevMode(c) || !String(invoice.abbyInvoiceId).startsWith('abby_' + invoice.kind + '_dev_')) {
+      if (!abbyConfigured(c)) throw saasUnavailable('Facturation Abby')
+      return downloadAbbyInvoice(c, invoice.abbyInvoiceId)
+    }
+    const lines = [
+      `ArduinoBlock Studio - Facture de demonstration #${invoice.id}`,
+      ...(invoice.discountLabel ? [
+        `Sous-total TTC : ${(invoice.grossCents / 100).toFixed(2)} EUR`,
+        `${invoice.discountLabel}${invoice.amountCents === 0 ? ' 100 %' : ''} : -${((invoice.grossCents - invoice.amountCents) / 100).toFixed(2)} EUR`,
+      ] : []),
+      `Total TTC : ${(invoice.amountCents / 100).toFixed(2)} EUR`,
+    ]
+    const stream = `BT /F1 14 Tf 50 780 Td 24 TL ${lines.map(line => `(${line}) Tj T*`).join(' ')} ET`
+    const body = `%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length ${stream.length}>>stream\n${stream}\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n`
+    const offsets = Array.from(body.matchAll(/^\d+ 0 obj/gm), m => String(m.index).padStart(10, '0') + ' 00000 n ')
+    return `${body}xref\n0 6\n0000000000 65535 f \n${offsets.join('\n')}\ntrailer<</Size 6/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF`
   }
-  if (path === 'invoices' && method === 'GET') return { invoices: await listInvoices(c, ctx.user.id) }
+  if (path === 'invoices' && method === 'GET') return { invoices: (await listInvoices(c, ctx.user.id)).map(clientInvoice) }
   // ---- Classes, sessions à plusieurs, projets par classe (SPEC-81) ----
   // Enseignant : Classe & Pro ou propriétaire uniquement, vérifié
   // serveur à chaque route ; il ne voit que ses propres classes.
@@ -657,7 +668,7 @@ export default defineEventHandler(async (event) => {
     return { left: true, participation: publicParticipation }
   }
   if (path === 'export' && method === 'GET') {
-    return { exportedAt: new Date().toISOString(), user: ctx.user, projects: await listProjects(c, ctx.user.id), classSession: publicParticipation, subscription: sub, invoices: await listInvoices(c, ctx.user.id) }
+    return { exportedAt: new Date().toISOString(), user: ctx.user, projects: await listProjects(c, ctx.user.id), classSession: publicParticipation, subscription: sub, invoices: (await listInvoices(c, ctx.user.id)).map(clientInvoice) }
   }
   throw createError({ statusCode: 404, statusMessage: 'Route dashboard inconnue.' })
 })

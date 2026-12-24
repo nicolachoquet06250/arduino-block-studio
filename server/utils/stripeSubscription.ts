@@ -1,3 +1,4 @@
+import { recordPaidInvoice } from './stripeInvoice'
 import { mapStripeSubscriptionStatus, planFromPriceId, priceMapFromPlans } from '#shared/saas/billing'
 import { stripeTrialConsumed } from '#shared/saas/trial'
 import { getInvoiceByStripeId, getSubscription, listPlans, markTrialConsumed, upsertSubscription, type Row } from './store'
@@ -31,7 +32,7 @@ export async function syncSubscription(c: SaasConfig, plans: Row[], subscription
 }
 
 // Ne jamais déduire un droit de la seule URL de retour. Stripe fournit
-// le client, le statut courant et le prix. Seul invoice.paid déclenche Abby.
+// le client, le statut courant et le prix. Une facture à zéro manquante peut être récupérée.
 export async function reconcileSubscription(c: SaasConfig, user: Row, sessionId?: string) {
   const customer = user.stripeCustomerId
   const unavailable = () => createError({ statusCode: 409, statusMessage: 'Activation non confirmée. Vérifiez votre compte ou réessayez sans repayer.' })
@@ -66,10 +67,14 @@ export async function reconcileSubscription(c: SaasConfig, user: Row, sessionId?
   if (!saved || saved.billingPeriod !== mapped.period || !plans.some(p => p.code === mapped.plan && String(p.id) === String(saved.planId))
     || saved.stripeSubscriptionId !== subscription.id || saved.status !== mapStripeSubscriptionStatus(subscription.status)) throw unavailable()
   const latest = subscription.latest_invoice
-  const invoice = latest?.id ? await getInvoiceByStripeId(c, latest.id) : null
+  let invoice = latest?.id ? await getInvoiceByStripeId(c, latest.id) : null
+  if (!invoice && latest?.status === 'paid' && latest.amount_paid === 0 && latest.customer === customer)
+    invoice = await recordPaidInvoice(c, user.id, saved, latest, subscription.metadata)
   return {
+    free: latest?.amount_paid === 0 && latest.status === 'paid',
+    discountLabel: invoice?.discountLabel,
+    grossCents: invoice?.grossCents,
     plan: plans.find(p => p.code === mapped.plan)!.name, period: mapped.period, trial: saved.status === 'essai',
-    invoice: latest?.amount_paid === 0 && latest.status === 'paid' ? 'none'
-      : invoice?.abbyInvoiceId ? 'issued' : invoice?.status === 'a_reprendre' ? 'retry' : 'pending',
+    invoice: invoice?.abbyInvoiceId ? 'issued' : invoice?.status === 'a_reprendre' ? 'retry' : 'pending',
   }
 }

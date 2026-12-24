@@ -2,9 +2,9 @@
 // événements non signés ou hors tolérance rejetés. Synchronise abonnement,
 // plan et facturation Abby idempotente. URL publique à déclarer dans Stripe :
 // https://arduino-block-studio.nicolas-choquet.fr/api/stripe/webhook
-import { shouldRecordStripePayment } from '#shared/saas/billing'
+import { recordPaidInvoice } from '../../utils/stripeInvoice'
 import { syncSubscription } from '../../utils/stripeSubscription'
-import { recordStripePayment, recordStripeRefund } from '../../utils/abby'
+import { recordStripeRefund } from '../../utils/abby'
 import { saasConfig, saasUnavailable } from '../../utils/saasConfig'
 import { getSubscription, getUserById, getUserByStripeCustomer, listPlans, upsertSubscription } from '../../utils/store'
 import { verifyStripeSignature } from '../../utils/stripe'
@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   const plans = await listPlans(c)
 
   async function resolveUser(): Promise<any | null> {
-    const userId = Number(obj.metadata?.user_id ?? obj.subscription_details?.metadata?.user_id ?? 0)
+    const userId = Number(obj.metadata?.user_id ?? obj.parent?.subscription_details?.metadata?.user_id ?? obj.subscription_details?.metadata?.user_id ?? 0)
     if (userId) return getUserById(c, userId)
     if (obj.customer) return getUserByStripeCustomer(c, String(obj.customer))
     return null
@@ -44,21 +44,8 @@ export default defineEventHandler(async (event) => {
       break
     }
     case 'invoice.paid': {
-      // Prorata créditeur (downgrade, total négatif/nul) ou facture
-      // d'essai à 0 € : aucun encaissement, aucune facture Abby
-      // négative/à zéro (ADR-0036). Le crédit Stripe réduira la
-      // prochaine facture encaissée, reflétée par Abby. Les factures
-      // de prorata positives passent par le flux idempotent ci-dessous.
-      if (!shouldRecordStripePayment(Number(obj.amount_paid ?? obj.total ?? 0))) break
       const user = await resolveUser()
-      if (user) {
-        const sub = await getSubscription(c, user.id)
-        await recordStripePayment(c, {
-          userId: user.id, subscriptionId: sub?.id ?? null,
-          stripeInvoiceId: String(obj.id), stripeChargeId: obj.charge ?? null,
-          amountCents: Number(obj.amount_paid ?? obj.total ?? 0), currency: obj.currency,
-        })
-      }
+      if (user) await recordPaidInvoice(c, user.id, await getSubscription(c, user.id), obj)
       break
     }
     case 'invoice.payment_failed': {

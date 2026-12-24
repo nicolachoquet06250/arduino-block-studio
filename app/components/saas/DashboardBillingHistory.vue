@@ -6,6 +6,8 @@ export interface DashboardInvoice {
   id: number
   kind: string
   amountCents: number
+  grossCents?: number | null
+  discountLabel?: string | null
   status: string
   createdAt: string
   paidAt?: string | null
@@ -19,6 +21,7 @@ const props = defineProps<{
   nextDate?: string | null
 }>()
 
+const euros = (cents: number) => (cents / 100).toFixed(2).replace('.', ',') + ' €'
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' })
 const dateOf = (invoice: DashboardInvoice) => invoice.issuedAt || invoice.paidAt || invoice.createdAt
 const visibleInvoices = computed(() => {
@@ -27,6 +30,7 @@ const visibleInvoices = computed(() => {
 })
 function status(invoice: DashboardInvoice) {
   if (invoice.kind === 'avoir') return invoice.abbyInvoiceId ? 'Émis' : 'En attente'
+  if (invoice.amountCents === 0 && invoice.abbyInvoiceId) return 'Soldée'
   return invoice.paidAt || invoice.status === 'rapprochee' ? 'Payée' : 'En attente'
 }
 </script>
@@ -42,14 +46,17 @@ function status(invoice: DashboardInvoice) {
       <li v-for="invoice in visibleInvoices" :key="invoice.id" :class="$style.item">
         <strong :class="$style.date">{{ dateFormat.format(new Date(dateOf(invoice))) }} · {{ invoice.kind === 'avoir' ? 'Avoir' : 'Facture' }} #{{ invoice.id }}</strong>
         <span :class="[ui.muted, $style.detail]">
+          <template v-if="invoice.discountLabel && invoice.grossCents && invoice.grossCents > invoice.amountCents">
+            Sous-total TTC {{ euros(invoice.grossCents) }} · {{ invoice.discountLabel }}{{ !invoice.amountCents ? ' 100 %' : '' }} −{{ euros(invoice.grossCents - invoice.amountCents) }} ·
+          </template>
           <template v-if="!invoice.abbyInvoiceId">{{ invoice.kind === 'avoir' ? 'Avoir' : 'Facture' }} en cours d’émission</template>
           <template v-else-if="invoice.creditForInvoiceId">Avoir sur la facture #{{ invoice.creditForInvoiceId }}</template>
           <template v-else>{{ invoice.kind === 'avoir' ? 'Avoir' : 'Facture' }} Abby · montant TTC</template>
         </span>
         <span :class="[ui.badge, status(invoice) !== 'En attente' && ui.success, $style.status]">{{ status(invoice) }}</span>
-        <strong :class="$style.amount">{{ (invoice.amountCents / 100).toFixed(2).replace('.', ',') }} €</strong>
+        <strong :class="$style.amount">{{ euros(invoice.amountCents) }}</strong>
         <a v-if="!recent && invoice.abbyInvoiceId" :class="[ui.secondary, $style.pdf]" :href="`/api/me/invoices/${invoice.id}/pdf`"
-          :aria-label="`PDF · ${invoice.kind === 'avoir' ? 'Avoir' : 'Facture'} #${invoice.id}`" title="Télécharger le PDF">
+          :aria-label="`PDF · ${invoice.kind === 'avoir' ? 'Avoir' : 'Facture'} #${invoice.id}`" title="Télécharger le PDF Abby">
           <img src="/figma-dashboard/pdf.svg" alt="" />
         </a>
       </li>

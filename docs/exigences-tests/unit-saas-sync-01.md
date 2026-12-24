@@ -14,12 +14,12 @@ Un webhook manquant laisse le compte en Découverte.
 
 ## Objectifs
 
-Confirmer les droits depuis Stripe sans nouveau paiement ni facture à zéro.
+Confirmer les droits depuis Stripe avec une facture à zéro sans nouveau paiement.
 
 ## Description
 
 - Fichier de test : [`tests/unit/stripeSubscription.test.ts`](../../tests/unit/stripeSubscription.test.ts)
-- Nom / identification : `UNIT-SAAS-SYNC-01: restaurer un essai annuel Stripe sans double abonnement ni facture à zéro`
+- Nom / identification : `UNIT-SAAS-SYNC-01: restaurer un essai annuel Stripe avec une seule facture à zéro`
 - Résultat attendu : les sessions étrangères ou incomplètes sont refusées. Le retour et la reprise manuelle donnent le même abonnement et consomment l’essai.
 
 ## Contraintes et limites

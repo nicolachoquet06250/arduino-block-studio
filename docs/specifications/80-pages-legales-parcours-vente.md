@@ -40,7 +40,7 @@ d'identité n'est inventée.
 - Parcours vérifié en doubles dev (E2E-SAAS-20) : page Abonnements → essai
   Maker → inscription plan présélectionné → confirmation email → connexion
   atterrissant sur Mon abonnement → case CGV → Checkout simulé → page
-  « Paiement confirmé » → plan Maker synchronisé → facture 9,00 € avec PDF →
+  « Paiement confirmé » → plan Maker synchronisé → facture d’essai à 0,00 € (9,00 € remisés à 100 %) avec PDF →
   éditeur cloud connecté. E2E-SAAS-09 couvre la variante depuis le dashboard.
 
 ### Procédure de test réel (carte 4242) pour Nicolas

@@ -134,6 +134,7 @@ export function buildSubscriptionUpdatePayload(args: {
 }): Record<string, any> {
   return {
     items: [{ id: args.itemId, price: args.priceId }],
+    payment_behavior: 'error_if_incomplete',
     proration_behavior: args.trialing ? 'none' : 'always_invoice',
     cancel_at_period_end: false,
     metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period },
@@ -163,11 +164,6 @@ export function estimateProrationCents(args: {
   return Math.round((args.targetAmountCents - args.currentAmountCents) * (end - now) / (end - start))
 }
 
-// Facture Stripe payée à enregistrer chez Abby : uniquement un montant
-// réellement encaissé. Une facture de prorata créditrice (downgrade,
-// total négatif ou nul) ou une facture d'essai à 0 € ne crée pas de
-// facture Abby négative/à zéro : le crédit Stripe réduira la prochaine
-// facture encaissée, que Abby reflétera. Idempotence par
-// stripe_invoice_id inchangée pour les montants positifs.
+// Les factures soldées à zéro sont émises sans mouvement bancaire.
 export const shouldRecordStripePayment = (amountPaidCents: number): boolean =>
-  Number.isFinite(amountPaidCents) && amountPaidCents > 0
+  Number.isSafeInteger(amountPaidCents) && amountPaidCents >= 0

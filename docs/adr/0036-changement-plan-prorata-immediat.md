@@ -46,20 +46,15 @@ souscription payante.
   prochaines factures. Pendant l'essai, rien n'a été payé :
   `proration_behavior=none`, `trial_end` jamais touché (fin d'essai
   inchangée, aucun nouvel essai), le nouveau plan est facturé à la fin
-  de l'essai. Si la facture de prorata reste à payer (3-D Secure,
-  moyen absent), le client est redirigé vers la page Stripe hébergée
-  de la facture.
+  de l'essai. Si le paiement immédiat nécessite une action supplémentaire,
+  `error_if_incomplete` conserve le plan précédent. Le client peut mettre
+  sa carte à jour et réessayer. Aucune page de facture Stripe ne lui est fournie.
 - **Synchronisation** : la base est synchronisée depuis la réponse
   Stripe pour l'affichage immédiat, et le webhook
   `customer.subscription.updated` reste la resynchronisation de
   référence (plan, période, statut, dates — période lue au niveau item
   ou abonnement selon la version d'API). Aucune migration.
-- **Abby** : les factures de prorata positives payées passent par le
-  flux `invoice.paid` idempotent existant (`stripe_invoice_id` →
-  facture Abby). Une facture créditrice (downgrade, total négatif/nul)
-  ou d'essai à 0 € ne crée pas de facture Abby négative/à zéro : le
-  crédit Stripe réduira la prochaine facture encaissée, que Abby
-  reflétera.
+- **Abby** — Chaque facture Stripe soldée, y compris à 0 € (essai, remise intégrale ou prorata nul), donne lieu à une facture Abby. Aucun encaissement fictif n’est enregistré. Les crédits négatifs restent imputés par Stripe. Cette décision du 24 décembre 2026 remplace l’exclusion des factures nulles.
 - **Affichage** : home, `/abonnements` et dashboard annoncent
   « Changement immédiat avec prorata Stripe · sans nouvel essai » ;
   « Plan actuel » désactivé ne vaut que pour le plan **et** la période
