@@ -14,7 +14,7 @@ Le circuit logique Arduino Uno R3 est représenté en SVG et sauvegardé par pro
 
 ## Objectifs
 
-Vérifier : répercute une broche de schéma sur un bloc existant lié.
+Vérifier que deux récupérations préservent les blocs du programme et qu’une modification explicite de broche met à jour le bloc lié.
 
 ## Description
 

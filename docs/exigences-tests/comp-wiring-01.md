@@ -14,7 +14,7 @@ Le circuit logique Arduino Uno R3 est représenté en SVG et sauvegardé par pro
 
 ## Objectifs
 
-Vérifier : ouvre le panneau natif et crée, configure puis retire une connexion Arduino Uno.
+Vérifier les opérations manuelles de câblage et la récupération d’un seul servomoteur pour trois commandes sur la même broche.
 
 ## Description
 

@@ -1,4 +1,3 @@
-import { blockDefinitions } from '#shared/data/blocks'
 import {
   ANALOG_PINS,
   DIGITAL_PINS,
@@ -153,30 +152,34 @@ function* wiringCandidates(tree: readonly Block[]): Generator<WiringCandidate> {
   }
 }
 
-function importedDevice(candidate: WiringCandidate, index: number, pins = candidate.pins) {
+function importedDevice(candidate: WiringCandidate, index: number) {
   const node = createWiringDevice(candidate.type, candidate.id, index)
   if (candidate.block) node.linkedBlockId = candidate.block.id
-  node.pins = { ...node.pins, ...pins }
+  node.pins = { ...node.pins, ...candidate.pins }
   return node
 }
 
-/** Examples describe existing circuits, so repeated operations on a pin share a component. */
-export function wiringDevicesFromBlocks(blocks: readonly Block[], existing: readonly WiringDevice[]): WiringDevice[] {
-  const found: WiringDevice[] = []
+// A component is identified by its type and signal pins, independently of block IDs.
+function* missingComponents(blocks: readonly Block[], existing: readonly WiringDevice[]) {
   const signatures = new Set(existing.map(node => wiringSignature(node.type, node.pins)))
   for (const candidate of wiringCandidates(blocks)) {
-    if (existing.length + found.length >= 40) break
     const signature = wiringSignature(candidate.type, candidate.pins)
     if (signatures.has(signature)) continue
-    found.push(importedDevice(candidate, existing.length + found.length))
     signatures.add(signature)
+    yield candidate
+  }
+}
+
+export function wiringDevicesFromBlocks(blocks: readonly Block[], existing: readonly WiringDevice[]): WiringDevice[] {
+  const found: WiringDevice[] = []
+  for (const candidate of missingComponents(blocks, existing)) {
+    if (existing.length + found.length >= 40) break
+    found.push(importedDevice(candidate, existing.length + found.length))
   }
   return found
 }
 
-function availableSignalPins(candidate: WiringCandidate, occupied: ReadonlySet<string>,
-  getAlternatives: (signal: WiringConnector) => readonly string[],
-) {
+function availableSignalPins(candidate: WiringCandidate, occupied: ReadonlySet<string>) {
   const pins: Record<string, string> = {}
   const used = new Set(occupied)
   // Keep the requested pins already available before assigning alternatives for other signals.
@@ -184,7 +187,7 @@ function availableSignalPins(candidate: WiringCandidate, occupied: ReadonlySet<s
     .sort((a, b) => Number(used.has(candidate.pins[a.name]!)) - Number(used.has(candidate.pins[b.name]!)))
   for (const signal of signals) {
     const requested = candidate.pins[signal.name]!
-    const alternatives = [...getAlternatives(signal)]
+    const alternatives = [...connectorPins(signal.kind)]
     const origin = boardPinPoint(requested)!
     const distance = (pin: string) => {
       const point = boardPinPoint(pin)!
@@ -209,7 +212,6 @@ export function createAvailableWiringDevice(type: WiringType, id: string, existi
   const pins = availableSignalPins(
     { id, type, pins: device.pins },
     occupiedSignalPins(existing),
-    signal => connectorPins(signal.kind),
   )
   if (!pins) return null
   return { ...device, pins: { ...device.pins, ...pins } }
@@ -221,40 +223,25 @@ export function planWiringImport(blocks: readonly Block[], existing: readonly Wi
   const occupied = occupiedSignalPins(existing)
   const linked = new Set(existing.map(device => device.linkedBlockId))
   const ids = new Set(existing.map(device => device.id))
-  const signatures = new Set(existing.map(device => wiringSignature(device.type, device.pins)))
-  const unmatched = existing.filter(device => !device.linkedBlockId)
-  for (const candidate of wiringCandidates(blocks)) {
-    if ((candidate.block && linked.has(candidate.block.id)) || ids.has(candidate.id)) continue
-    const signature = wiringSignature(candidate.type, candidate.pins)
-    if (!candidate.block && signatures.has(signature)) continue
-    const match = candidate.block ? unmatched.findIndex(node => wiringSignature(node.type, node.pins) === signature) : -1
-    if (match >= 0) {
-      unmatched.splice(match, 1)
+  for (const candidate of missingComponents(blocks, existing)) {
+    const title = wiringDefinition(candidate.type).title
+    if ((candidate.block && linked.has(candidate.block.id)) || ids.has(candidate.id)) {
+      errors.add(title + ' : le câblage associé au bloc utilise déjà d’autres broches.')
       continue
     }
     if (existing.length + devices.length >= 40) {
       errors.add('Le schéma contient déjà le maximum de 40 périphériques.')
       break
     }
-    const pins = availableSignalPins(candidate, occupied, signal => {
-      const field = wiringPinField(candidate.type, signal.name)
-      const options = field && candidate.block
-        ? blockDefinitions[candidate.block.key].fields?.find(definition => definition.name === field)?.options ?? []
-        : []
-      return options.flatMap(value => {
-        const pin = physicalPin(value)
-        return pin === null ? [] : [pinLabel(pin)]
-      })
-    })
-    if (!pins) {
-      const title = wiringDefinition(candidate.type).title
-      errors.add(title + ' : aucune broche compatible libre pour ajouter le composant.')
+    const pins = Object.values(candidate.pins)
+    const conflict = pins.find((pin, index) => occupied.has(pin) || pins.indexOf(pin) !== index)
+    if (conflict) {
+      errors.add(title + ' : broche ' + conflict + ' déjà utilisée. Programme inchangé.')
       continue
     }
-    devices.push(importedDevice(candidate, existing.length + devices.length, pins))
+    devices.push(importedDevice(candidate, existing.length + devices.length))
     ids.add(candidate.id)
-    signatures.add(wiringSignature(candidate.type, pins))
-    Object.values(pins).forEach(pin => occupied.add(pin))
+    pins.forEach(pin => occupied.add(pin))
   }
   return { devices, errors: [...errors] }
 }

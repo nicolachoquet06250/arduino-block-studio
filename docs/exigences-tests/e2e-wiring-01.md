@@ -14,7 +14,7 @@ Le schéma doit rester accessible sur tous les formats d'écran de l'application
 
 ## Objectifs
 
-Vérifier l'ouverture du schéma, l'ajout d'une LED, les quatre câbles SVG des deux LED, la modification de broche et la fermeture.
+Vérifier que deux récupérations conservent une LED et le code de Blink, puis tester l’ajout manuel d’une seconde LED, les quatre câbles SVG, le changement de broche et la fermeture.
 
 ## Description
 

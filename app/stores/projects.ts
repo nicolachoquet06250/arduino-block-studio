@@ -98,31 +98,11 @@ export const useProjectsStore = defineStore('projects', () => {
     const project = activeProject.value
     if (!project) return { added: 0, errors: [] }
     const { devices, errors } = planWiringImport(workspace.blocks, wiringDevices.value)
-    const added: WiringDevice[] = []
-    const wasRestoring = restoring
-    restoring = true
-    try {
-      for (const device of devices) {
-        const block = device.linkedBlockId ? workspace.findBlock(device.linkedBlockId) : undefined
-        const previousFields = block ? { ...block.fields } : undefined
-        const updated = !block || Object.entries(device.pins).every(([signal, pin]) => {
-          const field = wiringPinField(device.type, signal)
-          const value = wiringPinValue(pin)
-          return !field || String(block.fields[field]) === String(value)
-            || workspace.updateField(block.id, field, value)
-        })
-        if (updated) added.push(device)
-        else if (block && previousFields) {
-          block.fields = previousFields
-          errors.push(device.label + ' : impossible de mettre à jour les broches du bloc associé.')
-        }
-      }
-      if (added.length) project.wiring = [...wiringDevices.value, ...added]
-    } finally {
-      restoring = wasRestoring
+    if (devices.length) {
+      project.wiring = [...wiringDevices.value, ...devices]
+      if (!saveCurrent()) errors.push(error.value)
     }
-    if (added.length && !saveCurrent()) errors.push(error.value)
-    return { added: added.length, errors }
+    return { added: devices.length, errors }
   }
   let restoring = false
 
