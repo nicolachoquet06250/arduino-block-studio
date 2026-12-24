@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
 import { AuthError, COGNITO_CONFIG_MESSAGE, authConfirm, authLogin, authRegister, cognitoUserMessage, sanitizeAwsMessage } from '../../server/utils/cognito'
+import { completeFrenchAddress } from '../../server/utils/frenchAddress'
 import { saveBillingProfile } from '../../server/utils/stripeProfile'
 import { provisionVerifiedSession } from '../../server/utils/session'
 import { ensureUserWithStatus, getUserByStripeCustomer, linkStripeCustomer, getAdmin, getSubscription, listAdmins, listPlans, listSubscriptions, listUsers } from '../../server/utils/store'
@@ -58,7 +59,7 @@ describe('provisionnement à la première connexion vérifiée', () => {
     const c = { ...devConfig(), stripeSecretKey: 'factice' }
     const stripe = vi.fn().mockResolvedValueOnce(Response.json({ id: 'cus_first' }))
       .mockRejectedValueOnce(new Error('indisponible'))
-      .mockResolvedValueOnce(Response.json({ id: 'cus_retry' }))
+      .mockResolvedValueOnce(Response.json({ id: 'cus_retry', address: { country: 'FR' } }))
     vi.stubGlobal('fetch', stripe)
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const login = async (label: string) => {
@@ -77,6 +78,8 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(stripe.mock.calls[0]![0]).toBe('https://api.stripe.com/v1/customers')
     const body = new URLSearchParams(stripe.mock.calls[0]![1].body)
     expect(body.get('email')).toBe(first.user.email)
+    expect(body.get('address[country]')).toBe('FR')
+    expect(body.get('preferred_locales[0]')).toBe('fr')
     expect(body.get('metadata[user_id]')).toBe(String(first.user.id))
     expect(await linkStripeCustomer(c, first.user.id, 'cus_concurrent')).toBe('cus_first')
     expect((await provisionVerifiedSession(c, tokens)).user.stripeCustomerId).toBe('cus_first')
@@ -88,7 +91,7 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(pending.user.stripeCustomerId).toBeFalsy()
     expect(warn.mock.calls.flat().join(' ')).not.toContain(pending.user.email)
     // Le premier POST a pu réussir côté Stripe malgré la perte de la réponse.
-    stripe.mockResolvedValueOnce(Response.json({ id: 'cus_retry' }))
+    stripe.mockResolvedValueOnce(Response.json({ id: 'cus_retry', address: { country: 'FR' } }))
     const saved = await saveBillingProfile(c, pending.user.id, {
       displayName: 'Nouveau nom', billingName: 'Collège du Port',
     })
@@ -111,7 +114,7 @@ describe('provisionnement à la première connexion vérifiée', () => {
     await authConfirm(c, email, '123456')
     const login = await authLogin(c, email, devPassword('Eleve'))
     if (login.kind !== 'tokens') throw new Error('Connexion refusée')
-    const customer = { id: 'cus_profile' }
+    const customer = { id: 'cus_profile', address: { country: 'FR' } }
     const first = { id: 'txi_first', type: 'eu_vat', value: 'FR12345678901' }
     const next = { id: 'txi_next', type: 'eu_vat', value: 'FR12345678902' }
     const outside = { id: 'txi_external', type: 'eu_vat', value: 'FR12345678903' }
@@ -125,13 +128,14 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(stripe).toHaveBeenCalledTimes(1)
     stripe.mockRejectedValueOnce(new Error(email))
     const pending = await saveBillingProfile(c, user.id, {
-      billingName: 'École', billingAddress: '1 rue du Port', billingVatNumber: 'fr 12345678901',
+      billingName: 'École', billingAddress: '1 rue du Port', billingCity: 'Lille', billingPostalCode: '59000', billingVatNumber: 'fr 12345678901',
     })
     expect(pending.billingSyncPending).toBe(true)
     expect(pending.user?.billingName).toBe('École')
     expect(pending.user?.stripeBillingRevision).toBeTruthy()
     expect(warn.mock.calls.flat().join(' ')).not.toContain(email)
-    reply(customer, { data: [outside] }, first)
+    const addressed = { ...customer, address: { line1: '1 rue du Port', city: 'Lille', postal_code: '59000', country: 'FR' } }
+    reply(addressed, { data: [outside] }, first)
     await provisionVerifiedSession(c, login.tokens)
     expect(stripe.mock.calls[2]![0]).toBe('https://api.stripe.com/v1/customers/cus_profile')
     const form = new URLSearchParams(stripe.mock.calls[2]![1].body)
@@ -141,15 +145,15 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(stripe.mock.calls[4]![1].body).toBe('type=eu_vat&value=' + first.value)
     expect((await getUserByStripeCustomer(c, customer.id))?.stripeBillingRevision).toBeNull()
 
-    reply(customer, { data: [outside, first] }, next)
+    reply(addressed, { data: [outside, first] }, next)
     stripe.mockRejectedValueOnce(new Error('interruption'))
     const partial = await saveBillingProfile(c, user.id, { billingVatNumber: next.value })
     expect(partial.user?.stripeTaxIds).toEqual([first.id, next.id])
-    reply(customer, { data: [outside, first, next] }, { deleted: true })
+    reply(addressed, { data: [outside, first, next] }, { deleted: true })
     await provisionVerifiedSession(c, login.tokens)
     expect((await getUserByStripeCustomer(c, customer.id))?.stripeTaxIds).toEqual([next.id])
     reply(customer, { data: [outside, next] }, { deleted: true })
-    const cleared = await saveBillingProfile(c, user.id, { billingName: '', billingAddress: '', billingVatNumber: '' })
+    const cleared = await saveBillingProfile(c, user.id, { billingName: '', billingAddress: '', billingCity: '', billingPostalCode: '', billingVatNumber: '' })
     expect(cleared.billingSyncPending).toBe(false)
     expect(cleared.user?.stripeTaxIds).toEqual([])
     const reset = new URLSearchParams(stripe.mock.calls.at(-3)![1].body)
@@ -157,6 +161,60 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(reset.get('name')).toBe('Camille')
     const deletions = stripe.mock.calls.filter(([, options]) => options.method === 'DELETE')
     expect(deletions.map(([url]) => url.split('/').pop())).toEqual([first.id, first.id, next.id])
+  })
+
+  it('UNIT-SAAS-AUTH-12: adresse Stripe structurée et confirmation avant acquittement', async () => {
+    const c = { ...devConfig(), stripeSecretKey: 'factice' }
+    const { user } = await ensureUserWithStatus(c, 'adresse-test', 'adresse@exemple.fr', 'Adresse')
+    const customer = { id: 'cus_address' }
+    await linkStripeCustomer(c, user.id, customer.id)
+    const address = { line1: '1 rue du Port', line2: 'Appt 2', postal_code: '01000', city: 'Bourg-en-Bresse', country: 'FR' }
+    const stripe = vi.fn().mockResolvedValueOnce(Response.json(customer))
+      .mockResolvedValueOnce(Response.json({ ...customer, address }))
+      .mockResolvedValueOnce(Response.json({ ...customer, address: { state: 'Externe', country: 'FR' } }))
+    vi.stubGlobal('fetch', stripe)
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const fields = { billingAddress: address.line1, billingAddressLine2: address.line2, billingPostalCode: address.postal_code,
+      billingCity: address.city, billingCountry: 'DE' }
+    const missing = await saveBillingProfile(c, user.id, fields)
+    expect(missing.billingSyncPending).toBe(true)
+    expect(missing.user?.stripeBillingRevision).toBeTruthy()
+    const saved = await saveBillingProfile(c, user.id, fields)
+    expect(saved.billingSyncPending).toBe(false)
+    const form = new URLSearchParams(stripe.mock.calls[1]![1].body)
+    for (const [key, value] of Object.entries(address)) expect(form.get('address[' + key + ']')).toBe(value)
+    const cleared = await saveBillingProfile(c, user.id, Object.fromEntries(Object.keys(fields).map(k => [k, ''])))
+    expect(cleared.billingSyncPending).toBe(false)
+    const reset = new URLSearchParams(stripe.mock.calls[2]![1].body)
+    for (const key of Object.keys(address)) expect(reset.get('address[' + key + ']')).toBe(key === 'country' ? 'FR' : '')
+    expect(reset.has('address[state]')).toBe(false)
+    expect(cleared.user?.billingCountry).toBe('FR')
+    expect(form.get('preferred_locales[0]')).toBe('fr')
+  })
+
+  it('UNIT-SAAS-AUTH-13: découpage masqué et résolution des coordonnées françaises', async () => {
+    const hit = { type: 'housenumber', name: '8 Boulevard du Port', city: 'Amiens', postcode: '80000', score: 0.97 }
+    const labels = ['autre', 'autre', 'rue', 'rue', 'rue', 'rue', 'cp', 'ville']
+    const response = { steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify({ labels }) }] }] }
+    const api = vi.fn().mockResolvedValueOnce(Response.json(response))
+      .mockResolvedValueOnce(Response.json({ features: [{ properties: hit }] }))
+      .mockRejectedValueOnce(new Error('quota'))
+      .mockResolvedValueOnce(Response.json({ features: [{ properties: hit }] }))
+      .mockResolvedValueOnce(Response.json([{ nom: 'A' }, { nom: 'B' }]))
+    vi.stubGlobal('fetch', api)
+    const patch = { billingAddress: 'J’habite au 8 boulevard du Port 80000 Amiens' }
+    await completeFrenchAddress(10001, patch, {}, 'factice')
+    expect(patch).toMatchObject({ billingAddress: hit.name, billingCity: 'Amiens', billingPostalCode: '80000' })
+    expect(api.mock.calls[0]![1].body).not.toMatch(/80000|Amiens|Port/)
+    expect(api.mock.calls[1]![0].hostname).toBe('data.geopf.fr')
+    const partial = { billingAddress: hit.name, billingCity: 'AMIENS' }
+    await completeFrenchAddress(10001, partial, {}, 'factice')
+    expect(partial).toMatchObject({ billingCity: 'AMIENS', billingPostalCode: '80000' })
+    const ambiguous = { billingPostalCode: '01000' }
+    await completeFrenchAddress(10001, ambiguous, {})
+    expect(ambiguous).not.toHaveProperty('billingCity')
+    await completeFrenchAddress(10001, partial, {}, 'factice')
+    expect(api).toHaveBeenCalledTimes(5)
   })
 
   it('UNIT-SAAS-AUTH-02: connexions simultanées sans doublon utilisateur ni abonnement', async () => {

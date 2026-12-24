@@ -62,7 +62,7 @@ export function buildCheckoutPayload(args: {
 }): Record<string, any> {
   const { pricing } = args
   return {
-    mode: 'subscription', customer: args.customerId,
+    mode: 'subscription', locale: 'fr', customer: args.customerId,
     line_items: [{ price: pricing.stripePriceId, quantity: 1 }],
     // Code validé dans l'app : appliqué directement, saisie Stripe
     // fermée. Sans code : saisie libre Stripe pour les codes globaux.

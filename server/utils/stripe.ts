@@ -46,7 +46,7 @@ export async function ensureStripeCustomer(c: SaasConfig, user: any): Promise<st
   // Même clé pour connexion, paiement, portail et promotion, y compris après un délai dépassé.
   const key = createHash('sha256').update(JSON.stringify([user.cognitoSub, user.id])).digest('hex')
   const reserved = await reserveStripeCustomer(c, user.id, JSON.stringify({
-    email: user.email, name: billingDisplayName(user),
+    email: user.email, name: billingDisplayName(user), preferred_locales: ['fr'], address: { country: 'FR' },
     metadata: { user_id: String(user.id), cognito_sub: user.cognitoSub },
   }))
   if (reserved.customerId) return reserved.customerId
@@ -71,7 +71,7 @@ export async function createPortalSession(c: SaasConfig, customerId: string): Pr
   const origin = c.appOrigin || 'https://arduino-block-studio.nicolas-choquet.fr'
   if (billingDevMode(c)) return '/dashboard?portail=dev'
   const session = await stripeApi(c, 'billing_portal/sessions', {
-    customer: customerId, return_url: `${origin}/dashboard`,
+    locale: 'fr', customer: customerId, return_url: `${origin}/dashboard`,
   })
   return session.url
 }

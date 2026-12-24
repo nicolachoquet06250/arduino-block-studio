@@ -50,7 +50,7 @@ class MemoryStore {
     this.audit.push({ id: 1, actorUserId: nicolas.id, actorRole: 'proprietaire', action: 'admin.designate', targetType: 'user', targetId: String(nicolas.id), detail: { role: 'proprietaire' }, createdAt: now() })
   }
   addUser(sub: string, email: string, name: string): Row {
-    const u = { id: Math.max(0, ...this.users.map(x => Number(x.id) || 0)) + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingVatNumber: null, themePreference: 'systeme', titleSuffix: null, trialConsumedAt: null, trialPlanCode: null, status: 'actif', suspensionReason: null, suspendedAt: null, suspendedUntil: null, createdAt: now(), updatedAt: now(), deletedAt: null }
+    const u = { id: Math.max(0, ...this.users.map(x => Number(x.id) || 0)) + 1, cognitoSub: sub, email, displayName: name, billingName: null, billingAddress: null, billingCountry: 'FR', billingVatNumber: null, themePreference: 'systeme', titleSuffix: null, trialConsumedAt: null, trialPlanCode: null, status: 'actif', suspensionReason: null, suspendedAt: null, suspendedUntil: null, createdAt: now(), updatedAt: now(), deletedAt: null }
     this.users.push(u); return u
   }
 }
@@ -971,13 +971,14 @@ export async function legalImageUsage(c: SaasConfig, id: number): Promise<{ publ
 }
 
 // Une réponse tardive de Stripe ne doit jamais acquitter un profil plus récent.
-export async function finishBillingSync(c: SaasConfig, id: number, revision: string, stripeAddressManaged: boolean) {
+export async function finishBillingSync(c: SaasConfig, id: number, revision: string, fields: string[]) {
+  const patch = { stripeBillingRevision: null, stripeAddressManaged: fields.includes('line1'), stripeAddressFields: fields.join(',') || null }
   const m = mem(c)
   if (m) {
     const user = m.users.find(u => u.id === id && u.stripeBillingRevision === revision)
-    if (user) Object.assign(user, { stripeBillingRevision: null, stripeAddressManaged })
+    if (user) Object.assign(user, patch)
     return
   }
-  await getDb(c).update(t.users).set({ stripeBillingRevision: null, stripeAddressManaged })
+  await getDb(c).update(t.users).set(patch)
     .where(and(eq(t.users.id, id), eq(t.users.stripeBillingRevision, revision)))
 }

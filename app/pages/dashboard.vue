@@ -6,7 +6,7 @@ import { planAllowsClasses } from '#shared/saas/plans'
 import { authPathWithRedirect } from '#shared/saas/authRedirect'
 import { dashboardTabKeyFromLegacyOnglet, dashboardTabKeyFromSlug, dashboardTabLabel, dashboardTabPath } from '#shared/saas/dashboardTabs'
 import { interfaceThemeFor, normalizeThemePreference, THEME_CHANGE_EVENT, THEME_STORAGE_KEY } from '#shared/saas/themePreference'
-import { profileFormValues } from '#shared/saas/profile'
+import { BILLING_FIELDS, profileFormValues } from '#shared/saas/profile'
 import { brandFooterTitle, brandHeaderLine, normalizeTitleSuffix, planAllowsTitleSuffix, validateTitleSuffix, TITLE_SUFFIX_MAX_LENGTH } from '#shared/saas/titleSuffix'
 const route = useRoute()
 // Chaque onglet est une page distincte (SPEC-89, demande Nicolas
@@ -315,8 +315,8 @@ function applyThemePreference(value: unknown) {
 }
 async function saveProfile() {
   error.value = ''; info.value = ''
-  const { displayName, billingName, billingVatNumber, billingAddress, themePreference } = profile.value
-  const billing = { billingName, billingVatNumber, billingAddress }
+  const { displayName, themePreference } = profile.value
+  const billing = Object.fromEntries(BILLING_FIELDS.map(key => [key, profile.value[key]]))
   const preferences = tab.value === 'preferences'
   const body: Record<string, unknown> = preferences ? { themePreference }
     : tab.value === 'profile' ? { displayName, ...billing } : billing
@@ -703,7 +703,7 @@ watch([tab, menuOpen], () => {
               </fieldset>
               <fieldset>
                 <legend>Adresse</legend>
-                <label :class="[ui.field,$style.address]">Adresse de facturation<input v-model="profile.billingAddress" autocomplete="billing street-address" /></label>
+                <DashboardAddress v-model="profile" />
               </fieldset>
               <div :class="ui.actions">
                 <button :class="ui.primary">Enregistrer mon profil</button>
@@ -843,7 +843,6 @@ a.item:hover strong { color:var(--saas-link); text-decoration:underline; }
 .avatar { width:64px; display:grid; place-items:center; padding:4px; background:var(--dash-accent); color:var(--dash-on-accent); border-radius:999px; font-size:20px; font-weight:700; }
 .profile fieldset { display:grid; min-width:0; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .profile legend { font-weight:600; margin-bottom:8px; }
-.address { grid-column:1 / -1; }
 .danger { background:light-dark(#fff7f7,#2a1416); border-color:light-dark(#fecaca,#7f393a); }
 .switch { display:flex; align-items:center; min-height:40px; }
 @media (min-width:801px) and (max-width:1100px) {

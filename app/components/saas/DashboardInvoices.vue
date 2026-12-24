@@ -8,6 +8,11 @@ const profile = defineModel<{
   billingName: string
   billingVatNumber: string
   billingAddress: string
+  billingAddressLine2: string
+  billingPostalCode: string
+  billingCity: string
+  billingState: string
+  billingCountry: string
   email: string
 }>({ required: true })
 </script>
@@ -27,7 +32,7 @@ const profile = defineModel<{
       <div :class="$style.fields">
         <label :class="ui.field">Nom / établissement<input v-model="profile.billingName" autocomplete="organization" /></label>
         <label :class="ui.field">N° de TVA (optionnel)<input v-model="profile.billingVatNumber" placeholder="FR00 000000000" /></label>
-        <label :class="ui.field">Adresse<input v-model="profile.billingAddress" autocomplete="billing street-address" /></label>
+        <DashboardAddress v-model="profile" />
         <label :class="ui.field">Email d’envoi des factures<input :value="profile.email" type="email" readonly /></label>
       </div>
       <button :class="ui.primary" type="submit">Enregistrer</button>
