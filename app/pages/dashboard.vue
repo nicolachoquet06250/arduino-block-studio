@@ -442,6 +442,22 @@ async function verifyTotp() {
 const hasActivePaidSub = computed(() => !subInfo.value?.isOwner
   && ['maker', 'classe_pro'].includes(subInfo.value?.plan?.code)
   && ['actif', 'essai', 'impaye'].includes(subInfo.value?.subscription?.status ?? ''))
+// Actualiser une page laissée ouverte à l'échéance, sans recharger un formulaire en cours.
+if (import.meta.client) {
+  watch([tab, () => hasActivePaidSub.value && subInfo.value?.subscription?.cancelAt], ([section, end], _, cleanup) => {
+    if (!end || !['overview', 'subscription'].includes(section)) return
+    const deadline = Date.parse(end)
+    if (!Number.isFinite(deadline)) return
+    let timer: ReturnType<typeof setTimeout>
+    const refresh = () => {
+      const remaining = deadline - Date.now()
+      if (remaining <= 0) void load()
+      else timer = setTimeout(refresh, Math.min(remaining, 2_000_000_000))
+    }
+    refresh()
+    cleanup(() => clearTimeout(timer))
+  }, { immediate: true })
+}
 const isCurrentExact = (p: any) => p.code === subInfo.value?.plan?.code
   && (!hasActivePaidSub.value || period.value === (subInfo.value?.subscription?.billingPeriod ?? 'mensuel'))
 async function subscribe(planCode: string) {
@@ -499,6 +515,19 @@ async function syncPlan() {
     if (!error.value) info.value = `Abonnement ${result.plan} synchronisé.` + (result.invoice === 'retry' ? ' La facture Abby reste à traiter.' : '')
   } catch {
     error.value = 'Impossible de confirmer votre abonnement. Si vous avez déjà souscrit, ne payez pas à nouveau. Réessayez ou contactez le support.'
+  } finally { syncing.value = false }
+}
+async function scheduleDiscovery() {
+  if (syncing.value || !hasActivePaidSub.value) return
+  syncing.value = true
+  error.value = info.value = ''
+  try {
+    await $fetch('/api/me/billing/cancel', { method: 'POST', body: { confirm: true, subscriptionId: subInfo.value.subscription.id } })
+    pendingChange.value = null
+    if (isCheckout.value) await navigateTo(dashboardTabPath('subscription'), { replace: true })
+    await load()
+  } catch (e: any) {
+    error.value = e?.data?.statusMessage ?? 'Résiliation non confirmée. Vérifiez votre abonnement avant de réessayer.'
   } finally { syncing.value = false }
 }
 async function openPortal() {
@@ -603,17 +632,19 @@ watch([tab, menuOpen], () => {
             </div>
             <section :class="ui.panel">
               <div>
-                <h3 :class="ui.title">Plan {{ overview.plan.name }}<template v-if="overview.isOwner"> · propriétaire</template><template v-else-if="overview.subscription?.billingPeriod"> — {{ overview.subscription.billingPeriod }}</template></h3>
+                <h3 :class="ui.title">Plan {{ overview.plan.name }}<template v-if="overview.isOwner"> · propriétaire</template><template v-else-if="hasActivePaidSub && overview.subscription?.billingPeriod"> — {{ overview.subscription.billingPeriod }}</template></h3>
                 <p :class="ui.muted">
                   <template v-if="overview.isOwner">Abonnement interne gratuit, sans limites</template>
+                  <template v-else-if="overview.plan.code === 'decouverte'">Gratuit, sans renouvellement</template>
                   <template v-else-if="overview.subscription?.billingPeriod === 'annuel'">{{ euros(overview.plan.priceYearlyCents) }} TTC / an</template>
                   <template v-else>{{ euros(overview.plan.priceMonthlyCents) }} TTC / mois</template>
-                  <template v-if="nextBillingDate"> · prochaine échéance le {{ dashboardDate(nextBillingDate) }}</template>
+                  <template v-if="hasActivePaidSub && overview.subscription?.cancelAt"> · retour à Découverte le {{ dashboardDate(overview.subscription.cancelAt) }}</template>
+                  <template v-else-if="nextBillingDate"> · prochaine échéance le {{ dashboardDate(nextBillingDate) }}</template>
                 </p>
               </div>
               <div :class="ui.actions">
                 <span :class="ui.badge">Plan actuel</span>
-                <span :class="overview.subscription?.status === 'impaye' ? ui.error : ui.success">{{ overview.subscription?.status ?? 'Actif' }}</span>
+                <span :class="overview.subscription?.status === 'impaye' ? ui.error : ui.success">{{ overview.plan.code === 'decouverte' ? 'Actif' : overview.subscription?.status ?? 'Actif' }}</span>
               </div>
               <div :class="[ui.actions,$style.planActions]">
                 <NuxtLink :class="ui.primary" to="/dashboard/abonnement">Gérer mon abonnement</NuxtLink>
@@ -642,7 +673,7 @@ watch([tab, menuOpen], () => {
             <section :class="ui.panel">
               <div>
                 <h3 :class="ui.title">Votre usage</h3>
-                <p v-if="overview.subscription?.currentPeriodStart && overview.subscription.currentPeriodEnd" :class="ui.muted">
+                <p v-if="hasActivePaidSub && overview.subscription?.currentPeriodStart && overview.subscription.currentPeriodEnd" :class="ui.muted">
                   Période en cours · {{ dashboardDate(overview.subscription.currentPeriodStart) }} → {{ dashboardDate(overview.subscription.currentPeriodEnd) }}
                 </p>
               </div>
@@ -735,7 +766,7 @@ watch([tab, menuOpen], () => {
             :selected-code="isCheckout ? preselectedPlan : ''" :active="hasActivePaidSub" :is-current="isCurrentExact"
             :cgv-version="cgvVersion" :promo="validatedPromo" :promo-info="promoInfo" :promo-error="promoError"
             :pending="pendingChangeText" :next-date="nextBillingDate"
-            @validate="validatePromo" @subscribe="subscribe" @portal="openPortal" @classes="goTab('classes')"
+            @validate="validatePromo" @subscribe="subscribe" @portal="openPortal" @discovery="scheduleDiscovery" @classes="goTab('classes')"
             @confirm="confirmChange" @cancel="pendingChange = null"
           >
             <DashboardBillingHistory recent :invoices="invoices" :next-date="nextBillingDate" />

@@ -2922,3 +2922,30 @@ test('E2E-SAAS-55: douze vues admin, navigation, thèmes et annulation avant éc
   await expect(page.locator('[data-moderation-search]')).toHaveValue('marie@exemple.fr')
   await expect(page.locator('[data-moderation-user]')).toHaveCount(1)
 })
+
+test('E2E-SAAS-56: retour à Découverte à échéance depuis la carte gratuite', async ({ page }) => {
+  const email = `retour-${Date.now()}@exemple.fr`
+  const password = devPassword('Retour')
+  const req = page.request
+  expect((await req.post('api/auth/register', { data: { email, password, name: 'Retour Test' } })).ok()).toBeTruthy()
+  expect((await req.post('api/auth/confirm', { data: { email, code: '123456' } })).ok()).toBeTruthy()
+  await login(page, email, password)
+  expect((await req.post('api/me/billing/checkout', { data: { acceptCgv: true, planCode: 'maker', period: 'mensuel' } })).ok()).toBeTruthy()
+  const read = async () => (await (await req.get('api/me/subscription')).json()).subscription
+  const before = await read()
+  expect((await req.post('api/me/billing/cancel', { data: { subscriptionId: before.id } })).status()).toBe(409)
+  await page.goto('dashboard/abonnement')
+  const back = page.getByRole('button', { name: 'Repasser à Découverte' })
+  await back.click()
+  await page.getByRole('button', { name: 'Finalement je reste' }).click()
+  expect((await read()).cancelAt).toBeFalsy()
+  await back.click()
+  await page.getByRole('button', { name: 'Confirmer la résiliation' }).click()
+  await expect(page.getByText(/Retour à Découverte le/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Retour programmé' })).toBeDisabled()
+  await expect(page.getByText('Prochaine échéance prévue')).toHaveCount(0)
+  expect(await read()).toMatchObject({
+    planId: before.planId, status: before.status, cancelAt: before.trialEndsAt || before.currentPeriodEnd,
+  })
+})

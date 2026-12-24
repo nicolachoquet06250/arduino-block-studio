@@ -21,7 +21,7 @@ import { featureFlagEnabled, promoDiscountedCents, promoUseDecision } from '#sha
 import { cleanVoiceSignal, voiceAccessDecision, voiceIceServers, voiceTurnConfigured } from '#shared/saas/voiceChannel'
 import { closeVoiceRoom, getVoicePeer, joinVoiceRoom, leaveVoiceRoom, publicVoicePeer, relayVoiceSignal, updateVoicePeerState, voiceRoster } from '../../utils/voiceChannel'
 
-import { reconcileSubscription } from '../../utils/stripeSubscription'
+import { reconcileSubscription, scheduleDiscovery } from '../../utils/stripeSubscription'
 import { createRateLimiter } from '../../utils/gemini'
 
 const syncLimiter = createRateLimiter(10, 60_000)
@@ -363,6 +363,7 @@ export default defineEventHandler(async (event) => {
       if (promo) await updatePromo(c, promo.id, { timesRedeemed: (promo.timesRedeemed ?? 0) + 1 })
       const newSub = await upsertSubscription(c, ctx.user.id, targetPlan.id, {
         stripeSubscriptionId: `sub_dev_${ctx.user.id}`,
+        cancelAt: null, canceledAt: null,
         status: grantedTrialDays > 0 ? 'essai' : 'actif', billingPeriod: period,
         trialEndsAt: grantedTrialDays > 0 ? new Date(Date.now() + grantedTrialDays * 864e5) : null,
         currentPeriodStart: new Date(), currentPeriodEnd: new Date(Date.now() + (period === 'annuel' ? 365 : 30) * 864e5),
@@ -373,6 +374,21 @@ export default defineEventHandler(async (event) => {
       })
     }
     return { url, cgvVersion }
+  }
+  if (path === 'billing/cancel' && method === 'POST') {
+    if (isOwner || sub?.billingPeriod === 'interne') throw createError({ statusCode: 403, statusMessage: 'Plan interne.' })
+    if (!sub || !['maker', 'classe_pro'].includes(planRow?.code) || !['actif', 'essai', 'impaye'].includes(sub.status)
+      || body.confirm !== true || String(body.subscriptionId) !== String(sub.id))
+      throw createError({ statusCode: 409, statusMessage: 'Abonnement à résilier non confirmé.' })
+    if (!syncLimiter.allow(String(ctx.user.id))) throw createError({ statusCode: 429 })
+    if (billingDevMode(c)) {
+      const cancelAt = sub.cancelAt ?? (sub.status === 'essai' ? sub.trialEndsAt : sub.currentPeriodEnd)
+      if (!cancelAt) throw createError({ statusCode: 409, statusMessage: 'Échéance inconnue.' })
+      await upsertSubscription(c, ctx.user.id, sub.planId, { cancelAt: new Date(cancelAt) })
+      return { cancelAt }
+    }
+    if (!stripeConfigured(c)) throw saasUnavailable('Paiement Stripe')
+    return scheduleDiscovery(c, ctx.user, sub, plans)
   }
   if (path === 'billing/portal' && method === 'POST') {
     if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : aucun abonnement Stripe à gérer.' })

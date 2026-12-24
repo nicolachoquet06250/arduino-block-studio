@@ -35,19 +35,24 @@ const props = defineProps<{
   promoError: string
   pending: string
 }>()
-defineEmits<{ validate: [], subscribe: [code: string], portal: [], sync: [], classes: [], confirm: [], cancel: [] }>()
+defineEmits<{ validate: [], subscribe: [code: string], portal: [], discovery: [], sync: [], classes: [], confirm: [], cancel: [] }>()
 const period = defineModel<BillingPeriod>('period', { required: true })
 const accepted = defineModel<boolean>('accepted', { required: true })
 const code = defineModel<string>('code', { required: true })
 const sub = computed(() => props.billing.subscription)
 const selected = computed(() => props.billing.plans.find(plan => plan.code === props.selectedCode))
 const cancelOpen = ref(false)
+const cancellation = ref<HTMLElement>()
+watch(cancelOpen, open => {
+  if (open) cancellation.value?.focus()
+}, { flush: 'post' })
+watch([() => props.selectedCode, () => sub.value?.cancelAt, () => sub.value?.status], () => { cancelOpen.value = false })
 const confirmation = ref<HTMLElement>()
 watch(() => props.pending, () => confirmation.value?.focus(), { flush: 'post' })
 const statusNames: Record<string, string> = {
   actif: 'Actif', essai: 'En essai', impaye: 'Impayé', annule: 'Annulé', pause: 'En pause', en_attente: 'En attente',
 }
-const status = computed(() => props.billing.isOwner ? 'Propriétaire' : statusNames[sub.value?.status ?? 'actif'] ?? sub.value?.status)
+const status = computed(() => props.billing.isOwner ? 'Propriétaire' : props.billing.plan.code === 'decouverte' ? 'Actif' : statusNames[sub.value?.status ?? 'actif'] ?? sub.value?.status)
 const dateFormat = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' })
 const date = (value: string) => dateFormat.format(new Date(value))
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace('.', ',')} €`
@@ -75,7 +80,7 @@ function changePeriod(value: BillingPeriod) {
 }
 function action(plan: SaasPlan) {
   if (props.isCurrent(plan)) return props.billing.isOwner ? 'Plan actuel — propriétaire' : 'Plan actuel'
-  if (plan.code === 'decouverte') return 'Gratuit'
+  if (plan.code === 'decouverte') return props.active ? (sub.value?.cancelAt ? 'Retour programmé' : 'Repasser à Découverte') : 'Gratuit'
   if (props.billing.isOwner) return 'Inclus'
   if (!props.active) return `Passer à ${plan.name}`
   return plan.code === props.billing.plan.code ? `Passer en ${period.value}` : `Changer pour ${plan.name}`
@@ -111,12 +116,12 @@ function description(plan: SaasPlan) {
           </div>
           <div :class="ui.actions">
             <span :class="[ui.badge, $style.currentBadge]">Plan actuel</span>
-            <span :class="[ui.badge, (billing.isOwner || !sub || sub.status === 'actif') && ui.success]">{{ status }}</span>
+            <span :class="[ui.badge, (billing.isOwner || !sub || billing.plan.code === 'decouverte' || sub.status === 'actif') && ui.success]">{{ status }}</span>
           </div>
         </div>
         <dl :class="$style.details">
           <div v-if="active"><dt>Moyen de paiement</dt><dd>Géré sur le portail sécurisé de Stripe</dd></div>
-          <div v-if="active && sub?.cancelAt"><dt>Fin de l’abonnement</dt><dd>Résiliation prévue le {{ date(sub.cancelAt) }}</dd></div>
+          <div v-if="active && sub?.cancelAt"><dt>Fin de l’abonnement</dt><dd>Retour à Découverte le {{ date(sub.cancelAt) }}</dd></div>
           <div v-else-if="nextDate"><dt>{{ sub?.status === 'essai' ? 'Fin de l’essai' : 'Renouvellement' }}</dt><dd>Le {{ date(nextDate) }}</dd></div>
           <div v-if="memberSince"><dt>Membre depuis</dt><dd>{{ date(memberSince) }}</dd></div>
         </dl>
@@ -128,15 +133,15 @@ function description(plan: SaasPlan) {
           <button v-if="active && !sub?.cancelAt" type="button" :class="[ui.secondary, $style.cancel]" :disabled="!billing.billingConfigured" :aria-expanded="cancelOpen" @click="cancelOpen = !cancelOpen">Annuler l'abonnement</button>
         </div>
       </section>
-      <section v-if="active && cancelOpen" :class="[ui.panel, $style.warning]">
-        <h3 :class="ui.title">Vous partez déjà ?</h3>
-        <p>Pour résilier votre abonnement, ouvrez le portail Stripe. Vous pourrez vérifier la date de fin et confirmer votre choix sur le portail.</p>
-        <div :class="ui.actions">
-          <button type="button" :class="ui.primary" @click="$emit('portal')">Continuer sur Stripe</button>
-          <button type="button" :class="ui.secondary" @click="cancelOpen = false">Finalement je reste</button>
-        </div>
-      </section>
     </template>
+    <section v-if="active && !sub?.cancelAt && cancelOpen" ref="cancellation" tabindex="-1" aria-labelledby="cancel-title" :class="[ui.panel, $style.warning]">
+      <h3 :class="ui.title" id="cancel-title">Repasser au plan Découverte ?</h3>
+      <p>Vous gardez les avantages du plan {{ billing.plan.name }} jusqu’{{ nextDate ? 'au ' + date(nextDate) : 'à la fin de la période en cours' }}. Vous passerez ensuite au plan gratuit Découverte, sans renouvellement. Vos projets et vos factures seront conservés.</p>
+      <div :class="ui.actions">
+        <button type="button" :class="ui.primary" :disabled="syncing" @click="$emit('discovery')">{{ syncing ? 'Vérification…' : 'Confirmer la résiliation' }}</button>
+        <button type="button" :class="ui.secondary" :disabled="syncing" @click="cancelOpen = false">Finalement je reste</button>
+      </div>
+    </section>
 
     <p v-if="!billing.isOwner && sub?.status === 'impaye'" :class="ui.error" role="alert">
       Paiement en échec.
@@ -145,7 +150,7 @@ function description(plan: SaasPlan) {
     <div :class="ui.row">
       <div v-if="!selected">
         <h3 :class="ui.title">{{ billing.isOwner ? 'Offres disponibles' : 'Changer de plan' }}</h3>
-        <p v-if="active" :class="ui.muted">Changement immédiat avec prorata Stripe, sans nouvel essai.</p>
+        <p v-if="active" :class="ui.muted">Changement entre offres payantes avec prorata immédiat. Retour à Découverte à la fin de la période en cours.</p>
         <p v-else-if="billing.isOwner" :class="ui.muted">Tarifs TTC proposés à vos clients. Votre compte ne nécessite aucun paiement.</p>
         <p v-else-if="trialOffered" :class="ui.muted">Essai unique de {{ trialLabel }} sur les offres payantes.</p>
       </div>
@@ -186,7 +191,8 @@ function description(plan: SaasPlan) {
             <NuxtLink v-if="!billing.isOwner && p.code !== 'decouverte'" :class="ui.link" :to="checkoutUrl(p)">
               {{ annual ? euros(Math.round(price(p) / 12)) + ' TTC/mois' : euros(p.priceYearlyCents) + ' TTC/an' }} · Voir l’offre →
             </NuxtLink>
-            <button type="button" :class="ui.secondary" :disabled="billing.isOwner || p.code === 'decouverte' || isCurrent(p) || !canPay" @click="$emit('subscribe', p.code)">{{ action(p) }}</button>
+            <button v-if="p.code === 'decouverte' && active" type="button" :class="ui.secondary" :disabled="!!sub?.cancelAt || !billing.billingConfigured || syncing" :aria-expanded="cancelOpen" @click="cancelOpen = true">{{ action(p) }}</button>
+            <button v-else type="button" :class="ui.secondary" :disabled="billing.isOwner || p.code === 'decouverte' || isCurrent(p) || !canPay" @click="$emit('subscribe', p.code)">{{ action(p) }}</button>
           </article>
         </div>
 
@@ -217,7 +223,8 @@ function description(plan: SaasPlan) {
           </div>
           <template v-if="selected.code === 'decouverte'">
             <p :class="ui.muted">Offre gratuite, sans renouvellement.</p>
-            <button v-if="active" :class="ui.primary" type="button" :disabled="!billing.billingConfigured" @click="$emit('portal')">Gérer la résiliation sur Stripe</button>
+            <p v-if="active && sub?.cancelAt">Retour à Découverte le {{ date(sub.cancelAt) }}</p>
+            <button v-else-if="active" :class="ui.primary" type="button" :disabled="!billing.billingConfigured || syncing" @click="cancelOpen = true">Repasser à Découverte</button>
           </template>
           <template v-else>
             <dl :class="[$style.details, $style.summary]" aria-live="polite">

@@ -61,9 +61,10 @@ Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant 
   du prorata quand elle est calculable honnêtement, sinon mention du
   prorata Stripe sans chiffre inventé.
 - **Gestion** : **portail client Stripe hébergé** pour le moyen de paiement, le
-  changement de plan et l'annulation ; l'état affiché dans le dashboard vient de
+  suivi et la résiliation. L’état affiché dans le dashboard vient de
   notre base, synchronisée par les **webhooks Stripe signés** (signature vérifiée
   côté serveur, événements non signés ou rejoués hors tolérance rejetés).
+- **Retour à Découverte** — Depuis Mon abonnement, la carte gratuite et le bouton d’annulation ouvrent la même confirmation. Après vérification du titulaire, `POST /api/me/billing/cancel` programme `cancel_at_period_end=true` sur l’abonnement existant. Les droits restent acquis jusqu’à la date confirmée par Stripe, fin d’essai comprise. À échéance, les droits Découverte s’appliquent même si la notification tarde. Projets, factures et consommation de l’essai sont conservés. Une résiliation terminée peut aussi être synchronisée depuis l’identifiant Stripe du compte.
 - **Retour de Checkout et reprise** — La destination Stripe de chaque environnement doit inclure `/api/stripe/webhook`. Au retour, `POST /api/me/billing/sync` vérifie la session Checkout terminée, le client, le compte, le prix et le statut courant directement chez Stripe. Dans Mon abonnement, la même route sans session recherche un abonnement actif ou en essai unique pour ce compte. En cas de doute, l’interface propose de réessayer sans payer. Cette opération récupère aussi la dernière facture soldée à 0 € si elle manque, sans créer de paiement.
 - **Aucune carte chez nous** : ni saisie, ni stockage, ni transit de données de
   carte dans Nuxt ou MySQL.

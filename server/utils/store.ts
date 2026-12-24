@@ -275,9 +275,17 @@ export async function updatePlan(c: SaasConfig, id: number, patch: Row) {
 }
 export async function getSubscription(c: SaasConfig, userId: number): Promise<Row | null> {
   const m = mem(c)
-  if (m) return clean(m.subscriptions.filter(s => s.userId === userId).sort((a, b) => b.id - a.id)[0])
-  const rows = await getDb(c).select().from(t.subscriptions).where(eq(t.subscriptions.userId, userId)).orderBy(desc(t.subscriptions.id)).limit(1)
-  return clean(rows[0] as Row)
+  const row = m
+    ? m.subscriptions.filter(s => s.userId === userId).sort((a, b) => b.id - a.id)[0]
+    : (await getDb(c).select().from(t.subscriptions).where(eq(t.subscriptions.userId, userId)).orderBy(desc(t.subscriptions.id)).limit(1))[0]
+  const sub = clean(row)
+  // Appliquer la date confirmée même si le webhook de fin tarde à arriver.
+  if (sub?.cancelAt && Date.parse(sub.cancelAt) <= Date.now()) sub.status = 'annule'
+  if (sub?.status === 'annule') {
+    const free = (await listPlans(c)).find(p => p.code === 'decouverte')
+    if (free) sub.planId = free.id
+  }
+  return sub
 }
 export async function listProjects(c: SaasConfig, ownerId: number): Promise<Row[]> {
   const m = mem(c)
