@@ -105,7 +105,7 @@ export async function createStripePromotion(c: SaasConfig, input: StripePromotio
     metadata: { promo_code: code, ...(assignedUserId ? { assigned_user_id: String(assignedUserId) } : {}) },
   })
   const promo = await stripeApi(c, 'promotion_codes', {
-    coupon: coupon.id, code,
+    promotion: { type: 'coupon', coupon: coupon.id }, code,
     ...(maxRedemptions ? { max_redemptions: maxRedemptions } : {}),
     ...(expiresAt ? { expires_at: Math.floor(expiresAt.getTime() / 1000) } : {}),
     ...(customerId ? { customer: customerId } : {}),

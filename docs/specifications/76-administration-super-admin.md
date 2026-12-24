@@ -117,6 +117,8 @@ Les tests de composants couvrent les rôles, la confirmation, le blocage pendant
 
 ## Codes promo et feature flags (2026-12-18, ADR-0038)
 
+- La [création Stripe](https://docs.stripe.com/api/promotion_codes/create) associe le coupon via `promotion[type]=coupon` et `promotion[coupon]`. Le code, le client éventuel et les limites restent à la racine.
+
 - Codes promo globaux ou assignés à une seule personne, péremption
   optionnelle, annulation manuelle définitive, désactivation
   réversible. Toute action est répercutée dans Stripe avant le
