@@ -46,9 +46,9 @@ souscription payante.
   prochaines factures. Pendant l'essai, rien n'a été payé :
   `proration_behavior=none`, `trial_end` jamais touché (fin d'essai
   inchangée, aucun nouvel essai), le nouveau plan est facturé à la fin
-  de l'essai. Si la facture de prorata reste à payer (3-D Secure,
-  moyen absent), le client est redirigé vers la page Stripe hébergée
-  de la facture.
+  de l'essai. Si le paiement immédiat nécessite une action supplémentaire,
+  `error_if_incomplete` conserve le plan précédent. Le client peut mettre
+  sa carte à jour et réessayer. Aucune page de facture Stripe ne lui est fournie.
 - **Synchronisation** : la base est synchronisée depuis la réponse
   Stripe pour l'affichage immédiat, et le webhook
   `customer.subscription.updated` reste la resynchronisation de

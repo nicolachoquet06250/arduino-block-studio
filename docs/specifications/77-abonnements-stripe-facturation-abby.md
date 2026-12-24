@@ -76,7 +76,11 @@ Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant 
      période, montant, code TVA selon le régime applicable) ;
   3. la facture est **finalisée**, puis **envoyée par email** au client ;
   4. seuls les encaissements positifs sont rapprochés de la facture Abby ;
-  5. le **PDF** est mis à disposition dans le dashboard client (factures).
+  5. le dashboard sert exclusivement le PDF Abby via la route authentifiée du compte. Les anciennes URL de documents sont ignorées et les références aux factures Stripe restent internes.
+
+Le PDF détaille le sous-total TTC, la remise intégrale ou partielle et le total TTC. La somme des réductions Stripe doit expliquer la différence entre le sous-total et le paiement. Un crédit de compte ne constitue pas un code promotionnel. Le serveur contrôle le total Abby avant finalisation.
+
+Le portail client utilise une configuration dédiée à la carte et à la résiliation, sans historique de factures. La clé Stripe doit pouvoir lire et créer les configurations de portail. Désactiver également les envois automatiques de factures et liens de factures Stripe dans les paramètres de chaque environnement. Les emails Stripe sont indépendants du dashboard.
 - **Idempotence** : la correspondance `stripe_invoice_id` → `abby_invoice_id` est
   stockée en base (table `invoices`, voir
   [ADR-0026](../adr/0026-mysql-alwaysdata-drizzle.md)) ; un webhook rejoué pour une

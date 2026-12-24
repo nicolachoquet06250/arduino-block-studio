@@ -47,6 +47,7 @@ describe('payload Stripe de mise à jour (ADR-0036)', () => {
     })
     expect(payload.items).toEqual([{ id: 'si_123', price: 'price_classe_mensuel' }])
     expect(payload.proration_behavior).toBe('always_invoice')
+    expect(payload.payment_behavior).toBe('error_if_incomplete')
     expect(payload.cancel_at_period_end).toBe(false)
     expect(payload).not.toHaveProperty('trial_end')
     expect(payload).not.toHaveProperty('trial_period_days')

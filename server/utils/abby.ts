@@ -6,7 +6,7 @@ import { planByCode } from '#shared/saas/plans'
 import { abbyConfigured, type SaasConfig } from './saasConfig'
 import { audit, createInvoice, getInvoiceById, getInvoiceByRefundId, getInvoiceByStripeId, getSubscription, getUserById, listPendingAbbyInvoices, listPlans, updateInvoice, updateUser, type Row } from './store'
 
-export const abbyDevMode = (c: SaasConfig) => c.authDevMode && !abbyConfigured(c)
+export const abbyDevMode = (c: SaasConfig) => c.authDevMode && !c.stripeSecretKey && !abbyConfigured(c)
 
 export class AbbyError extends Error {
   status: number
@@ -59,13 +59,19 @@ async function issueInvoice(c: SaasConfig, invoice: Row, contactId: string, emai
   const read = () => abbyApi(c, '/v2/billing/invoice/' + encodeURIComponent(id))
   let document = await read()
   if (document.state === 'draft') {
-    const fullDiscount = invoice.discountLabel && invoice.grossCents > 0 && invoice.amountCents === 0
+    const reduction = invoice.discountLabel ? invoice.grossCents - invoice.amountCents : 0
+    const basisPoints = reduction > 0 ? reduction * 10000 / invoice.grossCents : 0
+    const discount = Number.isInteger(basisPoints)
+      ? { mode: 'PERCENTAGE', amount: basisPoints, label: `${invoice.discountLabel} ${String(basisPoints / 100).replace('.', ',')} %` }
+      : { mode: 'AMOUNT', amount: reduction, label: invoice.discountLabel }
+    const euros = (cents: number) => (cents / 100).toFixed(2).replace('.', ',') + ' €'
     await abbyApi(c, path + '/lines', 'PATCH', {
       lines: [{
         designation: invoice.invoiceLabel || label, quantity: 1, quantityUnit: 'unit', type: 'service_delivery',
-        unitPrice: fullDiscount ? invoice.grossCents : invoice.amountCents, isTaxIncluded: true, vatCode,
+        unitPrice: reduction > 0 ? invoice.grossCents : invoice.amountCents, isTaxIncluded: true, vatCode,
+        ...(reduction > 0 && { description: `Sous-total TTC ${euros(invoice.grossCents)} · ${discount.label} −${euros(reduction)} · Total TTC ${euros(invoice.amountCents)}` }),
       }],
-      ...(fullDiscount && { discount: { mode: 'PERCENTAGE', amount: 10000, label: `${invoice.discountLabel} 100 %` } }),
+      ...(reduction > 0 && { discount }),
     })
     document = await read()
     if (!document.finalizable || document.total?.amountWithTaxAfterDiscount !== invoice.amountCents)
@@ -89,12 +95,23 @@ async function issueInvoice(c: SaasConfig, invoice: Row, contactId: string, emai
   return String(id)
 }
 
+// Même projection pour le dashboard et l'export du compte. Les références
+// Stripe, erreurs internes et anciennes URL de PDF restent côté administration.
+export function clientInvoice(row: Row) {
+  const { id, kind, status, amountCents, grossCents, currency, discountLabel, invoiceLabel,
+    createdAt, issuedAt, paidAt, creditForInvoiceId, abbyInvoiceId, vatCode } = row
+  return { id, kind, status, amountCents, grossCents, currency, discountLabel, invoiceLabel,
+    createdAt, issuedAt, paidAt, creditForInvoiceId, abbyInvoiceId, vatCode }
+}
+
 export async function downloadAbbyInvoice(c: SaasConfig, id: string) {
   const response = await fetch(c.abbyBaseUrl.replace(/\/$/, '') + '/v2/billing/' + encodeURIComponent(id) + '/download', {
-    headers: { authorization: `Bearer ${c.abbyApiKey}` }, signal: AbortSignal.timeout(15000),
+    headers: { authorization: `Bearer ${c.abbyApiKey}` }, redirect: 'error', signal: AbortSignal.timeout(15000),
   })
-  if (!response.ok) throw createError({ statusCode: 502, statusMessage: 'PDF Abby indisponible.' })
-  return Buffer.from(await response.arrayBuffer())
+  const pdf = response.ok ? Buffer.from(await response.arrayBuffer()) : null
+  if (pdf?.subarray(0, 5).toString() !== '%PDF-')
+    throw createError({ statusCode: 502, statusMessage: 'PDF Abby indisponible.' })
+  return pdf
 }
 
 const running = new Map<number, Promise<Row | null>>()

@@ -13,7 +13,9 @@ export async function recordPaidInvoice(c: SaasConfig, userId: number, sub: Row 
   const discount = (invoice.total_discount_amounts ?? []).reduce((sum: number, d: Row) => sum + d.amount, 0)
   const trial = net === 0 && invoice.subtotal === 0 && invoice.billing_reason === 'subscription_create'
     && Number(meta.trial_days) > 0 && Number(meta.price_cents_ttc) > 0
-  const promo = net === 0 && invoice.total === 0 && invoice.subtotal > 0 && discount === invoice.subtotal
+  // Le solde client et les crédits de prorata ne sont pas des promotions.
+  const promo = Number.isSafeInteger(discount) && discount > 0 && invoice.total === net
+    && invoice.subtotal === net + discount
   const gross = trial ? Number(meta.price_cents_ttc) : promo ? invoice.subtotal : net
   const label = ['maker', 'classe_pro'].includes(meta.plan_code) && ['mensuel', 'annuel'].includes(meta.billing_period)
     ? `Abonnement ArduinoBlock Studio ${planByCode(meta.plan_code).name} (${meta.billing_period})` : null

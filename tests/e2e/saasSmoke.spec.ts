@@ -77,7 +77,7 @@ async function openMakerInvoice(page: import('@playwright/test').Page, trial = f
   await expect(page.getByRole('heading', { name: 'Mes factures', exact: true })).toBeVisible()
   // Le plan et l’activité de la vue d’ensemble affichent aussi ce montant.
   const invoice = page.getByRole('main').getByRole('listitem').filter({ hasText: /Facture #\d+/ })
-  if (trial) await expect(invoice.getByText(/9,00 € · Essai offert 100 %/)).toBeVisible()
+  if (trial) await expect(invoice.getByText(/Sous-total TTC 9,00 € · Essai offert 100 % −9,00 €/)).toBeVisible()
   await expect(invoice.getByText(trial ? '0,00 €' : '9,00 €', { exact: true })).toBeVisible()
   return invoice
 }

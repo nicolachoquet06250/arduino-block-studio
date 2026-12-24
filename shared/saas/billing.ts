@@ -134,6 +134,7 @@ export function buildSubscriptionUpdatePayload(args: {
 }): Record<string, any> {
   return {
     items: [{ id: args.itemId, price: args.priceId }],
+    payment_behavior: 'error_if_incomplete',
     proration_behavior: args.trialing ? 'none' : 'always_invoice',
     cancel_at_period_end: false,
     metadata: { user_id: String(args.userId), plan_code: args.plan, billing_period: args.period },

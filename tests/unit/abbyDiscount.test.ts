@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
+import { clientInvoice, downloadAbbyInvoice } from '../../server/utils/abby'
+import { createPortalSession } from '../../server/utils/stripe'
 import { ensureUserWithStatus, listInvoices } from '../../server/utils/store'
 import { recordPaidInvoice } from '../../server/utils/stripeInvoice'
 
@@ -35,4 +37,73 @@ it('UNIT-SAAS-ABBY-01: remise intégrale sur facture Abby sans paiement ni doubl
   })
   expect(api.mock.calls.some(([path]) => /reconciliate|payments/.test(path))).toBe(false)
   expect(await listInvoices(c, user.id)).toMatchObject([{ abbyInvoiceId: 'facture', grossCents: 18240, amountCents: 0, paidAt: null }])
+})
+
+it('UNIT-SAAS-ABBY-02: seuls les PDF Abby sont accessibles au client', async () => {
+  const c = { abbyApiKey: 'test', abbyBaseUrl: 'https://abby.invalid' } as SaasConfig
+  const projected = clientInvoice({
+    id: 8, abbyInvoiceId: 'abby_8', pdfUrl: 'https://invoice.stripe.com/test',
+    stripeInvoiceId: 'in_8', abbyLastError: 'interne',
+  })
+  expect(projected.abbyInvoiceId).toBe('abby_8')
+  expect(projected).not.toHaveProperty('pdfUrl')
+  expect(projected).not.toHaveProperty('stripeInvoiceId')
+  expect(projected).not.toHaveProperty('abbyLastError')
+  vi.stubGlobal('createError', (args: object) => args)
+  const api = vi.fn().mockResolvedValueOnce(new Response('%PDF-1.4'))
+    .mockResolvedValueOnce(Response.redirect('https://invoice.stripe.com/test'))
+    .mockResolvedValueOnce(new Response('<html>erreur</html>'))
+  vi.stubGlobal('fetch', api)
+  expect(await downloadAbbyInvoice(c, projected.abbyInvoiceId)).toEqual(Buffer.from('%PDF-1.4'))
+  for (let i = 0; i < 2; i++)
+    await expect(downloadAbbyInvoice(c, 'abby_8')).rejects.toMatchObject({ statusCode: 502 })
+  expect(api.mock.calls).toHaveLength(3)
+  for (const [url, options] of api.mock.calls) {
+    expect(url).toBe('https://abby.invalid/v2/billing/abby_8/download')
+    expect(options.redirect).toBe('error')
+  }
+})
+
+it('UNIT-SAAS-ABBY-03: portail client sans historique Stripe ni repli sur le portail par défaut', async () => {
+  const c = { stripeSecretKey: 'test' } as SaasConfig
+  const config = {
+    id: 'bpc_safe', active: true, metadata: { abs_portal: 'abs_abby_only_v1' },
+    features: {
+      invoice_history: { enabled: false }, subscription_update: { enabled: false },
+      payment_method_update: { enabled: true }, subscription_cancel: { enabled: true, mode: 'at_period_end' },
+    },
+  }
+  const unsafe = { ...config, id: 'bpc_unsafe', features: { ...config.features, invoice_history: { enabled: true } } }
+  vi.stubGlobal('createError', (args: object) => args)
+  const api = vi.fn().mockResolvedValueOnce(Response.json({ data: [unsafe] }))
+    .mockResolvedValueOnce(Response.json(config)).mockResolvedValueOnce(Response.json({ url: 'https://portal.invalid' }))
+    .mockResolvedValueOnce(Response.json({ data: [unsafe] })).mockResolvedValueOnce(Response.json(unsafe))
+  vi.stubGlobal('fetch', api)
+  await expect(createPortalSession(c, 'cus_test')).resolves.toBe('https://portal.invalid')
+  expect(new URLSearchParams(api.mock.calls[1]![1].body).get('features[invoice_history][enabled]')).toBe('false')
+  expect(new URLSearchParams(api.mock.calls[2]![1].body).get('configuration')).toBe('bpc_safe')
+  await expect(createPortalSession(c, 'cus_test')).rejects.toMatchObject({ statusCode: 503 })
+  expect(api).toHaveBeenCalledTimes(5)
+})
+
+it('UNIT-SAAS-ABBY-04: sous-total, remise partielle et total payé transmis à Abby', async () => {
+  const c = { authDevMode: true, databaseUrl: '', ownerEmail: '', stripeSecretKey: 'test', abbyApiKey: 'test', abbyVatCode: 'FR_2000', abbyBaseUrl: 'https://abby.invalid' } as SaasConfig
+  const { user } = await ensureUserWithStatus(c, 'partial', 'partial@exemple.fr', 'Test Remise')
+  const stripe = { id: 'in_partial', amount_paid: 1440, total: 1440, subtotal: 1800, total_discount_amounts: [{ amount: 360 }] }
+  const doc = { state: 'draft', finalizable: true, total: { amountWithTaxAfterDiscount: 1440, remainingAmountWithTax: 1440 } }
+  const api = vi.fn()
+  for (const body of [{ id: 'client' }, { id: 'partial' }, doc, {}, doc, {}, { ...doc, state: 'finalized' }, {}, {}])
+    api.mockResolvedValueOnce(Response.json(body))
+  vi.stubGlobal('fetch', api)
+  const row = await recordPaidInvoice(c, user.id, null, stripe)
+  expect(row).toMatchObject({ abbyInvoiceId: 'partial', grossCents: 1800, amountCents: 1440 })
+  expect(JSON.parse(api.mock.calls[3]![1].body)).toMatchObject({
+    lines: [{ unitPrice: 1800, description: 'Sous-total TTC 18,00 € · Remise promotionnelle 20 % −3,60 € · Total TTC 14,40 €' }],
+    discount: { mode: 'PERCENTAGE', amount: 2000, label: 'Remise promotionnelle 20 %' },
+  })
+  expect(JSON.parse(api.mock.calls[7]![1].body).payments[0].amount).toBe(1440)
+  const pending = await recordPaidInvoice({ ...c, abbyApiKey: '' }, user.id, null, { ...stripe, id: 'in_pending' })
+  expect(pending?.status).toBe('a_reprendre')
+  expect(pending?.abbyInvoiceId).toBeFalsy()
+  expect(api).toHaveBeenCalledTimes(9)
 })
