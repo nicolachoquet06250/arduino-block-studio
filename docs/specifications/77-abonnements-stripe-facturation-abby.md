@@ -30,6 +30,10 @@ Stripe/Abby de Nicolas par variables d'environnement pour le test réel.
 
 ## Description
 
+Quand Stripe est configuré, la création du profil local après vérification de l’identité déclenche la création d’un client Stripe, y compris pour le plan Découverte. Le serveur enregistre son identifiant dans `users.stripe_customer_id`. Cette opération ne crée aucun abonnement payant. Une connexion avec un identifiant déjà lié le réutilise.
+
+Un échec de synchronisation laisse le compte accessible. À la prochaine connexion, le serveur réessaie si le lien manque. La création utilise la même clé d’idempotence par compte pour la connexion, le paiement, le portail et les promotions. Une écriture concurrente conserve le premier identifiant réel enregistré.
+
 ### Comportement
 
 - **Souscription** : depuis le dashboard client

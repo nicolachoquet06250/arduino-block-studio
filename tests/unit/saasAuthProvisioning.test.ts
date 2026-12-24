@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
 import { AuthError, COGNITO_CONFIG_MESSAGE, authConfirm, authLogin, authRegister, cognitoUserMessage, sanitizeAwsMessage } from '../../server/utils/cognito'
 import { provisionVerifiedSession } from '../../server/utils/session'
-import { ensureUserWithStatus, getAdmin, getSubscription, listAdmins, listPlans, listSubscriptions, listUsers } from '../../server/utils/store'
+import { ensureUserWithStatus, getUserByStripeCustomer, linkStripeCustomer, getAdmin, getSubscription, listAdmins, listPlans, listSubscriptions, listUsers } from '../../server/utils/store'
 
 // SPEC-74 (2026-12-18) : création du profil base à la première connexion
 // vérifiée, idempotente en concurrence, propriétaire par email, logs
@@ -51,6 +51,46 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(again.user.id).toBe(first.user.id)
     expect((await listUsers(c)).filter(u => u.email === email)).toHaveLength(1)
     expect((await listSubscriptions(c)).filter(s => s.userId === first.user.id)).toHaveLength(1)
+  })
+
+  it('UNIT-SAAS-AUTH-10: création du client Stripe et reprise après indisponibilité', async () => {
+    const c = { ...devConfig(), stripeSecretKey: 'factice' }
+    const stripe = vi.fn().mockResolvedValueOnce(Response.json({ id: 'cus_first' }))
+      .mockRejectedValueOnce(new Error('indisponible'))
+      .mockResolvedValueOnce(Response.json({ id: 'cus_retry' }))
+    vi.stubGlobal('fetch', stripe)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const login = async (label: string) => {
+      const email = label + '-' + Date.now() + '@exemple.fr'
+      await authRegister(c, email, devPassword('Eleve'), 'Élève Stripe')
+      await authConfirm(c, email, '123456')
+      const result = await authLogin(c, email, devPassword('Eleve'))
+      if (result.kind !== 'tokens') throw new Error('Connexion refusée')
+      return result.tokens
+    }
+    const tokens = await login('premier')
+    expect(stripe).not.toHaveBeenCalled()
+    const first = await provisionVerifiedSession(c, tokens)
+    expect(first.user.stripeCustomerId).toBe('cus_first')
+    expect((await getUserByStripeCustomer(c, 'cus_first'))?.id).toBe(first.user.id)
+    expect(stripe.mock.calls[0]![0]).toBe('https://api.stripe.com/v1/customers')
+    const body = new URLSearchParams(stripe.mock.calls[0]![1].body)
+    expect(body.get('email')).toBe(first.user.email)
+    expect(body.get('metadata[user_id]')).toBe(String(first.user.id))
+    expect(await linkStripeCustomer(c, first.user.id, 'cus_concurrent')).toBe('cus_first')
+    expect((await provisionVerifiedSession(c, tokens)).user.stripeCustomerId).toBe('cus_first')
+    expect(stripe).toHaveBeenCalledTimes(1)
+
+    const other = await login('reprise')
+    const pending = await provisionVerifiedSession(c, other)
+    expect(pending.created).toBe(true)
+    expect(pending.user.stripeCustomerId).toBeFalsy()
+    expect(warn.mock.calls.flat().join(' ')).not.toContain(pending.user.email)
+    expect((await provisionVerifiedSession(c, other)).user.stripeCustomerId).toBe('cus_retry')
+    const keys = stripe.mock.calls.map(([, options]) => options.headers['Idempotency-Key'])
+    expect(keys[1]).toBeTruthy()
+    expect(keys[1]).toBe(keys[2])
+    expect(keys[0]).not.toBe(keys[1])
   })
 
   it('UNIT-SAAS-AUTH-02: connexions simultanées sans doublon utilisateur ni abonnement', async () => {

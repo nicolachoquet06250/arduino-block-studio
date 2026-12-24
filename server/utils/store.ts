@@ -1,7 +1,7 @@
 // Couche données SaaS : MySQL Alwaysdata via Drizzle quand DATABASE_URL est
 // posé, magasin mémoire de démonstration en AUTH_DEV_MODE uniquement, sinon
 // erreur 503 visible (jamais de fausse donnée en production).
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, isNull, or } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/mysql2'
 import mysql from 'mysql2/promise'
 import { dbBoolean, sameId, SAAS_PLANS } from '#shared/saas/plans'
@@ -645,6 +645,23 @@ export async function overview(c: SaasConfig) {
 export async function getUserById(c: SaasConfig, id: number): Promise<Row | null> {
   const m = mem(c); if (m) return clean(m.users.find(u => u.id === id))
   return clean((await getDb(c).select().from(t.users).where(eq(t.users.id, id)).limit(1))[0] as Row)
+}
+// Une requête concurrente peut avoir lié le compte pendant l’appel Stripe.
+export async function linkStripeCustomer(c: SaasConfig, id: number, customerId: string): Promise<string> {
+  const simulated = 'cus_dev_' + id
+  const m = mem(c)
+  if (m) {
+    const user = m.users.find(u => u.id === id)
+    if (user && (!user.stripeCustomerId || user.stripeCustomerId === simulated))
+      await updateUser(c, id, { stripeCustomerId: customerId })
+  } else {
+    await getDb(c).update(t.users).set({ stripeCustomerId: customerId }).where(and(
+      eq(t.users.id, id), or(isNull(t.users.stripeCustomerId), eq(t.users.stripeCustomerId, simulated)),
+    ))
+  }
+  const linked = (await getUserById(c, id))?.stripeCustomerId
+  if (!linked) throw new Error('Client Stripe non enregistré')
+  return linked
 }
 export async function getUserByStripeCustomer(c: SaasConfig, customerId: string): Promise<Row | null> {
   const m = mem(c); if (m) return clean(m.users.find(u => u.stripeCustomerId === customerId))

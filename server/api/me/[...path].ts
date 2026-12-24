@@ -269,7 +269,6 @@ export default defineEventHandler(async (event) => {
       return { mode: decision === 'update_existing' ? 'change' : 'checkout', planCode, period, trialing, trialEndsAt: sub?.trialEndsAt ?? null, estimateCents }
     }
     const customerId = await ensureStripeCustomer(c, ctx.user)
-    if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })
     if (decision === 'update_existing') {
       if (!stripePriceId && !billingDevMode(c))
         throw createError({ statusCode: 503, statusMessage: 'Prix Stripe non sélectionné pour ce plan : le propriétaire doit choisir un prix actif dans Administration → Plans & prix.' })
@@ -367,7 +366,6 @@ export default defineEventHandler(async (event) => {
     if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Compte propriétaire : aucun abonnement Stripe à gérer.' })
     if (!stripeConfigured(c) && !billingDevMode(c)) throw saasUnavailable('Portail Stripe')
     const customerId = await ensureStripeCustomer(c, ctx.user)
-    if (customerId !== ctx.user.stripeCustomerId) await updateUser(c, ctx.user.id, { stripeCustomerId: customerId })
     return { url: await createPortalSession(c, customerId) }
   }
   const pdfMatch = path.match(/^invoices\/(\d+)\/pdf$/)
