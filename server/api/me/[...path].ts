@@ -1,3 +1,4 @@
+import { suggestFrenchAddress } from '../../utils/frenchAddress'
 // Dashboard client (SPEC-75) : uniquement les données de l'utilisateur du
 // jeton, filtrées côté serveur. Aucun identifiant d'autrui ne renvoie de donnée.
 import { planByCode, sameId } from '#shared/saas/plans'
@@ -26,6 +27,7 @@ export default defineEventHandler(async (event) => {
   const path = (getRouterParam(event, 'path') ?? '').replace(/\/$/, '')
   const method = getMethod(event)
   const body = method === 'GET' ? {} : await readBody(event).catch(() => ({})) ?? {}
+  if (path === 'address-suggestions' && method === 'POST') return suggestFrenchAddress(ctx.user.id, body)
   const plans = await listPlans(c)
   const sub = await getSubscription(c, ctx.user.id)
   const planRow = plans.find(p => sameId(p.id, sub?.planId))

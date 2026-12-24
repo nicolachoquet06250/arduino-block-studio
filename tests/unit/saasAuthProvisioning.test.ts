@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SaasConfig } from '../../server/utils/saasConfig'
 import { AuthError, COGNITO_CONFIG_MESSAGE, authConfirm, authLogin, authRegister, cognitoUserMessage, sanitizeAwsMessage } from '../../server/utils/cognito'
-import { completeFrenchAddress } from '../../server/utils/frenchAddress'
+import { completeFrenchAddress, suggestFrenchAddress } from '../../server/utils/frenchAddress'
 import { saveBillingProfile } from '../../server/utils/stripeProfile'
 import { provisionVerifiedSession } from '../../server/utils/session'
 import { ensureUserWithStatus, getUserByStripeCustomer, linkStripeCustomer, getAdmin, getSubscription, listAdmins, listPlans, listSubscriptions, listUsers } from '../../server/utils/store'
@@ -215,6 +215,18 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(ambiguous).not.toHaveProperty('billingCity')
     await completeFrenchAddress(10001, partial, {}, 'factice')
     expect(api).toHaveBeenCalledTimes(5)
+    api.mockResolvedValueOnce(Response.json({ features: [{ properties: hit }, { properties: { ...hit, city: 'Cergy', postcode: '95000' } }] }))
+    const results = await suggestFrenchAddress(10001, { street: hit.name })
+    const streetOnly = { billingAddress: hit.name }
+    api.mockResolvedValueOnce(Response.json({ features: [{ properties: hit }, { properties: { ...hit, city: 'Cergy', postcode: '95000' } }] }))
+    await completeFrenchAddress(10001, streetOnly, {})
+    expect(streetOnly).toEqual({ billingAddress: hit.name })
+    api.mockResolvedValueOnce(Response.json({ features: [{ properties: hit }] }))
+    await completeFrenchAddress(10001, streetOnly, {})
+    expect(streetOnly).toMatchObject({ billingCity: 'Amiens', billingPostalCode: '80000' })
+    expect(results.map(r => r.city)).toEqual(['Amiens', 'Cergy'])
+    api.mockResolvedValueOnce(Response.json({ features: [{ properties: hit }] }))
+    expect(await suggestFrenchAddress(10001, { street: hit.name, city: 'Lille' })).toEqual([])
   })
 
   it('UNIT-SAAS-AUTH-02: connexions simultanées sans doublon utilisateur ni abonnement', async () => {

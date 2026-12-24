@@ -1524,12 +1524,50 @@ test('E2E-SAAS-54: isolation des préférences, export et changement de mot de p
   await page.locator('label[data-theme-option="sombre"]').click()
   await nav.getByRole('link', { name: 'Factures' }).click()
   await page.getByLabel('Nom / établissement').fill('Collège')
+  const address = page.getByLabel('Adresse de facturation')
+  const town = page.getByLabel('Ville', { exact: true })
+  const postal = page.getByLabel('Code postal')
+  const busyFields = page.locator('input[aria-busy="true"]')
+  let release!: () => void
+  const lookup = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/me/address-suggestions', async route => {
+    await lookup
+    if (route.request().postDataJSON().street === 'Rue inconnue') return route.fulfill({ status: 503 })
+    const amiens = { street: '8 Boulevard du Port', city: 'Amiens', postal: '80000', exact: true }
+    const cergy = { ...amiens, city: 'Cergy', postal: '95000' }
+    return route.fulfill({ json: route.request().postDataJSON().street.startsWith('2 ') ? [{ street: '2 Place de la Porte Maillot', city: 'Paris', postal: '75017', exact: true }] : [amiens, cergy] })
+  })
+  await address.fill('2 place de la Porte Maillot')
+  await expect(busyFields).toHaveCount(3)
+  release()
+  await expect(town).toHaveValue('Paris')
+  await expect(busyFields).toHaveCount(0)
+  await expect(postal).toHaveValue('75017')
+  await address.fill('8 boulevard du Port')
+  const choice = page.getByRole('button', { name: /95000 Cergy/ })
+  await expect(choice).toBeVisible()
+  await expect(town).toHaveValue('')
+  await expect(postal).toHaveValue('')
+  await choice.click()
+  await expect(town).toHaveValue('Cergy')
+  await expect(postal).toHaveValue('95000')
+  await address.fill('Rue inconnue')
+  await expect(page.getByText(/Recherche indisponible/)).toBeVisible()
+  await expect(busyFields).toHaveCount(0)
   await page.getByLabel('Adresse de facturation').fill('1 rue du Port')
   await page.getByLabel('Ville', { exact: true }).fill('Lille')
   await page.getByLabel('Code postal').fill('59000')
   await expect(page.getByLabel('Pays', { exact: true })).not.toBeEditable()
+  let finish!: () => void
+  const save = new Promise<void>(resolve => { finish = resolve })
+  await page.route('**/api/me/profile', async route => {
+    if (route.request().method() === 'PATCH') await save
+    await route.continue()
+  })
   const patch = page.waitForRequest(req => req.method() === 'PATCH' && req.url().endsWith('/api/me/profile'))
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
+  await expect(busyFields).toHaveCount(3)
+  finish()
   expect((await patch).postDataJSON()).toEqual({ billingName: 'Collège', billingAddress: '1 rue du Port', billingVatNumber: '',
     billingAddressLine2: '', billingPostalCode: '59000', billingCity: 'Lille', billingState: '', billingCountry: 'FR' })
   await expect(page.getByText('Profil enregistré.')).toBeVisible()
