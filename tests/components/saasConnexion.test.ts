@@ -10,6 +10,8 @@ import InscriptionPage from '~/pages/inscription.vue'
 const devPassword = (label: string) => `${label}!${2026}`
 describe('écran de connexion SaaS', () => {
   it('COMP-SAAS-AUTH-01: connexion réussie vers le dashboard, erreur affinée affichée', async () => {
+    const clearNuxtData = vi.fn()
+    vi.stubGlobal('clearNuxtData', clearNuxtData)
     const navigateTo = vi.fn(async () => {})
     const fetchMock = vi.fn(async (url: string) => { if (url === '/api/auth/session') throw new Error('déconnecté'); return { authenticated: true, userCreated: true, isOwner: false } })
     vi.stubGlobal('useSeoMeta', vi.fn())
@@ -25,7 +27,11 @@ describe('écran de connexion SaaS', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/login', {
       method: 'POST', body: { email: 'eleve@exemple.fr', password: devPassword('Eleve') },
     })
+    expect(clearNuxtData).toHaveBeenCalledExactlyOnceWith('dashboard-initial')
+    expect(clearNuxtData).toHaveBeenCalledBefore(navigateTo)
     expect(navigateTo).toHaveBeenCalledWith('/dashboard/vue-ensemble')
+    clearNuxtData.mockClear()
+    navigateTo.mockClear()
     wrapper.unmount()
 
     fetchMock.mockImplementation(async (url: string) => { if (url === '/api/auth/session') throw new Error('déconnecté'); throw { data: { statusMessage: 'Adresse email invalide, vérifiez son format.' } } })
@@ -34,8 +40,11 @@ describe('écran de connexion SaaS', () => {
     await failing.get('input[type="password"]').setValue(devPassword('Eleve'))
     await failing.get('form').trigger('submit')
     await flushPromises()
+    expect(clearNuxtData).toHaveBeenCalledExactlyOnceWith('dashboard-initial')
+    expect(navigateTo).not.toHaveBeenCalled()
     expect(failing.get('[role="alert"]').text()).toBe('Adresse email invalide, vérifiez son format.')
     expect(failing.text()).not.toContain('InvalidParameterException')
+    failing.unmount()
   })
   // SPEC-89 (2026-12-19) : déjà connecté, la page de connexion ne
   // montre pas le formulaire. Ouverture directe du site -> home ;
