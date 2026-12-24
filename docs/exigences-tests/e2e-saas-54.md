@@ -19,6 +19,9 @@ Les écrans Préférences et Factures partagent une API de profil. La sécurité
 ## Description
 
 Mon profil et Mes factures partagent les mêmes champs pour la rue, le complément, le code postal, la ville, la région et le pays. Le code postal est du texte et le pays reste fixé à la France.
+Le test vérifie avant enregistrement la complétion, le retrait des valeurs automatiques lors du changement de rue et la sélection explicite entre deux communes.
+Une suggestion approximative sélectionnée corrige la rue incomplète dans le formulaire, la requête de sauvegarde et le profil rechargé. La complétion automatique conserve la rue saisie.
+Pendant la recherche et la sauvegarde, les trois champs signalent leur chargement. Une erreur de recherche libère les champs.
 
 ### Scénario associé
 

@@ -313,7 +313,9 @@ function applyThemePreference(value: unknown) {
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT))
   } catch { /* thème valable pour la page courante */ }
 }
+const savingAddress = ref(false)
 async function saveProfile() {
+  if (savingAddress.value) return
   error.value = ''; info.value = ''
   const { displayName, themePreference } = profile.value
   const billing = Object.fromEntries(BILLING_FIELDS.map(key => [key, profile.value[key]]))
@@ -328,6 +330,7 @@ async function saveProfile() {
     if (!validation.ok) { error.value = validation.error; return }
     body.titleSuffix = validation.value ?? ''
   }
+  savingAddress.value = !preferences && Boolean(billing.billingAddress || billing.billingCity || billing.billingPostalCode)
   try {
     const saved = await $fetch<{ billingSyncPending?: boolean }>('/api/me/profile', { method: 'PATCH', body })
     if (saved?.billingSyncPending)
@@ -335,6 +338,8 @@ async function saveProfile() {
   } catch (e: any) {
     error.value = e?.data?.statusMessage ?? 'Enregistrement impossible.'
     return
+  } finally {
+    savingAddress.value = false
   }
   if (!error.value) info.value = preferences ? 'Préférences enregistrées : thème appliqué.' : 'Profil enregistré.'
   await load()
@@ -703,7 +708,7 @@ watch([tab, menuOpen], () => {
               </fieldset>
               <fieldset>
                 <legend>Adresse</legend>
-                <DashboardAddress v-model="profile" />
+                <DashboardAddress v-model="profile" :saving="savingAddress" />
               </fieldset>
               <div :class="ui.actions">
                 <button :class="ui.primary">Enregistrer mon profil</button>
@@ -724,7 +729,7 @@ watch([tab, menuOpen], () => {
             <DashboardBillingHistory recent :invoices="invoices" :next-date="nextBillingDate" />
           </DashboardBilling>
           <DashboardInvoices v-else-if="tab === 'invoices'" v-model="profile"
-            :invoices="invoices" :next-date="nextBillingDate" @save="saveProfile" />
+            :saving="savingAddress" :invoices="invoices" :next-date="nextBillingDate" @save="saveProfile" />
           <section v-else-if="tab === 'security'" :class="$style.flatSection">
             <div>
               <h2 :class="ui.pageTitle">Sécurité de mon compte</h2>

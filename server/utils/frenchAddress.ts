@@ -43,7 +43,7 @@ export async function completeFrenchAddress(id: number, patch: Row, current: Row
   const raw = field('billingAddress')
   const city = field('billingCity')
   const postal = field('billingPostalCode')
-  const freeText = /[,;]|\b\d{5}\b|\bhabite\b/i.test(raw)
+  const freeText = /[,;]|\b\d{5}\b|\bhabite\b/i.test(raw) || (city && normal(raw).endsWith(' ' + normal(city)))
   if ((city && postal && !freeText) || (!raw && !city && !postal) || raw.length > 300 || !limiter.allow(String(id))) return
   try {
     if (!raw) {
@@ -58,33 +58,60 @@ export async function completeFrenchAddress(id: number, patch: Row, current: Row
     }
     const parts = key ? await splitAddress(raw, key).catch(() => undefined) : undefined
     const code = postal || raw.match(/\b\d{5}\b/)?.[0]
-    const street = parts?.street || raw
-    const url = new URL('https://data.geopf.fr/geocodage/search')
-    const locality = city || parts?.city
-    const included = (value?: string) => value && (' ' + normal(street) + ' ').includes(' ' + normal(value) + ' ')
-    url.searchParams.set('q', [street, !included(code) && code, !included(locality) && locality].filter(Boolean).join(' '))
-    url.searchParams.set('index', 'address')
-    url.searchParams.set('limit', '5')
-    if (code) url.searchParams.set('postcode', code)
-    const matches = (await lookup(url)).features.map((f: Row) => f.properties)
-      .filter((p: Row) => ['street', 'housenumber'].includes(p.type) && p.score >= 0.75
-        && /^\d{5}$/.test(p.postcode) && p.city && p.name && (!code || p.postcode === code)
-        && (!city || normal(city) === normal(p.city))
-        && (' ' + normal(raw) + ' ').includes(' ' + normal(p.name) + ' '))
+    const matches = await addressMatches(raw, city, code, parts?.street || raw, city || parts?.city)
     const hit = matches[0]
-    if (!hit || matches.some((p: Row) => p.city !== hit.city || p.postcode !== hit.postcode)) return
-    // Une voie seule, même bien classée, ne suffit pas à identifier la commune.
-    if (!city && !code && !(' ' + normal(raw) + ' ').includes(' ' + normal(hit.city) + ' ')) return
+    if (!hit?.exact || matches.some(m => m.city !== hit.city || m.postal !== hit.postal)) return
     if (!city) patch.billingCity = hit.city
-    if (!postal) patch.billingPostalCode = hit.postcode
+    if (!postal) patch.billingPostalCode = hit.postal
     // Ne jamais supprimer un complément ou un autre détail non reconnu.
     const extra = parts?.extra || ''
-    const remaining = normal(raw).replace(normal(hit.name), '').replace(normal(hit.city), '')
-      .replace(hit.postcode, '').replace(normal(extra), '').trim()
+    const remaining = normal(raw).replace(normal(hit.street), '').replace(normal(hit.city), '')
+      .replace(hit.postal, '').replace(normal(extra), '').trim()
     if (/^(?:(?:j habite|au|a|en|france|adresse)\s*)*$/.test(remaining)
       && (!extra || (extra.length <= 190 && (!field('billingAddressLine2') || field('billingAddressLine2') === extra)))) {
-      patch.billingAddress = hit.name
+      patch.billingAddress = hit.street
       if (extra) patch.billingAddressLine2 = extra
     }
   } catch { /* En cas d’indisponibilité, garder la saisie manuelle. */ }
+}
+
+const previewLimiter = createRateLimiter(40, 60_000)
+
+// Recherche interactive sans sauvegarde, sans Stripe et sans appel au modèle.
+export async function suggestFrenchAddress(id: number, body: Row) {
+  const clean = (value: unknown) => typeof value === 'string' ? value.trim() : ''
+  const raw = clean(body.street)
+  const city = clean(body.city)
+  const postal = clean(body.postal)
+  if (raw.length < 5 || raw.length > 300 || city.length > 100 || postal.length > 20) return []
+  if (!previewLimiter.allow(String(id))) throw createError({ statusCode: 429 })
+  const code = postal || raw.match(/\b\d{5}\b/)?.[0]
+  return addressMatches(raw, city, code)
+}
+
+async function addressMatches(raw: string, city: string, code?: string, line = raw, locality = city) {
+  const url = new URL('https://data.geopf.fr/geocodage/search')
+  const query = [line, ...[code, locality].filter(v => v && !(' ' + normal(line) + ' ').includes(' ' + normal(v) + ' '))].join(' ')
+  url.searchParams.set('q', query)
+  url.searchParams.set('index', 'address')
+  url.searchParams.set('limit', '5')
+  if (code) url.searchParams.set('postcode', code)
+  const result = await lookup(url).catch(() => null)
+  if (!Array.isArray(result?.features)) throw createError({ statusCode: 503 })
+  const matches = []
+  for (const { properties: p } of result.features) {
+    if (!p || !['street', 'housenumber'].includes(p.type) || !(p.score >= 0.6)
+      || typeof p.city !== 'string' || typeof p.name !== 'string' || !/^\d{5}$/.test(p.postcode)
+      || (code && p.postcode !== code) || (city && normal(city) !== normal(p.city))) continue
+    const input = ' ' + normal(raw) + ' '
+    const street = normal(p.name)
+    const exact = p.score >= 0.85 && input.includes(' ' + street + ' ')
+      && (p.type === 'housenumber' || !/^\d/.test(normal(raw)))
+      && (!!code || !!city || input.replace(' ' + street + ' ', ' ').includes(' ' + normal(p.city) + ' ')
+        || normal(raw) === street)
+    matches.push({ street: p.name, postal: p.postcode, city: p.city, exact })
+  }
+  // Un numéro exact prime sur une correspondance approximative de la voie.
+  const exact = matches.filter(m => m.exact)
+  return exact.length ? exact : matches
 }

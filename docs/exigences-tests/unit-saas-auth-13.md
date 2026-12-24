@@ -14,7 +14,7 @@ Le compte local est créé à la première connexion vérifiée. Le serveur asso
 
 ## Objectifs
 
-Vérifier le masquage de l’adresse, la résolution via la Géoplateforme, la conservation de la saisie manuelle et le refus de choisir entre plusieurs communes.
+Vérifier le masquage de l’adresse, la résolution du numéro et de la rue seuls via la Géoplateforme, la conservation de la saisie manuelle et le refus de choisir entre plusieurs communes.
 
 ## Description
 
