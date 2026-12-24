@@ -25,7 +25,7 @@ ses propres routes et autorisations ([ADR-0029](../adr/0029-separation-dashboard
 
 ## Description
 
-Mon profil et Mes factures partagent les mêmes champs pour la rue, le complément, le code postal, la ville, la région et le pays. Le code postal est du texte et le pays est sélectionné explicitement.
+Mon profil et Mes factures partagent les mêmes champs pour la rue, le complément, le code postal, la ville, la région et le pays. Le code postal est du texte et le pays reste fixé à la France.
 
 ### Comportement
 

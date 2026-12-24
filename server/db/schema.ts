@@ -21,7 +21,7 @@ export const users = mysqlTable('users', {
   billingPostalCode: varchar('billing_postal_code', { length: 20 }),
   billingCity: varchar('billing_city', { length: 100 }),
   billingState: varchar('billing_state', { length: 100 }),
-  billingCountry: varchar('billing_country', { length: 2 }),
+  billingCountry: varchar('billing_country', { length: 2 }).notNull().default('FR'),
   stripeAddressFields: varchar('stripe_address_fields', { length: 100 }),
   billingVatNumber: varchar('billing_vat_number', { length: 64 }),
   abbyContactId: varchar('abby_contact_id', { length: 64 }),

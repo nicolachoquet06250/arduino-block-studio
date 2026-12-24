@@ -73,7 +73,7 @@ erDiagram
         varchar(20) billing_postal_code "NULL"
         varchar(100) billing_city "NULL"
         varchar(100) billing_state "NULL"
-        varchar(2) billing_country "NULL"
+        varchar(2) billing_country "FR obligatoire"
         varchar(100) stripe_address_fields "NULL"
         string billing_vat_number "nullable"
         string abby_contact_id "nullable, contact Abby réutilisé"

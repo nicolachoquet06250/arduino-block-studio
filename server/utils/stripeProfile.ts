@@ -1,6 +1,7 @@
+import { completeFrenchAddress } from './frenchAddress'
 import { randomUUID } from 'node:crypto'
 import { billingDisplayName } from '#shared/saas/billing'
-import { ADDRESS_FIELDS, BILLING_COUNTRIES, nullableProfileValue, NULLABLE_PROFILE_FIELDS, profilePatch } from '#shared/saas/profile'
+import { ADDRESS_FIELDS, nullableProfileValue, BILLING_FIELDS, profilePatch } from '#shared/saas/profile'
 import { stripeConfigured, type SaasConfig } from './saasConfig'
 import { ensureStripeCustomer, stripeApi } from './stripe'
 import { finishBillingSync, getUserById, updateUser, type Row } from './store'
@@ -20,6 +21,7 @@ function stripeAddress(user: Row) {
     const value = nullableProfileValue(user[field])
     if (value || managed.has(key)) address[key] = value ?? ''
   }
+  address.country = 'FR'
   return address
 }
 
@@ -67,7 +69,7 @@ export async function syncBillingProfile(c: SaasConfig, id: number): Promise<boo
     const signal = AbortSignal.timeout(5000)
     const address = stripeAddress(user)
     const result = await stripeApi(c, path, {
-      email: user.email, name: billingDisplayName(user),
+      email: user.email, name: billingDisplayName(user), preferred_locales: ['fr'],
       address,
     }, { signal })
     if (result?.id !== customer) throw new Error('Client non confirmé')
@@ -87,20 +89,18 @@ export async function syncBillingProfile(c: SaasConfig, id: number): Promise<boo
 
 export async function saveBillingProfile(c: SaasConfig, id: number, body: Row) {
   const patch = profilePatch(body)
-  if (patch.billingCountry) {
-    patch.billingCountry = patch.billingCountry.toUpperCase()
-    if (!BILLING_COUNTRIES.includes(patch.billingCountry))
-      throw createError({ statusCode: 400, statusMessage: 'Pays de facturation invalide.' })
-  }
   for (const [key, limit] of Object.entries({ billingAddressLine2: 190, billingPostalCode: 20, billingCity: 100, billingState: 100 })) {
     if (patch[key]?.length > limit) throw createError({ statusCode: 400, statusMessage: 'Champ d’adresse trop long.' })
   }
-  const billing = NULLABLE_PROFILE_FIELDS.some(field => field in patch) || 'displayName' in patch
+  const billing = BILLING_FIELDS.some(field => field in patch) || 'displayName' in patch
   // Même écriture que les coordonnées, pour permettre la reprise après redémarrage.
-  if (billing) patch.stripeBillingRevision = randomUUID()
-  const provided = ADDRESS_FIELDS.filter(field => patch[field]).map(field => stripeKeys[field])
-  if (provided.length) {
+  if (billing) {
+    patch.stripeBillingRevision = randomUUID()
+    patch.billingCountry = 'FR'
     const current = await getUserById(c, id)
+    if (current && ['billingAddress', 'billingPostalCode', 'billingCity'].some(field => field in patch))
+      await completeFrenchAddress(id, patch, current, c.geminiApiKey)
+    const provided = ADDRESS_FIELDS.filter(field => patch[field]).map(field => stripeKeys[field])
     const previous = current?.stripeAddressFields?.split(',') ?? []
     patch.stripeAddressFields = [...new Set([...previous, ...provided])].join(',')
   }

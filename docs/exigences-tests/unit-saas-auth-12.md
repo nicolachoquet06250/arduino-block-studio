@@ -14,7 +14,7 @@ Le compte local est créé à la première connexion vérifiée. Le serveur asso
 
 ## Objectifs
 
-Vérifier la reprise si Stripe ne confirme pas l’adresse, la transmission du code postal avec zéro initial et du pays ISO, la validation serveur et l’effacement ciblé.
+Vérifier la reprise si Stripe ne confirme pas l’adresse, la transmission du code postal avec zéro initial et du pays FR imposé côté serveur et l’effacement ciblé.
 
 ## Description
 

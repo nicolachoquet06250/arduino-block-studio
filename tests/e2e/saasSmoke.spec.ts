@@ -1508,7 +1508,7 @@ test('E2E-SAAS-54: isolation des préférences, export et changement de mot de p
   await page.getByLabel('Adresse de facturation').fill('1 rue du Port')
   await page.getByLabel('Ville', { exact: true }).fill('Lille')
   await page.getByLabel('Code postal').fill('59000')
-  await page.getByRole('combobox', { name: 'Pays' }).selectOption('FR')
+  await expect(page.getByLabel('Pays', { exact: true })).not.toBeEditable()
   const patch = page.waitForRequest(req => req.method() === 'PATCH' && req.url().endsWith('/api/me/profile'))
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
   expect((await patch).postDataJSON()).toEqual({ billingName: 'Collège', billingAddress: '1 rue du Port', billingVatNumber: '',
@@ -1516,7 +1516,7 @@ test('E2E-SAAS-54: isolation des préférences, export et changement de mot de p
   await expect(page.getByText('Profil enregistré.')).toBeVisible()
   await nav.getByRole('link', { name: 'Mon profil', exact: true }).click()
   await expect(page.getByLabel('Ville', { exact: true })).toHaveValue('Lille')
-  await expect(page.getByRole('combobox', { name: 'Pays' })).toHaveValue('FR')
+  await expect(page.getByLabel('Pays', { exact: true })).toHaveValue('France')
   await nav.getByRole('link', { name: 'Préférences' }).click()
   await expect(page.getByRole('radio', { name: /Système/ })).toBeChecked()
   await nav.getByRole('link', { name: 'Sécurité' }).click()

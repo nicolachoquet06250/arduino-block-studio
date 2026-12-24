@@ -7,6 +7,7 @@ import { billingDisplayName } from '#shared/saas/billing'
 // champs profil nullable : nom facturé, adresse de facturation).
 describe('champs profil nullable', () => {
   it('UNIT-SAAS-PROFIL-01: null en base reste vide à l’écran, jamais « null »', () => {
+    expect(profileFormValues({ billingCountry: 'DE' }).billingCountry).toBe('FR')
     for (const key of NULLABLE_PROFILE_FIELDS) {
       const form = profileFormValues({ displayName: 'Marie', [key]: null })
       expect(form[key]).toBe('')
