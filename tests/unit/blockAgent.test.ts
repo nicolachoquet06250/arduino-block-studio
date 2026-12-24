@@ -1,4 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { wiringCatalog, type WiringType } from '#shared/data/wiringCatalog'
+import { simulationReferences } from '#shared/data/simulationReferences'
+import { validateProjectWiring } from '~/services/wiringValidation'
+import { createWiringDevice } from '~/services/wiringEditor'
 import { createExample } from '#shared/data/examples'
 import { validAgentRequest, type AgentRequest } from '#shared/saas/blockAgent'
 import { appendProposal, parseProposal, runBlockAgent } from '~/services/blockAgent'
@@ -59,7 +63,7 @@ it('UNIT-AGENT-03: session Gemini structurée et sans stockage', async () => {
     expect(body.store).toBe(false)
     expect(body.response_format.schema.required).toEqual(['answer', 'sketch'])
     expect(JSON.parse(body.input)).toMatchObject({
-      conversation: request.turns, sketch: project.sketch, draft: project.draft, wiring: project.wiring,
+      ...simulationReferences, conversation: request.turns, sketch: project.sketch, draft: project.draft, wiring: project.wiring,
     })
     return Response.json({ steps: [{ type: 'model_output', content: [{ type: 'text', text: raw }] }] })
   })
@@ -86,12 +90,16 @@ it('UNIT-AGENT-04: annulation pendant la création sans fuite vers Gemini', asyn
 })
 
 it('UNIT-AGENT-05: contexte de câblage et correction des propositions répétées', async () => {
+  let pin = ''
   const local = vi.fn(async (input: string) => {
     const data = JSON.parse(input.slice(input.lastIndexOf('\n') + 1))
-    expect(data.catalogue.some(([type]: string[]) => type === 'servo')).toBe(true)
-    expect(data.blocs).toContain('buzzer')
-    const pin = data.wiring[0].pins.SIG
-    if (!data.correction) return raw
+    if (!data.correction) {
+      expect(data).toMatchObject(simulationReferences)
+      expect(data.blocs).toContain('buzzer')
+      pin = data.wiring[0].pins.SIG
+      return raw
+    }
+    expect(data.catalogue).toBeUndefined()
     expect(data.correction).toContain(pin)
     return JSON.stringify({ answer: pin, sketch: 'void setup(){} void loop(){digitalWrite(' + pin.slice(1) + ',HIGH);}' })
   })
@@ -113,4 +121,31 @@ it('UNIT-AGENT-05: contexte de câblage et correction des propositions répété
   await expect(run({ ...request, sketch: JSON.parse(raw).sketch })).rejects.toThrow('identiques')
   const result = await run({ ...request, sketch: 'void setup(){} void loop(){delay(200);}' })
   expect(result.warnings.join(' ')).toContain('retire des blocs')
+})
+
+it('UNIT-AGENT-06: références et appels convertibles des huit périphériques', () => {
+  const fixtures: Record<WiringType, string> = {
+    led: 'void setup(){pinMode(13,OUTPUT);} void loop(){digitalWrite(13,HIGH);}',
+    button: 'void setup(){pinMode(2,INPUT_PULLUP);} void loop(){if(digitalRead(2)==LOW){delay(20);}}',
+    servo: 'Servo moteur; void setup(){moteur.attach(9);} void loop(){moteur.write(90);}',
+    potentiometer: 'void setup(){} void loop(){int valeur=analogRead(A0);}',
+    buzzer: 'void setup(){} void loop(){tone(8,440,500);noTone(8);}',
+    ultrasonic: 'void setup(){} void loop(){long distance=ab_ultrasonic(6,7,30000,0);}',
+    matrix: 'const byte matrix_Coeur_0[8]={102,255,255,255,126,60,24,0}; LedControl lc=LedControl(12,11,10,1); void setup(){lc.setIntensity(0,8);for(int row=0;row<8;row++){lc.setRow(0,row,matrix_Coeur_0[row]);}} void loop(){}',
+    lcd: 'void setup(){ab_lcdBegin(39,16);ab_lcdCursor(0,0);ab_lcdPrint("Bonjour");} void loop(){}',
+  }
+  expect(simulationReferences.carte).toContain('ATmega328P')
+  expect(simulationReferences.catalogue.map(item => item.type).sort()).toEqual(Object.keys(fixtures).sort())
+  for (const { type, connecteurs, blocs, reference, simulation } of simulationReferences.catalogue) {
+    expect(reference && simulation).toBeTruthy()
+    expect(connecteurs).toEqual(wiringCatalog.find(d => d.type === type)?.connectors)
+    const result = parseProposal(JSON.stringify({ answer: reference, sketch: fixtures[type] }))
+    expect(blocs.some(key => JSON.stringify(result.blocks).includes('"' + key + '"')), type).toBe(true)
+    const device = createWiringDevice(type, type, 0)
+    expect(validateProjectWiring(result.blocks, [device]), type).toEqual([])
+    if (type === 'ultrasonic') {
+      device.pins.ECHO = 'D5'
+      expect(validateProjectWiring(result.blocks, [device])[0]?.requiredPin).toBe('D7')
+    }
+  }
 })

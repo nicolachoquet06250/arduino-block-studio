@@ -143,8 +143,12 @@ export async function runBlockAgent(request: AgentRequest, allowGemini: boolean,
         throw error
       })
       try {
-        return await generate('IA locale', input =>
-          bounded(session.prompt(agentInstruction + '\n' + agentInput(input), { signal: localSignal }), localSignal))
+        // La session locale conserve la demande et les fiches du premier tour.
+        return await generate('IA locale', input => {
+          const message = input === request ? agentInstruction + '\n' + agentInput(input)
+            : 'Corrige ta dernière proposition en JSON avec le même montage.\n' + JSON.stringify({ correction: input.correction })
+          return bounded(session.prompt(message, { signal: localSignal }), localSignal)
+        })
       } finally { session.destroy() }
     } catch (error) {
       signal.throwIfAborted()

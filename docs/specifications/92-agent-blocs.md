@@ -26,6 +26,12 @@ Le robot apparaît en bas à droite. On le déplace dans les limites de l’écr
 4. L’agent répond à une question ou propose un aperçu. Une nouvelle demande permet d’ajuster la proposition. Quand le programme est inclus, seule la version complète peut remplacer le programme afin de ne pas dupliquer les blocs. Sinon, Ajouter fusionne les instructions dans Setup et Loop lorsque la structure et les broches le permettent. Remplacer change tout le programme. Ignorer écarte la proposition.
 5. Les changements passent par l’historique de l’éditeur. Un changement de projet ou une nouvelle discussion efface la conversation en mémoire.
 
+### Références de simulation
+
+L’agent local et Gemini reçoivent les mêmes fiches pour les huit composants du catalogue de câblage. Chaque fiche associe le matériel à ses connecteurs, aux blocs utilisables, aux appels convertibles en blocs et aux limites du simulateur. La carte cible est une Uno R3 ATmega328P. Les références génériques restent génériques.
+
+Le montage du projet est prioritaire. Par exemple, un servo câblé sur D5 reste sur D5 même si le catalogue suggère D9 et que le simulateur affiche « Pin 6 ». Les périphériques disponibles seulement sous forme de blocs sont décrits séparément, avec leurs réglages par défaut. Les fiches décrivent le fonctionnement du simulateur sans transmettre de mesures en direct.
+
 ### Dictée facultative
 
 Sur navigateur compatible, le micro lance une dictée en français après confirmation. Le navigateur peut traiter la voix à distance, indépendamment du choix de Gemini. L’application ne stocke aucun audio. À la fin de la dictée, le texte est ajouté au brouillon modifiable sans envoi automatique. Réduire le chat ou quitter l’onglet du navigateur annule l’écoute. La saisie au clavier reste disponible.
@@ -36,8 +42,8 @@ L’utilisateur doit arrêter la simulation avant application. Après une modifi
 
 ## Validation
 
-Les tests UNIT-AGENT-01 à 05 et E2E-AGENT-01 à 05 couvrent la validation, la reprise, les deux moteurs, le dialogue et l’annulation.
+Les tests UNIT-AGENT-01 à 06 et E2E-AGENT-01 à 05 couvrent la validation, la reprise, les deux moteurs, le dialogue et l’annulation.
 
 ## Références
 
-[Décision de conception](../adr/0047-agent-blocs.md) · [Panneau](../../app/components/BlockAgent.vue)
+[Décision de conception](../adr/0047-agent-blocs.md) · [Références matérielles](../../shared/data/simulationReferences.ts) · [Panneau](../../app/components/BlockAgent.vue)
