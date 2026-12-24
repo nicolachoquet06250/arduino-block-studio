@@ -489,6 +489,19 @@ const pendingChangeText = computed(() => {
     return `Changement immédiat pour ${pc.planName} (${pc.period}) sur votre abonnement actuel, sans nouvel essai : environ ${euros(-pc.estimateCents)} TTC de prorata vous seront crédités sur votre solde Stripe et déduits de vos prochaines factures, puis ${euros(pc.targetAmountCents)} TTC/${pc.period === 'annuel' ? 'an' : 'mois'}.`
   return `Changement immédiat pour ${pc.planName} (${pc.period}) sur votre abonnement actuel, sans nouvel essai : la nouvelle période démarre maintenant, Stripe facture le nouveau plan et crédite au prorata le temps non utilisé de l'ancienne période (montant exact calculé par Stripe), puis ${euros(pc.targetAmountCents)} TTC/${pc.period === 'annuel' ? 'an' : 'mois'}.`
 })
+const syncing = ref(false)
+async function syncPlan() {
+  if (syncing.value) return
+  syncing.value = true
+  error.value = info.value = ''
+  try {
+    const result = await $fetch<{ plan: string, invoice: string }>('/api/me/billing/sync', { method: 'POST', body: {} })
+    await load()
+    if (!error.value) info.value = `Abonnement ${result.plan} synchronisé.` + (result.invoice === 'retry' ? ' La facture Abby reste à traiter.' : '')
+  } catch {
+    error.value = 'Impossible de confirmer votre abonnement. Si vous avez déjà souscrit, ne payez pas à nouveau. Réessayez ou contactez le support.'
+  } finally { syncing.value = false }
+}
 async function openPortal() {
   try {
     const { url } = await $fetch<any>('/api/me/billing/portal', { method: 'POST' })
@@ -719,7 +732,7 @@ watch([tab, menuOpen], () => {
           <DashboardBilling
             v-else-if="tab === 'subscription' && subInfo"
             v-model:period="period" v-model:accepted="acceptTerms" v-model:code="promoCode"
-            :billing="subInfo" :member-since="overview?.user.createdAt"
+            :syncing="syncing" @sync="syncPlan" :billing="subInfo" :member-since="overview?.user.createdAt"
             :selected-code="isCheckout ? preselectedPlan : ''" :active="hasActivePaidSub" :is-current="isCurrentExact"
             :cgv-version="cgvVersion" :promo="validatedPromo" :promo-info="promoInfo" :promo-error="promoError"
             :pending="pendingChangeText" :next-date="nextBillingDate"

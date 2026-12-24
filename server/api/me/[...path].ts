@@ -21,6 +21,11 @@ import { featureFlagEnabled, promoDiscountedCents, promoUseDecision } from '#sha
 import { cleanVoiceSignal, voiceAccessDecision, voiceIceServers, voiceTurnConfigured } from '#shared/saas/voiceChannel'
 import { closeVoiceRoom, getVoicePeer, joinVoiceRoom, leaveVoiceRoom, publicVoicePeer, relayVoiceSignal, updateVoicePeerState, voiceRoster } from '../../utils/voiceChannel'
 
+import { reconcileSubscription } from '../../utils/stripeSubscription'
+import { createRateLimiter } from '../../utils/gemini'
+
+const syncLimiter = createRateLimiter(10, 60_000)
+
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
   const ctx = await requireSession(event)
@@ -34,6 +39,14 @@ export default defineEventHandler(async (event) => {
   // Propriétaire : plan max interne gratuit, aucune limite appliquée même si
   // les plafonds du plan sont modifiés en base (SPEC-73).
   const isOwner = ctx.isOwner || isOwnerEmail(c, ctx.user.email) || ctx.adminRole === 'proprietaire'
+  if (path === 'billing/sync' && method === 'POST') {
+    if (isOwner) throw createError({ statusCode: 403, statusMessage: 'Plan interne.' })
+    if (!syncLimiter.allow(String(ctx.user.id))) throw createError({ statusCode: 429 })
+    if (billingDevMode(c) && sub?.stripeSubscriptionId === `sub_dev_${ctx.user.id}`)
+      return { plan: planRow?.name, period: sub.billingPeriod, trial: sub.status === 'essai', invoice: 'simulation' }
+    if (!stripeConfigured(c)) throw saasUnavailable('Paiement Stripe')
+    return reconcileSubscription(c, ctx.user, body.sessionId)
+  }
   const plan = isOwner
     ? { ...planByCode('classe_pro'), maxCloudProjects: null, maxHistoryVersions: null, sharingEnabled: true, classesEnabled: true, prioritySupport: true }
     : planByCode(planRow?.code)

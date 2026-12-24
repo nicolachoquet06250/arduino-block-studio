@@ -2,14 +2,12 @@
 // événements non signés ou hors tolérance rejetés. Synchronise abonnement,
 // plan et facturation Abby idempotente. URL publique à déclarer dans Stripe :
 // https://arduino-block-studio.nicolas-choquet.fr/api/stripe/webhook
-import { mapStripeSubscriptionStatus, planFromPriceId, priceMapFromPlans, shouldRecordStripePayment } from '#shared/saas/billing'
-import { stripeTrialConsumed } from '#shared/saas/trial'
+import { shouldRecordStripePayment } from '#shared/saas/billing'
+import { syncSubscription } from '../../utils/stripeSubscription'
 import { recordStripePayment, recordStripeRefund } from '../../utils/abby'
 import { saasConfig, saasUnavailable } from '../../utils/saasConfig'
-import { getSubscription, getUserById, getUserByStripeCustomer, listPlans, markTrialConsumed, upsertSubscription } from '../../utils/store'
-import { priceMap, verifyStripeSignature } from '../../utils/stripe'
-
-const date = (sec: any) => sec ? new Date(Number(sec) * 1000) : null
+import { getSubscription, getUserById, getUserByStripeCustomer, listPlans, upsertSubscription } from '../../utils/store'
+import { verifyStripeSignature } from '../../utils/stripe'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -28,37 +26,13 @@ export default defineEventHandler(async (event) => {
     if (obj.customer) return getUserByStripeCustomer(c, String(obj.customer))
     return null
   }
-  async function syncSubscription(subscription: any, user: any) {
-    const priceId = subscription?.items?.data?.[0]?.price?.id ?? ''
-    const mapped = planFromPriceId(priceMapFromPlans(plans, priceMap(c)), priceId)
-    const planCode = mapped?.plan ?? subscription?.metadata?.plan_code ?? 'decouverte'
-    const planRow = plans.find(p => p.code === planCode) ?? plans[0]!
-    // Essai unique : dès qu'un abonnement Stripe porte un essai
-    // (trialing, trial_start/end), la consommation est persistée sur le
-    // compte, quel que soit le statut ultérieur (actif, annulé…).
-    if (stripeTrialConsumed(subscription) && planCode !== 'decouverte')
-      await markTrialConsumed(c, user.id, planCode,
-        subscription.trial_start ? new Date(Number(subscription.trial_start) * 1000) : new Date())
-    return upsertSubscription(c, user.id, planRow.id, {
-      stripeSubscriptionId: subscription.id,
-      status: mapStripeSubscriptionStatus(subscription.status),
-      billingPeriod: mapped?.period ?? subscription?.metadata?.billing_period ?? 'mensuel',
-      trialEndsAt: date(subscription.trial_end),
-      // Période au niveau item (API Stripe récente) ou abonnement.
-      currentPeriodStart: date(subscription?.items?.data?.[0]?.current_period_start ?? subscription.current_period_start),
-      currentPeriodEnd: date(subscription?.items?.data?.[0]?.current_period_end ?? subscription.current_period_end),
-      cancelAt: date(subscription.cancel_at),
-      canceledAt: date(subscription.canceled_at),
-    })
-  }
-
   switch (payload.type) {
     case 'checkout.session.completed': {
       const user = await resolveUser()
       if (user && obj.subscription) {
         const { stripeApi } = await import('../../utils/stripe')
         const subscription = await stripeApi(c, `subscriptions/${obj.subscription}`)
-        await syncSubscription(subscription, user)
+        await syncSubscription(c, plans, subscription, user)
       }
       break
     }
@@ -66,7 +40,7 @@ export default defineEventHandler(async (event) => {
     case 'customer.subscription.updated':
     case 'customer.subscription.deleted': {
       const user = await resolveUser()
-      if (user) await syncSubscription(obj, user)
+      if (user) await syncSubscription(c, plans, obj, user)
       break
     }
     case 'invoice.paid': {

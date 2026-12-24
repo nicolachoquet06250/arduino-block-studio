@@ -22,6 +22,7 @@ interface BillingInfo {
   billingDevMode: boolean
 }
 const props = defineProps<{
+  syncing?: boolean
   billing: BillingInfo
   memberSince?: string
   nextDate?: string | null
@@ -34,7 +35,7 @@ const props = defineProps<{
   promoError: string
   pending: string
 }>()
-defineEmits<{ validate: [], subscribe: [code: string], portal: [], classes: [], confirm: [], cancel: [] }>()
+defineEmits<{ validate: [], subscribe: [code: string], portal: [], sync: [], classes: [], confirm: [], cancel: [] }>()
 const period = defineModel<BillingPeriod>('period', { required: true })
 const accepted = defineModel<boolean>('accepted', { required: true })
 const code = defineModel<string>('code', { required: true })
@@ -122,6 +123,7 @@ function description(plan: SaasPlan) {
         <div :class="[ui.actions, $style.manage]">
           <button v-if="billing.isOwner" type="button" :class="ui.primary" @click="$emit('classes')">Gérer ma classe</button>
           <button v-else type="button" :class="ui.secondary" :disabled="!billing.billingConfigured" @click="$emit('portal')">{{ active ? 'Mettre à jour la carte' : 'Gérer mon abonnement (portail Stripe)' }}</button>
+          <button v-if="!billing.isOwner && billing.billingConfigured && !billing.billingDevMode" type="button" :class="ui.secondary" :disabled="syncing" @click="$emit('sync')">{{ syncing ? 'Vérification…' : 'Synchroniser avec Stripe' }}</button>
           <NuxtLink to="/dashboard/factures" :class="ui.secondary">Historique des factures</NuxtLink>
           <button v-if="active && !sub?.cancelAt" type="button" :class="[ui.secondary, $style.cancel]" :disabled="!billing.billingConfigured" :aria-expanded="cancelOpen" @click="cancelOpen = !cancelOpen">Annuler l'abonnement</button>
         </div>

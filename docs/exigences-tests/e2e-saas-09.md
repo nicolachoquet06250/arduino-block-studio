@@ -18,6 +18,8 @@ Valider automatiquement : upgrade Maker simulé puis facture Abby visible.
 
 ## Description
 
+Vérifier également le refus de confirmation, la relance et le message d’essai sans encaissement.
+
 ### Scénario associé
 
 - Fichier de test : [`tests/e2e/saasSmoke.spec.ts`](../../tests/e2e/saasSmoke.spec.ts)
