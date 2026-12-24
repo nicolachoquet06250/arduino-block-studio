@@ -1,3 +1,4 @@
+import { listPromosWithUsage } from '../../utils/stripePromoUsage'
 // Administration super admin (SPEC-76, matrice ADR-0029) : refus serveur par
 // rôle, TOTP obligatoire, toute action journalisée dans audit_log.
 import type { Capability } from '#shared/saas/permissions'
@@ -14,7 +15,7 @@ import { cognitoGroupForRole, isAssignableAdminRole } from '#shared/saas/permiss
 import { designateRoleWithCognitoSync, revokeRoleWithCognitoSync } from '../../utils/adminRoleSync'
 import { isLegalSlug, legalPageDefault, validateLegalDraft } from '#shared/saas/legalPages'
 import { cleanLegalImageFilename, validateLegalImageUpload } from '../../utils/legalImages'
-import { audit, createLegalImage, createPromo, deleteLegalImage, getLegalPage, getLegalVersion, legalImageUsage, listLegalAcceptances, listLegalImages, listLegalVersions, publishLegalPage, restoreLegalVersionToDraft, saveLegalDraft, deleteFlag, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listPromos, listSubscriptions, listUsers, overview, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
+import { audit, createLegalImage, createPromo, deleteLegalImage, getLegalPage, getLegalVersion, legalImageUsage, listLegalAcceptances, listLegalImages, listLegalVersions, publishLegalPage, restoreLegalVersionToDraft, saveLegalDraft, deleteFlag, getFlag, getPromoByCode, getPromoById, getUserById, listAdmins, listAllProjects, listAudit, listFlags, listInvoices, listPlans, listSubscriptions, listUsers, overview, setStoredTrialDays, updatePlan, updatePromo, updateUser, upsertFlag } from '../../utils/store'
 
 export default defineEventHandler(async (event) => {
   const c = saasConfig(event)
@@ -162,7 +163,7 @@ export default defineEventHandler(async (event) => {
   }
   if (path === 'promo-codes' && method === 'GET') {
     await guard('promo')
-    return { promoCodes: await Promise.all((await listPromos(c)).map(enrichPromo)) }
+    return { promoCodes: await Promise.all((await listPromosWithUsage(c)).map(enrichPromo)) }
   }
   if (path === 'promo-codes' && method === 'POST') {
     const ctx = await guard('promo')
@@ -215,6 +216,8 @@ export default defineEventHandler(async (event) => {
     if (existing.cancelledAt)
       throw createError({ statusCode: 409, statusMessage: 'Ce code promo est déjà annulé définitivement.' })
     const targetActive = cancelling ? false : !!body.isActive
+    if (targetActive && promoStatus(existing) === 'epuise')
+      throw createError({ statusCode: 409, statusMessage: 'Ce code promo est épuisé.' })
     if (targetActive && promoStatus(existing) === 'expire')
       throw createError({ statusCode: 409, statusMessage: 'Ce code promo a expiré : créez-en un nouveau avec une nouvelle date de péremption.' })
     // Stripe d'abord : en cas d'échec, aucun changement local.
