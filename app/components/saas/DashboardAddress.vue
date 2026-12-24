@@ -28,12 +28,13 @@ watch(profile, () => {
   autoCity = autoPostal = ''
 })
 
-function apply(match: Suggestion) {
+function apply(match: Suggestion, mode: 'automatic' | 'selected') {
   cancel()
   const form = profile.value
+  if (mode === 'selected') form.billingAddress = match.street
   if (!form.billingCity) form.billingCity = autoCity = match.city
   if (!form.billingPostalCode) form.billingPostalCode = autoPostal = match.postal
-  status.value = 'Ville et code postal complétés.'
+  status.value = mode === 'selected' ? 'Adresse sélectionnée.' : 'Ville et code postal complétés.'
 }
 
 function search(streetChanged = false) {
@@ -58,7 +59,7 @@ function search(streetChanged = false) {
       if (request.signal.aborted || profile.value !== form) return
       const first = results[0]
       if (first?.exact && results.every(r => r.city === first.city && r.postal === first.postal)) {
-        apply(first)
+        apply(first, 'automatic')
         return
       }
       suggestions.value = results
@@ -96,7 +97,7 @@ function search(streetChanged = false) {
   <label :class="ui.field">Pays<input value="France" readonly /></label>
   <div v-if="status" :class="[$style.results, ui.muted]" role="status">
     {{ status }}
-    <button v-for="match in suggestions" :key="match.street + match.postal + match.city" type="button" @click="apply(match)">
+    <button v-for="match in suggestions" :key="match.street + match.postal + match.city" type="button" @click="apply(match, 'selected')">
       {{ match.street }} · {{ match.postal }} {{ match.city }}
     </button>
   </div>

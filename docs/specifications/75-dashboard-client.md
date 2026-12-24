@@ -26,6 +26,7 @@ ses propres routes et autorisations ([ADR-0029](../adr/0029-separation-dashboard
 ## Description
 
 Dans Mon profil et Factures, une pause de 450 ms déclenche la recherche IGN via `POST /api/me/address-suggestions` sans enregistrement. Le numéro et la rue suffisent, même sans ville ni code postal. Une correspondance exacte et sans ambiguïté complète les champs vides. Sinon le client choisit une suggestion ou poursuit la saisie manuelle.
+Le choix explicite d’une suggestion remplace la rue saisie par la voie proposée. Le remplissage automatique conserve le texte saisi.
 Un indicateur de chargement apparaît à droite de la rue, du code postal et de la ville pendant la recherche et le traitement de l’adresse à l’enregistrement.
 
 Mon profil et Mes factures partagent les mêmes champs pour la rue, le complément, le code postal, la ville, la région et le pays. Le code postal est du texte et le pays reste fixé à la France.

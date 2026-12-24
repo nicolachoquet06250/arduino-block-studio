@@ -1534,6 +1534,8 @@ test('E2E-SAAS-54: isolation des préférences, export et changement de mot de p
     await lookup
     if (route.request().postDataJSON().street === 'Rue inconnue') return route.fulfill({ status: 503 })
     const amiens = { street: '8 Boulevard du Port', city: 'Amiens', postal: '80000', exact: true }
+    if (route.request().postDataJSON().street === '1 rue du Por')
+      return route.fulfill({ json: [{ street: '1 rue du Port', city: 'Lille', postal: '59000', exact: false }] })
     const cergy = { ...amiens, city: 'Cergy', postal: '95000' }
     return route.fulfill({ json: route.request().postDataJSON().street.startsWith('2 ') ? [{ street: '2 Place de la Porte Maillot', city: 'Paris', postal: '75017', exact: true }] : [amiens, cergy] })
   })
@@ -1541,6 +1543,7 @@ test('E2E-SAAS-54: isolation des préférences, export et changement de mot de p
   await expect(busyFields).toHaveCount(3)
   release()
   await expect(town).toHaveValue('Paris')
+  await expect(address).toHaveValue('2 place de la Porte Maillot')
   await expect(busyFields).toHaveCount(0)
   await expect(postal).toHaveValue('75017')
   await address.fill('8 boulevard du Port')
@@ -1554,9 +1557,11 @@ test('E2E-SAAS-54: isolation des préférences, export et changement de mot de p
   await address.fill('Rue inconnue')
   await expect(page.getByText(/Recherche indisponible/)).toBeVisible()
   await expect(busyFields).toHaveCount(0)
-  await page.getByLabel('Adresse de facturation').fill('1 rue du Port')
-  await page.getByLabel('Ville', { exact: true }).fill('Lille')
-  await page.getByLabel('Code postal').fill('59000')
+  await address.fill('1 rue du Por')
+  await page.getByRole('button', { name: /1 rue du Port · 59000 Lille/ }).click()
+  await expect(address).toHaveValue('1 rue du Port')
+  await expect(town).toHaveValue('Lille')
+  await expect(postal).toHaveValue('59000')
   await expect(page.getByLabel('Pays', { exact: true })).not.toBeEditable()
   let finish!: () => void
   const save = new Promise<void>(resolve => { finish = resolve })
@@ -1572,6 +1577,7 @@ test('E2E-SAAS-54: isolation des préférences, export et changement de mot de p
     billingAddressLine2: '', billingPostalCode: '59000', billingCity: 'Lille', billingState: '', billingCountry: 'FR' })
   await expect(page.getByText('Profil enregistré.')).toBeVisible()
   await nav.getByRole('link', { name: 'Mon profil', exact: true }).click()
+  await expect(address).toHaveValue('1 rue du Port')
   await expect(page.getByLabel('Ville', { exact: true })).toHaveValue('Lille')
   await expect(page.getByLabel('Pays', { exact: true })).toHaveValue('France')
   await nav.getByRole('link', { name: 'Préférences' }).click()
