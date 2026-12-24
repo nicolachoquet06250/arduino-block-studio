@@ -14,7 +14,7 @@ Le compte local est créé à la première connexion vérifiée. Le serveur asso
 
 ## Objectifs
 
-Vérifier la persistance de l’identifiant, sa réutilisation et la reprise avec la même clé d’idempotence après une panne. Une écriture concurrente doit préserver le premier lien.
+Vérifier la persistance de l’identifiant, sa réutilisation et la reprise avec la même clé d’idempotence après une panne. Après un changement de nom, la reprise doit envoyer exactement le même corps de création puis appliquer le nouveau nom au client lié. Une écriture concurrente doit préserver le premier lien.
 
 ## Description
 

@@ -87,7 +87,17 @@ describe('provisionnement à la première connexion vérifiée', () => {
     expect(pending.created).toBe(true)
     expect(pending.user.stripeCustomerId).toBeFalsy()
     expect(warn.mock.calls.flat().join(' ')).not.toContain(pending.user.email)
+    // Le premier POST a pu réussir côté Stripe malgré la perte de la réponse.
+    stripe.mockResolvedValueOnce(Response.json({ id: 'cus_retry' }))
+    const saved = await saveBillingProfile(c, pending.user.id, {
+      displayName: 'Nouveau nom', billingName: 'Collège du Port',
+    })
+    expect(stripe.mock.calls[2]![1].body).toBe(stripe.mock.calls[1]![1].body)
+    expect(stripe.mock.calls[3]![0]).toBe('https://api.stripe.com/v1/customers/cus_retry')
+    expect(new URLSearchParams(stripe.mock.calls[3]![1].body).get('name')).toBe('Collège du Port')
+    expect(saved.billingSyncPending).toBe(false)
     expect((await provisionVerifiedSession(c, other)).user.stripeCustomerId).toBe('cus_retry')
+    expect(stripe).toHaveBeenCalledTimes(4)
     const keys = stripe.mock.calls.map(([, options]) => options.headers['Idempotency-Key'])
     expect(keys[1]).toBeTruthy()
     expect(keys[1]).toBe(keys[2])

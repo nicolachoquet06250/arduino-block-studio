@@ -35,7 +35,7 @@ privilèges de la plateforme.
 
 ### Schéma physique MySQL
 
-Le diagramme reprend les **19 tables, 213 colonnes et 30 clés étrangères**
+Le diagramme reprend les **19 tables, 214 colonnes et 30 clés étrangères**
 du schéma Drizzle après la migration `0011`. Chaque liaison porte le nom de
 la colonne qui référence la clé primaire de la table parente.
 
@@ -56,6 +56,7 @@ erDiagram
         text billing_address "NULL"
         varchar(64) billing_vat_number "NULL"
         varchar(64) abby_contact_id "NULL"
+        text stripe_customer_draft "NULL"
         varchar(36) stripe_billing_revision "NULL"
         json stripe_tax_ids "NULL"
         boolean stripe_address_managed

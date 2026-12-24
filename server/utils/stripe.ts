@@ -1,7 +1,7 @@
 // Stripe Billing (SPEC-77) en REST sans SDK, comme Cognito au lot 2.
 // Mode test attendu : clés sk_test_ par variables d'environnement.
 // Aucune carte ne transite par l'application (Checkout + portail hébergés).
-import { linkStripeCustomer } from './store'
+import { linkStripeCustomer, reserveStripeCustomer } from './store'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { billingDisplayName, buildCheckoutPayload, buildSubscriptionUpdatePayload, estimateProrationCents, type BillingPeriod, type CheckoutPricing, type PriceMap } from '#shared/saas/billing'
 import type { PlanCode } from '#shared/saas/plans'
@@ -45,10 +45,14 @@ export async function ensureStripeCustomer(c: SaasConfig, user: any): Promise<st
   if (billingDevMode(c)) return user.stripeCustomerId || linkStripeCustomer(c, user.id, simulated)
   // Même clé pour connexion, paiement, portail et promotion, y compris après un délai dépassé.
   const key = createHash('sha256').update(JSON.stringify([user.cognitoSub, user.id])).digest('hex')
-  const customer = await stripeApi(c, 'customers', {
+  const reserved = await reserveStripeCustomer(c, user.id, JSON.stringify({
     email: user.email, name: billingDisplayName(user),
     metadata: { user_id: String(user.id), cognito_sub: user.cognitoSub },
-  }, { idempotencyKey: 'abs-customer-' + key, signal: AbortSignal.timeout(5000) })
+  }))
+  if (reserved.customerId) return reserved.customerId
+  const customer = await stripeApi(c, 'customers', reserved.payload, {
+    idempotencyKey: 'abs-customer-' + key, signal: AbortSignal.timeout(5000),
+  })
   if (typeof customer?.id !== 'string' || !customer.id.startsWith('cus_'))
     throw new Error('Identifiant client Stripe absent')
   return linkStripeCustomer(c, user.id, customer.id)

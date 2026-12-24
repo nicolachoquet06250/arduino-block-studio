@@ -1,6 +1,7 @@
 // Couche données SaaS : MySQL Alwaysdata via Drizzle quand DATABASE_URL est
 // posé, magasin mémoire de démonstration en AUTH_DEV_MODE uniquement, sinon
 // erreur 503 visible (jamais de fausse donnée en production).
+import { randomUUID } from 'node:crypto'
 import { and, desc, eq, isNull, or } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/mysql2'
 import mysql from 'mysql2/promise'
@@ -14,7 +15,7 @@ export type Row = Record<string, any>
 const now = () => new Date()
 const iso = (v: any) => v instanceof Date ? v.toISOString() : v
 const clean = (r: Row | undefined | null): Row | null =>
-  r ? Object.fromEntries(Object.entries(r).map(([k, v]) => [k, iso(v)])) : null
+  r ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'stripeCustomerDraft').map(([k, v]) => [k, iso(v)])) : null
 const cleanAll = (rows: Row[]) => rows.map(r => clean(r)!)
 
 // ---------------- Magasin mémoire (dev uniquement) ----------------
@@ -167,7 +168,10 @@ export async function ensureUserWithStatus(c: SaasConfig, sub: string, email: st
     const created = !u
     if (!u) u = m.addUser(cleanSub, cleanEmail, cleanName)
     else {
-      if (!m.users.some(x => x.id !== u!.id && normalizeEmail(String(x.email)) === cleanEmail)) u.email = cleanEmail
+      if (u.email !== cleanEmail && !m.users.some(x => x.id !== u!.id && normalizeEmail(String(x.email)) === cleanEmail)) {
+        u.email = cleanEmail
+        u.stripeBillingRevision = randomUUID()
+      }
       // Nom affiché éditable au dashboard : jamais écrasé à la connexion,
       // seulement complété s'il est vide.
       if (!String(u.displayName ?? '').trim() && cleanName) u.displayName = cleanName
@@ -199,6 +203,7 @@ export async function ensureUserWithStatus(c: SaasConfig, sub: string, email: st
           const patch: Row = {}
           if ((!emailTaken || sameId(emailTaken.id, user.id)) && user.email !== cleanEmail) patch.email = cleanEmail
           if (!String(user.displayName ?? '').trim() && cleanName) patch.displayName = cleanName
+          if (patch.email || patch.displayName) patch.stripeBillingRevision = randomUUID()
           if (Object.keys(patch).length) {
             await tx.update(t.users).set(patch).where(eq(t.users.id, user.id))
             user = { ...user, ...patch }
@@ -646,16 +651,43 @@ export async function getUserById(c: SaasConfig, id: number): Promise<Row | null
   const m = mem(c); if (m) return clean(m.users.find(u => u.id === id))
   return clean((await getDb(c).select().from(t.users).where(eq(t.users.id, id)).limit(1))[0] as Row)
 }
+// Figer les paramètres avant le premier POST. Deux processus concurrents relisent
+// la même valeur, sans maintenir une transaction ouverte pendant l’appel Stripe.
+export async function reserveStripeCustomer(c: SaasConfig, id: number, draft: string) {
+  const simulated = 'cus_dev_' + id
+  const m = mem(c)
+  let row: Row | undefined
+  if (m) {
+    row = m.users.find(u => u.id === id)
+    if (row && (!row.stripeCustomerId || row.stripeCustomerId === simulated))
+      row.stripeCustomerDraft ??= draft
+  } else {
+    const db = getDb(c)
+    await db.update(t.users).set({ stripeCustomerDraft: draft }).where(and(
+      eq(t.users.id, id), isNull(t.users.stripeCustomerDraft),
+      or(isNull(t.users.stripeCustomerId), eq(t.users.stripeCustomerId, simulated)),
+    ))
+    row = (await db.select({ stripeCustomerId: t.users.stripeCustomerId, stripeCustomerDraft: t.users.stripeCustomerDraft })
+      .from(t.users).where(eq(t.users.id, id)).limit(1))[0]
+  }
+  if (row?.stripeCustomerId && row.stripeCustomerId !== simulated)
+    return { customerId: String(row.stripeCustomerId) }
+  if (!row?.stripeCustomerDraft) throw new Error('Création du client Stripe non initialisée')
+  return { payload: JSON.parse(row.stripeCustomerDraft) as Row }
+}
+
 // Une requête concurrente peut avoir lié le compte pendant l’appel Stripe.
 export async function linkStripeCustomer(c: SaasConfig, id: number, customerId: string): Promise<string> {
   const simulated = 'cus_dev_' + id
+  const patch = customerId === simulated ? { stripeCustomerId: customerId }
+    : { stripeCustomerId: customerId, stripeCustomerDraft: null }
   const m = mem(c)
   if (m) {
     const user = m.users.find(u => u.id === id)
     if (user && (!user.stripeCustomerId || user.stripeCustomerId === simulated))
-      await updateUser(c, id, { stripeCustomerId: customerId })
+      await updateUser(c, id, patch)
   } else {
-    await getDb(c).update(t.users).set({ stripeCustomerId: customerId }).where(and(
+    await getDb(c).update(t.users).set(patch).where(and(
       eq(t.users.id, id), or(isNull(t.users.stripeCustomerId), eq(t.users.stripeCustomerId, simulated)),
     ))
   }

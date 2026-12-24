@@ -33,6 +33,8 @@ Quand Stripe est configuré, la création du profil local après vérification d
 
 Un échec de synchronisation laisse le compte accessible. À la prochaine connexion, le serveur réessaie si le lien manque. La création utilise la même clé d’idempotence par compte pour la connexion, le paiement, le portail et les promotions. Une écriture concurrente conserve le premier identifiant réel enregistré.
 
+Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant la première demande. En cas de perte de réponse, il réutilise ces paramètres avec la même clé, même si les coordonnées ont changé. L’enregistrement de l’identifiant Stripe efface ces données temporaires dans la même écriture. La synchronisation du profil applique ensuite les coordonnées à jour.
+
 ### Décision constatée
 
 - **Stripe Billing, mode test d'abord** : Checkout hébergé pour souscrire/upgrader,
