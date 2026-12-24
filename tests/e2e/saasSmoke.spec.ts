@@ -265,6 +265,15 @@ test('E2E-SAAS-09: upgrade Maker simulé puis facture Abby visible', async ({ pa
   await expect(page.getByText('Plan Maker')).toBeVisible()
   const invoice = await openMakerInvoice(page)
   await expect(invoice.getByRole('link', { name: /PDF · Facture #\d+/ })).toBeVisible()
+  let attempts = 0
+  await page.route('**/api/me/billing/sync', route => ++attempts === 1
+    ? route.fulfill({ status: 409, json: {} })
+    : route.fulfill({ json: { plan: 'Classe & Pro', period: 'annuel', trial: true, invoice: 'none' } }))
+  await page.goto('paiement/succes?session_id=cs_test_example')
+  await expect(page.getByText(/Ne payez pas à nouveau/)).toBeVisible()
+  await page.getByRole('button', { name: 'Réessayer' }).click()
+  await expect(page.getByRole('heading', { name: 'Essai activé' })).toBeVisible()
+  await expect(page.getByText(/Aucun montant encaissé/)).toBeVisible()
 })
 
 test('E2E-SAAS-10: webhook Stripe non signé rejeté', async ({ request }) => {

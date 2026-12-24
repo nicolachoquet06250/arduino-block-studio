@@ -64,6 +64,7 @@ Le serveur conserve les paramètres initiaux dans `stripe_customer_draft` avant 
   changement de plan et l'annulation ; l'état affiché dans le dashboard vient de
   notre base, synchronisée par les **webhooks Stripe signés** (signature vérifiée
   côté serveur, événements non signés ou rejoués hors tolérance rejetés).
+- **Retour de Checkout et reprise** — La destination Stripe de chaque environnement doit inclure `/api/stripe/webhook`. Au retour, `POST /api/me/billing/sync` vérifie la session Checkout terminée, le client, le compte, le prix et le statut courant directement chez Stripe. Dans Mon abonnement, la même route sans session recherche un abonnement actif ou en essai unique pour ce compte. En cas de doute, l’interface propose de réessayer sans payer. Cette opération ne crée ni paiement ni facture. Une facture Stripe à zéro pendant l’essai ne déclenche aucune émission Abby.
 - **Aucune carte chez nous** : ni saisie, ni stockage, ni transit de données de
   carte dans Nuxt ou MySQL.
 - **Facturation Abby** : les factures Stripe sont **désactivées comme documents
