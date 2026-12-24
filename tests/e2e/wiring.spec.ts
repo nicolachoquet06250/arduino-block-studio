@@ -8,10 +8,17 @@ test('E2E-WIRING-01: édition du circuit Arduino Uno sur les formats desktop, ta
   await expect(page.locator('header').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(page.locator('footer').last()).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(page.locator('#editor-mode-switch')).not.toBeChecked()
+  const code = await page.locator('#code-output').textContent()
+  expect(code).toContain('digitalWrite')
   await page.locator('label').filter({ has: page.locator('#editor-mode-switch') }).click()
   await expect(page.locator('#editor-mode-switch')).toBeChecked()
   await expect(page.locator('#wiring-editor')).toBeVisible()
   await expect(page.locator('#wiring-canvas')).toBeVisible()
+  for (let i = 0; i < 2; i++) {
+    await page.locator('#wiring-sync').click()
+    await expect(page.locator('[data-wiring-node]')).toHaveCount(1)
+    expect(await page.locator('#code-output').textContent()).toBe(code)
+  }
   const background = page.locator('#wiring-canvas > rect').first()
   await expect(background).toHaveCSS('fill', 'rgb(246, 248, 251)')
   await expect(page.locator('#wiring-grid circle')).toHaveCSS('fill', 'rgb(148, 163, 184)')

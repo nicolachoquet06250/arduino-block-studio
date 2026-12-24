@@ -14,7 +14,7 @@ Le circuit logique Arduino Uno R3 est représenté en SVG et sauvegardé par pro
 
 ## Objectifs
 
-Vérifier : importe des périphériques compatibles depuis les blocs et évite les doublons.
+Vérifier que la récupération déduplique par type et broches de signal, reconnaît les composants manuels et signale les conflits sans déplacer les connexions.
 
 ## Description
 

@@ -55,27 +55,30 @@ describe('SPEC-64: modèle de câblage Arduino Uno', () => {
     expect(found[0]?.pins.SIG).toBe('D13')
     expect(wiringDevicesFromBlocks(w.blocks,found)).toEqual([])
 
-    // Explicit recovery assigns one device per block and keeps existing pins reserved.
+    w.addBlock('ultrasonic_distance',{trig:6,echo:7},loop)
+    const led = createWiringDevice('led', 'manual-led', 0)
+    expect(planWiringImport(w.blocks, [led]).devices.map(node => node.type)).toEqual(['ultrasonic'])
     const manual = createWiringDevice('buzzer', 'manual', 0)
     manual.pins.SIG = 'D9'
     const plan = planWiringImport(w.blocks, [manual])
     expect(plan.errors).toEqual([])
     expect(plan.devices.map(node => node.pins)).toEqual([
       { SIG: 'D13', GND: 'GND' },
-      { SIG: 'D2', GND: 'GND' },
       { TRIG: 'D6', ECHO: 'D7', '5V': '5V', GND: 'GND' },
     ])
     expect(planWiringImport(w.blocks, [manual, ...plan.devices])).toEqual({ devices: [], errors: [] })
 
     w.clearWorkspace()
     for (let index = 0; index < 3; index++) w.addBlock('digital_read', { pin: 8 })
-    expect(planWiringImport(w.blocks, []).devices.map(node => node.pins.SIG)).toEqual(['D8', 'D7', 'D9'])
+    expect(planWiringImport(w.blocks, []).devices.map(node => node.pins.SIG)).toEqual(['D8'])
 
     w.clearWorkspace()
     for (let index = 0; index < 4; index++) w.addBlock('digital_write', { pin: 13 })
+    w.addBlock('digital_write', { pin: 9 })
+    w.addBlock('analog_write', { pin: 9 })
     const leds = planWiringImport(w.blocks, [])
-    expect(leds.devices.map(node => node.pins.SIG)).toEqual(['D13', 'D9', 'D2'])
-    expect(leds.errors).toEqual([expect.stringContaining('LED')])
+    expect(leds.devices.map(node => node.pins.SIG)).toEqual(['D13', 'D9'])
+    expect(leds.errors).toEqual([])
 
 
     w.clearWorkspace()
@@ -83,7 +86,7 @@ describe('SPEC-64: modèle de câblage Arduino Uno', () => {
     w.addBlock('lcd_i2c')
     const fixed = planWiringImport(w.blocks, [])
     expect(fixed.devices.map(node => node.pins)).toEqual([{ SDA: 'A4', SCL: 'A5', '5V': '5V', GND: 'GND' }])
-    expect(fixed.errors).toEqual([expect.stringContaining('LCD')])
+    expect(fixed.errors).toEqual([])
 
     w.clearWorkspace()
     const blockedPins = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13].map(pin => {
@@ -121,10 +124,12 @@ describe('SPEC-64: modèle de câblage Arduino Uno', () => {
     w.clearWorkspace()
     const blockId=w.addBlock('servo_write',{pin:9})!
     const duplicateId = w.addBlock('servo_write', { pin: 9 })!
-    expect(p.syncWiringFromBlocks()).toEqual({ added: 2, errors: [] })
+    const before = JSON.stringify(w.blocks)
+    expect(p.syncWiringFromBlocks()).toEqual({ added: 1, errors: [] })
     expect(w.findBlock(blockId)?.fields.pin).toBe(9)
-    expect(w.findBlock(duplicateId)?.fields.pin).toBe(6)
+    expect(w.findBlock(duplicateId)?.fields.pin).toBe(9)
     expect(p.syncWiringFromBlocks()).toEqual({ added: 0, errors: [] })
+    expect(JSON.stringify(w.blocks)).toBe(before)
     const device=p.wiringDevices.find(n=>n.linkedBlockId===blockId)!
     expect(device.type).toBe('servo')
     expect(p.setWiringPin(device.id,'SIG','D5')).toBe(true)
