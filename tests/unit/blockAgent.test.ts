@@ -5,7 +5,7 @@ import { appendProposal, parseProposal, runBlockAgent } from '~/services/blockAg
 import { validateBlocks } from '~/services/projects'
 import { callGeminiAgent } from '../../server/utils/gemini'
 
-const request: AgentRequest = { turns: [{ role: 'user', text: 'Allume D9' }], sketch: '', correction: '' }
+const request: AgentRequest = { turns: [{ role: 'user', text: 'Allume D9' }], sketch: '', draft: '', wiring: [], correction: '' }
 const raw = JSON.stringify({ answer: 'LED sur D9', sketch: 'void setup(){pinMode(9,OUTPUT);} void loop(){digitalWrite(9,HIGH);}' })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -21,7 +21,7 @@ it('UNIT-AGENT-01: validation et insertion sans modifier le programme initial', 
   expect(() => parseProposal(JSON.stringify({ answer: 'a', sketch: 'void setup(){} void loop(){inconnu();}' }))).toThrow()
   expect(() => parseProposal('invalide')).toThrow()
   expect(validAgentRequest({ ...request, turns: [] })).toBe(false)
-  expect(validAgentRequest({ ...request, sketch: 'a'.repeat(6001) })).toBe(false)
+  expect(validAgentRequest({ ...request, sketch: 'a'.repeat(24001) })).toBe(false)
 })
 
 it('UNIT-AGENT-02: correction locale puis repli Gemini autorisé sans téléchargement', async () => {
@@ -46,11 +46,21 @@ it('UNIT-AGENT-02: correction locale puis repli Gemini autorisé sans téléchar
 
 it('UNIT-AGENT-03: session Gemini structurée et sans stockage', async () => {
   await expect(callGeminiAgent('', request)).rejects.toThrow('non configuré')
-  const result = await callGeminiAgent('test', request, async (_url, init) => {
+  const project: AgentRequest = {
+    ...request, sketch: 'void setup(){} void loop(){delay(350);}', draft: JSON.parse(raw).sketch,
+    wiring: [
+      { type: 'led', pins: { SIG: 'D9', GND: 'GND' } },
+      { type: 'ultrasonic', pins: { TRIG: 'D3', ECHO: 'D5', GND: 'GND', '5V': '5V' } },
+    ],
+  }
+  expect(validAgentRequest(project)).toBe(true)
+  const result = await callGeminiAgent('test', project, async (_url, init) => {
     const body = JSON.parse(init.body)
     expect(body.store).toBe(false)
     expect(body.response_format.schema.required).toEqual(['answer', 'sketch'])
-    expect(JSON.parse(body.input).conversation).toEqual(request.turns)
+    expect(JSON.parse(body.input)).toMatchObject({
+      conversation: request.turns, sketch: project.sketch, draft: project.draft, wiring: project.wiring,
+    })
     return Response.json({ steps: [{ type: 'model_output', content: [{ type: 'text', text: raw }] }] })
   })
   expect(result).toBe(raw)
@@ -73,4 +83,34 @@ it('UNIT-AGENT-04: annulation pendant la création sans fuite vers Gemini', asyn
   finish()
   await vi.waitFor(() => expect(destroy).toHaveBeenCalledOnce())
   expect(fetch).not.toHaveBeenCalled()
+})
+
+it('UNIT-AGENT-05: contexte de câblage et correction des propositions répétées', async () => {
+  const local = vi.fn(async (input: string) => {
+    const data = JSON.parse(input.slice(input.lastIndexOf('\n') + 1))
+    expect(data.catalogue.some(([type]: string[]) => type === 'servo')).toBe(true)
+    expect(data.blocs).toContain('buzzer')
+    const pin = data.wiring[0].pins.SIG
+    if (!data.correction) return raw
+    expect(data.correction).toContain(pin)
+    return JSON.stringify({ answer: pin, sketch: 'void setup(){} void loop(){digitalWrite(' + pin.slice(1) + ',HIGH);}' })
+  })
+  vi.stubGlobal('LanguageModel', {
+    availability: async () => 'available', create: async () => ({ prompt: local, destroy() {} }),
+  })
+  const run = (input: AgentRequest) => runBlockAgent(input, false, new AbortController().signal, vi.fn())
+  for (const pin of ['D4', 'D7']) {
+    const input: AgentRequest = {
+      ...request, turns: [{ role: 'user', text: 'Allume ma LED' }],
+      wiring: [{ type: 'led', pins: { SIG: pin, GND: 'GND' } }],
+    }
+    expect((await run(input)).blocks[1]?.children[0]?.fields.pin).toBe(Number(pin.slice(1)))
+    expect(validAgentRequest({ ...input, wiring: [{ type: 'led', pins: { SIG: 'D55', GND: 'GND' } }] })).toBe(false)
+  }
+  expect(local).toHaveBeenCalledTimes(4)
+  local.mockResolvedValue(raw)
+  await expect(run({ ...request, draft: JSON.parse(raw).sketch })).rejects.toThrow('identiques')
+  await expect(run({ ...request, sketch: JSON.parse(raw).sketch })).rejects.toThrow('identiques')
+  const result = await run({ ...request, sketch: 'void setup(){} void loop(){delay(200);}' })
+  expect(result.warnings.join(' ')).toContain('retire des blocs')
 })

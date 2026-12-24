@@ -180,3 +180,43 @@ test('E2E-AGENT-04: robot déplaçable et conversation flottante ou plein écran
   await page.keyboard.press('Escape')
   await expect(robot).toBeFocused()
 })
+
+test('E2E-AGENT-05: programme actif, câblage et brouillon séparés sur plusieurs tours', async ({ page }) => {
+  await login(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'LanguageModel', { value: undefined })
+  })
+  const requests: { sketch: string, draft: string, wiring: unknown[] }[] = []
+  await page.route('**/api/ai/blocks', route => {
+    requests.push(route.request().postDataJSON())
+    const delay = 100 + requests.length
+    const sketch = 'void setup(){pinMode(13,OUTPUT);} void loop(){digitalWrite(13,HIGH);delay(' + delay + ');digitalWrite(13,LOW);delay(500);}'
+    return route.fulfill({ json: { raw: JSON.stringify({ answer: 'Durée ' + delay, sketch }) } })
+  })
+  await page.goto('editor/')
+  await openAgent(page)
+  await page.getByLabel('Autoriser Gemini', { exact: false }).check()
+  const share = page.getByLabel('Inclure mon programme', { exact: false })
+  await share.check()
+  await ask(page, 'Accélère le clignotement')
+  await expect(page.getByText('Durée 101', { exact: true })).toBeVisible()
+  expect(requests[0]?.wiring).toEqual([{ type: 'led', pins: { SIG: 'D13', GND: 'GND' } }])
+  expect(requests[0]?.sketch).toContain('digitalWrite')
+  expect(requests[0]?.draft).toBe('')
+  await expect(share).toBeChecked()
+  await expect(page.getByRole('button', { name: 'Ajouter aux blocs' })).toHaveCount(0)
+  await ask(page, 'Augmente de 1 ms')
+  await expect(page.getByText('Durée 102', { exact: true })).toBeVisible()
+  expect(requests[1]?.sketch).toEqual(requests[0]?.sketch)
+  expect(requests[1]?.draft).toContain('delay(101)')
+  await page.getByRole('button', { name: 'Remplacer le programme' }).click()
+  await openAgent(page)
+  await ask(page, 'Encore 1 ms')
+  await expect(page.getByText('Durée 103', { exact: true })).toBeVisible()
+  expect(requests[2]?.sketch).toContain('102')
+  expect(requests[2]?.draft).toBe('')
+  await share.uncheck()
+  await ask(page, 'Crée un autre programme')
+  await expect(page.getByText('Durée 104', { exact: true })).toBeVisible()
+  expect(requests[3]).toMatchObject({ sketch: '', draft: '' })
+})

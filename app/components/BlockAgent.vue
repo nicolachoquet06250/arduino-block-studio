@@ -7,7 +7,8 @@ import { useSimulatorStore } from '~/stores/simulator'
 import { useEditorAccessStore } from '~/stores/editorAccess'
 import { appendProposal, runBlockAgent } from '~/services/blockAgent'
 import { generateArduinoCode } from '~/services/arduinoCode'
-import type { AgentTurn } from '#shared/saas/blockAgent'
+import { wiringDefinition } from '~/services/wiringEditor'
+import { MAX_PROGRAM, type AgentTurn } from '#shared/saas/blockAgent'
 import DashboardProjectPreview from './saas/DashboardProjectPreview.vue'
 
 const workspace = useWorkspaceStore()
@@ -20,7 +21,6 @@ const turns = ref<(AgentTurn & { engine?: string })[]>([])
 const prompt = ref('')
 const { available, listening, status, toggleDictation, cancelDictation } = useAgentDictation(prompt)
 watch(() => props.open, visible => { if (!visible) cancelDictation() })
-const draft = ref('')
 const cloud = ref(false)
 const includeProgram = ref(false)
 const busy = ref('')
@@ -29,11 +29,24 @@ const feedback = ref('')
 const proposal = ref<Awaited<ReturnType<typeof runBlockAgent>>>()
 const log = ref<HTMLElement>()
 const field = ref<HTMLTextAreaElement>()
-const examples = ['Fais clignoter une LED sur D13', 'Lis A0 toutes les 500 ms et affiche la valeur en série', 'Allume la LED D9 quand le bouton D2 est pressé']
+const wiring = computed(() => projects.wiringDevices.map(({ type, pins }) => ({ type, pins: { ...pins } })))
+const devices = computed(() => wiring.value.map(({ type, pins }) => {
+  const signals = Object.entries(pins).filter(([, pin]) => pin !== 'GND' && pin !== '5V')
+  return wiringDefinition(type).title + ' · ' + signals.map(([signal, pin]) => signals.length > 1 ? signal + ' ' + pin : pin).join(', ')
+}))
+const examples = computed(() => [
+  ...(devices.value.length ? ['Écris le programme de mon montage en respectant les broches connectées'] : ['Quels composants puis-je utiliser ?']),
+  'Explique-moi le fonctionnement de ce montage',
+  'Quels tests puis-je faire dans le simulateur ?',
+])
 let controller: AbortController | undefined
 const baseline = ref('')
-const stale = computed(() => !!proposal.value && baseline.value !== JSON.stringify(workspace.blocks))
-const merged = computed(() => proposal.value && !stale.value ? appendProposal(workspace.blocks, proposal.value.blocks) : null)
+const lastDraft = ref('')
+const snapshot = () => JSON.stringify([workspace.blocks, projects.selectedLibraries, wiring.value])
+const stale = computed(() => !!proposal.value && baseline.value !== snapshot())
+const merged = computed(() => proposal.value && !includeProgram.value && !stale.value
+  ? appendProposal(workspace.blocks, proposal.value.blocks) : null)
+watch(includeProgram, discard)
 
 function cancel() {
   if (controller) {
@@ -47,8 +60,8 @@ function reset() {
   cancelDictation()
   cancel()
   turns.value = []
-  prompt.value = draft.value = error.value = feedback.value = baseline.value = ''
-  proposal.value = undefined
+  prompt.value = error.value = feedback.value = baseline.value = ''
+  discard()
   includeProgram.value = cloud.value = false
 }
 watch(() => [projects.activeProjectId, access.connected], reset)
@@ -69,16 +82,19 @@ async function send() {
   if (!text || busy.value || listening.value) return
   const current = new AbortController()
   controller = current
-  const snapshot = JSON.stringify(workspace.blocks)
+  const initial = snapshot()
   const question: AgentTurn = { role: 'user', text }
   const context = [...turns.value.slice(-6), question].map(({ role, text }) => ({ role, text }))
   turns.value = [...turns.value.slice(-18), question]
   prompt.value = error.value = feedback.value = ''
   const allowGemini = access.connected && !access.demo && cloud.value
   try {
-    const sketch = includeProgram.value && !access.demo ? generateArduinoCode(workspace.activeBlocks) : draft.value
-    if (sketch.length > 6000) throw new Error('Programme trop long. Décoche « Inclure mon programme » pour créer des blocs séparément.')
-    const result = await runBlockAgent({ turns: context, sketch, correction: '' }, allowGemini, current.signal, step => {
+    const sketch = includeProgram.value && !access.demo
+      ? generateArduinoCode(workspace.blocks, false, projects.selectedLibraries) : ''
+    const draft = baseline.value === initial ? lastDraft.value : ''
+    proposal.value = undefined
+    if (sketch.length > MAX_PROGRAM) throw new Error('Programme trop long. Décoche « Inclure mon programme » pour créer des blocs séparément.')
+    const result = await runBlockAgent({ turns: context, sketch, draft, wiring: wiring.value, correction: '' }, allowGemini, current.signal, step => {
       if (current.signal.aborted) return
       busy.value = step
       void scroll()
@@ -87,9 +103,8 @@ async function send() {
     turns.value.push({ role: 'assistant', text: result.answer, engine: result.engine })
     if (result.blocks.length) {
       proposal.value = result
-      baseline.value = snapshot
-      draft.value = result.sketch
-      includeProgram.value = false
+      baseline.value = initial
+      lastDraft.value = result.sketch
     }
   } catch (reason) {
     if (current.signal.aborted) return
@@ -105,8 +120,8 @@ async function send() {
 }
 
 function discard() {
+  lastDraft.value = ''
   proposal.value = undefined
-  draft.value = ''
 }
 
 function onEnter(event: KeyboardEvent) {
@@ -120,7 +135,7 @@ function apply(append: boolean) {
   if (!blocks) return
   workspace.activeFunctionId = null
   workspace.blocks = blocks
-  proposal.value = undefined
+  discard()
   feedback.value = 'Blocs appliqués. Tu peux annuler avec l’historique.'
   emit('applied')
   void scroll()
@@ -137,7 +152,7 @@ function apply(append: boolean) {
     <div ref="log" :class="$style.thread">
       <div v-if="!turns.length" :class="$style.intro">
         <h3>Que veux-tu construire ?</h3>
-        <p>Décris ton montage et les broches utilisées. Tu pourras ajuster les blocs avant de les appliquer.</p>
+        <p>Je connais le câblage du projet. Coche « Inclure mon programme » pour modifier les blocs existants.</p>
         <button v-for="example in examples" :key="example" type="button" @click="suggest(example)">
           {{ example }} <i class="fa-solid fa-arrow-right" aria-hidden="true" />
         </button>
@@ -157,7 +172,8 @@ function apply(append: boolean) {
           <button type="button" @click="discard">Ignorer</button>
         </div>
         <DashboardProjectPreview :blocks="proposal.blocks" />
-        <p v-if="stale" role="alert">Le programme a changé. Demande une nouvelle proposition.</p>
+        <p v-for="warning in proposal.warnings" :key="warning">{{ warning }}</p>
+        <p v-if="stale" role="alert">Le programme ou le câblage a changé. Demande une nouvelle proposition.</p>
         <p v-else-if="simulator.running">Arrête la simulation avant d’appliquer les blocs.</p>
         <div v-else :class="$style.actions">
           <button v-if="merged" type="button" :class="$style.primary" @click="apply(true)">Ajouter aux blocs</button>
@@ -169,9 +185,14 @@ function apply(append: boolean) {
     </div>
     <form :class="$style.form" @submit.prevent="send">
       <template v-if="access.connected && !access.demo">
+        <details v-if="devices.length" :class="$style.hardware">
+          <summary>Montage partagé · {{ devices.length }} composant{{ devices.length > 1 ? 's' : '' }}</summary>
+          <div v-for="(device, index) in devices" :key="index">{{ device }}</div>
+        </details>
+        <small v-else>Aucun composant placé dans le câblage.</small>
         <label><input v-model="cloud" type="checkbox" :disabled="!!busy" />Autoriser Gemini si l’IA locale est indisponible</label>
-        <label><input v-model="includeProgram" type="checkbox" :disabled="!!busy" />Inclure mon programme</label>
-        <small v-if="cloud">En cas de repli, Google reçoit les derniers échanges et le programme inclus ou proposé.</small>
+        <label><input v-model="includeProgram" type="checkbox" :disabled="!!busy" />Inclure mon programme à chaque demande</label>
+        <small v-if="cloud">En cas de repli, Google reçoit le câblage, les derniers échanges et le programme inclus ou proposé.</small>
       </template>
       <small v-if="status" role="status" :class="$style.voiceStatus">{{ status }}</small>
       <div :class="$style.composer">
@@ -219,6 +240,8 @@ function apply(append: boolean) {
 .panel .primary { background:var(--color-brand-600); color:white; padding:10px; border-radius:9px; }
 .error { color:var(--color-red-400); }
 .form { border-top:1px solid var(--color-slate-800); display:grid; gap:7px; font-size:12px; max-height:58%; overflow:auto; }
+.hardware { max-height:80px; overflow:auto; }
+.hardware summary { cursor:pointer; color:var(--color-brand-400); }
 .form input { accent-color:var(--color-brand-600); }
 .form small { font-size:11px; }
 .composer { border:1px solid var(--color-slate-700); border-radius:12px; padding:9px; align-items:flex-end; background:var(--color-slate-950); }

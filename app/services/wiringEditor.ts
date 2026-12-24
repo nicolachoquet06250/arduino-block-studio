@@ -18,7 +18,7 @@ import type { Block } from '#shared/types/blocks'
 export { ANALOG_PINS, DIGITAL_PINS, WIRING_PINS, boardPinPoint, connectorPins, wiringCatalog }
 export type { WiringConnector, WiringSignalKind, WiringType }
 export interface WiringDevice { id: string; type: WiringType; label: string; x: number; y: number; pins: Record<string, string>; linkedBlockId?: string }
-export interface WiringWarning { id: string; severity: 'warning' | 'error'; title: string; message: string; deviceIds: string[] }
+export interface WiringWarning { id: string; severity: 'warning' | 'error'; title: string; message: string; deviceIds: string[]; requiredPin?: string }
 
 const types = new Set(wiringCatalog.map(item => item.type))
 export function isWiringType(value: unknown): value is WiringType {

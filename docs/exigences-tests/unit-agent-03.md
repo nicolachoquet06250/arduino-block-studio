@@ -10,11 +10,11 @@ mise_a_jour: "2026-12-23"
 
 ## Contexte
 
-L’agent propose des blocs dans le panneau de droite de l’éditeur.
+L’agent propose des blocs dans la fenêtre flottante de l’éditeur.
 
 ## Objectifs
 
-Contrôler le schéma de sortie, le contexte et la désactivation du stockage des interactions.
+Contrôler le schéma de sortie, le programme, le brouillon, les connexions d’une LED et d’un capteur ultrasonique et la désactivation du stockage des interactions.
 
 ## Description
 

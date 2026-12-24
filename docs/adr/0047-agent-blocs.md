@@ -22,9 +22,11 @@ Le navigateur vérifie la disponibilité du modèle français à chaque demande.
 
 Les deux moteurs renvoient une explication et un sketch dans un objet JSON. L’importateur existant crée les identifiants et les relations parent-enfant. L’agent vérifie l’arbre et les conflits de broches et demande une correction au plus par moteur. L’aperçu utilise le composant de rendu des projets. Seule une action de l’utilisateur remplace l’arbre Pinia, en une opération.
 
+Les deux moteurs utilisent les mêmes catalogues de blocs et de câblage. Les types et les connexions proviennent du projet actif. Le programme partagé est régénéré à chaque tour et reste distinct du brouillon. Une proposition identique après réimportation est refusée. Le contrôle de câblage signale les périphériques manquants et refuse une broche contradictoire pour un composant présent sauf si la demande indique explicitement la nouvelle broche. Une disparition de types de blocs entraîne une demande de correction puis, si elle persiste, un avertissement avant remplacement. Cette comparaison ne garantit pas l’équivalence du comportement.
+
 ## Contraintes et limites
 
-La requête accepte sept messages de 1 000 caractères maximum chacun et un programme de 6 000 caractères. Une proposition contient au maximum 120 blocs. Les instructions non traduites sont refusées. Les broches numériques Uno valides hors des raccourcis de la palette restent visibles. Le serveur limite chaque compte à 20 requêtes par tranche de 10 minutes et demande à Gemini de ne pas stocker les interactions.
+La requête accepte sept messages de 1 000 caractères maximum chacun et jusqu’à 40 composants. Le programme actif est limité à 24 000 caractères et le brouillon à 6 000 caractères. Une proposition contient au maximum 120 blocs. Les instructions non traduites sont refusées. Les broches numériques Uno valides hors des raccourcis de la palette restent visibles. Le serveur limite chaque compte à 20 requêtes par tranche de 10 minutes et demande à Gemini de ne pas stocker les interactions.
 
 ## Validation
 
